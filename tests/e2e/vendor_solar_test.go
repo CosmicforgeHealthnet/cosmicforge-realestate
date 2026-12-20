@@ -132,6 +132,13 @@ func (j *providerJourney) authorizePackage() ids.ID {
 
 func TestCombinedCheckoutRealProcess(t *testing.T) {
 	j := startProviderTest(t, []string{"VENDOR", "ARTISAN"}, "MIXED_GOODS_SERVICES", "VENDOR_GOODS")
+	if consolidatePropertyOperations() {
+		for _, env := range []map[string]string{j.apiEnv[platform.PaymentService], j.env[platform.PaymentService]} {
+			env["PAYMENT_PROVIDER_CONFIG"] = originalInstrumentRefundConfig(j.paystack, env["PAYMENT_PROVIDER_CONFIG"], "test-only-combined-checkout")
+		}
+		j.startAPI(platform.PaymentService)
+		j.restartWorker(platform.PaymentService)
+	}
 	buyer, _ := j.domainUser(platform.DomainMarketplace, "solar-buyer@example.test")
 	other, _ := j.domainUser(platform.DomainMarketplace, "other-solar-buyer@example.test")
 	vendorRule := j.solarRules("VENDOR")

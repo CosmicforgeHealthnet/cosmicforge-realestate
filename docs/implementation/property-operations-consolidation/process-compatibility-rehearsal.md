@@ -28,7 +28,7 @@ The first run refused to start the Gateway because the Owner-focused fixture omi
 | `TestCrossServiceTenantIsolationAndConcurrentInventory` | Passed in 43.74 seconds. Actor-domain isolation held. Concurrent holds made exactly one reservation for the last unit and other tenants could not read it. |
 | `TestVendorRentalAndVerifiedReviewRealProcess` | Passed in 508.46 seconds. The fixture retained operator appointment, segregated deposit and protected allocation. Return, inspection dispute, partial deposit refund, private verified review and direct Owner hire completed. |
 | `TestProviderReplayRealProcess` | Passed in 33.78 seconds. One maker-checker approval recovered the original privacy event after a worker crash. The Verification, Media, Provider, Admin and Notification outboxes each ended with zero pending and dead records. Injected metadata marked the disposable event as dead. |
-| `TestCombinedCheckoutRealProcess` | Passed in 477.61 seconds. Competing holds, cancellation, separate goods and labour allocations, two seller orders under one payment, restocked partial wallet credit, one installer release and independent paid-order dispute all passed. The exact combined original-instrument partial refund is still tracked separately. |
+| `TestCombinedCheckoutRealProcess` | Passed in 477.61 seconds. Competing holds, cancellation, separate goods and labour allocations, two seller orders under one payment, restocked partial wallet credit, one installer release and independent paid-order dispute all passed. The original-instrument rerun is recorded below. |
 
 The full run exited successfully in 1,208.955 seconds including builds. Log SHA-256 `38bcf486011863730d116718654245399720abe579c9fed46d2f82967748912f`. All processes ran against disposable data and test providers.
 
@@ -37,3 +37,9 @@ Fresh lockfile installs and production builds passed for both web apps using Vit
 See [the process fixture guide](../../../tests/e2e/PROPERTY_OPERATIONS.md) for reproduction. The release register keeps the remaining Provider journeys, contention gates, complete counterpart suites and exact staging artifact checks open.
 
 A separate four-test boot and communication run then verified that candidate mode builds and starts the 11-component layout without separate Owner or Business binaries. Original Owner registration passed again. The real Manager communication test confirmed participant grants, duplicate denial, revocation on mandate termination, and real notification delivery. CF Meet remained pending external activation and produced no join link. The run returned exit code 0 in 207.497 seconds including builds. Log SHA-256 `ecb169a5568b75928a7f523a03ef6d3e5c7bd8ae521c03acc7c3e1d032af8be7`.
+
+## Combined checkout on the original instrument
+
+The consolidated scenario then passed with the mixed checkout refund routed to its original test payment instrument. The partial goods-and-tax refund left the installation agreement in place. The run confirmed one release for the accepted installer earnings, two seller orders under one payment, serialized replacement without a duplicate refund, and independent resolution of a paid delivery dispute. The original strategy was selected only for the consolidated test rail. The existing legacy wallet-credit scenario remains in the suite.
+
+`TestCombinedCheckoutRealProcess` passed in 496.27 seconds, `TestPMJ10BusinessMaintenanceArtisanRealProcess` in 55.68 seconds, and `TestOriginalInstrumentRefundDouble` passed. The full command returned exit code 0 in 633.085 seconds including builds. Log SHA-256 `d9637c6a09da8d110a0083605c17008bc3ab9aa883931327de3473bcc4fd69d0`.

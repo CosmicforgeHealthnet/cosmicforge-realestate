@@ -64,7 +64,12 @@ func (c *solarPurchase) returnKit(v solarCompany, policy ids.ID) {
 	v.checkStock("5.000000", "0")
 	c.request(v.owner, "POST", item+"/request-refund", map[string]any{"version": 4, "amount_minor": 101000}, 200)
 	c.decideCase(c.openCase("FINANCIAL_REMEDY", "goods-return:"+rma), "APPROVED")
-	exerciseItemRefund(t, c.crossEnv, policy, rma, c.id, c.intent, c.reference, 101000, 6)
+	strategy := "WALLET_CREDIT"
+	if consolidatePropertyOperations() {
+		strategy = "ORIGINAL_INSTRUMENT"
+	}
+	exerciseItemRefund(t, c.crossEnv, policy, rma, c.id, c.intent, c.reference, 101000, 6, strategy)
+	t.Logf("J21 partial combined checkout refund confirmed using %s", strategy)
 	update("UPDATE vendor_refund_requests SET reconcile_at=now() WHERE return_id=$1", rma)
 	receipt := c.request(c.buyer, "GET", root+"/receipt", nil, 200)
 	if receipt["amount_minor"] != 253000.0 || receipt["refunded_minor"] != 101000.0 || receipt["funding_confirmed"] != true || receipt["labour"].(map[string]any)["booking_id"] != c.booking {

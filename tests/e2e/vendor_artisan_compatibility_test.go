@@ -1394,10 +1394,10 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 // The returned unit represents exactly half of its goods, fee and tax.
 func exerciseGoodsRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64) {
 	t.Helper()
-	exerciseItemRefund(t, p, policy, rma, checkout, intent, reference, amount, 3)
+	exerciseItemRefund(t, p, policy, rma, checkout, intent, reference, amount, 3, "WALLET_CREDIT")
 }
 
-func exerciseItemRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64, expectedLines int) {
+func exerciseItemRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout, intent, reference string, amount int64, expectedLines int, strategy string) {
 	t.Helper()
 	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
 	admin := func(method, path string, body any) map[string]any {
@@ -1419,7 +1419,7 @@ func exerciseItemRefund(t *testing.T, p *crossEnv, policy ids.ID, rma, checkout,
 	admin("POST", "remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"WALLET_CREDIT", "ORIGINAL_INSTRUMENT"}, "evidence_services": []string{string(platform.ArtisanService)}})
 	ev := ids.New()
 	p.checked(p.signedCall(platform.ArtisanService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/remedy-evidence", map[string]any{"evidence_id": ev, "business_ref": "commerce:" + checkout, "reference": rma, "version": "1", "actor_ref": "inspector", "hash_ref": review["digest"], "observed_at": time.Now().Add(-time.Minute), "expires_at": time.Now().Add(time.Hour)}, ids.New().String()), 200)
-	exerciseRefundShares(t, admin, review, allocation, ev, authority, rma, variant, "tax-"+variant, amount, 2, "WALLET_CREDIT")
+	exerciseRefundShares(t, admin, review, allocation, ev, authority, rma, variant, "tax-"+variant, amount, 2, strategy)
 }
 
 func exerciseRefundShares(t *testing.T, admin func(string, string, any) map[string]any, review, allocation map[string]any, ev ids.ID, authority, rma, component, tax string, amount, divisor int64, strategy string) {

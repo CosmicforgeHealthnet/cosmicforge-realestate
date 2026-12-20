@@ -223,7 +223,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	p.stopAPI(platform.PaymentService)
 	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
 		env["PAYMENT_PROVIDER_CONFIG"] = strings.Replace(env["PAYMENT_PROVIDER_CONFIG"], `"MANAGER_FEE"`, `"MANAGER_FEE","MAINTENANCE"`, 1)
-		env["PAYMENT_PROVIDER_CONFIG"] = maintenanceRefundConfig(p.paystack, env["PAYMENT_PROVIDER_CONFIG"])
+		env["PAYMENT_PROVIDER_CONFIG"] = originalInstrumentRefundConfig(p.paystack, env["PAYMENT_PROVIDER_CONFIG"], "test-only-maintenance")
 	}
 	p.startAPI(platform.PaymentService)
 	p.restartWorker(platform.PaymentService)

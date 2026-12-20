@@ -81,6 +81,15 @@
         "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
         "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go"
       }
+    },
+    {
+      "id": "combined-original-instrument-refund",
+      "artifact": "process-compatibility-rehearsal.md",
+      "tests": {
+        "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go",
+        "TestOriginalInstrumentRefundDouble": "tests/e2e/vendor_original_refunds_test.go"
+      }
     }
   ]
 }

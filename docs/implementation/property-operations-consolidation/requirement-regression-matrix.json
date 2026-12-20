@@ -1447,7 +1447,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 278
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1468,6 +1468,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The combined test passed two seller orders under one payment, locked amounts, competing hold compensation and signed readback, separate installer earnings, partial goods wallet credit and independent paid-order dispute. Original-instrument refunds have separate passing evidence. The exact combined original-instrument partial refund remains open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The original-instrument mixed checkout rerun passed real Provider, Marketplace, Property Operations and Payment processes, confirmed the partial goods-and-tax refund against the original charge, preserved installation and released accepted installer earnings once. Two seller orders and the paid-order dispute also passed."
         }
       ]
     },

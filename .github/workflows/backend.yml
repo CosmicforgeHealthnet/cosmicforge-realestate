@@ -231,10 +231,12 @@ jobs:
           cases='TestComponentDirectories|TestCrossPlatformBootsEveryOwningService|TestCrossServiceCertificationFlows|TestPMJ10BusinessMaintenanceArtisanRealProcess'
           cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
           cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
+          timeout=30m
           if [[ "$PROCESS_SUITE" == provider ]]; then
-            cases='TestVendorArtisanPublicRouteCompatibility'
+            cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess'
+            timeout=45m
           fi
-          go test -race -count=1 -timeout=30m -v -json -run "^($cases)$" ./... \
+          go test -race -count=1 -timeout="$timeout" -v -json -run "^($cases)$" ./... \
             | tee property-operations-candidate.jsonl
           python3 ../../scripts/ci/check-process-tests.py candidate "$cases"
       - name: Preserve process test diagnostics

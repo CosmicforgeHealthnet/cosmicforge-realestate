@@ -12,13 +12,14 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func maintenanceRefundConfig(provider *paystackDouble, config string) string {
+func originalInstrumentRefundConfig(provider *paystackDouble, config, approvalRef string) string {
 	provider.mu.Lock()
 	defer provider.mu.Unlock()
 	if provider.refunds == nil {
 		provider.refunds = make(map[string]testOriginalRefund)
 	}
-	return strings.Replace(config, `"mode":"test"`, `"mode":"test","refund_approved":true,"refund_approval_ref":"test-only-maintenance"`, 1)
+	approved := fmt.Sprintf(`"mode":"test","refund_approved":true,"refund_approval_ref":%q`, approvalRef)
+	return strings.Replace(config, `"mode":"test"`, approved, 1)
 }
 
 // The fixture signs the Verification attestation, issuer authority, source evidence

@@ -15,6 +15,7 @@ The [machine-readable map](vendor-artisan-regression-map.json) retains prior evi
 - 3 passing named checks. [Provider contention](security-and-load-results.md)
 - 5 passing named checks. [Provider upgrade and recovery](provider-evidence.md)
 - 4 passing named checks. [Consolidated checkout and recovery](process-compatibility-rehearsal.md)
+- 3 passing named checks. [Combined original instrument refund](process-compatibility-rehearsal.md)
 
 The local column counts observed checks for each row. Exact final staging certification remains open.
 

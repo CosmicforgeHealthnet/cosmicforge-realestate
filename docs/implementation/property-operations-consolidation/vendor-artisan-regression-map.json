@@ -90,6 +90,15 @@
           "TestProviderReplayRealProcess": "tests/e2e/vendor_resilience_test.go",
           "TestVendorRentalAndVerifiedReviewRealProcess": "tests/e2e/vendor_rentals_test.go"
         }
+      },
+      {
+        "artifact": "process-compatibility-rehearsal.md",
+        "id": "combined-original-instrument-refund",
+        "tests": {
+          "TestCombinedCheckoutRealProcess": "tests/e2e/vendor_solar_test.go",
+          "TestOriginalInstrumentRefundDouble": "tests/e2e/vendor_original_refunds_test.go",
+          "TestPMJ10BusinessMaintenanceArtisanRealProcess": "tests/e2e/pm_business_maintenance_journey_test.go"
+        }
       }
     ],
     "scope": "LOCAL_DEVELOPMENT"
@@ -1973,7 +1982,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -2265,7 +2275,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -2421,7 +2432,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -2632,7 +2644,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3508,7 +3521,8 @@
             "retained-origin-suites"
           ],
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3557,7 +3571,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -3584,7 +3599,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3615,7 +3631,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3650,7 +3667,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3703,7 +3721,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3755,7 +3774,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -3781,7 +3801,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3809,7 +3830,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3836,7 +3858,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3864,7 +3887,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3891,7 +3915,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3917,7 +3942,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3944,7 +3970,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3970,7 +3997,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -3997,7 +4025,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4031,7 +4060,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4062,7 +4092,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4088,7 +4119,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4118,7 +4150,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4144,7 +4177,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4175,7 +4209,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4204,7 +4239,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -4343,7 +4379,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -5135,7 +5172,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5285,7 +5323,8 @@
             "provider-contention"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5314,7 +5353,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5387,7 +5427,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5690,7 +5731,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5730,7 +5772,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5764,7 +5807,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -5789,7 +5833,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5817,7 +5862,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5848,7 +5894,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -5877,7 +5924,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -6193,7 +6241,8 @@
             "provider-contention"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanPreventiveMaintenance": [
             "retained-origin-suites"
@@ -6404,7 +6453,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6787,7 +6837,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6821,7 +6872,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6856,7 +6908,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6885,7 +6938,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6909,7 +6963,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6953,7 +7008,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -6977,7 +7033,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7001,7 +7058,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7064,7 +7122,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7105,7 +7164,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7234,7 +7294,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7409,7 +7470,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7453,7 +7515,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7478,7 +7541,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -7544,7 +7608,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -7663,10 +7728,12 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -8641,7 +8708,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -8702,7 +8770,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -8742,7 +8811,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -8782,7 +8852,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -9058,7 +9129,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -9114,7 +9186,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanPreventiveMaintenance": [
             "retained-origin-suites"
@@ -9375,7 +9448,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -9488,7 +9562,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestResidentVisitAuthority": [
             "retained-origin-suites"
@@ -9615,7 +9690,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -9904,7 +9980,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestResidentVisitAuthority": [
             "retained-origin-suites"
@@ -9955,7 +10032,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -9990,7 +10068,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -10032,7 +10111,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -10097,7 +10177,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -10364,7 +10445,8 @@
             "provider-contention"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -10397,7 +10479,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -10516,7 +10599,8 @@
             "provider-contention"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -11275,10 +11359,12 @@
             "provider-upgrade-and-recovery"
           ],
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -11387,7 +11473,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestProviderReplayRealProcess": [
             "consolidated-checkout-and-recovery"
@@ -11661,13 +11748,15 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestCrossServiceCertificationFlows": [
             "candidate-process"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestProviderReplayRealProcess": [
             "consolidated-checkout-and-recovery"
@@ -11862,13 +11951,15 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestCrossServiceCertificationFlows": [
             "candidate-process"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestProviderReplayRealProcess": [
             "consolidated-checkout-and-recovery"
@@ -12549,7 +12640,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -12767,7 +12859,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -12798,7 +12891,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -12828,7 +12922,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -12860,7 +12955,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
@@ -13001,7 +13097,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding": [
             "retained-origin-suites"
@@ -13032,7 +13129,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -13112,7 +13210,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -13139,7 +13238,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestPartnerArtisanAssetHistory": [
             "retained-origin-suites"
@@ -13280,7 +13380,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -13306,7 +13407,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -13336,7 +13438,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -13475,7 +13578,8 @@
             "retained-origin-suites"
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -13813,7 +13917,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestCombinedCheckoutRealProcess": [
-            "consolidated-checkout-and-recovery"
+            "consolidated-checkout-and-recovery",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -14392,7 +14497,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -16658,7 +16764,8 @@
       "target_pass_evidence": {
         "runs_by_test": {
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
-            "candidate-process"
+            "candidate-process",
+            "combined-original-instrument-refund"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"

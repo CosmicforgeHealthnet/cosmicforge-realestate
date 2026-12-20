@@ -9,7 +9,7 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 - The Property Operations API, worker and migrate commands host both source schemas and their 99 origin migrations in one database. The disposable combined process stack verified 11 running components and 10 database owners.
 - The canonical identity and workspace paths verify source proof, MFA and current authority. Canonical property import and approved reads preserve qualified source IDs, audit and role boundaries. The expanded views cover property graph and selected utilities and maintenance reads.
 - The disposable migration restored 595 origin tables, reconciled 405 fixture rows, resumed two induced interruptions and replayed without duplicate effects. The recovery drill reconciled 407 rows, preserved exact event IDs and blocked simple reversal after the first committed target write.
-- Real local counterpart tests covered signed maintenance, Marketplace publication and checkout, Professional findings, Media evidence, Admin disputes, Payment refunds, and broker recovery. The canonical module, mobile shell, two production web builds and focused counterpart integrations have separate records.
+- Real local counterpart tests covered signed maintenance, Marketplace publication and checkout, Professional findings, Media evidence, Admin disputes, original-instrument partial refunds, and broker recovery. The canonical module, mobile shell, two production web builds and focused counterpart integrations have separate records.
 - The Provider register preserves all 428 requirement groups, 43 journeys and 133 V5 crosswalk entries. The exact-SHA collector checks the final topology and package paths alongside the original release criteria.
 
 ## Counterpart results
@@ -26,6 +26,8 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Media & Document | The real Professional evidence path and focused private-media checks passed. Verification owns the legal decision. |
 | Notification | Original Owner OTP and the Business employee invitation were delivered by the real local Notification worker to the isolated SMTP capture. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
+
+The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, five meet their local completion checks and 41 have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 
