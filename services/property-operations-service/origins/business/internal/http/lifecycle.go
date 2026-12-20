@@ -16,7 +16,9 @@ import (
 
 func (h *Handler) registerLifecycle(r chi.Router) {
 	r.Post("/organisation/lifecycle", h.changeLifecycle)
+	r.Post("/organisation/lifecycle/reviews", h.requestCompanyReview)
 	r.Get("/organisation/closure-readiness", h.closureStatus)
+	r.Post("/organisation/representative-verification", h.verifyRepresentative)
 	r.Post("/organisation/representative", h.changeRepresentative)
 	r.Get("/audit-events", h.listAudit)
 }
@@ -50,12 +52,7 @@ func (h *Handler) closureStatus(w http.ResponseWriter, r *http.Request) {
 	reply(w, r, 200, map[string]any{"ready": ready, "blockers": blockers}, err)
 }
 func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		State      organisation.State `json:"state"`
-		Version    int64              `json:"version"`
-		Reason     string             `json:"reason"`
-		ApprovalID ids.ID             `json:"approval_id,omitempty"`
-	}
+	var in lifecycleInput
 	if !decode(w, r, &in) {
 		return
 	}
@@ -73,6 +70,14 @@ func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		reply(w, r, 0, nil, err)
 		return
+	}
+	var sourceProof reviewSource
+	if in.Review != nil {
+		sourceProof, err = h.citedSuspension(r.Context(), t, in)
+		if err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
 	}
 	// Resuming operations requires a fresh authenticated provider read. A cached
 	// VERIFIED link must not override a newer restriction during an outage.
@@ -154,6 +159,11 @@ func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
 				return 0, nil, err
 			}
 		}
+		if in.Review != nil {
+			if err = h.consumeCitedSuspension(ctx, tx, t, in, sourceProof); err != nil {
+				return 0, nil, err
+			}
+		}
 		if err = organisation.Transition(state, in.State, v, h.Auth.Service.Now().UTC(), ready); err != nil {
 			return 0, nil, apperrors.Conflict("LIFECYCLE_CONFLICT", "Invalid organisation state transition.")
 		}
@@ -198,17 +208,13 @@ func (h *Handler) changeRepresentative(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, err)
 		return
 	}
-	if h.RepresentativeAuthority == nil {
-		reply(w, r, 0, nil, apperrors.Unavailable("Verification Service does not yet expose legal representative authority assertions."))
+	if t.Account != t.Representative || in.Account == t.Account || in.ApprovalID.ValidateV7() != nil {
+		reply(w, r, 0, nil, representativeDenied())
 		return
 	}
-	assertion, err := h.RepresentativeAuthority.Representative(r.Context(), t.Organisation, in.Account, in.Verification)
+	kyb, expiry, err := h.representativeProof(r.Context(), t, in.Account, in.Verification)
 	if err != nil {
-		reply(w, r, 0, nil, apperrors.Unavailable("Representative authority is unavailable."))
-		return
-	}
-	if !assertion.Verified || assertion.OrganisationID != t.Organisation || assertion.AccountID != in.Account || assertion.CaseID != in.Verification || !h.Auth.Service.Now().Before(assertion.ExpiresAt) {
-		reply(w, r, 0, nil, apperrors.PermissionDenied("Current representative authority required."))
+		reply(w, r, 0, nil, err)
 		return
 	}
 	h.execute(w, r, "organisation:representative", in, "organisation:write", "COMPANY", ids.Nil, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
@@ -222,12 +228,8 @@ func (h *Handler) changeRepresentative(w http.ResponseWriter, r *http.Request) {
 		if err = h.requirePrivilegeChange(ctx, tx, t, "REPRESENTATIVE_CHANGE", target.Scope, in.ApprovalID, in); err != nil {
 			return 0, nil, err
 		}
-		var active bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM staff_memberships m JOIN business_accounts a ON a.id=m.account_id WHERE m.organisation_id=$1 AND m.account_id=$2 AND m.status='ACTIVE' AND a.status='ACTIVE' AND m.effective_at<=now() AND (m.expires_at IS NULL OR m.expires_at>now()))`, t.Organisation, in.Account).Scan(&active); err != nil {
+		if err = h.lockRepresentative(ctx, tx, t, in.Account, kyb, expiry); err != nil {
 			return 0, nil, err
-		}
-		if !active {
-			return 0, nil, apperrors.PermissionDenied("The successor must have an active membership.")
 		}
 		tag, err := tx.Exec(ctx, `UPDATE organisations SET representative_account_id=$3,version=version+1,authorization_version=authorization_version+1,updated_at=now() WHERE id=$1 AND version=$2`, t.Organisation, in.Version, in.Account)
 		if err != nil {

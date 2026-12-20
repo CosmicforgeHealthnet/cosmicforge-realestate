@@ -112,6 +112,15 @@ func (s *Service) RequestRefund(ctx context.Context, in RefundRequest, key strin
 	if e != nil {
 		return RefundAttempt{}, e
 	}
+	if in.Strategy != "ORIGINAL_INSTRUMENT" {
+		var projectDeposit bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM project_charge_bindings WHERE quote_id=$1 AND phase='DEPOSIT')`, a.QuoteID).Scan(&projectDeposit); e != nil {
+			return RefundAttempt{}, e
+		}
+		if projectDeposit {
+			return RefundAttempt{}, core.Fail(403, "PROJECT_DEPOSIT_ORIGINAL_RAIL_REQUIRED")
+		}
+	}
 	if !has(rp.RefundStrategies, in.Strategy) {
 		return RefundAttempt{}, core.Fail(403, "REFUND_STRATEGY_DISABLED")
 	}

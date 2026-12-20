@@ -40,6 +40,18 @@ BUSINESS = {
 # continue through their own dedicated authentication boundaries.
 PRIVATE_AUTH = {'auth', 'account', 'me', 'devices', 'memberships', 'sessions'}
 
+PROJECT_PAYMENTS = (
+    ('GET', '/payables', 'projectPayables'),
+    ('POST', '/preview', 'previewProjectCharge'),
+    ('POST', '/authorize', 'authorizeProjectCharge'),
+    ('GET', '/{charge}', 'readProjectCharge'),
+    ('POST', '/{charge}/checkout', 'checkoutProjectCharge'),
+    ('POST', '/{charge}/allocate', 'allocateProjectCharge'),
+    ('POST', '/{charge}/external', 'recordExternalProjectCharge'),
+    ('POST', '/{charge}/release', 'releaseProjectCharge'),
+    ('GET', '/{charge}/refunds/{refund}', 'readProjectChargeRefund'),
+)
+
 
 def generate():
     ledger = json.loads(INVENTORY.read_text(encoding='utf-8'))
@@ -80,6 +92,20 @@ def generate():
         if any(not field or any(c in field for c in '\t\r\n') for field in fields):
             raise ValueError(f'Invalid operation {method} {path}')
         rows.append('\t'.join(fields))
+    for origin in ('personal', 'business'):
+        resource = f'property-operations/{origin}/project-authorizations/{{id}}'
+        additions = [
+            (method, '/api/v1/' + resource + '/payments' + path, name, 'api-gateway')
+            for method, path, name in PROJECT_PAYMENTS
+        ]
+        additions.append(('GET', '/internal/v1/' + resource + '/charges/{charge}',
+                          'readAuthorizedProjectCharge', 'artisan-service,payment-service'))
+        for method, path, name, caller in additions:
+            key = (method, re.sub(r'\{[^}]+\}', '{}', path))
+            if key in seen:
+                raise ValueError(f'Duplicate project payment mapping {method} {path}')
+            seen.add(key)
+            rows.append('\t'.join((method, path, name, caller)))
     return ('\n'.join(sorted(rows)) + '\n').encode()
 
 

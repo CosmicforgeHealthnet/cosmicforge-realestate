@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-526 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+527 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -332,6 +332,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /privacy/requests/{id}/handovers | Account | [proposeHandover](../../../services/vendor-artisan-service/internal/usecases/privacy_handover.go) | 201 | Required |
 | POST /profile/verification | Legacy Artisan | [startVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 202 | Required |
 | POST /profile/verification/refresh | Legacy Artisan | [refreshVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Required |
+| POST /project-supply/{id}/earnings | Account | [projectEarnings](../../../services/vendor-artisan-service/internal/usecases/project_earnings.go) | 200 | Required |
 | POST /quote-requests/{id}/submit | Legacy Artisan | [submitQuote](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
 | POST /reports/exports | Account | [requestReport](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 201 | Required |
 | POST /reviews/{id}/challenge | Account | [feedbackReply](../../../services/vendor-artisan-service/internal/usecases/reviews.go) | 202 | Required |
@@ -538,7 +539,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 
 ## Internal operations
 
-206 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
+207 methods under /internal/v1. See [OpenAPI](../../../contracts/internal/openapi/artisan-service-domain.yaml) for parameters, requests and responses.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
 |---|---|---|---|---|
@@ -712,6 +713,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/pos-charges/{id} | MarketplaceService | [acceptCharge](../../../services/vendor-artisan-service/internal/usecases/pos_payment.go) | 200 | Required |
 | POST /vendor-artisan/procurement/awards | BusinessOperationsService, IndividualOwnerService | [businessAward](../../../services/vendor-artisan-service/internal/usecases/business_awards.go) | 200 | Required |
 | POST /vendor-artisan/procurement/requests | BusinessOperationsService, IndividualOwnerService | [publishBusinessRFQ](../../../services/vendor-artisan-service/internal/usecases/business_procurement.go) | 200 | Required |
+| POST /vendor-artisan/project-supply/contracts/{id}/payables | BusinessOperationsService, IndividualOwnerService | [projectPayables](../../../services/vendor-artisan-service/internal/usecases/project_payables.go) | 200 | Declared |
 | POST /vendor-artisan/project-supply/evidence | BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService | [projectPhoto](../../../services/vendor-artisan-service/internal/usecases/project_photo.go) | 200 | Declared |
 | POST /vendor-artisan/project-supply/requests | ProfessionalServicesService | [requestProject](../../../services/vendor-artisan-service/internal/usecases/project_requests.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/seal | ProfessionalServicesService | [sealProjectSchedule](../../../services/vendor-artisan-service/internal/usecases/project_requests.go) | 200 | Required |

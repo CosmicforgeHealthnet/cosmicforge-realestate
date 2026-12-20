@@ -38,6 +38,9 @@ type Subject struct {
 
 // Case is the subset of the verification case used here.
 type Case struct {
+	RequestedByService string `json:"requested_by_service"`
+	OrganizationID     ids.ID `json:"organization_id"`
+
 	SupersedesID   *ids.ID    `json:"supersedes_verification_id,omitempty"`
 	VerificationID ids.ID     `json:"verification_id"`
 	Type           string     `json:"verification_type"`

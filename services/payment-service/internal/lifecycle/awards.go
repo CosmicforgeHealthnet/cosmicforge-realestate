@@ -21,6 +21,10 @@ func (s *Service) prepareAward(ctx context.Context, tx pgx.Tx, c FinancialCase, 
 	if e := load(ctx, tx, `SELECT snapshot FROM locked_quotes WHERE quote_id=$1`, c.QuoteID, &original); e != nil {
 		return derivedAward{}, e
 	}
+	if original.Project != nil && original.Project.Phase == "DEPOSIT" {
+		// This liability is reserved for the payer's original instrument.
+		return derivedAward{}, core.Fail(403, "PROJECT_DEPOSIT_ORIGINAL_RAIL_REQUIRED")
+	}
 	q := original
 	q.ID = ids.New()
 	q.AmountMinor = amount

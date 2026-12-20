@@ -51,3 +51,38 @@ The [implementation register](../../docs/product/payments/IMPLEMENTATION_COVERAG
 and [closure record](../../docs/product/payments/CLOSURE_REPORT.md) state the actual
 implemented behavior and certification limits. No real sandbox, staging or
 production approval is implied by local passing tests.
+
+## Approved project payments
+
+Configure the Payment API with `INDIVIDUAL_OWNER_SERVICE_URL` and
+`BUSINESS_OPERATIONS_SERVICE_URL` for the participating origins. The two
+URLs may resolve to the consolidated host. The original signed service,
+payer account and company delegation still have to match. An unconfigured
+origin cannot authorize a project payment.
+
+Each installment, deposit, milestone or final payment has its own source
+approval. The [internal API](../../contracts/internal/openapi/payment-service.yaml)
+accepts this as `project` on a locked quote. Payment rechecks the approval
+at collection and uses the existing goods or trade policy. Each order or
+booking has one cumulative ceiling across payment modes. An expired or
+ambiguous attempt keeps its reservation for reconciliation. Retry with
+the original charge and idempotency key.
+
+The source must present separate acceptance evidence before a funded
+beneficiary line can be released. A refundable deposit stays on the
+payer's segregated liability line. An approved return uses the original
+instrument through the existing case and refund review.
+
+An `EXTERNAL` quote cannot create an intent. Signed sources can submit a
+transfer reference to `POST /internal/v1/project-external-records` with
+`Idempotency-Key` set to `project-external:<quote_id>`. Payment requires
+independent proof of final direct settlement, both parties, amount,
+currency, approval digest and settlement time. Only the dedicated
+`PROJECT_SETTLEMENT_READBACK` test adapter can supply that proof. Without
+an approved reader this operation remains unavailable. A verified record
+appears in `receipt.external` and never credits a wallet, funds an allocation
+or establishes a fee waiver.
+
+Run `go test -p 1 -count=1 -run '^TestProject' ./tests/integration` against
+a disposable PostgreSQL test cluster. The tests use signed local origin
+fixtures and local financial provider doubles.

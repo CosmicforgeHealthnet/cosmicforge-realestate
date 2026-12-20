@@ -324,6 +324,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/vendor/project-supply/{id}/bids", s.submitSiteBid)
 			r.Post("/vendor/project-supply/{id}/dispatch", s.dispatchSiteOrder)
 			r.Post("/vendor/project-supply/{id}/invoices", s.issueSiteInvoice)
+			r.Post("/project-supply/{id}/earnings", s.projectEarnings)
 			r.Get("/vendor/procurement/supplier-performance", s.supplierPerformance)
 			r.Get("/vendor/procurement/supply-agreements", s.supplyList)
 			r.Post("/vendor/procurement/supply-agreements", s.proposeSupply)
@@ -650,6 +651,7 @@ func (s *svc) app() domainkit.App {
 		Internal: func(r chi.Router) {
 			r.Get("/vendor-artisan/project-supply/contracts/{id}/progress", onlyCallers(s.projectProgress, platform.ProfessionalServicesService))
 			r.Get("/vendor-artisan/project-supply/contracts/{id}/completion", onlyCallers(s.projectCompletion, platform.ProfessionalServicesService))
+			r.Post("/vendor-artisan/project-supply/contracts/{id}/payables", onlyCallers(s.projectPayables, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Post("/vendor-artisan/project-supply/evidence", onlyCallers(s.projectPhoto, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.BusinessOperationsService))
 			r.Post("/vendor-artisan/project-supply/seal", onlyCallers(s.sealProjectSchedule, platform.ProfessionalServicesService))
 			r.Post("/vendor-artisan/project-supply/requests", onlyCallers(s.requestProject(false), platform.ProfessionalServicesService))

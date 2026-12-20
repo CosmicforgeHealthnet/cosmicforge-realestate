@@ -110,6 +110,59 @@ func TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman(t *testing.T) {
 	if !found {
 		t.Fatal("official handoff folder missing")
 	}
+	// Each extension has its own pinned, checked contract. The complete
+	// legacy inventory must still match both original handoff files.
+	candidate := map[string]int{}
+	for _, pair := range []struct{ file, operation, cited string }{
+		{"company-review", "lifecycle/reviews", "lifecycle"},
+		{"representative-verification", "representative-verification", "representative"},
+	} {
+		var spec struct {
+			Operation string `json:"x-operation"`
+			Cited     string `json:"x-cited-operation"`
+		}
+		read("contracts/schemas/property-operations-"+pair.file+".schema.json", &spec)
+		const prefix = "POST /api/v1/business/organisation/"
+		if spec.Operation != prefix+pair.operation || spec.Cited != prefix+pair.cited {
+			t.Fatal("candidate operation drift", pair.file)
+		}
+		candidate[spec.Operation] = 0
+	}
+	var payments struct {
+		Operations []string `json:"x-business-operations"`
+	}
+	read("contracts/schemas/property-operations-project-payment.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"GET /api/v1/business/project-authorizations/{id}/payments/payables",
+		"POST /api/v1/business/project-authorizations/{id}/payments/preview",
+		"POST /api/v1/business/project-authorizations/{id}/payments/authorize",
+		"GET /api/v1/business/project-authorizations/{id}/payments/{charge}",
+		"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/checkout",
+		"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/allocate",
+		"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/external",
+		"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/release",
+		"GET /api/v1/business/project-authorizations/{id}/payments/{charge}/refunds/{refund}",
+		"GET /internal/v1/business-supply/project-authorizations/{id}/charges/{charge}",
+	}) {
+		t.Fatal("Business project payment contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
+	legacy := []string{}
+	for _, name := range registered {
+		if _, ok := candidate[name]; ok {
+			candidate[name]++
+		} else {
+			legacy = append(legacy, name)
+		}
+	}
+	for path, count := range candidate {
+		if count != 1 {
+			t.Fatalf("registered %d routes for %s", count, path)
+		}
+	}
+	registered = legacy
 	sort.Strings(registered)
 	sort.Strings(documented)
 	sort.Strings(postman)

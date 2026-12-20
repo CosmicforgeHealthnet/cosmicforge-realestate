@@ -45,6 +45,18 @@ class ProviderOperationsTest(unittest.TestCase):
             with self.subTest(replacement=new), self.assertRaises(ValueError):
                 integrity.check_catalogue(sample.replace(old, new), "")
 
+    def test_project_evidence_cannot_exempt_earnings(self):
+        for name, internal, auth in (
+            ("POST /vendor-artisan/project-supply/contracts/{id}/payables", True, "serviceToken"),
+            ("POST /project-supply/{id}/earnings", False, "bearerAuth"),
+        ):
+            header = {"name": "Idempotency-Key", "in": "header", "required": not internal}
+            op = {"security": [{auth: []}], "responses": {"200": {}, "default": {}}, "parameters": [header]}
+            integrity.validate_operation(name, op, internal)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "idempotency"):
+                header["required"] = internal
+                integrity.validate_operation(name, op, internal)
+
     def test_missing_role_or_command_key(self):
         op = {"security": [{"bearerAuth": []}], "responses": {"201": {}, "default": {}},
               "parameters": [{"name": "Idempotency-Key", "in": "header", "required": True}]}

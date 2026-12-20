@@ -742701,6 +742701,50 @@
           }
         },
         {
+          "name": "POST /project-supply/{id}/earnings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/project-supply/{{id}}/earnings",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "project-supply",
+                "{{id}}",
+                "earnings"
+              ]
+            },
+            "description": "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_domain\": \"\",\n  \"sponsor_id\": \"{{sponsor_id}}\",\n  \"grant_id\": \"{{grant_id}}\",\n  \"charge_id\": \"{{charge_id}}\",\n  \"digest\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /vendor/project-supply/{id}/invoices",
           "request": {
             "method": "POST",
@@ -763336,6 +763380,50 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"listing_id\": \"{{listing_id}}\",\n  \"listing_version\": 1,\n  \"variant_id\": \"{{variant_id}}\",\n  \"lot_id\": \"{{lot_id}}\",\n  \"amount_minor\": 1,\n  \"terms\": \"\",\n  \"expires_at\": \"\",\n  \"quantity\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /project-supply/{id}/earnings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/project-supply/{{id}}/earnings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "project-supply",
+                    "{{id}}",
+                    "earnings"
+                  ]
+                },
+                "description": "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source_domain\": \"\",\n  \"sponsor_id\": \"{{sponsor_id}}\",\n  \"grant_id\": \"{{grant_id}}\",\n  \"charge_id\": \"{{charge_id}}\",\n  \"digest\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

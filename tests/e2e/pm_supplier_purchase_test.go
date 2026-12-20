@@ -14,6 +14,11 @@ import (
 // its lots. Only public APIs are used to establish and fulfil this order.
 func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	t.Helper()
+	return supplyPropertyAt(t, p, nil)
+}
+
+func supplyPropertyAt(t *testing.T, p *crossEnv, development *ids.ID) *bizEnv {
+	t.Helper()
 	source := processService(platform.BusinessOperationsService)
 	prefix := ""
 	if source == platform.PropertyOperationsService {
@@ -26,7 +31,7 @@ func supplyBusinessProperty(t *testing.T, p *crossEnv) *bizEnv {
 	p.startAPI(platform.BusinessOperationsService)
 	p.restartWorker(platform.BusinessOperationsService)
 	b := onboardBusinessAs(t, p, "Supply House", "RC6321800", "room_status:inspect")
-	b.supplyBusiness()
+	b.supplyBusinessSite(nil, development)
 	return b
 }
 
@@ -35,20 +40,29 @@ type managerPurchase struct {
 	manager *businessManager
 }
 
-func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) managerPurchase {
+func (m *businessManager) supplyRequest(t *testing.T) func(string, string, any, int) response {
+	t.Helper()
+	return func(method, path string, body any, want int) response {
+		t.Helper()
+		return mustStatus(t, m.p.as(m.tok, method, "/api/v1/property-manager"+path, body), want)
+	}
+}
+
+func newSupplyManager(t *testing.T, p *crossEnv, b *bizEnv, email string, limit int64, hire bool) *businessManager {
 	t.Helper()
 	b.stepUp(b.owner)
 	b.stepUp(b.approver)
-	m := &businessManager{p: p, b: b, email: "materials@manager.cross"}
+	label, title, purpose := "supply-mandate", "Maintenance material requisition", "Materials management"
+	if hire {
+		label, title, purpose = "hire-mandate", "Inspected equipment hire", "Grounds maintenance equipment"
+	}
+	m := &businessManager{p: p, b: b, email: email}
 	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, m.email)
-	evidence := p.upload(b.owner.access, "DOCUMENT", "supply-mandate.pdf", "application/pdf", pdf("Maintenance material requisition"), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
-	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": "Materials management", "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().AddDate(0, 0, 30), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": 858500}})
+	evidence := p.upload(b.owner.access, "DOCUMENT", label+".pdf", "application/pdf", pdf(title), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})
+	assignment := b.opsCreate(b.owner, "/manager-assignments", map[string]any{"scope_id": b.property, "kind": "PROPERTY_MANAGER", "title": purpose, "counterparty_reference": "property-manager-service:account:" + m.id.String(), "ends_at": time.Now().UTC().AddDate(0, 0, 30), "attributes": map[string]any{"capabilities": []string{"maintenance:write"}, "mandate_reference": "supplies", "supply_limit_minor": limit}})
 	approval := b.approval("EXTERNAL_MANAGER_ACCESS", "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": assignment.ID, "action": "ACTIVATE", "version": assignment.Version}, "PROPERTY", b.property)
 	m.assignment = b.opsMove(b.owner, "/manager-assignments", assignment, map[string]any{"action": "ACTIVATE", "approval_id": approval, "evidence_refs": []ids.ID{evidence}})
-	pm := func(method, path string, body any, want int) response {
-		t.Helper()
-		return mustStatus(t, p.as(m.tok, method, "/api/v1/property-manager"+path, body), want)
-	}
+	pm := m.supplyRequest(t)
 	eventually(t, 60*time.Second, "manager material mandate", func() bool {
 		var list struct{ Items []struct{ ID ids.ID } }
 		pm("GET", "/mandates", nil, 200).data(t, &list)
@@ -60,6 +74,14 @@ func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, wareh
 	mandate := "/mandates/" + m.mandate.String()
 	pm("POST", mandate+"/accept", map[string]any{}, 200)
 	m.stepUp(t)
+	return m
+}
+
+func exerciseManagerPurchase(t *testing.T, p *crossEnv, b *bizEnv, seller, warehouse, product, variant string) managerPurchase {
+	t.Helper()
+	m := newSupplyManager(t, p, b, "materials@manager.cross", 858500, false)
+	pm := m.supplyRequest(t)
+	mandate := "/mandates/" + m.mandate.String()
 	const vendor = platform.VendorArtisanAPIPrefix + "/vendor"
 	mustStatus(t, p.as(seller, "POST", vendor+"/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": "PM-SUPPLY", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}), 201)
 	catalogue := pm("GET", "/supply-offers?mandate_source=BUSINESS&mandate_id="+m.mandate.String()+"&kind=GOODS", nil, 200)

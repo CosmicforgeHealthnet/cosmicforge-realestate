@@ -128,7 +128,7 @@ func validateRecipients(ctx context.Context, db query, p Policy, q Quote) error 
  AND EXISTS(SELECT FROM verification_refs v WHERE v.identity_id=i.identity_id AND v.state='VERIFIED' AND v.expires_at>=$4)
  FOR SHARE OF a,w,i`, *c.Beneficiary, q.PayerWalletID, string(platform.ArtisanService), q.ExpiresAt).Scan(&a)
 		net := c.AmountMinor - c.FeeMinor
-		if err != nil || net <= 0 || a.BusinessRef != q.BusinessRef || a.Currency != q.Currency || !has(a.Components, c.Kind) || !commerceEntitlement(p.Key, c.Kind, "BENEFICIARY", a) || net > a.MaxMinor-used[a.ID] {
+		if err != nil || net <= 0 || !projectPayee(q.Project, a) || a.BusinessRef != q.BusinessRef || a.Currency != q.Currency || !has(a.Components, c.Kind) || !commerceEntitlement(p.Key, c.Kind, "BENEFICIARY", a) || net > a.MaxMinor-used[a.ID] {
 			return fail("COMMERCE_ENTITLEMENT_MISMATCH")
 		}
 		used[a.ID] += net

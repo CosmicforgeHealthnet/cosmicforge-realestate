@@ -1090,6 +1090,37 @@
       }
     },
     {
+      "name": "POST /internal/v1/project-external-records",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{service_token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "project-external:{{quote_id}}"
+          }
+        ],
+        "url": "{{payment_base_url}}/internal/v1/project-external-records",
+        "description": "Exact source actor and approved external quote only. Idempotency-Key project-external:{quote_id}. Requires independent final institution readback. Does not move or credit funds.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"provider_account_id\": \"{{provider_account_id}}\",\n  \"quote_id\": \"{{quote_id}}\",\n  \"reference\": \"{{reference}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "POST /internal/v1/locked-quotes",
       "request": {
         "method": "POST",

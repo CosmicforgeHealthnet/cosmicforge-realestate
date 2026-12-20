@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Business successor identity evidence",
+  "x-operation": "POST /api/v1/business/organisation/representative-verification",
+  "x-cited-operation": "POST /api/v1/business/organisation/representative",
+  "description": "An active staff member with organisation read scope and recent MFA submits their own private Business identity file under an Idempotency-Key. The returned verification_id identifies a decision only. A change requires the current representative and an independent REPRESENTATIVE_CHANGE approval for the exact operation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "media_id"
+  ],
+  "properties": {
+    "media_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    }
+  }
+}

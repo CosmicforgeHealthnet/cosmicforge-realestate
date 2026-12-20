@@ -452,6 +452,11 @@ func (s *Service) spendWalletTx(ctx context.Context, tx pgx.Tx, w core.Wallet, i
 	if e = load(ctx, tx, `SELECT snapshot FROM locked_quotes WHERE quote_id=$1 FOR SHARE`, in.QuoteID, &q); e != nil {
 		return Allocation{}, e
 	}
+	// A project debit requires a fresh signed source approval and can
+	// only use its designated project rail.
+	if q.Project != nil {
+		return Allocation{}, core.Fail(403, "PROJECT_COLLECTION_REQUIRED")
+	}
 	if q.PayerWalletID != w.WalletID || q.PayerConsentRef != in.ConsentRef || q.QuoteVersion != in.QuoteVersion || q.AmountMinor != in.AmountMinor || q.Currency != in.Currency || q.Currency != w.Currency {
 		return Allocation{}, core.Fail(403, "WALLET_OBLIGATION_CONTEXT_MISMATCH")
 	}

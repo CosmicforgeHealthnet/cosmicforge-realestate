@@ -69,13 +69,14 @@ func TestDispatchInventory(t *testing.T) {
 			public++
 		}
 	}
-	if public != 1445 || internal != 153 || denied != 67 {
+	if public != 1445+18 || internal != 153+2 || denied != 67 {
 		t.Fatalf("review route inventory: %d public, %d internal, %d excluded", public, internal, denied)
 	}
 }
 
 func TestDispatchCallerBoundaries(t *testing.T) {
 	id := ids.New().String()
+	charge := ids.New().String()
 	tests := []struct {
 		method, path, target string
 		callers              []platform.Service
@@ -90,6 +91,9 @@ func TestDispatchCallerBoundaries(t *testing.T) {
 		{"POST", "/internal/v1/property-operations/business/channel-financial-inputs", "/internal/v1/business-supply/channel-financial-inputs", []platform.Service{platform.PaymentService, platform.AdminService}},
 		{"POST", "/internal/v1/property-operations/business/partner-records/dispute/" + id + "/transitions", "/internal/v1/business-supply/partner-records/dispute/" + id + "/transitions", []platform.Service{platform.ArtisanService, platform.AdminService, platform.ProfessionalServicesService}},
 		{"POST", "/internal/v1/property-operations/personal/sale-offers", "/internal/v1/owner/sale-offers", []platform.Service{platform.MarketplaceService}},
+		{"POST", "/api/v1/property-operations/business/project-authorizations/" + id + "/payments/authorize", "/api/v1/business/project-authorizations/" + id + "/payments/authorize", []platform.Service{platform.APIGateway}},
+		{"GET", "/internal/v1/property-operations/personal/project-authorizations/" + id + "/charges/" + charge, "/internal/v1/owner/project-authorizations/" + id + "/charges/" + charge, []platform.Service{platform.ArtisanService, platform.PaymentService}},
+		{"GET", "/internal/v1/property-operations/business/project-authorizations/" + id + "/charges/" + charge, "/internal/v1/business-supply/project-authorizations/" + id + "/charges/" + charge, []platform.Service{platform.ArtisanService, platform.PaymentService}},
 	}
 	for _, tc := range tests {
 		for _, caller := range platform.Services() {

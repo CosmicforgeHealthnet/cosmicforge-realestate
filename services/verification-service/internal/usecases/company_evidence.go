@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"strings"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/media"
@@ -12,9 +13,16 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
+// Only the retained Business successor flow opts into this purpose. Other
+// identity checks keep their existing contracts.
+func representativeIdentity(c db.VerificationCase) bool {
+	return c.VerificationType == string(domain.TypeIdentity) && c.CallerReference != nil &&
+		strings.HasPrefix(*c.CallerReference, "representative:")
+}
+
 func businessEvidence(c db.VerificationCase) bool {
 	return c.SubjectDomain == string(platform.DomainBusinessOperations) &&
-		(c.VerificationType == string(domain.TypeBusiness) ||
+		(representativeIdentity(c) || c.VerificationType == string(domain.TypeBusiness) ||
 			c.VerificationType == string(domain.TypeOperatingCapacity) ||
 			c.VerificationType == string(domain.TypePropertyAuthority))
 }
@@ -36,7 +44,19 @@ func businessEvidenceApplicant(ctx context.Context, c db.VerificationCase) (acto
 		return ids.Nil, ids.Nil, apperrors.PermissionDenied("Business verification requires the authorized source.")
 	}
 	d := p.Delegation
-	if c.VerificationType == string(domain.TypePropertyAuthority) {
+	if representativeIdentity(c) {
+		ref := strings.Split(*c.CallerReference, ":")
+		if c.SubjectType != string(domain.SubjectUser) || c.SubjectID != d.ActorID ||
+			c.RequestedByActorDomain == nil || *c.RequestedByActorDomain != string(platform.DomainBusinessOperations) ||
+			c.RequestedByActorID == nil || *c.RequestedByActorID != d.ActorID ||
+			c.OrganizationID == nil || len(ref) != 3 || ref[1] != c.OrganizationID.String() {
+			return ids.Nil, ids.Nil, apperrors.PermissionDenied("Representative evidence requires its original applicant and company.")
+		}
+		if _, e := ids.ParseV7(ref[2]); e != nil {
+			return ids.Nil, ids.Nil, apperrors.PermissionDenied("Representative evidence requires an exact company verification reference.")
+		}
+		org = *c.OrganizationID
+	} else if c.VerificationType == string(domain.TypePropertyAuthority) {
 		if c.SubjectType != string(domain.SubjectProperty) {
 			return ids.Nil, ids.Nil, apperrors.PermissionDenied("Property verification requires the bound title subject.")
 		}
@@ -71,7 +91,7 @@ func checkBusinessMedia(ctx context.Context, c db.VerificationCase, id ids.ID, i
 		return err
 	}
 	permitted := !actor.IsZero() && info.OwnerType == "USER" && info.OwnerID == actor ||
-		!org.IsZero() && (info.OwnerType == "BUSINESS" || info.OwnerType == "ORGANIZATION") && info.OwnerID == org ||
+		!representativeIdentity(c) && !org.IsZero() && (info.OwnerType == "BUSINESS" || info.OwnerType == "ORGANIZATION") && info.OwnerID == org ||
 		c.SubjectType == string(domain.SubjectProperty) && info.OwnerType == "PROPERTY" && info.OwnerID == c.SubjectID
 	if !permitted || info.MediaID != id || info.OwnerDomain != c.SubjectDomain ||
 		(info.AccessClassification != "ADMIN_RESTRICTED" && info.AccessClassification != "DOMAIN_RESTRICTED" && info.AccessClassification != "PRIVATE") {

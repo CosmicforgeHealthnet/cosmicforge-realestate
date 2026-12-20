@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/jackc/pgx/v5"
@@ -400,20 +402,21 @@ func (s *Service) RentAllocation(ctx context.Context, id ids.ID, intent ids.ID) 
 // Receipt is a projection of immutable quote/components and confirmed financial
 // states. It never converts a deposit to rent or claims an unconfirmed payout.
 type Receipt struct {
-	RefundObservedAt     *time.Time        `json:"refund_observed_at,omitempty"`
-	RefundedMinor        int64             `json:"refunded_minor,omitempty"`
-	RefundPendingMinor   int64             `json:"refund_pending_minor,omitempty"`
-	Quote                Quote             `json:"quote"`
-	IntentID             *ids.ID           `json:"intent_id,omitempty"`
-	CollectionState      string            `json:"collection_state"`
-	SettlementState      string            `json:"settlement_state"`
-	Allocations          []Allocation      `json:"allocations"`
-	FundingConfirmed     bool              `json:"funding_confirmed"`
-	ReversedMinor        int64             `json:"reversed_minor"`
-	RemedyVersion        int               `json:"remedy_version"`
-	RemedyReviewRequired bool              `json:"remedy_review_required"`
-	AwardAllocations     []Allocation      `json:"award_allocations"`
-	PayerContext         QuotePayerContext `json:"payer_context"`
+	External             *finance.ExternalProjectRecord `json:"external,omitempty"`
+	RefundObservedAt     *time.Time                     `json:"refund_observed_at,omitempty"`
+	RefundedMinor        int64                          `json:"refunded_minor,omitempty"`
+	RefundPendingMinor   int64                          `json:"refund_pending_minor,omitempty"`
+	Quote                Quote                          `json:"quote"`
+	IntentID             *ids.ID                        `json:"intent_id,omitempty"`
+	CollectionState      string                         `json:"collection_state"`
+	SettlementState      string                         `json:"settlement_state"`
+	Allocations          []Allocation                   `json:"allocations"`
+	FundingConfirmed     bool                           `json:"funding_confirmed"`
+	ReversedMinor        int64                          `json:"reversed_minor"`
+	RemedyVersion        int                            `json:"remedy_version"`
+	RemedyReviewRequired bool                           `json:"remedy_review_required"`
+	AwardAllocations     []Allocation                   `json:"award_allocations"`
+	PayerContext         QuotePayerContext              `json:"payer_context"`
 }
 
 type QuotePayerContext struct {
@@ -444,6 +447,20 @@ func (s *Service) Receipt(ctx context.Context, quote ids.ID) (Receipt, error) {
 	out.PayerContext = QuotePayerContext{WalletID: q.PayerWalletID, Domain: profile.Wallet.Domain, CanonicalPartyRef: profile.CanonicalPartyRef}
 	if e = tx.QueryRow(ctx, `SELECT b.account_id FROM wallets w JOIN identity_bindings b ON b.identity_id=w.identity_id AND b.domain=w.domain WHERE w.wallet_id=$1`, q.PayerWalletID).Scan(&out.PayerContext.AccountID); e != nil {
 		return out, e
+	}
+	if q.Project != nil && q.Project.Mode == domainkit.ProjectExternal {
+		// A direct payment is a separate observation. Never mark platform
+		// collection, settlement or funding from an external statement.
+		record := finance.ExternalProjectRecord{Quote: q.ID, Digest: q.Project.Digest, Amount: q.AmountMinor, Currency: q.Currency, State: "SETTLED_EXTERNALLY"}
+		e = tx.QueryRow(ctx, `SELECT record_id,provider_account_id,settled_at FROM project_external_records WHERE quote_id=$1`, q.ID).Scan(&record.ID, &record.Provider, &record.SettledAt)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return out, nil
+		}
+		if e != nil {
+			return Receipt{}, e
+		}
+		out.External = &record
+		return out, nil
 	}
 	var intent ids.ID
 	e = tx.QueryRow(ctx, `SELECT intent_id,state,settlement_state FROM payment_intents WHERE locked_quote_id=$1`, quote).Scan(&intent, &out.CollectionState, &out.SettlementState)

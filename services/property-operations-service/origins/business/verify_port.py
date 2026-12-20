@@ -26,6 +26,44 @@ def adapt(name, data):
     # Origin-only middleware. Existing network requests still use the
     # original verifier. Only ServeCanonical/ServeInternal can bind requests.
     hooks = {
+        "internal/http/organisation.go": [
+            (b"\t\th.registerHierarchy(r)", b"\t\th.registerProjectPayments(r)\n\t\th.registerHierarchy(r)"),
+        ],
+        "internal/http/commercial_partner_contracts.go": [
+            (b"func (h *Handler) registerPartnerRoutes(r chi.Router) {",
+             b'func (h *Handler) registerPartnerRoutes(r chi.Router) {\n'
+             b'\tr.With(serviceauth.RequireCaller(platform.ArtisanService, platform.PaymentService)).\n'
+             b'\t\tGet("/project-authorizations/{id}/charges/{charge}", h.internalProjectCharge)'),
+        ],
+        # Optional Business-initiated company review. No Admin enforcement.
+        "internal/app/identity.go": [
+            (b"\tdomain.CapacityAuthority = verify",
+             b"\tdomain.CapacityAuthority = verify\n\tif endpoint := loader.String(\"ADMIN_SERVICE_URL\", \"\"); endpoint != \"\" {\n\t\tclient, e := httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.AdminService), Timeout: 8 * time.Second})\n\t\tif e != nil {\n\t\t\treturn e\n\t\t}\n\t\tdomain.CompanyReviews = client\n\t}"),
+        ],
+        "internal/integrations/verification/client.go": [
+            (b'type Case struct {\n',
+             b'type Case struct {\n\tRequestedByService string `json:"requested_by_service"`\n\tOrganizationID     ids.ID `json:"organization_id"`\n\n'),
+        ],
+        "internal/http/lifecycle.go": [
+            (b'\tr.Post("/organisation/representative", h.changeRepresentative)',
+             b'\tr.Post("/organisation/representative-verification", h.verifyRepresentative)\n\tr.Post("/organisation/representative", h.changeRepresentative)'),
+            (b'\tif h.RepresentativeAuthority == nil {\n\t\treply(w, r, 0, nil, apperrors.Unavailable("Verification Service does not yet expose legal representative authority assertions."))\n\t\treturn\n\t}\n\tassertion, err := h.RepresentativeAuthority.Representative(r.Context(), t.Organisation, in.Account, in.Verification)\n\tif err != nil {\n\t\treply(w, r, 0, nil, apperrors.Unavailable("Representative authority is unavailable."))\n\t\treturn\n\t}\n\tif !assertion.Verified || assertion.OrganisationID != t.Organisation || assertion.AccountID != in.Account || assertion.CaseID != in.Verification || !h.Auth.Service.Now().Before(assertion.ExpiresAt) {\n\t\treply(w, r, 0, nil, apperrors.PermissionDenied("Current representative authority required."))\n\t\treturn\n\t}\n',
+             b'\tif t.Account != t.Representative || in.Account == t.Account || in.ApprovalID.ValidateV7() != nil {\n\t\treply(w, r, 0, nil, representativeDenied())\n\t\treturn\n\t}\n\tkyb, expiry, err := h.representativeProof(r.Context(), t, in.Account, in.Verification)\n\tif err != nil {\n\t\treply(w, r, 0, nil, err)\n\t\treturn\n\t}\n'),
+            (b'\t\tvar active bool\n\t\tif err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM staff_memberships m JOIN business_accounts a ON a.id=m.account_id WHERE m.organisation_id=$1 AND m.account_id=$2 AND m.status=\'ACTIVE\' AND a.status=\'ACTIVE\' AND m.effective_at<=now() AND (m.expires_at IS NULL OR m.expires_at>now()))`, t.Organisation, in.Account).Scan(&active); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n\t\tif !active {\n\t\t\treturn 0, nil, apperrors.PermissionDenied("The successor must have an active membership.")\n\t\t}\n',
+             b'\t\tif err = h.lockRepresentative(ctx, tx, t, in.Account, kyb, expiry); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n'),
+            (b"\tr.Post(\"/organisation/lifecycle\", h.changeLifecycle)",
+             b"\tr.Post(\"/organisation/lifecycle\", h.changeLifecycle)\n\tr.Post(\"/organisation/lifecycle/reviews\", h.requestCompanyReview)"),
+            (b"\tvar in struct {\n\t\tState      organisation.State `json:\"state\"`\n\t\tVersion    int64              `json:\"version\"`\n\t\tReason     string             `json:\"reason\"`\n\t\tApprovalID ids.ID             `json:\"approval_id,omitempty\"`\n\t}",
+             b"\tvar in lifecycleInput"),
+            (b"\t// Resuming operations requires",
+             b"\tvar sourceProof reviewSource\n\tif in.Review != nil {\n\t\tsourceProof, err = h.citedSuspension(r.Context(), t, in)\n\t\tif err != nil {\n\t\t\treply(w, r, 0, nil, err)\n\t\t\treturn\n\t\t}\n\t}\n\t// Resuming operations requires"),
+            (b"\t\tif err = organisation.Transition",
+             b"\t\tif in.Review != nil {\n\t\t\tif err = h.consumeCitedSuspension(ctx, tx, t, in, sourceProof); err != nil {\n\t\t\t\treturn 0, nil, err\n\t\t\t}\n\t\t}\n\t\tif err = organisation.Transition"),
+        ],
+        "internal/http/tenant.go": [
+            (b"\tProjects       *httpx.Client",
+             b"\tProjects       *httpx.Client\n\tCompanyReviews *httpx.Client"),
+        ],
         # Optional independently certified development link on Business acceptance only.
         "internal/http/project_handover.go": [
             (b"var p businessProject",
@@ -53,6 +91,10 @@ def adapt(name, data):
         # checks. Bind the encrypted job to the approval and staff versions,
         # then re-evaluate the same independent authority before sending.
         "internal/http/approval_requests.go": [
+            (b"\tdigest, err := operationDigest(in.Action, in.Operation)\n\treply(w, r, 200,",
+             b"\tin.Operation, err = bindCompanyApproval(r.Context(), h.Auth.Service.Pool, t, in)\n\tif err != nil {\n\t\treply(w, r, 0, nil, err)\n\t\treturn\n\t}\n\tdigest, err := operationDigest(in.Action, in.Operation)\n\treply(w, r, 200,"),
+            (b"\t\tdigest, err := operationDigest(in.Action, in.Operation)",
+             b"\t\tin.Operation, err = bindCompanyApproval(ctx, tx, t, in)\n\t\tif err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n\t\tdigest, err := operationDigest(in.Action, in.Operation)"),
             (b'h.queueNotice(ctx, tx, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+".", false)',
              b'h.queueApprovalNotice(ctx, tx, view, view.RequesterID, "Approval update", "Approval "+view.ID.String()+" is "+string(view.State)+".")'),
             (b'h.queueNotice(ctx, tx, member.AccountID, "Approval required", "A scoped approval request awaits your decision: "+view.ID.String()+".", false)',

@@ -904,7 +904,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			cabinet, cabinetSKU := publishProjectCabinet(t, p, draft.WorkspaceID, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide)
 			exerciseFactoryPayment(t, p, session.AccessToken, client, otherClient, cabinet, cabinetSKU, acceptedJob.Booking, productInput)
 			secondBatch := secondCementListing(t, p, session.AccessToken, productInput, uploadProof, decide)
-			finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU, secondBatch)
+			fundProject := finishProject(depot.ID, product.ID, listing.Variants[0].ID, cabinet, cabinetSKU, secondBatch)
 			exerciseWarehouseControl(t, p, session.AccessToken, employee.AccessToken, draft.WorkspaceID, depot.ID, listing.Variants[0].ID)
 			exerciseElectronicRegister(t, p, session.AccessToken, employee.AccessToken, customer, otherCustomer, customerID, draft.WorkspaceID, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa)
 			var retail struct {
@@ -991,6 +991,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 			financeAdmins.approve(p, financeAdmins.approver, financeAdmins.approverMFA, policyID, version)
 			mustStatus(t, financeAdmins.call(p, financeAdmins.author, "POST", "/financial-policies/"+policyID.String()+"/activate", map[string]any{}, ""), 200)
 			exerciseManagerInvoice(t, p, supply, session.AccessToken, managedOrder, policyID)
+			if fundProject != nil {
+				fundProject(policyID)
+			}
 			var terms struct {
 				Digest     string
 				Amount     int64  `json:"amount_minor"`

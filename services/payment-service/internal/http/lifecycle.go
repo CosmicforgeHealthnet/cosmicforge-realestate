@@ -1,6 +1,7 @@
 package http
 
 import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/lifecycle"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/go-chi/chi/v5"
@@ -194,6 +195,10 @@ func (h handler) registerLifecycle(r chi.Router) {
 			respond(w, r, v, e)
 		}
 	})
+	r.Post("/project-external-records", command(func(w http.ResponseWriter, r *http.Request, in finance.ExternalProjectRequest) {
+		v, e := h.l.RecordExternalProject(r.Context(), in, r.Header.Get("Idempotency-Key"))
+		respond(w, r, v, e)
+	}))
 	r.Post("/locked-quotes", command(func(w http.ResponseWriter, r *http.Request, in lifecycle.Quote) {
 		v, e := h.l.LockQuote(r.Context(), in, r.Header.Get("Idempotency-Key"))
 		respond(w, r, v, e)

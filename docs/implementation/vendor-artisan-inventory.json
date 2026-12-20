@@ -7,8 +7,8 @@
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 526,
-    "internal": 206,
+    "public_per_prefix": 527,
+    "internal": 207,
     "event_schemas": 98,
     "durables": 18,
     "sweep_calls": 55,
@@ -19,11 +19,11 @@
       "marketplace-service": 21,
       "media-document-service": 2,
       "notification-service": 17,
-      "payment-service": 14,
+      "payment-service": 15,
       "professional-services-service": 9,
       "property-manager-service": 25,
-      "property-operations-service": 6,
-      "vendor-artisan-service": 208,
+      "property-operations-service": 7,
+      "vendor-artisan-service": 209,
       "verification-service": 5
     }
   },
@@ -352,6 +352,7 @@
     "POST /api/v1/vendor-artisan/privacy/requests/{id}/handovers",
     "POST /api/v1/vendor-artisan/profile/verification",
     "POST /api/v1/vendor-artisan/profile/verification/refresh",
+    "POST /api/v1/vendor-artisan/project-supply/{id}/earnings",
     "POST /api/v1/vendor-artisan/quote-requests/{id}/submit",
     "POST /api/v1/vendor-artisan/reports/exports",
     "POST /api/v1/vendor-artisan/reviews/{id}/challenge",
@@ -727,6 +728,7 @@
     "POST /internal/v1/vendor-artisan/pos-charges/{id}",
     "POST /internal/v1/vendor-artisan/procurement/awards",
     "POST /internal/v1/vendor-artisan/procurement/requests",
+    "POST /internal/v1/vendor-artisan/project-supply/contracts/{id}/payables",
     "POST /internal/v1/vendor-artisan/project-supply/evidence",
     "POST /internal/v1/vendor-artisan/project-supply/requests",
     "POST /internal/v1/vendor-artisan/project-supply/seal",
@@ -1651,6 +1653,10 @@
       {
         "file": "00014_period_wallet.sql",
         "sha256_lf": "9687c017412a17b5126b7c498654eb6ef4aa4c3e100a6a28036a7cdd003d24c2"
+      },
+      {
+        "file": "00015_project_charges.sql",
+        "sha256_lf": "0e625410a35403097f7346d6d57df286961d580ac12cecf6446972b5dfe95aae"
       }
     ],
     "professional-services-service": [
@@ -1817,6 +1823,10 @@
       {
         "file": "00006_property_origins.sql",
         "sha256_lf": "d8cd9379cdcf2e865aaa5e7dc1ecfe58c5d0a3b253ff202dc6190f65e561c279"
+      },
+      {
+        "file": "00007_project_charges.sql",
+        "sha256_lf": "1111666ad7fd47292cb024133c26898afc073041e6ccb58e846cea703ac4b636"
       }
     ],
     "vendor-artisan-service": [
@@ -3337,6 +3347,13 @@
         "file": "00208_trade_evidence.sql",
         "sha256_lf": "27a421363586ad8be5268fe1a46155dff08fa32142112bc06bbdb868c29c686c",
         "tables_introduced": []
+      },
+      {
+        "file": "00209_project_payables.sql",
+        "sha256_lf": "4969ddbe35ff11c906cd65f99b1717cc485f1ca0774f18abcde115fbc130fd9b",
+        "tables_introduced": [
+          "project_earnings_authorities"
+        ]
       }
     ],
     "verification-service": [

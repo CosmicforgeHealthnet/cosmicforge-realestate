@@ -182,8 +182,8 @@ func TestPropertyOperationsSignedRoutes(t *testing.T) {
 	if err := BindPropertyOperations(rt); err != nil {
 		t.Fatal(err)
 	}
-	personal := []string{"GET /maintenance-jobs/ID/provider-payment", "GET /maintenance-jobs/ID/asset-service", "POST /maintenance-jobs/ID/asset-service", "GET /managed-supply/ID", "GET /procurement/requests/ID", "GET /resident-visits/ID/authority?relationship=TENANT"}
-	corporate := []string{"GET /provider-assignments/ID/payment?account_id=ACTOR", "GET /provider-assignments/ID/asset-service?account_id=ACTOR", "POST /provider-assignments/ID/asset-service?account_id=ACTOR", "GET /managed-supply/ID", "GET /procurement/requests/ID", "GET /partner-records/provider_assignment/ID?account_id=ACTOR", "POST /partner-records/provider_assignment/ID/transitions", "POST /partner-records/vendor_quote/ID/transitions"}
+	personal := []string{"GET /project-authorizations/ID/charges/ID", "GET /maintenance-jobs/ID/provider-payment", "GET /maintenance-jobs/ID/asset-service", "POST /maintenance-jobs/ID/asset-service", "GET /managed-supply/ID", "GET /procurement/requests/ID", "GET /resident-visits/ID/authority?relationship=TENANT"}
+	corporate := []string{"GET /project-authorizations/ID/charges/ID", "GET /provider-assignments/ID/payment?account_id=ACTOR", "GET /provider-assignments/ID/asset-service?account_id=ACTOR", "POST /provider-assignments/ID/asset-service?account_id=ACTOR", "GET /managed-supply/ID", "GET /procurement/requests/ID", "GET /partner-records/provider_assignment/ID?account_id=ACTOR", "POST /partner-records/provider_assignment/ID/transitions", "POST /partner-records/vendor_quote/ID/transitions"}
 	if len(personal) != len(personalOperations) || len(corporate) != len(businessOperations) {
 		t.Fatal("unreviewed provider operation")
 	}

@@ -495,6 +495,28 @@ type PolicyDeactivation struct {
 	CreatedAt   time.Time
 }
 
+type ProjectChargeBinding struct {
+	QuoteID       ids.ID
+	ApprovalID    ids.ID
+	BusinessRef   string
+	BindingDigest string
+	ReceiptDigest string
+	Mode          string
+	Phase         string
+	AmountMinor   int64
+	CreatedAt     time.Time
+}
+
+type ProjectExternalRecord struct {
+	RecordID          ids.ID
+	QuoteID           ids.ID
+	ProviderAccountID ids.ID
+	ReferenceDigest   string
+	StatementDigest   string
+	SettledAt         time.Time
+	CreatedAt         time.Time
+}
+
 type ProviderAccount struct {
 	ProviderAccountID ids.ID
 	Provider          string

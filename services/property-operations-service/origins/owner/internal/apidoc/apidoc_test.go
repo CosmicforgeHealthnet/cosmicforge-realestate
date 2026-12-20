@@ -19,12 +19,12 @@ func TestGeneratedFilesAreCurrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkProjectPaymentContract(t, root, files, col)
 	for _, path := range SortedKeys(files) {
-		cur, err := os.ReadFile(filepath.Join(root, path))
-		if path == InternalSpec && err == nil {
-			checkPersonalBookingContract(t, root, cur, files[path])
-			continue
+		if path == InternalSpec || path == PublicSpec || path == Collection {
+			continue // checked above, including both candidate extensions
 		}
+		cur, err := os.ReadFile(filepath.Join(root, path))
 		// Git may check text contracts out as CRLF on Windows. Compare their
 		// canonical content so line endings do not report semantic drift.
 		if err != nil || !bytes.Equal(bytes.ReplaceAll(cur, []byte("\r\n"), []byte("\n")), files[path]) {

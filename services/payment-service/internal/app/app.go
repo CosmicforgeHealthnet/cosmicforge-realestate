@@ -43,6 +43,16 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 		return nil, e
 	}
 	s := finance.New(core.New(db), c.Environment)
+	if !c.Worker && (c.OwnerURL != "" || c.BusinessURL != "") {
+		if c.Identity == nil {
+			db.Close()
+			return nil, errors.New("payment service identity required")
+		}
+		if err := s.ConfigureProjectSources(c.Identity.Signer, c.OwnerURL, c.BusinessURL); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	s.Outbox = outbox.NewStore(db, c.SubjectPrefix)
 	s.Log = log
 	a := &App{Cfg: c, Pool: db, Service: s, Log: log}

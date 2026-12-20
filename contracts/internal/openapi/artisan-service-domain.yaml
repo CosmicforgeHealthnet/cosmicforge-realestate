@@ -8028,6 +8028,203 @@
         ]
       }
     },
+    "/internal/v1/vendor-artisan/project-supply/contracts/{id}/payables": {
+      "post": {
+        "summary": "Original Owner or Business authority only. Read candidate invoice and trade charges on this approved project schedule. Exact signed sponsor required. No financial mutation.",
+        "operationId": "internalartisanPOST_vendor_artisan_project_supply_contracts_id_payables",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "MATERIAL",
+                                  "TRADE"
+                                ]
+                              },
+                              "line_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "request_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reference_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "invoice_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "payee_workspace_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "payee_account_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "category_key": {
+                                "type": "string"
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "evidence_digest": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "receipt_digest": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "line_id",
+                              "request_id",
+                              "reference_id",
+                              "payee_workspace_id",
+                              "payee_account_id",
+                              "category_key",
+                              "amount_minor",
+                              "currency",
+                              "evidence_digest"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "sponsor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "schedule": {
+                    "type": "object",
+                    "required": [
+                      "grant",
+                      "boq_version",
+                      "lines",
+                      "digest"
+                    ],
+                    "properties": {
+                      "grant": {
+                        "type": "object"
+                      },
+                      "boq_version": {
+                        "type": "integer"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "receipt": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "handover": {
+                        "type": "object"
+                      },
+                      "acceptance_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "accepted_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "handover",
+                      "acceptance_id",
+                      "accepted_at"
+                    ]
+                  }
+                },
+                "required": [
+                  "sponsor_id",
+                  "schedule"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/vendor-artisan/project-supply/contracts/{id}/progress": {
       "get": {
         "summary": "Professional Services only. Read ordered line status and counts against the currently approved schedule. No supplier, customer or financial details.",

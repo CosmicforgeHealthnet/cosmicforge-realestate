@@ -13,9 +13,13 @@ import (
 
 // Start while the published trade service is active. Continue with the same
 // approved schedule and property when the seller's goods are published.
-func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category string, upload func(string, string, string) ids.ID) (*bizEnv, func(string, string, string, string, string, projectDelivery)) {
-	b := supplyBusinessProperty(t, p)
+func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category string, upload func(string, string, string) ids.ID) (*bizEnv, func(string, string, string, string, string, projectDelivery) func(ids.ID)) {
 	t.Helper()
+	var development *ids.ID
+	if consolidatePropertyOperations() {
+		development = new(ids.ID)
+	}
+	b := supplyPropertyAt(t, p, development)
 	const professional = "/api/v1/professional-services"
 	const vendor = platform.VendorArtisanAPIPrefix + "/vendor"
 	for _, env := range []map[string]string{p.apiEnv[platform.ProfessionalServicesService], p.env[platform.ProfessionalServicesService]} {
@@ -153,7 +157,7 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		t.Fatal("variation changed the grant or approved digest")
 	}
 	photo := exerciseProjectTrade(t, p, plan, service, seller, principal, inspector, upload)
-	return b, func(warehouse, cement, cementSKU, furniture, furnitureSKU string, additional projectDelivery) {
+	return b, func(warehouse, cement, cementSKU, furniture, furnitureSKU string, additional projectDelivery) func(ids.ID) {
 		t.Helper()
 		b.stepUp(b.owner)
 		b.stepUp(b.approver)
@@ -231,13 +235,29 @@ func beginSupplyProject(t *testing.T, p *crossEnv, seller, service, category str
 		if !link.Valid(time.Now().UTC()) {
 			t.Fatal("missing source evidence access")
 		}
-		receipt := dataOf[domainkit.ProjectReceipt](t, authorize("handover", approved.Digest, approved.Version))
+		var receipt domainkit.ProjectReceipt
+		if development != nil {
+			if approved.Outcome.Total != amount {
+				t.Fatal("unexpected project bill total")
+			}
+			milestone := certifyHandover(t, b, *development, grant, inspector, approved)
+			receipt = acceptProjectMilestone(t, b, source+"/handover", grant, budget.ID, approved, milestone)
+		} else {
+			receipt = dataOf[domainkit.ProjectReceipt](t, authorize("handover", approved.Digest, approved.Version))
+		}
 		b.must(b.owner, "POST", evidence, photo, 404)
 		saved := dataOf[domainkit.ProjectReceipt](t, b.must(b.owner, "GET", source+"/handover", nil, 200))
 		if receipt.Acceptance == nil || saved.Acceptance == nil || *saved.Acceptance != *receipt.Acceptance || saved.Handover.Digest != approved.Digest || !saved.Handover.Approved(plan, time.Now().UTC()) {
 			t.Fatal("handover did not bind the exact approved project")
 		}
 		exerciseProjectAftercare(t, b, source, receipt)
+		if development == nil {
+			return nil
+		}
+		// Keep this exact accepted source evidence until the local VENDOR_GOODS policy is active.
+		return func(policy ids.ID) {
+			exerciseProjectInstalment(t, p, b, seller, source, plan, receipt, policy)
+		}
 	}
 }
 

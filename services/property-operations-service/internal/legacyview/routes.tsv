@@ -324,6 +324,9 @@ GET	/api/v1/property-operations/business/project-authorizations/{id}	GET_api_v1_
 GET	/api/v1/property-operations/business/project-authorizations/{id}/handover	GET_api_v1_business_project_authorizations_id_handover	api-gateway
 GET	/api/v1/property-operations/business/project-authorizations/{id}/handover/aftercare	GET_api_v1_business_project_authorizations_id_handover_aftercare	api-gateway
 GET	/api/v1/property-operations/business/project-authorizations/{id}/handover/defects	GET_api_v1_business_project_authorizations_id_handover_defects	api-gateway
+GET	/api/v1/property-operations/business/project-authorizations/{id}/payments/payables	projectPayables	api-gateway
+GET	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}	readProjectCharge	api-gateway
+GET	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/refunds/{refund}	readProjectChargeRefund	api-gateway
 GET	/api/v1/property-operations/business/project-authorizations/{id}/schedule	GET_api_v1_business_project_authorizations_id_schedule	api-gateway
 GET	/api/v1/property-operations/business/projects	GET_api_v1_business_projects	api-gateway
 GET	/api/v1/property-operations/business/projects/{id}/allocations	GET_api_v1_business_projects_id_allocations	api-gateway
@@ -592,6 +595,9 @@ GET	/api/v1/property-operations/personal/project-authorizations/{id}	readProject
 GET	/api/v1/property-operations/personal/project-authorizations/{id}/handover	reviewProjectHandover	api-gateway
 GET	/api/v1/property-operations/personal/project-authorizations/{id}/handover/aftercare	readProjectAftercare	api-gateway
 GET	/api/v1/property-operations/personal/project-authorizations/{id}/handover/defects	readProjectDefects	api-gateway
+GET	/api/v1/property-operations/personal/project-authorizations/{id}/payments/payables	projectPayables	api-gateway
+GET	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}	readProjectCharge	api-gateway
+GET	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/refunds/{refund}	readProjectChargeRefund	api-gateway
 GET	/api/v1/property-operations/personal/project-authorizations/{id}/schedule	reviewProjectSchedule	api-gateway
 GET	/api/v1/property-operations/personal/properties	listProperties	api-gateway
 GET	/api/v1/property-operations/personal/properties/imports/{import_id}	getPropertyImport	api-gateway
@@ -676,6 +682,7 @@ GET	/internal/v1/property-operations/business/manager-records/{id}	GET_internal_
 GET	/internal/v1/property-operations/business/partner-records/{domain}/{id}	GET_internal_v1_business_supply_partner_records_domain_id	artisan-service,professional-services-service,admin-service,property-manager-service
 GET	/internal/v1/property-operations/business/procurement/requests/{id}	GET_internal_v1_business_supply_procurement_requests_id	artisan-service
 GET	/internal/v1/property-operations/business/project-authorizations/{id}	GET_internal_v1_business_supply_project_authorizations_id	professional-services-service
+GET	/internal/v1/property-operations/business/project-authorizations/{id}/charges/{charge}	readAuthorizedProjectCharge	artisan-service,payment-service
 GET	/internal/v1/property-operations/business/project-authorizations/{id}/defect-authority	GET_internal_v1_business_supply_project_authorizations_id_defect_authority	professional-services-service
 GET	/internal/v1/property-operations/business/project-authorizations/{id}/schedule	GET_internal_v1_business_supply_project_authorizations_id_schedule	professional-services-service
 GET	/internal/v1/property-operations/business/provider-assignments/{id}/asset-service	GET_internal_v1_business_supply_provider_assignments_id_asset_service	artisan-service
@@ -726,6 +733,7 @@ GET	/internal/v1/property-operations/personal/manager-authorizations/{manager_as
 GET	/internal/v1/property-operations/personal/ownership-conflicts	listOwnershipConflicts	admin-service
 GET	/internal/v1/property-operations/personal/procurement/requests/{id}	readOwnerRFQGrant	artisan-service
 GET	/internal/v1/property-operations/personal/project-authorizations/{id}	professionalReadGrant	professional-services-service
+GET	/internal/v1/property-operations/personal/project-authorizations/{id}/charges/{charge}	readAuthorizedProjectCharge	artisan-service,payment-service
 GET	/internal/v1/property-operations/personal/project-authorizations/{id}/defect-authority	readProjectDefectAuthority	professional-services-service
 GET	/internal/v1/property-operations/personal/project-authorizations/{id}/schedule	professionalReadSchedule	professional-services-service
 GET	/internal/v1/property-operations/personal/properties/{property_id}/public-summary	internalPropertyPublicSummary	marketplace-service,admin-service
@@ -1135,6 +1143,12 @@ POST	/api/v1/property-operations/business/project-authorizations/{id}/handover	P
 POST	/api/v1/property-operations/business/project-authorizations/{id}/handover/aftercare	POST_api_v1_business_project_authorizations_id_handover_aftercare	api-gateway
 POST	/api/v1/property-operations/business/project-authorizations/{id}/handover/defects	POST_api_v1_business_project_authorizations_id_handover_defects	api-gateway
 POST	/api/v1/property-operations/business/project-authorizations/{id}/handover/evidence	POST_api_v1_business_project_authorizations_id_handover_evidence	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/authorize	authorizeProjectCharge	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/preview	previewProjectCharge	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/allocate	allocateProjectCharge	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/checkout	checkoutProjectCharge	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/external	recordExternalProjectCharge	api-gateway
+POST	/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/release	releaseProjectCharge	api-gateway
 POST	/api/v1/property-operations/business/project-authorizations/{id}/revoke	POST_api_v1_business_project_authorizations_id_revoke	api-gateway
 POST	/api/v1/property-operations/business/project-authorizations/{id}/schedule	POST_api_v1_business_project_authorizations_id_schedule	api-gateway
 POST	/api/v1/property-operations/business/projects	POST_api_v1_business_projects	api-gateway
@@ -1465,6 +1479,12 @@ POST	/api/v1/property-operations/personal/project-authorizations/{id}/handover	a
 POST	/api/v1/property-operations/personal/project-authorizations/{id}/handover/aftercare	linkProjectAftercare	api-gateway
 POST	/api/v1/property-operations/personal/project-authorizations/{id}/handover/defects	reportProjectDefect	api-gateway
 POST	/api/v1/property-operations/personal/project-authorizations/{id}/handover/evidence	readProjectPhoto	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/authorize	authorizeProjectCharge	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/preview	previewProjectCharge	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/allocate	allocateProjectCharge	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/checkout	checkoutProjectCharge	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/external	recordExternalProjectCharge	api-gateway
+POST	/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/release	releaseProjectCharge	api-gateway
 POST	/api/v1/property-operations/personal/project-authorizations/{id}/revoke	revokeProject	api-gateway
 POST	/api/v1/property-operations/personal/project-authorizations/{id}/schedule	approveProjectSchedule	api-gateway
 POST	/api/v1/property-operations/personal/properties	createProperty	api-gateway

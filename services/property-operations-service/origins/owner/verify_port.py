@@ -20,7 +20,8 @@ COMPOSITION = {
     "internal/http/router.go",
     "internal/usecases/login.go",
 }
-ADDITIONS = {"owner.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
+ADDITIONS = {"owner.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
+             "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
 
 
 def normalize(data):
@@ -40,6 +41,11 @@ def main():
             path = record.name.removeprefix(SOURCE)
             original = normalize(files.extractfile(record).read())
             expected = original.replace((MODULE + SOURCE).encode(), (MODULE + TARGET).encode()) if path.endswith(".go") else original
+            if path == "internal/http/routes_property.go":
+                marker = b"supplyRoutes(), projectRoutes(), maintenanceRoutes()"
+                if expected.count(marker) != 1:
+                    raise SystemExit("Review the Owner project payment route hook")
+                expected = expected.replace(marker, b"supplyRoutes(), projectRoutes(), projectPaymentRoutes(), maintenanceRoutes()")
             if path == "internal/apidoc/handoff_test.go":
                 expected = expected.replace(b"../../../../", b"../../../../../../")
             if path in {"internal/usecases/manager_commands.go", "internal/usecases/maintenance.go"}:

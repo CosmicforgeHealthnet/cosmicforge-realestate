@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Property Operations project charge command bodies",
+  "$comment": "Retained origin routes only. All path identifiers and sponsor_id are UUIDv7. A request never supplies a payment status, journal, release proof or refund destination.",
+  "x-owner-operations": [
+    "GET /api/v1/owner/project-authorizations/{id}/payments/payables",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/preview",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/authorize",
+    "GET /api/v1/owner/project-authorizations/{id}/payments/{charge}",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/{charge}/checkout",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/{charge}/allocate",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/{charge}/external",
+    "POST /api/v1/owner/project-authorizations/{id}/payments/{charge}/release",
+    "GET /api/v1/owner/project-authorizations/{id}/payments/{charge}/refunds/{refund}",
+    "GET /internal/v1/owner/project-authorizations/{id}/charges/{charge}"
+  ],
+  "x-business-operations": [
+    "GET /api/v1/business/project-authorizations/{id}/payments/payables",
+    "POST /api/v1/business/project-authorizations/{id}/payments/preview",
+    "POST /api/v1/business/project-authorizations/{id}/payments/authorize",
+    "GET /api/v1/business/project-authorizations/{id}/payments/{charge}",
+    "POST /api/v1/business/project-authorizations/{id}/payments/{charge}/checkout",
+    "POST /api/v1/business/project-authorizations/{id}/payments/{charge}/allocate",
+    "POST /api/v1/business/project-authorizations/{id}/payments/{charge}/external",
+    "POST /api/v1/business/project-authorizations/{id}/payments/{charge}/release",
+    "GET /api/v1/business/project-authorizations/{id}/payments/{charge}/refunds/{refund}",
+    "GET /internal/v1/business-supply/project-authorizations/{id}/charges/{charge}"
+  ],
+  "x-authority": {
+    "owner": "Original Owner account, current project grant, property authority and consent. Each write requires fresh authentication. Owner authorization uses the exact preview digest without an approval ID.",
+    "business": "Original organisation scope, active actor, applicable company finance and property project permissions. Authorization consumes the independently approved COMMERCIAL_EXPENSE_APPROVAL for the preview operation, amount, currency and digest.",
+    "internal": "Signed GET by Payment or Provider with digest and sponsor_id. Payment must delegate the exact charging actor in the original domain. Business requires the original organisation delegation and any supplied sponsor_id must match it. Owner requires sponsor_id and no organisation delegation. Returns the active charge plus authorized_at."
+  },
+  "x-contracts": {
+    "payables": "GET 200 returns current project material and trade items from Provider under the approved schedule.",
+    "preview": "POST Proposal returns 200 with charge and approval_digest. Business also returns approval_action and operation. Expiry is future, within 24 hours and bounded by the grant. Fee and tax together must be lower than the charge. External fees and deposit fee or tax must be zero. Milestones require a receipt and final charges require the accepted handover.",
+    "authorize": "POST OwnerAuthorization or BusinessAuthorization returns 201 with the bound charge. Reuse the preview fields unchanged.",
+    "status": "GET 200 returns charge with Payment receipt or AUTHORIZED when absent.",
+    "checkout": "POST Empty returns 201 for the same in-app charge. Submit again using the original idempotency key after a timeout.",
+    "allocate": "POST Empty returns 200 with the allocation receipt after verified funding. Does not release funds.",
+    "external": "POST ExternalReference returns 200 after reconciliation of the original external payment for a non-deposit charge. Does not create another collection.",
+    "release": "POST Empty returns 200 with the observed Payment receipt only after exact accepted Provider receipt and funded, settled in-app beneficiary allocation. Deposits, partial releases, unresolved remedies and pending refunds cannot release. A release request never accepts client-supplied evidence.",
+    "refunds": "GET 200 returns refund_id, case_id, amount_minor, currency, state and receipt only for the original instrument, payer, intent, allocation line and matching closed financial case. Read-only. Existing Admin and Payment approvals, execution and reconciliation remain mandatory."
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Proposal"
+    },
+    {
+      "$ref": "#/$defs/OwnerAuthorization"
+    },
+    {
+      "$ref": "#/$defs/BusinessAuthorization"
+    },
+    {
+      "$ref": "#/$defs/ExternalReference"
+    },
+    {
+      "$ref": "#/$defs/Empty"
+    }
+  ],
+  "$defs": {
+    "ID": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "Proposal": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/ProposalFields"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "OwnerAuthorization": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/ProposalFields"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "approval_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "approval_digest"
+      ]
+    },
+    "BusinessAuthorization": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/ProposalFields"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "approval_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "approval_id": {
+          "$ref": "#/$defs/ID"
+        }
+      },
+      "required": [
+        "approval_digest",
+        "approval_id"
+      ]
+    },
+    "ExternalReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider_account_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "provider_account_id",
+        "reference"
+      ]
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ProposalFields": {
+      "type": "object",
+      "properties": {
+        "charge_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "reference_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "payer_wallet_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "policy_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phase": {
+          "enum": [
+            "DEPOSIT",
+            "INSTALLMENT",
+            "MILESTONE",
+            "FINAL"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "IN_APP",
+            "EXTERNAL"
+          ]
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tax_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fee_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requires_custody": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "charge_id",
+        "reference_id",
+        "payer_wallet_id",
+        "policy_id",
+        "policy_version",
+        "phase",
+        "mode",
+        "amount_minor",
+        "tax_minor",
+        "fee_minor",
+        "requires_custody",
+        "expires_at"
+      ]
+    }
+  }
+}

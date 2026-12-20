@@ -6,9 +6,11 @@ import (
 	"errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"math/big"
 	"time"
 )
@@ -189,23 +191,24 @@ type Component struct {
 	ServiceEvidenceRef string  `json:"service_evidence_ref,omitempty"`
 }
 type Quote struct {
-	ExpiresAt        *time.Time  `json:"expires_at,omitempty"`
-	ID               ids.ID      `json:"quote_id"`
-	Domain           string      `json:"domain"`
-	BusinessRef      string      `json:"business_ref"`
-	PayerWalletID    ids.ID      `json:"payer_wallet_id"`
-	PayerType        string      `json:"payer_type"`
-	PayerConsentRef  string      `json:"payer_consent_ref"`
-	LegalPartyRef    string      `json:"legal_party_ref"`
-	QuoteVersion     string      `json:"quote_version"`
-	AgreementRef     string      `json:"agreement_ref"`
-	AgreementVersion string      `json:"agreement_version"`
-	PolicyID         ids.ID      `json:"policy_id"`
-	Currency         string      `json:"currency"`
-	Jurisdiction     string      `json:"jurisdiction"`
-	Schedule         string      `json:"schedule"`
-	AmountMinor      int64       `json:"amount_minor"`
-	Components       []Component `json:"components"`
+	Project          *domainkit.ProjectCharge `json:"project,omitempty"`
+	ExpiresAt        *time.Time               `json:"expires_at,omitempty"`
+	ID               ids.ID                   `json:"quote_id"`
+	Domain           string                   `json:"domain"`
+	BusinessRef      string                   `json:"business_ref"`
+	PayerWalletID    ids.ID                   `json:"payer_wallet_id"`
+	PayerType        string                   `json:"payer_type"`
+	PayerConsentRef  string                   `json:"payer_consent_ref"`
+	LegalPartyRef    string                   `json:"legal_party_ref"`
+	QuoteVersion     string                   `json:"quote_version"`
+	AgreementRef     string                   `json:"agreement_ref"`
+	AgreementVersion string                   `json:"agreement_version"`
+	PolicyID         ids.ID                   `json:"policy_id"`
+	Currency         string                   `json:"currency"`
+	Jurisdiction     string                   `json:"jurisdiction"`
+	Schedule         string                   `json:"schedule"`
+	AmountMinor      int64                    `json:"amount_minor"`
+	Components       []Component              `json:"components"`
 }
 
 func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) error {
@@ -228,6 +231,9 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 	if disabled {
 		return core.Fail(403, "POLICY_DISABLED_OR_NOT_EFFECTIVE")
 	}
+	if e = validateProjectQuote(ctx, db, p, q); e != nil {
+		return e
+	}
 	f, _ := family(p.Key)
 	if q.ID.ValidateV7() != nil || q.BusinessRef == "" || q.QuoteVersion == "" || q.AgreementRef == "" || q.AgreementVersion == "" || q.PayerConsentRef == "" || q.LegalPartyRef == "" || q.Currency != p.Currency || q.Jurisdiction != p.Jurisdiction || !has(p.Schedules, q.Schedule) || !has(f.Payers, q.PayerType) || len(q.Components) == 0 {
 		return fail("LOCKED_QUOTE_REQUIRED")
@@ -237,6 +243,9 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 			return fail("COMMERCE_QUOTE_EXPIRED")
 		}
 		walletCtx := ctx
+		if q.Project != nil && q.Project.Source == platform.DomainBusinessOperations {
+			walletCtx = core.CompanyPurchaseContext(ctx, q.PayerWalletID)
+		}
 		if (p.Key == "COMMERCE_DELIVERY" && (q.Domain == "artisan" || q.PayerType == "VENDOR")) || (p.Key == "ARTISAN_MANPOWER" && (q.Domain == "artisan" || q.PayerType == "SERVICE_COMPANY" || p.ContractType == "APPROVED_TIMESHEET")) {
 			if q.Domain != "artisan" || q.PayerType != "VENDOR" && q.PayerType != "SERVICE_COMPANY" || ctx.Value(payableApproval{}) != q.ID {
 				return core.Fail(403, "SELLER_FREIGHT_AUTHORITY_REQUIRED")
@@ -281,7 +290,7 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 	seen := map[string]bool{}
 	amounts := []int64{}
 	for _, c := range q.Components {
-		if c.Ref == "" || seen[c.Ref] || c.PayerRef != q.LegalPartyRef || !has(f.Components, c.Kind) || !has([]string{"ONE_TIME", "RECURRING", "EVENT_DRIVEN", "ACTUAL_SERVICE_ONLY", "REFUNDABLE_DEPOSIT", "ADJUSTMENT", "TAX", "PROVIDER_PROCESSING"}, c.Recurrence) {
+		if c.Ref == "" || seen[c.Ref] || c.PayerRef != q.LegalPartyRef || (!has(f.Components, c.Kind) && !(projectDeposit(q) && c.Kind == "DEPOSIT")) || !has([]string{"ONE_TIME", "RECURRING", "EVENT_DRIVEN", "ACTUAL_SERVICE_ONLY", "REFUNDABLE_DEPOSIT", "ADJUSTMENT", "TAX", "PROVIDER_PROCESSING"}, c.Recurrence) {
 			return fail("CATEGORY_COMPONENT_MISMATCH")
 		}
 		seen[c.Ref] = true
@@ -303,8 +312,12 @@ func (s *Service) validateQuoteWith(ctx context.Context, db query, q Quote) erro
 		amounts = append(amounts, c.AmountMinor)
 	}
 	if finance.CommerceCategory(p.Key) {
-		if err := validateRecipients(ctx, db, p, q); err != nil {
-			return err
+		// External statements transfer no platform funds. Their independent
+		// settlement proof must instead name the approved payer and payee.
+		if q.Project == nil || q.Project.Mode == domainkit.ProjectInApp {
+			if err := validateRecipients(ctx, db, p, q); err != nil {
+				return err
+			}
 		}
 		if err := validateTaxes(p, q.Components); err != nil {
 			return err
@@ -329,6 +342,11 @@ func (s *Service) LockQuote(ctx context.Context, q Quote, key string) (Quote, er
 	}
 	if err := core.DomainCaller(ctx, q.Domain); err != nil {
 		return q, err
+	}
+	if q.Project != nil {
+		if _, e := s.VerifyProjectApproval(ctx, *q.Project); e != nil {
+			return q, e
+		}
 	}
 	tx, e := s.DB.Begin(ctx)
 	if e != nil {
@@ -356,6 +374,11 @@ func (s *Service) LockQuote(ctx context.Context, q Quote, key string) (Quote, er
 	if e = insertQuote(ctx, tx, q, key, string(p.Service)); e != nil {
 		return q, e
 	}
+	if q.Project != nil {
+		if e = reserveProject(ctx, tx, *q.Project); e != nil {
+			return q, e
+		}
+	}
 	if e = s.Audit(ctx, tx, "quote.locked", q.ID.String(), q); e != nil {
 		return q, e
 	}
@@ -363,6 +386,10 @@ func (s *Service) LockQuote(ctx context.Context, q Quote, key string) (Quote, er
 }
 func insertQuote(ctx context.Context, tx pgx.Tx, q Quote, key, source string) error {
 	_, e := tx.Exec(ctx, `INSERT INTO locked_quotes(quote_id,source_service,source_domain,business_ref,operation_key,fingerprint,payer_wallet_id,policy_id,amount_minor,currency,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, q.ID, source, q.Domain, q.BusinessRef, key, core.Fingerprint(q), q.PayerWalletID, q.PolicyID, q.AmountMinor, q.Currency, raw(q))
+	var conflict *pgconn.PgError
+	if q.Project != nil && errors.As(e, &conflict) && conflict.Code == "23505" {
+		return core.Fail(409, "PROJECT_CHARGE_ALREADY_RESERVED")
+	}
 	return e
 }
 func (s *Service) quote(ctx context.Context, q query, id ids.ID) (x Quote, e error) {
@@ -382,6 +409,11 @@ func (s *Service) Quote(ctx context.Context, id ids.ID) (Quote, error) {
 	e = s.DB.QueryRow(ctx, `SELECT source_service FROM locked_quotes WHERE quote_id=$1`, id).Scan(&source)
 	if e != nil {
 		return q, e
+	}
+	if q.Project != nil && p.Service != platform.PaymentService {
+		if e = finance.ProjectPayer(ctx, *q.Project); e != nil {
+			return Quote{}, e
+		}
 	}
 	if string(p.Service) != source && p.Service != platform.PaymentService {
 		if _, e = s.OwnWallet(ctx, q.PayerWalletID); e != nil {
@@ -444,7 +476,13 @@ func (s *Service) publicAllocation(ctx context.Context, q query, id ids.ID) (All
 	}
 	if p.Service != platform.PaymentService {
 		var source string
-		e = q.QueryRow(ctx, `SELECT p.source_service FROM allocation_snapshots a JOIN payment_intents p USING(intent_id) WHERE allocation_id=$1`, id).Scan(&source)
+		var project *domainkit.ProjectCharge
+		e = q.QueryRow(ctx, `SELECT p.source_service,l.snapshot->'project' FROM allocation_snapshots a JOIN payment_intents p USING(intent_id) LEFT JOIN locked_quotes l ON l.quote_id=p.locked_quote_id WHERE allocation_id=$1`, id).Scan(&source, &project)
+		if e == nil && project != nil && string(p.Service) == source {
+			if e = finance.ProjectPayer(ctx, *project); e != nil {
+				return Allocation{}, e
+			}
+		}
 		if e != nil {
 			return a, e
 		}
@@ -503,7 +541,10 @@ func (s *Service) Allocate(ctx context.Context, in AllocationInput) (Allocation,
 	if e != nil {
 		return Allocation{}, e
 	}
-	if in.Version < 1 || len(in.Lines) == 0 || len(in.Lines) > 100 {
+	if q.Project != nil && (q.Project.Mode != domainkit.ProjectInApp || finance.ProjectPayer(ctx, *q.Project) != nil) {
+		return Allocation{}, core.Fail(403, "PROJECT_PAYER_SCOPE_REQUIRED")
+	}
+	if in.Version < 1 || len(in.Lines) == 0 && !projectDeposit(q) || len(in.Lines) > 100 {
 		return Allocation{}, fail("INVALID_ALLOCATION")
 	}
 	ctx = trusted(ctx)
@@ -818,7 +859,7 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 	}
 	out := append([]LineInput(nil), in...)
 	for _, l := range in {
-		if l.Kind == "PLATFORM" || (commerce && l.Kind == "TAX") || (policy.Key == "VENDOR_RENTAL" && l.Kind == "DEPOSIT") {
+		if l.Kind == "PLATFORM" || (commerce && l.Kind == "TAX") || ((policy.Key == "VENDOR_RENTAL" || projectDeposit(q)) && l.Kind == "DEPOSIT") {
 			return nil, fail("COMMISSION_IS_POLICY_DEFINED")
 		}
 	}
@@ -827,8 +868,8 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 		kind := "PLATFORM"
 		commission := c.FeeMinor
 		// The payer deposit remains a segregated liability. Its amount comes only
-		// from the immutable rental quote and never from the seller allocation.
-		if policy.Key == "VENDOR_RENTAL" && c.Kind == "DEPOSIT" {
+		// from the immutable rental or project quote.
+		if (policy.Key == "VENDOR_RENTAL" || projectDeposit(q)) && c.Kind == "DEPOSIT" {
 			kind = "DEPOSIT"
 			commission = c.AmountMinor
 		}

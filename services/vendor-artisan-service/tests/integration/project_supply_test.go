@@ -17,7 +17,10 @@ import (
 )
 
 func projectFixture(t *testing.T, items ...domainkit.ProjectLine) (domainkit.ProjectSchedule, *atomic.Bool) {
-	g := domainkit.ProjectGrant{ID: ids.New(), Source: platform.DomainBusinessOperations, Property: ids.New(), Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: ids.New(), Inspector: ids.New(), Version: 1, Scope: "Site materials and masonry", Currency: "NGN", Budget: 500000, State: "APPROVED", Expires: time.Now().UTC().Truncate(time.Microsecond).Add(24 * time.Hour)}
+	return sponsoredProjectFixture(t, platform.DomainBusinessOperations, items...)
+}
+func sponsoredProjectFixture(t *testing.T, source platform.Domain, items ...domainkit.ProjectLine) (domainkit.ProjectSchedule, *atomic.Bool) {
+	g := domainkit.ProjectGrant{ID: ids.New(), Source: source, Property: ids.New(), Project: ids.New(), Approval: ids.New(), Contract: ids.New(), Contractor: ids.New(), Inspector: ids.New(), Version: 1, Scope: "Site materials and masonry", Currency: "NGN", Budget: 500000, State: "APPROVED", Expires: time.Now().UTC().Truncate(time.Microsecond).Add(24 * time.Hour)}
 	g.Digest = g.ComputeDigest()
 	p := domainkit.ProjectSchedule{Grant: g, Version: 2, Lines: items}
 	p.Digest = p.ComputeDigest()
@@ -71,6 +74,9 @@ func TestProjectVariation(t *testing.T) {
 func TestProjectSupply(t *testing.T)             { exerciseSupplyProject(t, false) }
 func TestProjectMaterialCompletion(t *testing.T) { exerciseSupplyProject(t, true) }
 func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
+	exerciseSponsoredSupply(t, platform.DomainBusinessOperations, complete, conflicts...)
+}
+func exerciseSponsoredSupply(t *testing.T, source platform.Domain, complete bool, conflicts ...bool) {
 	item := domainkit.ProjectLine{ID: ids.New(), Type: ids.MustParse("0b274e69-abc0-55ce-bb9f-bb9fee0863bf"), Kind: "MATERIAL", Unit: "BAG", Specification: "Sealed cement", Quantity: "1000", Ceiling: 100000, InvoiceRequired: complete}
 	var furniture *extraSupplier
 	lines := []domainkit.ProjectLine{item}
@@ -78,15 +84,13 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 		furniture = &extraSupplier{Type: ids.MustParse("c0570dc0-aa38-5a05-88de-ed21cf3d4873"), Category: "vendor/furniture-home-accessories-interior-living/furniture", Unit: "PIECE", Title: "Living room display cabinet"}
 		lines = append(lines, domainkit.ProjectLine{ID: ids.New(), Type: furniture.Type, Kind: "MATERIAL", Unit: furniture.Unit, Specification: furniture.Title, Quantity: "1", Ceiling: 100, InvoiceRequired: true})
 	}
-	p, changed := projectFixture(t, lines...)
+	p, changed := sponsoredProjectFixture(t, source, lines...)
+	projectPayments := &projectFinance{t: t}
 	var finance []http.Handler
 	if complete {
 		// Configure the payment client so that a missing integration cannot mask
 		// an incorrectly authorized collection from a project purchase order.
-		finance = append(finance, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			t.Error("project matching invoked a payment or earnings endpoint")
-			w.WriteHeader(http.StatusForbidden)
-		}))
+		finance = append(finance, projectPayments)
 	}
 	exerciseSupplierCatalogue(t, func(t *testing.T, k *domaintest.Kit, owner, other, warehouse ids.ID, line domainkit.CommerceLine) {
 		ctx := t.Context()
@@ -208,6 +212,7 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 				return map[string]any{"invoice_id": result["invoice_id"], "order_id": order, "version": version + 1, "digest": result["digest"]}
 			}
 			firstInvoice := issue(owner, order, 5, "600", 60000)
+			pendingPayable := projectPendingItem(t, k, p, order, firstInvoice["digest"].(string))
 			match := id + "/match-invoice"
 			expect(post(match, firstInvoice), 409)
 			expect(call(p.Grant.Inspector, "POST", match, firstInvoice), 404)
@@ -279,6 +284,9 @@ func exerciseSupplyProject(t *testing.T, complete bool, conflicts ...bool) {
 			if len(lineOutcome["invoice_matches"].([]any)) != 2 || result["supply_total_minor"] != float64(100100) || lineOutcome["consumed"] != "995" || lineOutcome["waste"] != "5" || lineOutcome["received_orders"] != float64(2) {
 				t.Fatal(result)
 			}
+			t.Run("matched_split_invoice_earnings", func(t *testing.T) {
+				projectAcceptedPayee(t, k, projectPayments, p, result, owner, pendingPayable, 3)
+			})
 			t.Run("matched_batches_cannot_issue_managed_payment_invoices", func(t *testing.T) {
 				for _, batch := range []struct {
 					seller     ids.ID

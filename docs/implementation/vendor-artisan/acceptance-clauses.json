@@ -6019,6 +6019,9 @@
         "services/vendor-artisan-service/internal/usecases/project_photo.go",
         "services/vendor-artisan-service/internal/usecases/project_progress.go",
         "services/vendor-artisan-service/internal/usecases/project_equipment.go",
+        "services/vendor-artisan-service/internal/usecases/project_payables.go",
+        "services/vendor-artisan-service/internal/usecases/project_earnings.go",
+        "shared/go/domainkit/project_payment.go",
         "services/vendor-artisan-service/internal/usecases/managed_return.go"
       ],
       "provider_operations": {
@@ -6038,6 +6041,10 @@
           "access": "ProfessionalServicesService",
           "handler": "readSupply"
         },
+        "POST /api/v1/vendor-artisan/project-supply/{id}/earnings": {
+          "access": "Account",
+          "handler": "projectEarnings"
+        },
         "POST /api/v1/vendor-artisan/vendor/project-supply/{id}/bids": {
           "access": "Account",
           "handler": "submitSiteBid"
@@ -6053,6 +6060,10 @@
         "POST /internal/v1/vendor-artisan/artisan/work-packages/requests": {
           "access": "ProfessionalServicesService",
           "handler": "requestProject"
+        },
+        "POST /internal/v1/vendor-artisan/project-supply/contracts/{id}/payables": {
+          "access": "BusinessOperationsService, IndividualOwnerService",
+          "handler": "projectPayables"
         },
         "POST /internal/v1/vendor-artisan/project-supply/evidence": {
           "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService",
@@ -6092,10 +6103,12 @@
         "artisan_visit_history": "00045_service_visits.sql",
         "artisan_worker_checks": "00053_field_teams.sql",
         "artisan_worker_shifts": "00053_field_teams.sql",
+        "domain_accounts": "00001_platform.sql",
         "managed_supply_invoices": "00076_managed_invoices.sql",
         "managed_supply_requests": "00064_managed_supply.sql",
         "managed_supply_return_history": "00176_supply_returns.sql",
         "managed_supply_returns": "00176_supply_returns.sql",
+        "project_earnings_authorities": "00209_project_payables.sql",
         "project_equipment_hires": "00160_project_equipment.sql",
         "project_invoice_matches": "00093_project_invoices.sql",
         "project_schedule_seals": "00139_project_variation.sql",
@@ -6107,6 +6120,7 @@
         "project_supply_requests": "00062_project_supply.sql",
         "project_trade_warranties": "00172_project_workmanship.sql",
         "provider_role_grants": "00021_provider_grants.sql",
+        "provider_workspace_memberships": "00007_provider_onboarding.sql",
         "provider_workspaces": "00007_provider_onboarding.sql",
         "vendor_equipment": "00056_rentals.sql",
         "vendor_product_uploads": "00023_vendor_product_uploads.sql",
@@ -25612,6 +25626,9 @@
         "services/vendor-artisan-service/internal/usecases/project_photo.go",
         "services/vendor-artisan-service/internal/usecases/project_progress.go",
         "services/vendor-artisan-service/internal/usecases/project_equipment.go",
+        "services/vendor-artisan-service/internal/usecases/project_payables.go",
+        "services/vendor-artisan-service/internal/usecases/project_earnings.go",
+        "shared/go/domainkit/project_payment.go",
         "services/vendor-artisan-service/internal/usecases/managed_return.go",
         "services/vendor-artisan-service/internal/usecases/owner.go",
         "services/vendor-artisan-service/internal/usecases/managed_supply.go",
@@ -26014,6 +26031,9 @@
         "services/vendor-artisan-service/internal/usecases/project_photo.go",
         "services/vendor-artisan-service/internal/usecases/project_progress.go",
         "services/vendor-artisan-service/internal/usecases/project_equipment.go",
+        "services/vendor-artisan-service/internal/usecases/project_payables.go",
+        "services/vendor-artisan-service/internal/usecases/project_earnings.go",
+        "shared/go/domainkit/project_payment.go",
         "services/vendor-artisan-service/internal/usecases/managed_return.go",
         "services/vendor-artisan-service/internal/usecases/owner.go",
         "services/vendor-artisan-service/internal/usecases/managed_supply.go",

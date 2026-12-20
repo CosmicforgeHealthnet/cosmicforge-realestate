@@ -425,6 +425,10 @@ func (b *bizEnv) supplyBusiness() {
 }
 
 func (b *bizEnv) supplyBusinessWithPortfolio(graph *graphHotel) {
+	b.supplyBusinessSite(graph, nil)
+}
+
+func (b *bizEnv) supplyBusinessSite(graph *graphHotel, development *ids.ID) {
 	t, p := b.t, b.p
 	// Operating capacity decided by the Verification Service.
 	capacity := dataOf[struct {
@@ -451,6 +455,10 @@ func (b *bizEnv) supplyBusinessWithPortfolio(graph *graphHotel) {
 	if graph != nil {
 		graph.prepare(b, branch.ID)
 		hotel["portfolio_ids"] = []ids.ID{graph.portfolio}
+	}
+	if development != nil {
+		*development = activateSupplyDevelopment(b, branch.ID)
+		hotel["parent_id"] = *development
 	}
 	prop := dataOf[bizNode](t, b.must(b.owner, "POST", "/properties", hotel, 201))
 	unit := dataOf[bizNode](t, b.must(b.owner, "POST", "/units", map[string]any{"parent_id": prop.ID, "code": "SUITE-101", "name": "Sea-view suite", "attributes": map[string]any{"classification": "APARTMENT", "capacity": 2}}, 201))

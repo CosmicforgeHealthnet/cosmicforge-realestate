@@ -140,7 +140,12 @@ func exerciseVisitModel(t *testing.T, urgent, team, recurringCrew, trade, compen
 	var status, paymentObserved, walletOwner atomic.Value
 
 	wallet, identity := ids.New(), ids.New()
+	projectPayments := &projectFinance{t: t}
 	payment := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if projectPayments.charge.Load() != nil {
+			projectPayments.ServeHTTP(w, r)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method == "GET" && strings.Contains(r.URL.Path, "provider-wallets/") {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"authority_id": strings.TrimPrefix(r.URL.Path, "/internal/v1/provider-wallets/"), "wallet_id": wallet, "account_id": walletOwner.Load(), "role": "ARTISAN", "currency": "NGN", "state": "ACTIVE"}})
@@ -591,7 +596,7 @@ INSERT INTO artisan_service_versions(service_id,version,schema_version,schema_sn
 	}
 	expect(call(buyer, path+"/accept", accept), 409)
 	if team {
-		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale, recurringCrew, compensation)
+		exerciseCrewLifecycle(t, k, owner, workspace.(string), category, path, buyer, &licenseLost, plan, stale, recurringCrew, compensation, projectPayments)
 		return
 	}
 	originalTime := request["starts_at"]

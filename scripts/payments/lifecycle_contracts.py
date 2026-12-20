@@ -6,6 +6,9 @@ def extend(root, schemas, routes, obj, ref, array, text, uuid):
     data = subprocess.check_output(["go", "run", "./cmd/contracts"], cwd=root / "services/payment-service", text=True)
     dto_schemas = json.loads(data)
     dto_schemas["ReleaseEvidence"] = dto_schemas.pop("Evidence")
+    # The rent builder cannot create a project charge. Keep its immutable
+    # Obligation and published rent event specific to the rent workflow.
+    del dto_schemas["Obligation"]["properties"]["quote"]["properties"]["project"]
     schemas.update(dto_schemas)
     recorded=obj(dict(recorded={"type":"boolean"}))
     definitions=[
@@ -43,6 +46,7 @@ def extend(root, schemas, routes, obj, ref, array, text, uuid):
         ("POST","/manufacturing-return-decisions","ManufacturingReturnDecision",ref("ManufacturingReturnDecision"),"Admin binds one independently reviewed custom return installment to its funded allocation. Use manufacturing-return:{return_id}:{digest} for subsequent refund review and payment."),
         ("GET","/manufacturing-backing/{id}",None,ref("ManufacturingBacking"),"Provider or delegated Marketplace buyer reads a manufacturing advance and any net confirmed refund."),
         ("GET","/goods-commitments/{id}",None,ref("GoodsCollection"),"Provider or delegated Marketplace payer reads collection and allocation status by locked quote ID."),
+        ("POST","/project-external-records","ExternalProjectRequest",ref("ExternalProjectRecord"),"Exact source actor and approved external quote only. Idempotency-Key project-external:{quote_id}. Requires independent final institution readback. Does not move or credit funds."),
         ("POST","/locked-quotes","Quote",ref("Quote"),"Original business domain; immutable full accepted quote, payer consent and components. Idempotency-Key required."),
         ("GET","/locked-quotes/{id}",None,ref("Quote"),"Original source or delegated payer only."),
         ("GET","/locked-quotes/{id}/receipt",None,ref("Receipt"),"Original source or payer; component classification and current financial facts. Deposits remain separate."),

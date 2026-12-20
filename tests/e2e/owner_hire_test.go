@@ -17,12 +17,25 @@ func (j *providerJourney) exerciseOwnerHire(rule string, equipmentTemplate map[s
 	const vendor = providerPrefix + "/vendor"
 	const amount int64 = 10060
 	type obj = map[string]any
-	owner := verifiedOwnerProcurement(t, p)
-	j.stepUp()
+	candidate := consolidatePropertyOperations()
+	var owner ownerProcurement
+	if !candidate {
+		owner = verifiedOwnerProcurement(t, p)
+		j.stepUp()
+	}
 	registration := maps.Clone(equipmentTemplate)
 	registration["product_id"], registration["serial"] = j.publishMower(rule, "MOWER-SELF", false), "MOWER-OWNER"
 	equipment := j.request(j.owner, "POST", vendor+"/equipment", registration, 201)["id"].(string)
 	j.request(j.owner, "POST", vendor+"/equipment/"+equipment+"/inspections", obj{"version": 1, "media_id": j.rentalMedia("owner-safety.png", "IMAGE"), "safe": true, "ends_at": time.Now().UTC().AddDate(0, 0, 9), "detail": "Battery and safety key inspected"}, 200)
+	// The handback invalidates the inspection. Exercise later, non-overlapping
+	// holds while this serial is still safe, before starting the Owner clock.
+	if candidate {
+		j.exerciseBusinessHires(ids.MustParse(equipment))
+		// Seller earnings and handover need a verified session. Request one
+		// challenge here so the unpaid holds do not consume the resend window.
+		owner = verifiedOwnerProcurement(t, p)
+		j.stepUp()
+	}
 	start := time.Now().UTC().Add(95 * time.Second).Truncate(time.Second)
 	terms := domainkit.ManagedTerms{SourceVersion: owner.version, Listing: ids.MustParse(equipment), Revision: 1, Currency: "NGN", Deadline: start.Add(-5 * time.Second), Start: &start, Duration: 1, RentalTax: 60, RentalDeposit: 4000, Amount: amount}
 	order := domainkit.SupplyInput{Action: domainkit.ManagedRental, Property: owner.property, Terms: terms}

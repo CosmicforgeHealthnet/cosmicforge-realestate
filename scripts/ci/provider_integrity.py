@@ -22,6 +22,7 @@ OPTIONAL_KEYS = {
     "POST /auth/step-up/request", "POST /auth/step-up/verify",
     "POST /vendor-artisan/admin/listings/{id}/document",
     "POST /vendor-artisan/project-supply/evidence",
+    "POST /vendor-artisan/project-supply/contracts/{id}/payables",
     # The Media call is keyed by the previously authorized upload UUID.
     "POST /workspaces/{id}/verification-uploads/{media_id}/complete",
 }

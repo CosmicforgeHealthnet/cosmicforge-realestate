@@ -1,6 +1,7 @@
 package usecases
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -24,6 +25,19 @@ func (s *svc) projectCompletion(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
+	out, e := s.verifiedProjectOutcome(ctx, plan)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, out)
+}
+
+// After handover the original proposal route is closed. An authenticated
+// source can still present its accepted schedule to compare the stored
+// receipt against the identical independently derived Provider outcome.
+func (s *svc) verifiedProjectOutcome(ctx context.Context, plan domainkit.ProjectSchedule) (domainkit.ProjectOutcome, error) {
 	g := plan.Grant
 	rows, e := s.rt.Pool.Query(ctx, `SELECT m.payload || COALESCE((SELECT jsonb_build_object('invoice_matches',jsonb_agg(r.payload ORDER BY r.order_id))
  FROM project_invoice_readback r WHERE r.request_id=m.id AND r.payload->>'receipt_digest' IS NOT NULL HAVING count(*)>0),'{}'::jsonb)
@@ -34,38 +48,32 @@ func (s *svc) projectCompletion(w http.ResponseWriter, r *http.Request) {
  UNION ALL SELECT payload FROM project_equipment_outcomes
  WHERE contract_id=$1 AND source_domain=$2 AND grant_id=$3 AND contractor=$4 AND inspector=$5 AND digest=$6`, g.Contract, g.Source, g.ID, g.Contractor, g.Inspector, plan.Digest)
 	if e != nil {
-		domainkit.Fail(w, r, e)
-		return
+		return domainkit.ProjectOutcome{}, e
 	}
 	defer rows.Close()
 	byLine := map[ids.ID]domainkit.ProjectLineOutcome{}
 	for rows.Next() {
 		var x domainkit.ProjectLineOutcome
 		if e = rows.Scan(&x); e != nil {
-			domainkit.Fail(w, r, e)
-			return
+			return domainkit.ProjectOutcome{}, e
 		}
 		byLine[x.Line] = x
 	}
 	if e = rows.Err(); e != nil {
-		domainkit.Fail(w, r, e)
-		return
+		return domainkit.ProjectOutcome{}, e
 	}
 	out := domainkit.ProjectOutcome{Grant: g.ID, Contract: g.Contract, Schedule: plan.Digest, DesignDigest: g.DesignDigest, Currency: g.Currency}
 	for _, line := range plan.Lines {
 		x, ok := byLine[line.ID]
 		if !ok || x.Amount > line.Ceiling {
-			domainkit.Fail(w, r, staleProject())
-			return
+			return domainkit.ProjectOutcome{}, staleProject()
 		}
 		out.Total += x.Amount
 		out.Lines = append(out.Lines, x)
 	}
 	out.Digest = out.ComputeDigest()
 	if len(byLine) != len(plan.Lines) || !out.Valid(plan, s.rt.Now()) {
-		domainkit.Fail(w, r, staleProject())
-		return
+		return domainkit.ProjectOutcome{}, staleProject()
 	}
-	w.Header().Set("Cache-Control", "private, no-store")
-	domainkit.Data(w, http.StatusOK, out)
+	return out, nil
 }

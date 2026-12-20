@@ -1,0 +1,182 @@
+{
+  "$comment": "The server binds the active company workspace and party when approving and verifying a representative request. Optional explicit IDs must match. A supported review confers no Admin enforcement authority.",
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "dependentRequired": {
+        "party_id": [
+          "workspace_id"
+        ],
+        "workspace_id": [
+          "party_id"
+        ]
+      },
+      "properties": {
+        "case_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "case_version": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "evidence_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "party_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "review_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id",
+        "case_id",
+        "case_version",
+        "evidence_digest"
+      ],
+      "type": "object"
+    },
+    "CitedSuspension": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "company_review": {
+          "$ref": "#/$defs/Citation"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "state": {
+          "const": "SUSPENDED"
+        },
+        "version": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "version",
+        "reason",
+        "approval_id",
+        "company_review"
+      ],
+      "type": "object"
+    },
+    "Receipt": {
+      "additionalProperties": false,
+      "properties": {
+        "company_review": {
+          "$ref": "#/$defs/Citation"
+        },
+        "outcome": {
+          "enum": [
+            "",
+            "SUPPORTED",
+            "DECLINED"
+          ]
+        },
+        "review_only": {
+          "const": true
+        },
+        "state": {
+          "enum": [
+            "OPEN",
+            "IN_REVIEW",
+            "PROPOSED",
+            "DECIDED"
+          ]
+        }
+      },
+      "required": [
+        "company_review",
+        "review_only",
+        "state",
+        "outcome"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approval_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "company_review": {
+      "additionalProperties": false,
+      "dependentRequired": {
+        "party_id": [
+          "workspace_id"
+        ],
+        "workspace_id": [
+          "party_id"
+        ]
+      },
+      "properties": {
+        "party_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "review_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "review_id"
+      ],
+      "type": "object"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "state": {
+      "const": "SUSPENDED"
+    },
+    "version": {
+      "format": "int64",
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "state",
+    "version",
+    "reason",
+    "approval_id",
+    "company_review"
+  ],
+  "title": "Business voluntary company review intake",
+  "type": "object",
+  "x-cited-operation": "POST /api/v1/business/organisation/lifecycle",
+  "x-operation": "POST /api/v1/business/organisation/lifecycle/reviews"
+}

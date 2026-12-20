@@ -142,15 +142,17 @@ func (s propertySource) destination(method, path string, v requestcontext.Values
 }
 
 var personalOperations = map[string]platform.Domain{
-	"GET /maintenance-jobs/{id}/provider-payment": platform.DomainArtisan,
-	"GET /maintenance-jobs/{id}/asset-service":    platform.DomainArtisan,
-	"POST /maintenance-jobs/{id}/asset-service":   platform.DomainArtisan,
-	"GET /resident-visits/{id}/authority":         platform.DomainMarketplace,
-	"GET /managed-supply/{id}":                    "",
-	"GET /procurement/requests/{id}":              "",
+	"GET /project-authorizations/{id}/charges/{id}": "",
+	"GET /maintenance-jobs/{id}/provider-payment":   platform.DomainArtisan,
+	"GET /maintenance-jobs/{id}/asset-service":      platform.DomainArtisan,
+	"POST /maintenance-jobs/{id}/asset-service":     platform.DomainArtisan,
+	"GET /resident-visits/{id}/authority":           platform.DomainMarketplace,
+	"GET /managed-supply/{id}":                      "",
+	"GET /procurement/requests/{id}":                "",
 }
 
 var businessOperations = map[string]bool{
+	"GET /project-authorizations/{id}/charges/{id}":              true,
 	"GET /provider-assignments/{id}/payment":                     true,
 	"GET /provider-assignments/{id}/asset-service":               true,
 	"POST /provider-assignments/{id}/asset-service":              true,

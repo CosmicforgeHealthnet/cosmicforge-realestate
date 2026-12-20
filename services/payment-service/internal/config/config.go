@@ -14,6 +14,7 @@ import (
 )
 
 type Config struct {
+	OwnerURL, BusinessURL                                          string
 	Environment, HTTPAddr, NATSURL, SubjectPrefix, ProviderBaseURL string
 	DatabaseURL                                                    security.Secret
 	Identity                                                       *serviceauth.Identity
@@ -27,6 +28,8 @@ type Config struct {
 
 func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	c := &Config{Environment: l.Environment(), HTTPAddr: l.String("HTTP_ADDR", ":8080"), DatabaseURL: l.Secret("DATABASE_URL", true), NATSURL: l.String("NATS_URL", ""), SubjectPrefix: l.String("NATS_SUBJECT_PREFIX", "cf.realestate"), ProviderBaseURL: l.String("PAYSTACK_BASE_URL", "https://api.paystack.co"), ShutdownTimeout: 20 * time.Second, EnsureStream: l.Bool("NATS_ENSURE_STREAM", true), ProviderSecrets: map[string]security.Secret{}}
+	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
+	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
 	if worker {
 		c.Worker = true
 		c.HTTPAddr = l.String("HTTP_ADDR", ":8081")

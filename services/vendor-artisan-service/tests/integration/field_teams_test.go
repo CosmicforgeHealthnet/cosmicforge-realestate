@@ -15,7 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool, recurringCrew, compensation bool) {
+func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, workspace, category, path string, buyer ids.ID, lost *atomic.Bool, plan domainkit.ProjectSchedule, stale *atomic.Bool, recurringCrew, compensation bool, finance *projectFinance) {
 	ctx := t.Context()
 	exec := func(sql string, args ...any) {
 		t.Helper()
@@ -424,6 +424,7 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	expect(project(contractor, route+"/accept", decisionProject), 409)
 	stale.Store(false)
 	tradeBooking := expect(project(contractor, route+"/accept", decisionProject), 200)["booking_id"].(string)
+	pendingPayable := projectPendingItem(t, k, plan, tradeBooking, decisionProject.Digest)
 	expect(project(ids.New(), route, nil), 404)
 	const meet = "communications/contexts"
 	meeting := map[string]any{"resource_id": tradeBooking, "resource_type": "TRADE"}
@@ -543,6 +544,9 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	if evidence["booking_id"] != tradeBooking || evidence["evidence_digest"] != report.Digest {
 		t.Fatal(final)
 	}
+	t.Run("inspected_trade_scoped_project_earnings", func(t *testing.T) {
+		projectAcceptedPayee(t, k, finance, plan, final, owner, pendingPayable, 1)
+	})
 	t.Run("inspected_trade_cannot_create_direct_customer_earnings", func(t *testing.T) {
 		// Use the accepted version and the stepped-up owner. The inspector's
 		// acceptance is evidence for the source, not a buyer's payment consent.

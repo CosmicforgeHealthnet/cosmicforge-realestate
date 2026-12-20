@@ -17941,6 +17941,130 @@
         ]
       }
     },
+    "/api/v1/artisan/project-supply/{id}/earnings": {
+      "post": {
+        "summary": "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.",
+        "operationId": "artisanPOST_project_supply_id_earnings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "authority_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "earnings_ready": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "authority_id",
+                        "digest",
+                        "earnings_ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source_domain": {
+                    "type": "string",
+                    "enum": [
+                      "individual-owner",
+                      "business-operations"
+                    ]
+                  },
+                  "sponsor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "charge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "source_domain",
+                  "sponsor_id",
+                  "grant_id",
+                  "charge_id",
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/quality/metrics": {
       "get": {
         "summary": "Read workspace activity and quality denominators separately by role.",
@@ -60398,6 +60522,130 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/vendor-artisan/project-supply/{id}/earnings": {
+      "post": {
+        "summary": "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.",
+        "operationId": "vendor_artisanPOST_project_supply_id_earnings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "authority_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "earnings_ready": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "authority_id",
+                        "digest",
+                        "earnings_ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "source_domain": {
+                    "type": "string",
+                    "enum": [
+                      "individual-owner",
+                      "business-operations"
+                    ]
+                  },
+                  "sponsor_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "grant_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "charge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "source_domain",
+                  "sponsor_id",
+                  "grant_id",
+                  "charge_id",
+                  "digest"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/vendor-artisan/quality/metrics": {

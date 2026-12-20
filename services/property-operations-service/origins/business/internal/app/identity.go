@@ -46,6 +46,13 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 	// Operating-capacity eligibility is asserted by the Verification Service
 	// (OPERATING_CAPACITY cases), read back on every refresh.
 	domain.CapacityAuthority = verify
+	if endpoint := loader.String("ADMIN_SERVICE_URL", ""); endpoint != "" {
+		client, e := httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.AdminService), Timeout: 8 * time.Second})
+		if e != nil {
+			return e
+		}
+		domain.CompanyReviews = client
+	}
 	if endpoint := loader.String("PAYMENT_SERVICE_URL", ""); endpoint != "" {
 		client, e := payment.New(endpoint, identity.Signer, 8*time.Second)
 		if e != nil {

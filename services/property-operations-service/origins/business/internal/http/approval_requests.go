@@ -230,6 +230,11 @@ func (h *Handler) evaluateApproval(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, err)
 		return
 	}
+	in.Operation, err = bindCompanyApproval(r.Context(), h.Auth.Service.Pool, t, in)
+	if err != nil {
+		reply(w, r, 0, nil, err)
+		return
+	}
 	digest, err := operationDigest(in.Action, in.Operation)
 	reply(w, r, 200, map[string]any{"required": true, "policy": policy, "operation_digest": digest, "scope": target.Scope}, err)
 }
@@ -268,6 +273,10 @@ func (h *Handler) createApproval(w http.ResponseWriter, r *http.Request) {
 			view.State = "DRAFT"
 		}
 		snapshot, err := json.Marshal(p)
+		if err != nil {
+			return 0, nil, err
+		}
+		in.Operation, err = bindCompanyApproval(ctx, tx, t, in)
 		if err != nil {
 			return 0, nil, err
 		}

@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
@@ -224,6 +226,9 @@ func (s *Service) SubmitEvidence(ctx context.Context, in Evidence) error {
 	if e != nil {
 		return e
 	}
+	if e = s.projectEvidence(ctx, a.QuoteID, in); e != nil {
+		return e
+	}
 	if in.ID.ValidateV7() != nil || in.Reference == "" || in.Version == "" || in.PolicyVersion != policy.Version || !in.ExpiresAt.After(time.Now()) || !has(policy.Conditions, in.Condition) || !has(policy.EvidenceServices, string(p.Service)) || (policy.HumanReview && in.HumanApprovalRef == "") {
 		return core.Fail(403, "RELEASE_EVIDENCE_AUTHORITY_REQUIRED")
 	}
@@ -271,7 +276,13 @@ func (s *Service) sourceFor(ctx context.Context, a Allocation) error {
 		return e
 	}
 	var source string
-	e = s.DB.QueryRow(ctx, `SELECT source_service FROM payment_intents WHERE intent_id=$1`, a.IntentID).Scan(&source)
+	var project *domainkit.ProjectCharge
+	e = s.DB.QueryRow(ctx, `SELECT i.source_service,q.snapshot->'project' FROM payment_intents i LEFT JOIN locked_quotes q ON q.quote_id=i.locked_quote_id WHERE intent_id=$1`, a.IntentID).Scan(&source, &project)
+	if e == nil && project != nil && p.Service != platform.AdminService {
+		if e = finance.ProjectPayer(ctx, *project); e != nil {
+			return e
+		}
+	}
 	if e != nil {
 		return e
 	}

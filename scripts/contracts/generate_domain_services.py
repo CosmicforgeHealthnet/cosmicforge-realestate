@@ -467,6 +467,7 @@ SERVICES = {
             ("POST", "/conflicts/declarations", "account", "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.", {**CONFLICT_DECLARATION,"resource_kind":{"type":"string","enum":["PURCHASE_BID","PROJECT_OFFER","SERVICE_REQUEST"]}}, 201),
             ("GET", "/vendor/project-supply", "account", "Read private material invitations, submitted prices, dispatch and receipt outcomes.", None, 200),
             ("POST", "/vendor/project-supply/{id}/bids", "account", "Offer a listed ready-stock batch against an approved material line.", {"listing_id":UUID,"listing_version":I,"variant_id":UUID,"lot_id":UUID,"amount_minor":I,"terms":S,"expires_at":TIME,"quantity":S}, 201),
+            ("POST", "/project-supply/{id}/earnings", "account", "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.", {"source_domain":{"type":"string","enum":["individual-owner","business-operations"]},"sponsor_id":UUID,"grant_id":UUID,"charge_id":UUID,"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}, 200),
             ("POST", "/vendor/project-supply/{id}/invoices", "account", "Issue one invoice against an exact dispatched project purchase order requiring invoice matching.", {"order_id":UUID,"version":I,"reference":UUID,"quantity":S,"amount_minor":I}, 201),
             ("POST", "/vendor/project-supply/{id}/dispatch", "account", "Dispatch a reserved site order after live approval and product checks.", {"order_id":UUID,"version":I}, 200),
             ("GET", "/vendor/price-books", "account", "Read the latest price book per SKU, including the product version on which it was set.", None, 200),
@@ -987,6 +988,7 @@ SERVICES = {
             ("POST", "/vendor-artisan/custom-orders/{id}/resolve", "Delegated buyer. Acknowledge the completed remedy."),
             ("POST", "/vendor-artisan/custom-orders/{id}/cancel", "Marketplace delegated customer. Cancel before production."),
             ("GET", "/vendor-artisan/project-supply/contracts/{id}/progress", "Professional Services only. Read ordered line status and counts against the currently approved schedule. No supplier, customer or financial details."),
+            ("POST", "/vendor-artisan/project-supply/contracts/{id}/payables", "Original Owner or Business authority only. Read candidate invoice and trade charges on this approved project schedule. Exact signed sponsor required. No financial mutation."),
             ("GET", "/vendor-artisan/project-supply/contracts/{id}/completion", "Professional Services only. Read complete usage and independent visit evidence for every approved line. Requires exact schedule digest."),
             ("POST", "/vendor-artisan/project-supply/seal", "Professional Services only. Freeze an approved schedule before an inspected variation. Refuse after the first invitation."),
             ("POST", "/vendor-artisan/project-supply/requests", "Professional Services only. Open a private material tender against the source-approved BOQ line."),
@@ -1708,6 +1710,10 @@ def openapi(domain, cfg):
                 op["responses"]["200"] = {"description":"Receipt already recorded."}
             if path == "/vendor/pos/sync":
                 op["responses"]["202"] = {"description":"Supervisor review required. No stock has been deducted."}
+        if path == "/project-supply/{id}/earnings":
+            op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
+            result = {"authority_id":UUID,"digest":S,"earnings_ready":{"type":"boolean","enum":[True]}}
+            op["responses"]["200"]["content"]["application/json"]["schema"]["properties"]["data"] = {**schema(result), "required":list(result)}
         if path in ("/project-supply/{id}/match-invoice", "/vendor/project-supply/{id}/invoices"):
             op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
         if path=="/commerce-checkouts/{id}/aftercare-preference" and method=="POST":
@@ -1733,8 +1739,19 @@ def internal_openapi(domain, cfg):
               "security": [{"serviceToken": []}], "responses": {"200": {"description": "Success", "content": {"application/json": {"schema": envelope()}}}}}
         params = [{"name": p, "in": "path", "required": True, "schema": UUID} for p in re.findall(r"\{(\w+)\}", path)]
         if method == "POST":
-            params.append({"name": "Idempotency-Key", "in": "header", "required": path not in ("/vendor-artisan/project-supply/evidence","/vendor-artisan/admin/listings/{id}/document"), "schema": S})
+            params.append({"name": "Idempotency-Key", "in": "header", "required": path not in ("/vendor-artisan/project-supply/evidence","/vendor-artisan/project-supply/contracts/{id}/payables","/vendor-artisan/admin/listings/{id}/document"), "schema": S})
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
+        if path == "/vendor-artisan/project-supply/contracts/{id}/payables":
+            digest = {"type":"string","pattern":"^[a-f0-9]{64}$"}
+            schedule = {"type":"object","required":["grant","boq_version","lines","digest"],
+                        "properties":{"grant":{"type":"object"},"boq_version":I,"lines":{"type":"array","items":{"type":"object"},"minItems":1,"maxItems":100},"digest":digest}}
+            receipt = {**schema({"handover":{"type":"object"},"acceptance_id":UUID,"accepted_at":TIME}), "required":["handover","acceptance_id","accepted_at"]}
+            fields = {"sponsor_id":UUID,"schedule":schedule,"receipt":receipt}
+            op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields),"required":["sponsor_id","schedule"]}
+            result = {"kind":{"type":"string","enum":["MATERIAL","TRADE"]},"line_id":UUID,"request_id":UUID,"reference_id":UUID,
+                      "invoice_id":UUID,"payee_workspace_id":UUID,"payee_account_id":UUID,"category_key":S,"amount_minor":I,"currency":S,"evidence_digest":digest,"receipt_digest":digest}
+            item = {**schema(result),"required":[key for key in result if key not in ("invoice_id","receipt_digest")]}
+            op["responses"]["200"]["content"]["application/json"]["schema"]["properties"]["data"] = {**schema({"items":{"type":"array","items":item}}),"required":["items"]}
         if path == "/vendor-artisan/project-supply/seal":
             fields = {"contract_id":UUID,"boq_version":I,"digest":S}
             op["requestBody"]["content"]["application/json"]["schema"] = {**schema(fields), "required": list(fields)}

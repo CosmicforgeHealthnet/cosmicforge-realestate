@@ -11,6 +11,8 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/payment-service/internal/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -53,6 +55,7 @@ type ProviderConfig struct {
 	SettlementAccountRef    string   `json:"settlement_account_ref"`
 }
 type Adapter struct {
+	Projects   ProjectStatementReader
 	Claims     ClaimStatementReader
 	Collection providers.Collection
 	DVA        providers.DedicatedAccounts
@@ -62,6 +65,7 @@ type Adapter struct {
 	Reversal   providers.ReversalProvider
 }
 type Service struct {
+	projectSources map[platform.Domain]*httpx.Client
 	*core.Service
 	Environment      string
 	mu               sync.RWMutex
@@ -275,6 +279,7 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 		return Intent{}, core.Fail(403, "LOCKED_QUOTE_REQUIRED")
 	}
 	walletCtx := ctx
+	var project *domainkit.ProjectCharge
 	domain := ""
 	if in.LockedQuoteID != nil {
 		p, err := core.Caller(ctx)
@@ -282,14 +287,19 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 			return Intent{}, err
 		}
 		var valid bool
-		err = s.DB.QueryRow(ctx, `SELECT q.source_domain,(q.source_service=$2 AND q.payer_wallet_id=$3 AND q.amount_minor=$4 AND q.currency=$5 AND q.snapshot->>'quote_version'=$6 AND q.snapshot->>'jurisdiction'=$7 AND p.version=$8 AND p.policy_key=$9 AND COALESCE((p.snapshot->>'requires_custody')::boolean,false)=$10) FROM locked_quotes q JOIN financial_policies p USING(policy_id) WHERE quote_id=$1`, in.LockedQuoteID, p.Service, in.WalletID, in.AmountMinor, in.Currency, in.EvidenceRef, in.Country, in.PolicyVersion, in.Category, in.RequiresCustody).Scan(&domain, &valid)
+		err = s.DB.QueryRow(ctx, `SELECT q.source_domain,q.snapshot->'project',(q.source_service=$2 AND q.payer_wallet_id=$3 AND q.amount_minor=$4 AND q.currency=$5 AND q.snapshot->>'quote_version'=$6 AND q.snapshot->>'jurisdiction'=$7 AND p.version=$8 AND p.policy_key=$9 AND COALESCE((p.snapshot->>'requires_custody')::boolean,false)=$10) FROM locked_quotes q JOIN financial_policies p USING(policy_id) WHERE quote_id=$1`, in.LockedQuoteID, p.Service, in.WalletID, in.AmountMinor, in.Currency, in.EvidenceRef, in.Country, in.PolicyVersion, in.Category, in.RequiresCustody).Scan(&domain, &project, &valid)
 		if err != nil || !valid {
 			return Intent{}, core.Fail(403, "LOCKED_QUOTE_CONTEXT_MISMATCH")
 		}
 		if err = core.DomainCaller(ctx, domain); err != nil {
 			return Intent{}, err
 		}
-		if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "VENDOR_RENTAL") && domain == "business-operations" {
+		if project != nil {
+			if project.Mode != domainkit.ProjectInApp || project.ID != *in.LockedQuoteID || ProjectPayer(ctx, *project) != nil {
+				return Intent{}, core.Fail(403, "PROJECT_IN_APP_APPROVAL_REQUIRED")
+			}
+		}
+		if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "VENDOR_RENTAL" || project != nil && in.Category == "ARTISAN_TRADE") && domain == "business-operations" {
 			walletCtx = core.CompanyPurchaseContext(ctx, in.WalletID)
 		} else if !commerce {
 			walletCtx = internal(ctx)
@@ -336,6 +346,11 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 	}
 
 	if in.LockedQuoteID != nil {
+		if project != nil {
+			if e = s.authorizeProjectCollection(ctx, tx, *project); e != nil {
+				return Intent{}, e
+			}
+		}
 		// Share the lifecycle policy/deactivation lock before creating a new
 		// collection. Replay above preserves the canonical original result.
 		_, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('policy:'||p.policy_key||':'||p.jurisdiction||':'||p.contract_type||':'||p.product,0)) FROM locked_quotes q JOIN financial_policies p USING(policy_id) WHERE q.quote_id=$1`, *in.LockedQuoteID)
@@ -476,7 +491,13 @@ func (s *Service) GetIntent(ctx context.Context, id ids.ID) (Intent, error) {
 			return Intent{}, core.Fail(403, "SOURCE_NOT_AUTHORIZED")
 		}
 		var canonical bool
-		e = s.DB.QueryRow(ctx, `SELECT locked_quote_id IS NOT NULL FROM payment_intents WHERE intent_id=$1`, id).Scan(&canonical)
+		var project *domainkit.ProjectCharge
+		e = s.DB.QueryRow(ctx, `SELECT i.locked_quote_id IS NOT NULL,q.snapshot->'project' FROM payment_intents i LEFT JOIN locked_quotes q ON q.quote_id=i.locked_quote_id WHERE intent_id=$1`, id).Scan(&canonical, &project)
+		if e == nil && project != nil {
+			if e = ProjectPayer(ctx, *project); e != nil {
+				return Intent{}, e
+			}
+		}
 		if e != nil {
 			return Intent{}, e
 		}

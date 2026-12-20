@@ -310,6 +310,8 @@ services:
     environment:
       <<: *env
       HTTP_ADDR: ":8080"
+      INDIVIDUAL_OWNER_SERVICE_URL: http://property-operations-api:8080
+      BUSINESS_OPERATIONS_SERVICE_URL: http://property-operations-api:8080
       PAYMENT_LIVE_CUSTODY_ENABLED: "false"
       PAYMENT_LIVE_TRANSFERS_ENABLED: "false"
       PAYMENT_LIVE_COLLECTIONS_ENABLED: "false"

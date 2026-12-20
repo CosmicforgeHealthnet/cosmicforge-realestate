@@ -35,7 +35,7 @@
     "retain_existing_acl_sha256": "df3f41721cc8c16c2a69a235a1181d255ca1c9131dc9f2ce5c5f2b4ee4df42ce"
   },
   "activated": false,
-  "current_compose_sha256": "1db884dd055edf51a355052063538977d0d214508e0448011bb6b12f827cd4af",
+  "current_compose_sha256": "a26f3b79b9c765db5bfa1ff494a47148769666df8e4df1ab048e9b1d33c6c91e",
   "current_env_template_sha256": "e65879d1f0add06cb0fb6301141fcc5135d226a68ed0dbfdca237470dab83bb3",
   "evidence_plan": {
     "mixed_release_allowed": false,

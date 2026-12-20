@@ -55,6 +55,7 @@ type Handler struct {
 	// nil fails manager discovery and appointments closed.
 	Managers       manager.API
 	Projects       *httpx.Client
+	CompanyReviews *httpx.Client
 	Suppliers      *httpx.Client
 	SupplyPayments *httpx.Client
 }

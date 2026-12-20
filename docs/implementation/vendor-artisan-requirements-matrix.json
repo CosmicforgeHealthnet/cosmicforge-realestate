@@ -11944,6 +11944,9 @@
       "services/vendor-artisan-service/internal/usecases/project_photo.go",
       "services/vendor-artisan-service/internal/usecases/project_progress.go",
       "services/vendor-artisan-service/internal/usecases/project_equipment.go",
+      "services/vendor-artisan-service/internal/usecases/project_payables.go",
+      "services/vendor-artisan-service/internal/usecases/project_earnings.go",
+      "shared/go/domainkit/project_payment.go",
       "services/vendor-artisan-service/internal/usecases/managed_return.go"
     ],
     "33": [

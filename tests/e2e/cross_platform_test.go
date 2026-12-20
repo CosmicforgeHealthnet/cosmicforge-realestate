@@ -375,6 +375,11 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		return m
 	}
 	if consolidated {
+		// Business remains the signed company review source in the consolidated fixture.
+		extra[platform.BusinessOperationsService] = append(extra[platform.BusinessOperationsService], "ADMIN_SERVICE_URL", p.internal[platform.AdminService])
+		extra[platform.PaymentService] = append(extra[platform.PaymentService],
+			"INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.PropertyOperationsService],
+			"BUSINESS_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])
 		keys := p.userKeys[platform.DomainPropertyOperations]
 		var sourceIssuers []map[string]any
 		for _, issuer := range issuers {
