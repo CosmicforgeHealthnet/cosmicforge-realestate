@@ -588,7 +588,9 @@ func (s *Service) UseFinding(ctx context.Context, subj authz.Subject, id, findin
 		var owner ids.ID
 		switch in.TargetType {
 		case "due_diligence_item":
-			err = tx.QueryRow(ctx, `SELECT st.property_id FROM due_diligence_items d JOIN sale_transactions st ON st.id = d.sale_id WHERE d.id = $1`, in.TargetID).Scan(&owner)
+			err = tx.QueryRow(ctx, `SELECT st.property_id FROM due_diligence_items d JOIN sale_transactions st ON st.id = d.sale_id WHERE d.id = $1
+                AND ($2::uuid IS NULL OR d.sale_id = $2)
+                AND (d.professional_appointment_ref IS NULL OR d.professional_appointment_ref = $3)`, in.TargetID, a.SaleID, id).Scan(&owner)
 		case "maintenance_request":
 			err = tx.QueryRow(ctx, `SELECT property_id FROM maintenance_requests WHERE id = $1`, in.TargetID).Scan(&owner)
 		}

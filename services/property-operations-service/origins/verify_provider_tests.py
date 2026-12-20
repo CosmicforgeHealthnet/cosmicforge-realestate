@@ -151,7 +151,7 @@ def verify(origin, seed=False):
         if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
-        "owner": {"application_scope_test.go", "assignment_atomicity_test.go", "shortlet_price_test.go"},
+        "owner": {"application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go"},
         "business": {"approval_notification_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:

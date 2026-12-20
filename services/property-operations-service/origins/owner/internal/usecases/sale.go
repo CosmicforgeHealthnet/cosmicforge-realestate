@@ -1007,6 +1007,15 @@ func (s *Service) insertDiligence(ctx context.Context, t db.SaleTransaction, by 
 	if slices.Contains([]string{"COMPLETED", "CANCELLED", "FAILED"}, t.Status) {
 		return db.DueDiligenceItem{}, conflict("SALE_ENDED", "The sale has ended.")
 	}
+	if in.ProfessionalAppointmentRef != nil {
+		a, err := s.q.GetAppointment(ctx, mustTx(ctx), *in.ProfessionalAppointmentRef)
+		if isNoRows(err) || (err == nil && ((a.SaleID != nil && *a.SaleID != t.ID) || (a.PropertyID != nil && *a.PropertyID != t.PropertyID))) {
+			return db.DueDiligenceItem{}, apperrors.InvalidRequest("The appointment does not match this sale or its property.")
+		}
+		if err != nil {
+			return db.DueDiligenceItem{}, err
+		}
+	}
 	return s.q.InsertDueDiligenceItem(ctx, mustTx(ctx), db.InsertDueDiligenceItemParams{ID: ids.New(), SaleID: t.ID, Category: in.Category, Title: in.Title,
 		RaisedBy: by, Blocking: in.Blocking, Finding: in.Finding, EvidenceMediaIds: nonNilIDs(in.EvidenceMediaIDs),
 		ProfessionalAppointmentRef: in.ProfessionalAppointmentRef, CreatedAt: s.now()})

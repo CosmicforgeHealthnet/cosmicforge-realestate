@@ -49,6 +49,32 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/sale.go":
+                marker = b"\treturn s.q.InsertDueDiligenceItem(ctx, mustTx(ctx), db.InsertDueDiligenceItemParams{"
+                guard = (
+                    b"\tif in.ProfessionalAppointmentRef != nil {\n"
+                    b"\t\ta, err := s.q.GetAppointment(ctx, mustTx(ctx), *in.ProfessionalAppointmentRef)\n"
+                    b"\t\tif isNoRows(err) || (err == nil && ((a.SaleID != nil && *a.SaleID != t.ID) || (a.PropertyID != nil && *a.PropertyID != t.PropertyID))) {\n"
+                    b'\t\t\treturn db.DueDiligenceItem{}, apperrors.InvalidRequest("The appointment does not match this sale or its property.")\n'
+                    b"\t\t}\n"
+                    b"\t\tif err != nil {\n"
+                    b"\t\t\treturn db.DueDiligenceItem{}, err\n"
+                    b"\t\t}\n"
+                    b"\t}\n"
+                )
+                if expected.count(marker) != 1:
+                    raise SystemExit("Review the Owner sale appointment guard")
+                expected = expected.replace(marker, guard + marker)
+            if path == "internal/usecases/professionals.go":
+                marker = b"WHERE d.id = $1`, in.TargetID).Scan(&owner)"
+                target = (
+                    b"WHERE d.id = $1\n"
+                    b"                AND ($2::uuid IS NULL OR d.sale_id = $2)\n"
+                    b"                AND (d.professional_appointment_ref IS NULL OR d.professional_appointment_ref = $3)`, in.TargetID, a.SaleID, id).Scan(&owner)"
+                )
+                if expected.count(marker) != 1:
+                    raise SystemExit("Review the Owner due diligence finding scope")
+                expected = expected.replace(marker, target)
             if path == "internal/usecases/applications.go":
                 # Bind the optional lead to the same signed customer and listing as a viewing.
                 marker = b"\t\tvar policyID *ids.ID\n\t\tif p, err := s.q.LatestScreeningPolicy(ctx, tx, l.PropertyID); err == nil {"
