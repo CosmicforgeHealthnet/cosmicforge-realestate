@@ -17,7 +17,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [PO-09](../../../docs/implementation/property-operations-consolidation/master-plan.md#L162) | Cross-service integration closure (all other services) | IN_PROGRESS |
 | [PO-10](../../../docs/implementation/property-operations-consolidation/master-plan.md#L166) | Compatibility, canonical API, events and worker cutover | IN_PROGRESS |
 | [PO-11](../../../docs/implementation/property-operations-consolidation/master-plan.md#L170) | Full data migration and recovery rehearsal | DONE |
-| [PO-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L176) | Unified mobile and frontend API handoff | IN_PROGRESS |
+| [PO-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L176) | Unified mobile and frontend API handoff | DONE |
 | [PO-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L180) | Security, performance and certification | IN_PROGRESS |
 | [PO-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L184) | Final repository and staging readiness | IN_PROGRESS |
 
