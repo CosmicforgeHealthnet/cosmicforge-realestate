@@ -9479,6 +9479,163 @@
           }
         },
         {
+          "name": "POST /personal/shortlets/quote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/personal/shortlets/quote",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "personal",
+                "shortlets",
+                "quote"
+              ]
+            },
+            "description": "Read Owner calendar and upfront price for an authenticated guest. Returns quote_id and expected_price for ten minutes. Does not reserve the dates.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_id\": \"{{listing_id}}\",\n  \"check_in\": \"\",\n  \"check_out\": \"\",\n  \"guests\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /personal/shortlets/bookings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/personal/shortlets/bookings",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "personal",
+                "shortlets",
+                "bookings"
+              ]
+            },
+            "description": "Submit this guest’s quote through Property Operations. Owner atomically checks the price and date claim. No collection or guest verification assertion.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quote_id\": \"{{quote_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /personal/shortlets/bookings/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/personal/shortlets/bookings/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "personal",
+                "shortlets",
+                "bookings",
+                "{{id}}"
+              ]
+            },
+            "description": "Read only the authenticated guest’s personal shortlet reservation from Owner."
+          }
+        },
+        {
+          "name": "POST /personal/shortlets/bookings/{id}/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/personal/shortlets/bookings/{{id}}/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "personal",
+                "shortlets",
+                "bookings",
+                "{{id}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancel through Owner as the authenticated guest. Owner determines cancellation and refund policy."
+          }
+        },
+        {
           "name": "POST /quotes",
           "request": {
             "method": "POST",

@@ -46,6 +46,7 @@ const Role = "CUSTOMER"
 
 // Deps are the collaborators of the customer side.
 type Deps struct {
+	personalStays bool // Only Configure may enable the price-aware Property Operations transport.
 	// Supply is the business-supply.v1 receiving side (mounted as is).
 	Supply *supply.Service
 	// Payment is a signed client of the Payment Service.
@@ -66,8 +67,10 @@ type svc struct {
 }
 
 // New composes marketplace-service from configuration.
-func New(rt *domainkit.Runtime) domainkit.App {
-	d := Deps{Supply: &supply.Service{Pool: rt.Pool, TTL: 24 * time.Hour}, LegalEntity: "cosmicforge-ng"}
+func New(rt *domainkit.Runtime) domainkit.App { return newCustomer(rt, false) }
+
+func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
+	d := Deps{personalStays: personalStays, Supply: &supply.Service{Pool: rt.Pool, TTL: 24 * time.Hour}, LegalEntity: "cosmicforge-ng"}
 	if l := rt.Cfg.Loader; l != nil {
 		d.Supply.TTL = l.Duration("SUPPLY_CONNECTION_VALIDATION_TTL", 24*time.Hour)
 		d.LegalEntity = l.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
@@ -264,6 +267,10 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/commerce-carts", s.selections("CART"))
 			r.Patch("/commerce-carts/{id}", s.selections("CART"))
 			r.Delete("/commerce-carts/{id}", s.selections("CART"))
+			r.Post("/personal/shortlets/quote", s.personalShortlet(s.quoteStay))
+			r.Post("/personal/shortlets/bookings", s.personalShortlet(s.requestStay))
+			r.Get("/personal/shortlets/bookings/{id}", s.personalShortlet(s.readStay))
+			r.Post("/personal/shortlets/bookings/{id}/cancel", s.personalShortlet(s.cancelStay))
 			r.Post("/quotes", listingOperation("BUSINESS", s.quote))
 			r.Get("/commerce-checkouts", s.listCommerce)
 			r.Get("/combined/packages", s.mixedRead(false))
@@ -1160,7 +1167,7 @@ func (s *svc) sweep(ctx context.Context) error {
 	if err != nil {
 		errs = append(errs, err)
 	}
-	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx))
+	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx))
 	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx))
 	return errors.Join(errs...)
 }

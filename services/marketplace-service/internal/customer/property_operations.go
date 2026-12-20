@@ -21,7 +21,8 @@ func Configure(rt *domainkit.Runtime) (domainkit.App, error) {
 	if err := bindPropertyOperations(rt); err != nil {
 		return domainkit.App{}, err
 	}
-	return New(rt), nil
+	bound := rt.Cfg.Loader != nil && strings.TrimSuffix(rt.Cfg.Loader.String("PROPERTY_OPERATIONS_SERVICE_URL", ""), "/") != ""
+	return newCustomer(rt, bound), nil
 }
 
 func bindPropertyOperations(rt *domainkit.Runtime) error {
@@ -111,9 +112,14 @@ func (s sourceBinding) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 var personalOperations = map[string]bool{
-	"POST /resident-issues/{id}":            true,
-	"GET /resident-issues/{id}/cost-share":  true,
-	"POST /resident-issues/{id}/cost-share": true,
+	"GET /listings/{id}/shortlet/customer-calendar": true,
+	"POST /listings/{id}/cost-preview":              true,
+	"POST /customer-shortlet-bookings":              true,
+	"GET /customer-shortlet-bookings/{id}":          true,
+	"POST /customer-shortlet-bookings/{id}/action":  true,
+	"POST /resident-issues/{id}":                    true,
+	"GET /resident-issues/{id}/cost-share":          true,
+	"POST /resident-issues/{id}/cost-share":         true,
 }
 
 var companyOperations = map[string]bool{

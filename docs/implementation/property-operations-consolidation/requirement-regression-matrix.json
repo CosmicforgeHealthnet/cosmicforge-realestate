@@ -1150,7 +1150,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 262
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Marketplace personal and commercial supply",
       "legacy_operations": [],
       "target_operations": [],
@@ -1162,11 +1162,18 @@
         "TestCrossServiceCertificationFlows",
         "TestCombinedCheckoutRealProcess",
         "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
-        "TestMarketplacePersonalDiscoveryAndSourceIsolation"
+        "TestMarketplacePersonalDiscoveryAndSourceIsolation",
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "TestCrossServiceCertificationFlows",
+        "TestMarketplaceSupplyExactlyOnceAppendOnlyAndExpiry",
+        "TestPersonalStayQuoteAndBooking"
       ],
       "negative_tests": [
         "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
-        "TestShortletExpectedPriceBeforeReservation"
+        "TestShortletExpectedPriceBeforeReservation",
+        "TestPersonalStayQuoteAndBooking/different_request_keys_one_source_booking",
+        "TestPersonalStayRejectsLegacyTransport",
+        "TestOwnerShortletPaymentRefundRealProcess"
       ],
       "evidence": [
         {
@@ -1184,6 +1191,10 @@
         {
           "artifact": "core-test-rehearsal.md",
           "result": "The retained Owner transaction checks a Marketplace expected price against the calculated date-specific total and exact pricing version and currency before reserving inventory. The signed PostgreSQL fixture confirmed mismatch leaves reservations, guests, audit and outbox unchanged. The candidate contract keeps original caller fields intact. Public Marketplace guest booking and cancellation remain in progress."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Marketplace and Property Operations authenticated the personal quote, scoped booking readback and guest cancellation. The exact Owner and Payment authority collected and refunded the original test payment. Signed replay retained one source booking and one persisted receipt. Separate consolidated Business multi-service tests exercised real Marketplace discovery, price and hold, payment, checkout and cancellation. Duplicate and stale publication replay checks passed. Raw log SHA-256 54409439b9f81f392abd8f3b3a09a9719508a757aa5c5bb0bf333ae563de3b8a."
         }
       ]
     },

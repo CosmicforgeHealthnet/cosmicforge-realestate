@@ -43,7 +43,7 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	}), 200)
 
 	email := "stay-" + ids.New().String()[24:] + "@example.com"
-	_, guestID := p.domainAccount(platform.DomainMarketplace, email)
+	guestToken, guestID := p.domainAccount(platform.DomainMarketplace, email)
 	guest := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: guestID}
 	owner := serviceauth.Delegation{ActorDomain: platform.DomainIndividualOwner, ActorID: ownerID}
 	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
@@ -58,10 +58,40 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	date := p.propertyLocalNow(tok, pid).AddDate(0, 0, 8)
 	from, to := date.Format(time.DateOnly), date.AddDate(0, 0, 1).Format(time.DateOnly)
 	const bookings = "/customer-shortlet-bookings"
-	b := p.checked(p.actor(platform.MarketplaceService, guest, "POST", bookings, map[string]any{
-		"listing_id": lid, "check_in": from, "check_out": to, "guests": 1,
-		"guest_list": []map[string]any{{"display_name": "Test guest", "primary": true}},
-	}), 201)
+	const customer = "/api/v1/marketplace/personal/shortlets"
+	var b map[string]any
+	var otherToken string
+	if consolidatePropertyOperations() {
+		otherToken, _ = p.domainAccount(platform.DomainMarketplace, "other-stay-"+ids.New().String()[24:]+"@example.com")
+		quote := dataMap(t, p.asUser(guestToken, "POST", customer+"/quote", map[string]any{
+			"listing_id": lid, "check_in": from, "check_out": to, "guests": 1,
+		}, ids.New().String()), 201)
+		expected := quote["expected_price"].(map[string]any)
+		if quote["source"] != "OWNER" || quote["listing_id"] != lid.String() || quote["check_in"] != from ||
+			quote["check_out"] != to || quote["guests"] != 1.0 || expected["currency"] != "NGN" || expected["total_minor"] != 5000000.0 {
+			t.Fatal("Marketplace quote lost the exact source stay or price")
+		}
+		input := map[string]any{"quote_id": quote["quote_id"]}
+		key := ids.New().String()
+		mustStatus(t, p.asUser(otherToken, "POST", customer+"/bookings", input, key), 404)
+		b = dataMap(t, p.asUser(guestToken, "POST", customer+"/bookings", input, key), 201)
+		replay := dataMap(t, p.asUser(guestToken, "POST", customer+"/bookings", input, key), 201)
+		if b["id"] != replay["id"] || b["source"] != "OWNER" || b["listing_id"] != lid.String() ||
+			b["pricing_version_id"] != expected["pricing_version_id"] || b["total_minor"] != expected["total_minor"] ||
+			b["check_in"] != from || b["check_out"] != to || b["guests"] != 1.0 || b["payment_collection"] != "PLATFORM" {
+			t.Fatal("Marketplace booking lost the accepted quote or replay identity")
+		}
+		bookingPath := customer + "/bookings/" + idOf(b)
+		mustStatus(t, p.asUser(otherToken, "GET", bookingPath, nil, ""), 404)
+		if current := dataMap(t, p.asUser(guestToken, "GET", bookingPath, nil, ""), 200); current["id"] != b["id"] || current["status"] != "PENDING_PAYMENT" {
+			t.Fatal("Marketplace did not return the guest's pending booking")
+		}
+	} else {
+		b = p.checked(p.actor(platform.MarketplaceService, guest, "POST", bookings, map[string]any{
+			"listing_id": lid, "check_in": from, "check_out": to, "guests": 1,
+			"guest_list": []map[string]any{{"display_name": "Test guest", "primary": true}},
+		}), 201)
+	}
 	const amount = 5000000
 	const kind = "shortlet_booking"
 	id := idOf(b)
@@ -77,7 +107,7 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	}
 	party := "marketplace:" + guestID.String()
 	context := get("/context")
-	if b["status"] != "PENDING_PAYMENT" || b["customer_ref_id"] != guestID.String() || b["total_minor"] != float64(amount) ||
+	if b["status"] != "PENDING_PAYMENT" || stay()["customer_ref_id"] != guestID.String() || b["total_minor"] != float64(amount) ||
 		context["payer_source_ref"] != party || context["owner_account_id"] != ownerID.String() ||
 		context["agreement_ref"] != id || context["agreement_version"] != b["pricing_version_id"] || context["currency"] != "NGN" || context["amount_minor"] != float64(amount) {
 		t.Fatal("guest or accepted stay price changed")
@@ -220,11 +250,25 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		t.Fatal("funded guest booking not confirmed")
 	}
 
-	cancel := func(who serviceauth.Delegation) response {
-		return p.actor(platform.MarketplaceService, who, "POST", bookings+"/"+id+"/action", map[string]string{"action": "CANCEL"})
+	var cancelled map[string]any
+	if consolidatePropertyOperations() {
+		cancel := func(token, key string) response {
+			return p.asUser(token, "POST", customer+"/bookings/"+id+"/cancel", map[string]any{}, key)
+		}
+		key := ids.New().String()
+		mustStatus(t, cancel(otherToken, key), 404)
+		view := dataMap(t, cancel(guestToken, key), 200)
+		if view["id"] != id || view["status"] != "CANCELLED" || view["cancelled_by"] != "GUEST" {
+			t.Fatal("Marketplace did not return the original guest's cancellation")
+		}
+		cancelled = stay()
+	} else {
+		cancel := func(who serviceauth.Delegation) response {
+			return p.actor(platform.MarketplaceService, who, "POST", bookings+"/"+id+"/action", map[string]string{"action": "CANCEL"})
+		}
+		mustStatus(t, cancel(serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}), 404)
+		cancelled = dataMap(t, cancel(guest), 200)
 	}
-	mustStatus(t, cancel(serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}), 404)
-	cancelled := dataMap(t, cancel(guest), 200)
 	if cancelled["status"] != "CANCELLED" || cancelled["cancelled_by"] != "GUEST" || cancelled["refund_due_minor"] != float64(amount) || cancelled["refunded_minor"] != 0.0 {
 		t.Fatal("cancellation lost the amount due or marked it paid prematurely")
 	}
