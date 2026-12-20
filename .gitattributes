@@ -3,3 +3,6 @@ services/vendor-artisan-service/catalogue/*.json text eol=lf
 services/vendor-artisan-service/catalogue/*/*.json text eol=lf
 services/vendor-artisan-service/catalogue/provider-taxonomy-*.sha256 text eol=lf
 docs/specifications/vendor-artisan-master-backend-v1.1.md text eol=lf
+docs/implementation/property-operations-consolidation/master-plan.md text eol=lf whitespace=-blank-at-eol
+services/property-operations-service/origins/owner/**/*.go text eol=lf
+services/property-operations-service/origins/owner/migrations/*.sql text eol=lf

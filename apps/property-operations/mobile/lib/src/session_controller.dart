@@ -1,0 +1,756 @@
+import 'package:flutter/foundation.dart';
+import 'models.dart';
+
+enum PortalScreen {
+  signIn,
+  challenge,
+  chooser,
+  workspace,
+  secondarySignIn,
+  businessSelection,
+  consent,
+}
+
+/// Owned by one successful switch. Replacing a scope invalidates all references
+/// held by previous screens. No upload payloads or credentials go into drafts.
+class WorkspaceScope {
+  WorkspaceScope(this.accountId, this.workspaceId);
+  final String accountId, workspaceId;
+  bool _closed = false;
+  String _query = '';
+  final Map<String, String> _drafts = {};
+  final Set<String> _uploads = {};
+  List<PropertySummary>? _properties;
+  PropertySummary? _selected;
+  PropertySummary? get selected => _selected;
+  PropertyDetails? _details;
+  PropertyDetails? get details => _details;
+
+  List<PropertySummary>? get properties => _properties;
+  String get query => _query;
+  String? draft(String name) => _drafts[name];
+  Set<String> get uploadReferences => Set.unmodifiable(_uploads);
+
+  void saveDraft(String name, String value) {
+    if (!_closed) _drafts[name] = value;
+  }
+
+  void addUploadReference(String id) {
+    if (!_closed) _uploads.add(id);
+  }
+
+  void _close() {
+    _closed = true;
+    _properties = null;
+    _selected = null;
+    _details = null;
+    _query = '';
+    _drafts.clear();
+    _uploads.clear();
+  }
+}
+
+class SessionController extends ChangeNotifier {
+  SessionController(this._api, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+  final PortalApi _api;
+  final DateTime Function() _clock;
+  Session? _session;
+  WorkspaceScope? _scope;
+  Workspace? _current;
+  Challenge? _challenge;
+  List<Workspace> _workspaces = const [];
+  Area _area = Area.dashboard;
+  AccountStatus? _account;
+  AccountStatus? get accountStatus => _account;
+  Problem? _problem;
+  bool _busy = false;
+  int _epoch = 0;
+  Destination? _destination;
+  Enrollment? _enroll;
+  EnrollmentReceipt? _receipt;
+  bool _disposed = false;
+  Origin? _primary;
+  OriginProof? _secondary, _businessProof;
+  List<Organisation> _organisations = const [];
+  List<Organisation> get organisations => _organisations;
+  final Set<Origin> _bound = {};
+  bool _attaching = false, _create = false, _linked = false;
+  bool get signedIn => _session != null;
+  bool get attaching => _attaching;
+  bool get linked => _linked;
+  bool get canAttach => _bound.length == 1;
+  Origin? get primary => _primary;
+  Origin? get secondaryOrigin => !_attaching
+      ? null
+      : _primary == Origin.owner
+      ? Origin.business
+      : Origin.owner;
+
+  void startAttach() {
+    if (_busy ||
+        screen != PortalScreen.chooser ||
+        _enroll != null ||
+        _primary == null ||
+        !canAttach) {
+      return;
+    }
+    _destination = null;
+    _attaching = true;
+    _linked = false;
+    _workspaces = const [];
+    _problem = null;
+    _emit();
+  }
+
+  void _clearAttach() {
+    _businessProof = null;
+    _organisations = const [];
+    _secondary = null;
+    _attaching = false;
+    _challenge = null;
+  }
+
+  Future<void> cancelAttach() async {
+    if (_busy || !_attaching) return;
+    _clearAttach();
+    await chooseWorkspace();
+  }
+
+  Future<void> attach({required bool consent}) async {
+    final proof = _secondary;
+    if (!_attaching ||
+        !consent ||
+        proof == null ||
+        proof.origin != secondaryOrigin) {
+      return;
+    }
+    await _run((epoch) async {
+      // Consume the secondary proof once. An uncertain commit requires a
+      // deliberate new sign-in, never automatic replay of account linking.
+      try {
+        await _authorized(
+          epoch,
+          (s) => _api.link(s, proof, consent: consent),
+          replayRead: false,
+        );
+        _guard(epoch);
+        _linked = true;
+        _bound.add(proof.origin);
+      } finally {
+        if (epoch == _epoch) _clearAttach();
+      }
+      await _list(epoch);
+    });
+  }
+
+  WorkspaceScope? get scope => _scope;
+  Workspace? get current => _current;
+  Challenge? get challenge => _challenge;
+  List<Workspace> get workspaces => _workspaces;
+  Destination? get destination => _destination;
+  Area get area => _area;
+  Problem? get problem => _problem;
+  bool get busy => _busy;
+  Enrollment? get enrollment => _enroll;
+  EnrollmentReceipt? get receipt => _receipt;
+  bool hasProof(Enrollment kind) => switch (kind) {
+    Enrollment.personal => _bound.contains(Origin.owner),
+    Enrollment.organisation => _bound.contains(Origin.business),
+    _ => true,
+  };
+  bool supports(Enrollment kind) =>
+      hasProof(kind) &&
+      _api is EnrollmentApi &&
+      (_api as EnrollmentApi).available.contains(kind);
+
+  void configure(Enrollment? choice) {
+    if (_busy ||
+        _attaching ||
+        _businessProof != null ||
+        _current != null ||
+        _challenge != null)
+      return;
+    if (choice != null &&
+        (choice == Enrollment.register) != (_session == null)) {
+      return;
+    }
+    _problem = null;
+    _enroll = choice;
+    _receipt = null;
+    _emit();
+  }
+
+  Future<void> enroll() async {
+    final choice = _enroll;
+    if (choice == null ||
+        choice == Enrollment.register ||
+        choice == Enrollment.invitation ||
+        !supports(choice))
+      return;
+    final personal = choice == Enrollment.personal;
+    await _run((epoch) async {
+      final result = await _authorized(
+        epoch,
+        (s) => (_api as EnrollmentApi).importWorkspace(
+          s,
+          personal ? Origin.owner : Origin.business,
+        ),
+        replayRead: false,
+      );
+      _guard(epoch);
+      if (result.kind !=
+              (personal ? WorkspaceKind.individual : WorkspaceKind.business) ||
+          !result.active)
+        throw Problem.contract;
+      _workspaces = const [];
+      _enroll = null;
+      _receipt = null;
+      await _list(epoch);
+      _guard(epoch);
+      if (!_workspaces.any(
+        (w) => w.id == result.id && w.active && w.kind == result.kind,
+      ))
+        throw Problem.denied;
+    });
+  }
+
+  Future<void> register(Registration details) async {
+    if (_enroll != Enrollment.register || !supports(Enrollment.register)) {
+      return;
+    }
+    await _run((epoch) async {
+      if (details.name.isEmpty ||
+          details.email.isEmpty ||
+          details.password.isEmpty ||
+          details.origin == Origin.business && details.organisation.isEmpty) {
+        throw Problem.invalid;
+      }
+      _create = false;
+      final result = await (_api as EnrollmentApi).register(details);
+      _guard(epoch);
+      if (result.challenge case final challenge?) {
+        _enroll = null;
+        _challenge = challenge;
+      } else {
+        _receipt = result;
+      }
+    });
+  }
+
+  PortalScreen get screen => _businessProof != null
+      ? PortalScreen.businessSelection
+      : _attaching && _challenge == null
+      ? (_secondary == null
+            ? PortalScreen.secondarySignIn
+            : PortalScreen.consent)
+      : switch ((_challenge, _session, _current)) {
+          (Challenge _, _, _) => PortalScreen.challenge,
+          (_, null, _) => PortalScreen.signIn,
+          (_, _, null) => PortalScreen.chooser,
+          _ => PortalScreen.workspace,
+        };
+
+  void _clearWorkspace() {
+    _scope?._close();
+    _scope = null;
+    _account = null;
+    _current = null;
+    _area = Area.dashboard;
+  }
+
+  void _reset(Problem? problem) {
+    _epoch++;
+    _busy = false;
+    _clearWorkspace();
+    _session = null;
+    _primary = null;
+    _bound.clear();
+    _clearAttach();
+    _create = false;
+    _linked = false;
+    _workspaces = const [];
+    _enroll = null;
+    _receipt = null;
+    _destination = null;
+    _problem = problem;
+  }
+
+  void _emit() {
+    if (!_disposed) notifyListeners();
+  }
+
+  // A delayed network completion cannot reinstall an earlier workspace
+  // after logout, revocation, a link change or a new sign-in.
+  void _guard(int epoch) {
+    if (epoch != _epoch || _disposed) throw Problem.revoked;
+  }
+
+  Future<void> _run(Future<void> Function(int) operation) async {
+    if (_busy || _disposed) return;
+    final epoch = ++_epoch;
+    _busy = true;
+    _problem = null;
+    _emit();
+    try {
+      await operation(epoch);
+    } on Problem catch (error) {
+      if (epoch != _epoch) return;
+      if ({
+        Problem.expired,
+        Problem.revoked,
+        Problem.contract,
+        Problem.linking,
+      }.contains(error)) {
+        _reset(error);
+        _emit();
+      } else {
+        _problem = error;
+        if (error == Problem.denied) {
+          _clearWorkspace();
+          _workspaces = const [];
+          _destination = null;
+        }
+      }
+    } catch (_) {
+      if (epoch == _epoch) {
+        _reset(Problem.contract);
+        _emit();
+      }
+    } finally {
+      if (epoch == _epoch) {
+        _busy = false;
+        _emit();
+      }
+    }
+  }
+
+  Future<void> signIn(
+    Origin origin,
+    String email,
+    String password, {
+    bool createAccount = false,
+  }) async {
+    if (_enroll != null ||
+        screen != PortalScreen.signIn &&
+            screen != PortalScreen.secondarySignIn) {
+      return;
+    }
+    if (_attaching && (origin != secondaryOrigin || createAccount)) return;
+    await _run((epoch) async {
+      if (email.trim().isEmpty || password.isEmpty) throw Problem.invalid;
+      _create = createAccount;
+      final step = await _api.signIn(origin, email.trim(), password);
+      _guard(epoch);
+      switch (step) {
+        case Challenge():
+          if (step.origin != origin ||
+              step.token.isEmpty ||
+              step.methods.isEmpty) {
+            throw Problem.contract;
+          }
+          _challenge = step;
+        case OriginProof():
+          await _acceptProof(origin, step, epoch);
+      }
+    });
+  }
+
+  Future<void> requestCode(String method) async {
+    final pending = _challenge;
+    if (pending == null || !pending.methods.contains(method)) return;
+    await _run((_) => _api.sendCode(pending, method));
+  }
+
+  Future<void> verify(String method, String code) async {
+    final pending = _challenge;
+    if (pending == null) return;
+    await _run((epoch) async {
+      if (code.trim().isEmpty || !pending.methods.contains(method)) {
+        throw Problem.invalid;
+      }
+      final proof = await _api.verify(pending, method, code.trim());
+      _guard(epoch);
+      await _acceptProof(pending.origin, proof, epoch);
+    });
+  }
+
+  Future<void> _loadOrganisations(int epoch, OriginProof proof) async {
+    final result = await _api.organisations(proof);
+    _guard(epoch);
+    _organisations = List.unmodifiable(result);
+  }
+
+  Future<void> reloadOrganisations() async {
+    final proof = _businessProof;
+    if (proof == null) return;
+    _organisations = const [];
+    await _run((epoch) => _loadOrganisations(epoch, proof));
+  }
+
+  Future<void> selectOrganisation(String id) async {
+    final proof = _businessProof;
+    if (proof == null || !_organisations.any((o) => o.id == id)) return;
+    await _run((epoch) async {
+      final scoped = await _api.selectOrganisation(proof, id);
+      _guard(epoch);
+      if (scoped.origin != Origin.business || scoped.organisationId != id)
+        throw Problem.contract;
+      _businessProof = null;
+      _organisations = const [];
+      await _acceptProof(Origin.business, scoped, epoch);
+    });
+  }
+
+  Future<void> _acceptProof(Origin origin, OriginProof proof, int epoch) async {
+    if (proof.origin != origin || proof.accessToken.isEmpty) {
+      throw Problem.contract;
+    }
+    _challenge = null;
+    if (origin == Origin.business && proof.organisationId == null) {
+      _businessProof = proof;
+      await _loadOrganisations(epoch, proof);
+      return;
+    }
+    if (_attaching) {
+      if (origin != secondaryOrigin || _session == null || _create) {
+        throw Problem.contract;
+      }
+      _secondary = proof;
+      return;
+    }
+    final create = _create;
+    _create = false;
+    final session = await _api.exchange(proof, createAccount: create);
+    _guard(epoch);
+    _primary = origin;
+    _bound.add(origin);
+    if (session.workspaceId != null || session.membershipVersion != null) {
+      throw Problem.contract;
+    }
+    _challenge = null;
+    _session = session;
+    await _list(epoch);
+  }
+
+  Future<Session> _rotate(Session old, int epoch) async {
+    late Session next;
+    try {
+      next = await _api.refresh(old);
+    } on Problem catch (e) {
+      // A lost rotation response can leave the old refresh token spent.
+      if (e == Problem.revoked) rethrow;
+      throw Problem.expired;
+    }
+    _guard(epoch);
+    if (next.accountId != old.accountId ||
+        next.workspaceId != old.workspaceId ||
+        next.membershipVersion != old.membershipVersion ||
+        next.refreshToken == old.refreshToken ||
+        !next.expiresAt.isAfter(_clock())) {
+      throw Problem.contract;
+    }
+    _session = next;
+    return next;
+  }
+
+  Future<T> _authorized<T>(
+    int epoch,
+    Future<T> Function(Session) action, {
+    bool replayRead = true,
+  }) async {
+    final old = _session;
+    if (old == null) throw Problem.expired;
+    final renew = !old.expiresAt.isAfter(
+      _clock().add(const Duration(seconds: 15)),
+    );
+    final active = renew ? await _rotate(old, epoch) : old;
+    _guard(epoch);
+    try {
+      final result = await action(active);
+      _guard(epoch);
+      return result;
+    } on Problem catch (error) {
+      _guard(epoch);
+      if (error != Problem.expired || !replayRead || renew) rethrow;
+      final rotated = await _rotate(active, epoch);
+      _guard(epoch);
+      final result = await action(rotated);
+      _guard(epoch);
+      return result;
+    }
+  }
+
+  Future<void> _list(int epoch) async {
+    final listed = await _authorized(epoch, _api.workspaces);
+    _guard(epoch);
+    if (listed.map((w) => w.id).toSet().length != listed.length) {
+      throw Problem.contract;
+    }
+    _workspaces = List.unmodifiable(listed);
+    final intent = _destination;
+    if (intent != null &&
+        !listed.any(
+          (w) => w.id == intent.workspaceId && w.allows(intent.area),
+        )) {
+      _destination = null;
+      throw Problem.denied;
+    }
+  }
+
+  Future<void> chooseWorkspace() async {
+    if (_session == null || _busy || _attaching) return;
+    _clearWorkspace();
+    _workspaces = const [];
+    _enroll = null;
+    _receipt = null;
+    await _run(_list);
+  }
+
+  Future<void> select(String id) async {
+    if (screen != PortalScreen.chooser || _busy || _enroll != null) return;
+    await _run((epoch) async {
+      final listed = _workspaces
+          .where((w) => w.id == id && w.active)
+          .firstOrNull;
+      if (listed == null) throw Problem.denied;
+      final choice = await _authorized(
+        epoch,
+        (old) => _api.switchTo(old, id),
+        replayRead: false,
+      );
+      _guard(epoch);
+      final fresh = choice.workspace;
+      if (choice.session.accountId != _session!.accountId ||
+          choice.session.id != _session!.id ||
+          choice.session.workspaceId != id ||
+          choice.session.membershipVersion != fresh.membershipVersion ||
+          fresh.id != id ||
+          fresh.kind != listed.kind ||
+          fresh.role != listed.role ||
+          fresh.membershipVersion != listed.membershipVersion ||
+          !fresh.active) {
+        throw Problem.revoked;
+      }
+      _linked = false;
+      _session = choice.session;
+      _current = fresh;
+      _scope = WorkspaceScope(choice.session.accountId, id);
+      final link = _destination;
+      _destination = null;
+      if (link != null && link.workspaceId == id) {
+        await _show(link.area, epoch);
+      }
+    });
+  }
+
+  Future<void> open(Area area) => _run((epoch) => _show(area, epoch));
+
+  Future<void> _show(Area area, int epoch) async {
+    final active = _current;
+    final scope = _scope;
+    if (active == null ||
+        scope == null ||
+        !active.allows(area) ||
+        _session?.workspaceId != active.id) {
+      throw Problem.denied;
+    }
+    _area = area;
+    _account = null;
+    if (area == Area.settings) {
+      final status = await _authorized(epoch, _api.account);
+      _guard(epoch);
+      if (!status.origins.containsAll(_bound)) throw Problem.revoked;
+      _account = status;
+    }
+    scope._selected = null;
+    scope._details = null;
+    if (area == Area.properties) {
+      scope._properties = null;
+      _emit();
+      final list = await _authorized(epoch, _api.properties);
+      _guard(epoch);
+      if (list.map((p) => p.id).toSet().length != list.length) {
+        throw Problem.contract;
+      }
+      scope._properties = List.unmodifiable(list);
+    }
+  }
+
+  Future<void> readProperty(String id) => _run((epoch) async {
+    final active = _current;
+    final scope = _scope;
+    if (scope == null ||
+        active == null ||
+        _area != Area.properties ||
+        scope.workspaceId != active.id ||
+        _session?.workspaceId != active.id ||
+        scope.properties?.any((p) => p.id == id) != true) {
+      throw Problem.denied;
+    }
+    scope._selected = null;
+    scope._details = null;
+    final item = await _authorized(epoch, (s) => _api.property(s, id));
+    _guard(epoch);
+    if (item.id != id) throw Problem.contract;
+    scope._selected = item;
+  });
+
+  Origin? get propertyOrigin {
+    final active = _current;
+    if (active == null ||
+        _area != Area.properties ||
+        _session?.workspaceId != active.id ||
+        _scope?.workspaceId != active.id)
+      return null;
+    final origin = active.kind == WorkspaceKind.individual
+        ? Origin.owner
+        : Origin.business;
+    return _bound.contains(origin) ? origin : null;
+  }
+
+  Future<void> importProperty(String rawId, {required bool confirmed}) async {
+    final source = propertyOrigin;
+    final scope = _scope;
+    if (!confirmed || source == null || scope == null || scope.selected != null)
+      return;
+    await _run((epoch) async {
+      final id = rawId.trim();
+      if (!uuidV7.hasMatch(id)) throw Problem.invalid;
+      final result = await _authorized(
+        epoch,
+        (s) => _api.importProperty(s, source, id),
+        replayRead: false,
+      );
+      _guard(epoch);
+      await _show(Area.properties, epoch);
+      _guard(epoch);
+      if (scope.properties?.any((p) => p.id == result.id) != true)
+        throw Problem.denied;
+      final record = await _authorized(
+        epoch,
+        (s) => _api.property(s, result.id),
+      );
+      _guard(epoch);
+      if (record.id != result.id) throw Problem.contract;
+      scope._selected = record;
+    });
+  }
+
+  Future<void> readDetails() => _run((epoch) async {
+    final scope = _scope;
+    final active = _current;
+    final record = scope?.selected;
+    if (scope == null ||
+        active == null ||
+        _area != Area.properties ||
+        record == null ||
+        scope.workspaceId != active.id ||
+        _session?.workspaceId != active.id) {
+      throw Problem.denied;
+    }
+    scope._details = null;
+    _emit();
+    final next = await _authorized(
+      epoch,
+      (s) => _api.details(s, active.kind, record.id),
+    );
+    _guard(epoch);
+    if (next.id != record.id || next.kind != active.kind) {
+      throw Problem.contract;
+    }
+    scope._details = next;
+  });
+
+  void search(String value) {
+    if (_area != Area.properties || _scope == null) return;
+    _scope!._query = value;
+    _emit();
+  }
+
+  /// A link requests navigation only. A change of workspace always requires
+  /// the user to select it in a freshly authorized list.
+  Future<bool> handleLink(String value, {String? recipient}) async {
+    final link = Destination.parse(value);
+    if (link == null ||
+        _businessProof != null ||
+        _attaching ||
+        _enroll != null ||
+        _challenge != null ||
+        _busy ||
+        _disposed ||
+        recipient != null &&
+            (recipient.isEmpty || recipient != _session?.accountId)) {
+      return false;
+    }
+    final current = _current;
+    if (_session == null) {
+      _destination = link;
+      return true;
+    }
+    final target = _workspaces
+        .where((w) => w.id == link.workspaceId)
+        .firstOrNull;
+    if (target == null || !target.allows(link.area)) return false;
+    if (current != null && current.id == link.workspaceId) {
+      if (!current.allows(link.area)) return false;
+      await open(link.area);
+      return _problem == null;
+    }
+    _destination = link;
+    await chooseWorkspace();
+    return _problem == null && _destination != null;
+  }
+
+  Future<bool> handlePush(Map<String, Object?> payload) async {
+    final recipient = payload['recipient_account_id'];
+    final link = payload['link'];
+    if (recipient is! String || link is! String || _session == null) {
+      return false;
+    }
+    return handleLink(link, recipient: recipient);
+  }
+
+  /// Hide active data immediately when a device leaves the foreground.
+  void suspend() {
+    if (_busy || _challenge != null || _attaching || _businessProof != null) {
+      _reset(Problem.expired);
+    } else if (_session != null) {
+      _epoch++;
+      _clearWorkspace();
+      _workspaces = const [];
+      _destination = null;
+      _receipt = null;
+      _enroll = null;
+    }
+    _emit();
+  }
+
+  void revoke() {
+    _reset(Problem.revoked);
+    _emit();
+  }
+
+  Future<void> logout() async {
+    final previous = _session;
+    _reset(null);
+    final epoch = _epoch;
+    _emit();
+    if (previous == null) return;
+    try {
+      await _api.logout(previous);
+    } catch (_) {
+      if (epoch == _epoch) {
+        _problem = Problem.logout;
+        _emit();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _reset(null);
+    super.dispose();
+  }
+}

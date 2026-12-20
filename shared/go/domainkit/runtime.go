@@ -54,13 +54,26 @@ type Runtime struct {
 	Now   func() time.Time
 	// EventPolicy is opt-in. A nil policy preserves the existing wire format.
 	EventPolicy *EventPolicy
+	// AdditionalReadiness checks application-owned dependencies before serving.
+	AdditionalReadiness []health.Check
 }
 
 // Open connects the database and wires shared components.
 func Open(ctx context.Context, cfg *Config, log *slog.Logger) (*Runtime, error) {
-	pool, err := database.Open(ctx, database.Config{URL: cfg.DatabaseURL, ApplicationName: string(cfg.Service), MaxConns: cfg.DBMaxConns})
+	db := database.Config{URL: cfg.DatabaseURL, ApplicationName: string(cfg.Service), MaxConns: cfg.DBMaxConns}
+	if cfg.Service == platform.PropertyOperationsService {
+		db.SearchPath = "public"
+	}
+	pool, err := database.Open(ctx, db)
 	if err != nil {
 		return nil, fmt.Errorf("database: %w", err)
+	}
+	if cfg.ExpectedDatabase != "" {
+		var name string
+		if err := pool.QueryRow(ctx, "SELECT current_database()").Scan(&name); err != nil || name != cfg.ExpectedDatabase {
+			pool.Close()
+			return nil, errors.New("database ownership boundary could not be verified")
+		}
 	}
 	rt := &Runtime{Cfg: cfg, Log: log, Pool: pool, Now: func() time.Time { return time.Now().UTC() }}
 	rt.Idem = idempotency.NewStore(pool, 30*time.Second, 24*time.Hour)

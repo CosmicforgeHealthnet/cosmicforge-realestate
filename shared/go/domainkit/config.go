@@ -34,6 +34,7 @@ type Config struct {
 	HTTPAddr           string
 	ShutdownTimeout    time.Duration
 	DatabaseURL        security.Secret
+	ExpectedDatabase   string
 	DBMaxConns         int32
 	NATSURL            string
 	SubjectPrefix      string
@@ -62,6 +63,7 @@ type Config struct {
 
 // Areas maps a domain to its event namespace.
 var Areas = map[platform.Domain]string{
+	platform.DomainPropertyOperations:   "property_operations",
 	platform.DomainPropertyManager:      "property_manager",
 	platform.DomainArtisan:              "artisan",
 	platform.DomainProfessionalServices: "professional",
@@ -112,6 +114,9 @@ func Load(l *sharedcfg.Loader, svc platform.Service, mode Mode) (*Config, error)
 	c.HTTPAddr = l.String("HTTP_ADDR", def)
 	c.ShutdownTimeout = l.Duration("SHUTDOWN_TIMEOUT", 20*time.Second)
 	c.DatabaseURL = l.Secret("DATABASE_URL", true)
+	if svc == platform.PropertyOperationsService {
+		c.ExpectedDatabase = platform.PropertyOperationsDatabase
+	}
 	c.DBMaxConns = int32(l.Int("DB_MAX_CONNS", 10))
 	c.SubjectPrefix = l.String("NATS_SUBJECT_PREFIX", events.DefaultSubjectPrefix)
 	c.OutboxPollInterval = l.Duration("OUTBOX_POLL_INTERVAL", 500*time.Millisecond)

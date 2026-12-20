@@ -1,0 +1,128 @@
+{
+  "sha": "12ede77a2df4c784309bd038a1b513e91fbe387f",
+  "captured_source": "staging push",
+  "hosted": {
+    "backend": {
+      "id": 50472117523,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50472117523",
+      "conclusion": "success"
+    },
+    "contracts": {
+      "id": 50472117462,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50472117462",
+      "conclusion": "success"
+    },
+    "security": {
+      "id": 50472117471,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50472117471",
+      "conclusion": "success"
+    },
+    "images": {
+      "id": 50472117510,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50472117510",
+      "conclusion": "success"
+    },
+    "structure": {
+      "id": 50472117474,
+      "html_url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/50472117474",
+      "conclusion": "success"
+    }
+  },
+  "test_logs_sha256": {
+    "backend-tests-0/test-results.jsonl": "6ffd703f42b0f8f07993ed82699ad1bb5d02af34c8e6e838afab23f04589c7fe",
+    "backend-tests-1/test-results.jsonl": "9790d1b442277b68fb4dd2e7c6544be60a0226b0354dc7870f28726718379745",
+    "backend-tests-10/test-results.jsonl": "8cb9d9bcc2f6496f3231db75895689c366aa9c20b59261643df539633be84627",
+    "backend-tests-11/test-results.jsonl": "80521a01330996a2ac56de2bfd566e917c5012477dabd63f03dd702799514e8c",
+    "backend-tests-12/test-results.jsonl": "00f33ab291a52a023c83bfb53e410cbbddb6de57472f20b2ced74d7cea40d450",
+    "backend-tests-2/test-results.jsonl": "aeec692c283cc1abda397faf674d658d48d6ab1ff648787242592ac108d18700",
+    "backend-tests-3/test-results.jsonl": "f65840e71716a3632377d770eeeb3b64dc24b15f26c9dcc85e816d953a0d3be7",
+    "backend-tests-4/test-results.jsonl": "ea9b9cb07063e08851486054a14b18180940ea57255e7acd71a1c32b5a8a4d4d",
+    "backend-tests-5/test-results.jsonl": "915882524ee8b74c4b6d8f1442c6e737541961cb02c505e37adde5954a791e48",
+    "backend-tests-6/test-results.jsonl": "ada6c953792077436f18e596085f79d095646e927a8f47a6a7ce9d2823192cb8",
+    "backend-tests-7/test-results.jsonl": "4f583e1e9b723a6bed4e1cee7e0f4e43b37479afced03238e052cc569906d1bb",
+    "backend-tests-8/test-results.jsonl": "ca91b6152c5babf74729a0884a464d0ef07814b36de50b8a30571239f820300d",
+    "backend-tests-9/test-results.jsonl": "8b936b19acc86d03bd9c23504a0a71392c72a6028ffd2b25d51eaa4730851115",
+    "backend-tests-e2e-platform/test-results.jsonl": "4016fa76efad110cd5ed276219210d5f1b9c8fae5152750adf4e347172b35c53",
+    "backend-tests-e2e-provider/test-results.jsonl": "ac4f77352325fcd2e382f31a61233bca96092886fca8c003cd33e8a6532fd4b9"
+  },
+  "top_level_tests": 1277,
+  "process_tests": 46,
+  "legacy_process_checks": {
+    "TestOwnerAccountJourneyThroughGateway": {
+      "result": "pass",
+      "seconds": 10.63,
+      "artifact": "backend-tests-e2e-platform/test-results.jsonl"
+    },
+    "TestVendorArtisanPublicRouteCompatibility": {
+      "result": "pass",
+      "seconds": 792.64,
+      "artifact": "backend-tests-e2e-provider/test-results.jsonl"
+    },
+    "TestOwnerConsumedFamiliesLiveAcrossRealProducers": {
+      "result": "pass",
+      "seconds": 54.16,
+      "artifact": "backend-tests-e2e-platform/test-results.jsonl"
+    },
+    "TestPMJ10MaintenanceArtisanCollectionRealProcess": {
+      "result": "pass",
+      "seconds": 43.61,
+      "artifact": "backend-tests-e2e-platform/test-results.jsonl"
+    }
+  },
+  "local_named_results": [
+    {
+      "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/tests/integration",
+      "Test": "TestRegistrationVerificationActivationAndEvent",
+      "Action": "pass",
+      "Elapsed": 2.4
+    },
+    {
+      "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/tests/integration",
+      "Test": "TestConcurrentRegistrationSameEmail",
+      "Action": "pass",
+      "Elapsed": 1.91
+    },
+    {
+      "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/tests/integration",
+      "Test": "TestLoginInvalidCredentialsAndLockout",
+      "Action": "pass",
+      "Elapsed": 2.29
+    },
+    {
+      "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/individual-owner-service/tests/integration",
+      "Test": "TestJWKSInteroperatesWithGatewayTrustConfig",
+      "Action": "pass",
+      "Elapsed": 1.71
+    },
+    {
+      "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/business-operations-service/tests/integration",
+      "Test": "TestBusinessAuthenticationHTTPGatewayBoundary",
+      "Action": "pass",
+      "Elapsed": 6.06
+    }
+  ],
+  "local_test_output_sha256": "b29515ddf326f73456cf6ed44d7a21cf115f87df18b47d8987e7d87372d00260",
+  "baseline_image_count": 12,
+  "migration_ranges": {
+    "individual-owner-service": {
+      "first": 1,
+      "last": 41,
+      "count": 41
+    },
+    "business-operations-service": {
+      "first": 1,
+      "last": 58,
+      "count": 58
+    },
+    "property-manager-service": {
+      "first": 1,
+      "last": 25,
+      "count": 25
+    },
+    "vendor-artisan-service": {
+      "first": 1,
+      "last": 208,
+      "count": 208
+    }
+  }
+}

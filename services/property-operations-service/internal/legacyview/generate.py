@@ -1,0 +1,94 @@
+"""Compile the pinned public/internal origin inventory to the immutable feature allowlist."""
+import argparse
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+INVENTORY = HERE.parents[3] / 'docs/implementation/property-operations-consolidation/legacy-origin-operations.json'
+OUTPUT = HERE / 'routes.tsv'
+
+# Match the service-level grants in individual-owner-service/internal/authz.
+# The origin still owns per-action, resource, actor and assignment checks.
+OWNER = {
+    'Admin actor': 'admin-service',
+    'Artisan assigned work or supply grant': 'artisan-service',
+    'Artisan with Marketplace resident': 'artisan-service',
+    'Manager mandate plus capability': 'property-manager-service',
+    'Marketplace or Admin': 'marketplace-service,admin-service',
+    'Marketplace or Professional grantee': 'marketplace-service,professional-services-service',
+    'Marketplace resident or buyer': 'marketplace-service',
+    'Professional assignee': 'professional-services-service',
+}
+BUSINESS = {
+    'property-manager-service': 'property-manager-service',
+    'marketplace-service': 'marketplace-service',
+    'artisan-service': 'artisan-service',
+    'professional-services-service': 'professional-services-service',
+    'professional-services-service (declared Signed Professional Services only)': 'professional-services-service',
+    'media-document-service, professional-services-service': 'media-document-service,professional-services-service',
+    'artisan-service, professional-services-service, admin-service, property-manager-service':
+        'artisan-service,professional-services-service,admin-service,property-manager-service',
+    # The origin's route group is wider than its handler. Use the stricter
+    # published caller for transitions and Payment cashier attestations.
+    'artisan-service, professional-services-service, admin-service, property-manager-service (declared signed:artisan-service|professional-services-service|admin-service)':
+        'artisan-service,professional-services-service,admin-service',
+    'payment-service, admin-service (declared signed:payment-service)': 'payment-service',
+    'payment-service, admin-service (declared signed:financial-owner)': 'payment-service,admin-service',
+}
+# The account, session, partner credential and anonymous entry points must
+# continue through their own dedicated authentication boundaries.
+PRIVATE_AUTH = {'auth', 'account', 'me', 'devices', 'memberships', 'sessions'}
+
+
+def generate():
+    ledger = json.loads(INVENTORY.read_text(encoding='utf-8'))
+    rows, seen = [], set()
+    for entry in ledger['operations']:
+        personal = entry['origin'] == 'personal'
+        method = entry['method']
+        path = entry['legacy_paths'][0]
+        if (method, path) in {('GET', '/.well-known/jwks.json'),
+                              ('POST', '/webhooks/v1/business-channels/{provider}/{connection_id}')}:
+            if entry['feature_view'] is not None:
+                raise ValueError(f'Origin-specific endpoint cannot be mapped as a feature {path}')
+            continue
+        if entry['source_service'] != ('individual-owner-service' if personal else 'business-operations-service'):
+            raise ValueError(f'Unexpected service for {path}')
+        internal = path.startswith('/internal/')
+        boundary = '/internal/v1/' if internal else '/api/v1/'
+        legacy = boundary + ('owner/' if personal else 'business-supply/' if internal else 'business/')
+        prefix = boundary + 'property-operations/' + ('personal/' if personal else 'business/')
+        suffix = path.removeprefix(legacy)
+        template = prefix + suffix
+        key = (method, re.sub(r'\{[^}]+\}', '{}', template))
+        if (not path.startswith(legacy) or entry['feature_view'] != template or key in seen or
+                method not in {'GET', 'POST', 'PATCH', 'PUT', 'DELETE'} or
+                not re.fullmatch(r'[a-z0-9_{}\-/]+', suffix)):
+            raise ValueError(f'Unrecognized or ambiguous mapping {method} {path}')
+        seen.add(key)
+        policy = entry['authorization_review']
+        if internal:
+            callers = (OWNER if personal else BUSINESS)[policy]
+        else:
+            bearer = 'OwnerBearer' if personal else 'BusinessBearer'
+            authenticated = policy.split(' / ')[0] == bearer
+            if not authenticated and not policy.startswith(('PartnerKey / ', 'No declared bearer')):
+                raise ValueError(f'Unexpected public credential type for {path}')
+            callers = 'api-gateway' if authenticated and suffix.split('/')[0] not in PRIVATE_AUTH else '-'
+        fields = [method, template, entry['operation_id'], callers]
+        if any(not field or any(c in field for c in '\t\r\n') for field in fields):
+            raise ValueError(f'Invalid operation {method} {path}')
+        rows.append('\t'.join(fields))
+    return ('\n'.join(sorted(rows)) + '\n').encode()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    data = generate()
+    if parser.parse_args().check:
+        if OUTPUT.read_bytes().replace(b'\r\n', b'\n') != data:
+            raise SystemExit('Regenerate legacyview/routes.tsv')
+    else:
+        OUTPUT.write_bytes(data)

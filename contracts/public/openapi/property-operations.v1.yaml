@@ -1,0 +1,1041 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CosmicForge Property Operations API",
+    "version": "1.1.0",
+    "description": "Canonical account, legal workspace and property routes for the consolidation candidate."
+  },
+  "paths": {
+    "/api/v1/property-operations/auth/exchange": {
+      "post": {
+        "operationId": "exchangeOriginSession",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ]
+                  },
+                  "access_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "create_account": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "origin",
+                  "access_token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/v1/property-operations/auth/refresh": {
+      "post": {
+        "operationId": "refreshPropertyOperationsSession",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refresh_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "refresh_token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/v1/property-operations/auth/link": {
+      "post": {
+        "operationId": "linkVerifiedOrigin",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ]
+                  },
+                  "access_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "consent": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "origin",
+                  "access_token",
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/v1/property-operations/auth/logout": {
+      "post": {
+        "operationId": "logoutPropertyOperationsSession",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operation completed"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/property-operations/account": {
+      "get": {
+        "operationId": "getCanonicalAccount",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Account"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/property-operations/workspaces": {
+      "get": {
+        "operationId": "listWorkspaces",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Workspace"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/workspaces/import-origin": {
+      "post": {
+        "operationId": "importVerifiedWorkspace",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ]
+                  }
+                },
+                "required": [
+                  "origin"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/switch": {
+      "post": {
+        "operationId": "selectWorkspace",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ScopedSession"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/properties": {
+      "get": {
+        "operationId": "listWorkspaceProperties",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Property"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/properties/import-origin": {
+      "post": {
+        "operationId": "importVerifiedProperty",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Property"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ]
+                  },
+                  "source_property_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "origin",
+                  "source_property_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/properties/{id}": {
+      "get": {
+        "operationId": "getCanonicalProperty",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Property"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}": {
+      "get": {
+        "operationId": "getPersonalPropertyDetail",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/PropertyView"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/business/properties/{id}": {
+      "get": {
+        "operationId": "getBusinessPropertyDetail",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "description": "Original Business inventory node view",
+                      "required": [
+                        "id",
+                        "kind",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "const": "PROPERTY"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "canonicalUser": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Account": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "BUSINESS"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version",
+          "origins"
+        ],
+        "additionalProperties": false
+      },
+      "Workspace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "REPRESENTATIVE",
+              "STAFF"
+            ]
+          },
+          "membership_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "role",
+          "membership_version"
+        ],
+        "additionalProperties": false
+      },
+      "Property": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "VERIFIED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "access_token_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_token_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token_type": {
+            "const": "Bearer"
+          }
+        },
+        "required": [
+          "account_id",
+          "session_id",
+          "access_token",
+          "refresh_token",
+          "access_token_expires_at",
+          "refresh_token_expires_at",
+          "token_type"
+        ],
+        "additionalProperties": false
+      },
+      "ScopedSession": {
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "access_token_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "workspace",
+          "session_id",
+          "access_token",
+          "access_token_expires_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

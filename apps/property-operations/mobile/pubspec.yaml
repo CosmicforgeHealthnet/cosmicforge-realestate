@@ -1,0 +1,23 @@
+name: cosmicforge_property_operations
+description: Shared entry and workspaces for CosmicForge Property Operations.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cosmicforge_owner:
+    path: ../../individual-owner/mobile
+  dio: ^5.11.1
+  flutter_riverpod: ^3.4.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

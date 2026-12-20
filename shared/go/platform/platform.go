@@ -1,6 +1,6 @@
 // Package platform names the approved deployable components and user domains
 // (FINAL_ARCHITECTURE.md). It is the single place where the 12 component
-// names and 7 user-domain names are spelled, so typos cannot silently create
+// deployed names and staged identities are spelled, so typos cannot silently create
 // an unknown caller or issuer.
 package platform
 
@@ -23,6 +23,11 @@ const (
 	MediaDocumentService Service = "media-document-service"
 
 	APIGateway Service = "api-gateway"
+
+	// PropertyOperationsService is recognized for signed integration tests.
+	// The deployment manifest continues to list the original components
+	// until the migration and compatibility gates pass.
+	PropertyOperationsService Service = "property-operations-service"
 )
 
 // Domain is a user domain. Each user domain is its own account authority.
@@ -32,6 +37,8 @@ type Domain string
 // The service JWT identity, user issuer and event producer remain compatible.
 const VendorArtisanAPIPrefix = "/api/v1/vendor-artisan"
 
+const PropertyOperationsDatabase = "property_operations_db"
+
 const (
 	DomainMarketplace          Domain = "marketplace"
 	DomainIndividualOwner      Domain = "individual-owner"
@@ -40,9 +47,11 @@ const (
 	DomainArtisan              Domain = "artisan"
 	DomainProfessionalServices Domain = "professional-services"
 	DomainAdmin                Domain = "admin"
+	DomainPropertyOperations   Domain = "property-operations"
 )
 
 var domainServices = map[Domain]Service{
+	DomainPropertyOperations:   PropertyOperationsService,
 	DomainMarketplace:          MarketplaceService,
 	DomainIndividualOwner:      IndividualOwnerService,
 	DomainBusinessOperations:   BusinessOperationsService,
@@ -92,6 +101,9 @@ func (s Service) ComponentName() (string, bool) {
 
 // KnownService reports whether s is an approved runtime identity.
 func KnownService(s string) bool {
+	if s == string(PropertyOperationsService) {
+		return true
+	}
 	for _, k := range allServices {
 		if string(k) == s {
 			return true

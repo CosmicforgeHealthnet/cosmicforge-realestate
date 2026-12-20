@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Check migrated Business code at the recorded source SHA. No remote access.
+
+--seed creates missing copies only and refuses to replace diverged code.
+The three composition files below intentionally use the shared service pool.
+"""
+import argparse
+from pathlib import Path
+import subprocess
+
+
+SOURCE = "12ede77a2df4c784309bd038a1b513e91fbe387f"
+HERE = Path(__file__).resolve().parent
+OLD = "services/business-operations-service"
+NEW = "services/property-operations-service/origins/business"
+PREFIX = b'github.com/CosmicforgeHealthnet/cosmicforge-realestate/'
+COMPOSITION = {"internal/app/app.go", "internal/config/config.go", "internal/config/database.go"}
+
+
+def adapt(name, data):
+    if name.endswith(".go"):
+        data = data.replace(PREFIX + OLD.encode() + b"/", PREFIX + NEW.encode() + b"/")
+    # Origin-only middleware. Existing network requests still use the
+    # original verifier. Only ServeCanonical/ServeInternal can bind requests.
+    hooks = {
+        "internal/auth/http.go": [
+            (b"serviceauth.Authenticate(gateway,", b"AuthenticateService(gateway,"),
+            (b'raw := r.Header.Get("Authorization")',
+             b'if h.canonicalActor(w, r, next) {\n\t\t\treturn\n\t\t}\n\t\traw := r.Header.Get("Authorization")'),
+        ],
+        "internal/http/commercial_channel_intake.go": [
+            (b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"',
+             b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"\n\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"'),
+            (b"serviceauth.Authenticate(verifier,", b"auth.AuthenticateService(verifier,"),
+        ],
+    }
+    for old, new in hooks.get(name, []):
+        if data.count(old) != 1:
+            raise ValueError("review origin integration hook: " + name)
+        data = data.replace(old, new)
+    if name == "internal/integrations/cfmeet/client_test.go":
+        # The module moved down two directories. Keep the same pinned fixture.
+        old = b'filepath.Join("..", "..", "..", "..", "..", "contracts",'
+        if data.count(old) != 1:
+            raise ValueError("review the CF Meet fixture path")
+        data = data.replace(old, old.replace(b'"contracts",', b'"..", "..", "contracts",'))
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", action="store_true")
+    args = parser.parse_args()
+    root = HERE.parents[3]
+    if HERE.relative_to(root).as_posix() != NEW:
+        raise ValueError("wrong destination")
+    rows = subprocess.check_output(["git", "ls-tree", "-r", "-z", SOURCE, OLD + "/internal", OLD + "/migrations"], cwd=root)
+    files = {}
+    for row in rows.split(b"\0"):
+        if not row:
+            continue
+        meta, name = row.decode().split("\t", 1)
+        name = name.removeprefix(OLD + "/")
+        if name.endswith(".gitkeep"):
+            continue
+        mode, kind, oid = meta.split()
+        if mode not in ("100644", "100755") or kind != "blob" or not name.endswith((".go", ".sql")):
+            raise ValueError(name)
+        files[name] = oid
+    if sum(f.endswith(".sql") for f in files) != 58 or sum(f.endswith(".go") for f in files) != 300:
+        raise ValueError("unexpected source inventory")
+    with subprocess.Popen(["git", "cat-file", "--batch"], cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
+        for name, oid in files.items():
+            dest = HERE / name
+            if name in COMPOSITION:
+                if not args.seed and not dest.is_file():
+                    raise ValueError("missing composition file: " + name)
+                continue
+            git.stdin.write((oid + "\n").encode())
+            git.stdin.flush()
+            _, kind, size = git.stdout.readline().split()
+            raw = git.stdout.read(int(size))
+            if kind != b"blob" or git.stdout.read(1) != b"\n":
+                raise ValueError("invalid Git object: " + name)
+            expected = adapt(name, raw)
+            if args.seed and not dest.exists():
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                with dest.open("xb") as f:
+                    f.write(expected)
+            if not dest.is_file() or dest.read_bytes().replace(b"\r\n", b"\n") != expected.replace(b"\r\n", b"\n"):
+                raise ValueError("review origin divergence: " + name)
+        git.stdin.close()
+        if git.wait():
+            raise ValueError("could not load baseline")
+    print(SOURCE, len(files) - len(COMPOSITION), "ported files including",
+          sum(f.endswith("_test.go") for f in files), "test files and 58 migrations")
+
+
+if __name__ == "__main__":
+    main()

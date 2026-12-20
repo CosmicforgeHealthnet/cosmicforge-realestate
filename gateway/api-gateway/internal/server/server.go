@@ -176,7 +176,7 @@ func (g *Gateway) dispatch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) signUpstream(ctx context.Context, service platform.Service) (string, error) {
-	if p, ok := gwauth.PrincipalFrom(ctx); ok && service == platform.ArtisanService && !p.SessionID.IsZero() {
+	if p, ok := gwauth.PrincipalFrom(ctx); ok && (service == platform.ArtisanService || service == platform.PropertyOperationsService) && !p.SessionID.IsZero() {
 		return g.cfg.Signer.TokenFor(string(service), serviceauth.Delegation{ActorDomain: p.Domain, ActorID: p.ActorID,
 			ActorSessionID: p.SessionID, OrganizationID: p.OrganizationID, OriginalRequestID: requestcontext.From(ctx).RequestID})
 	}

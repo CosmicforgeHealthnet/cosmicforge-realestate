@@ -41,6 +41,7 @@ type DB interface {
 type Config struct {
 	URL             security.Secret
 	ApplicationName string
+	SearchPath      string
 	MaxConns        int32
 	MinConns        int32
 	MaxConnLifetime time.Duration
@@ -77,6 +78,9 @@ func Open(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 	rp := pc.ConnConfig.RuntimeParams
 	if cfg.ApplicationName != "" {
 		rp["application_name"] = cfg.ApplicationName
+	}
+	if cfg.SearchPath != "" {
+		rp["search_path"] = cfg.SearchPath
 	}
 	rp["statement_timeout"] = durationMS(st)
 	rp["lock_timeout"] = durationMS(lt)

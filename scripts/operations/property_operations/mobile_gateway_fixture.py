@@ -1,0 +1,177 @@
+"""Opt-in mobile contract rehearsal against disposable Gateway, origins and canonical runtime."""
+import argparse
+import base64
+import contextlib
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess
+import time
+from uuid import UUID
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
+
+import process_fixture as fixture
+
+GATEWAY = fixture.ROOT / 'gateway/api-gateway'
+MOBILE = fixture.ROOT / 'apps/property-operations/mobile'
+
+
+def binary(name):
+    exe = shutil.which(name)
+    if not exe:
+        raise RuntimeError(f'{name} must be installed locally')
+    return Path(exe).resolve(strict=True)
+
+
+def post(port, endpoint, payload, bearer=None):
+    """Issue a synthetic Business setup request. Never log inputs or raw responses."""
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+    try:
+        headers = {'Content-Type': 'application/json', 'Idempotency-Key': secrets.token_hex(18)}
+        if bearer:
+            headers['Authorization'] = f'Bearer {bearer}'
+        conn.request('POST', '/api/v1/business/auth/' + endpoint, json.dumps(payload), headers)
+        response = conn.getresponse()
+        data = response.read()
+        if response.status not in (200, 201):
+            problem = json.loads(data).get('error', {})
+            code = problem.get('code', '')
+            if not isinstance(code, str) or not code.replace('_', '').isalpha() or not code.isupper() or len(code) > 48:
+                code = 'unclassified'
+            raise RuntimeError(f'Origin fixture {endpoint} returned {response.status} ({code})')
+        return json.loads(data)['data']
+    finally:
+        conn.close()
+
+
+def setup_source(port):
+    """Enroll a real synthetic TOTP method. Flutter then consumes one issued recovery code."""
+    creds = {'email': f'mobile-{secrets.token_hex(8)}@fixture.invalid',
+             'password': secrets.token_urlsafe(27) + 'a7!D'}
+    reg = post(port, 'register', creds | {'display_name': 'Fixture staff', 'organisation_name': 'Local mobile fixture'})
+    session = post(port, 'login', creds)['tokens']['access_token']
+    seed = post(port, 'mfa/enrol', {'password': creds['password'], 'kind': 'TOTP'}, session)['secret']
+    totp = TOTP(base64.b32decode(seed), 6, hashes.SHA1(), 30)
+    confirm = post(port, 'mfa/confirm', {'code': totp.generate(int(time.time())).decode('ascii')}, session)
+    return (UUID(reg['account_id']), UUID(reg['organisation_id']),
+            {'EMAIL': creds['email'], 'PASSWORD': creds['password'], 'METHOD': 'RECOVERY_CODE',
+             'CODE': confirm['recovery_codes'][0], 'ORIGIN': 'BUSINESS'})
+
+
+def seed_grants(db, source, organisation):
+    # The fixture simulates a completed, proven import. Registration and both
+    # sign-ins go through real handlers. No credential, session or MFA row is seeded.
+    account, party, workspace, prop = [UUID(v) for v in db.sql(
+        fixture.TARGET, 'SELECT uuidv7(),uuidv7(),uuidv7(),uuidv7();').split('|')]
+    db.sql(fixture.TARGET, f"""
+    BEGIN;
+    SET LOCAL search_path=property_operations,public;
+    INSERT INTO accounts(id,state) VALUES ('{account}','ACTIVE');
+    INSERT INTO account_origins(origin,source_account_id,account_id,state,evidence_ref)
+       VALUES ('BUSINESS','{source}','{account}','LINKED',uuidv7());
+    INSERT INTO legal_parties(id,kind,state,verification_ref) VALUES ('{party}','BUSINESS','VERIFIED',uuidv7());
+    INSERT INTO workspaces(id,kind,party_id,name,state,legacy_organisation_id)
+       VALUES ('{workspace}','BUSINESS','{party}','Fixture portfolio','ACTIVE','{organisation}');
+    INSERT INTO memberships(workspace_id,account_id,role,state)
+       VALUES ('{workspace}','{account}','OWNER','ACTIVE');
+    INSERT INTO properties(id,state) VALUES ('{prop}','DRAFT');
+    INSERT INTO property_workspace_grants(property_id,workspace_id,authority_ref,state)
+       VALUES ('{prop}','{workspace}',uuidv7(),'ACTIVE');
+    COMMIT;
+    """)
+    return {'WORKSPACE': str(workspace), 'PROPERTY': str(prop), 'ORGANISATION': str(organisation)}
+
+
+@contextlib.contextmanager
+def mobile_gateway(runtime):
+    db = runtime['db']
+    gateway = db.base / ('gateway.exe' if os.name == 'nt' else 'gateway')
+    db.run('go', 'build', '-mod=readonly', '-o', gateway, './cmd/api', cwd=GATEWAY,
+           variables={'CGO_ENABLED': '0'})
+    redis_port, gateway_port = fixture.ports(2)
+    redis_config = db.base / 'mobile-redis.conf'
+    password = secrets.token_hex(24)
+    redis_config.write_text(f'bind 127.0.0.1\nport {redis_port}\nsave ""\nappendonly no\nrequirepass {password}\n',
+                            encoding='ascii')
+    signing_key, public = runtime['signing']['api-gateway']
+    issuers = [{'issuer': name, 'domain': name.removesuffix('-service'), 'keys': [key]}
+               for name, (_, key) in runtime['tokens'].items()]
+    env = fixture.os_defaults() | {
+        'APP_ENV': 'test', 'GOMAXPROCS': '1', 'GOMEMLIMIT': '240MiB',
+        'HTTP_ADDR': f'127.0.0.1:{gateway_port}', 'REDIS_ADDR': f'127.0.0.1:{redis_port}',
+        'REDIS_PASSWORD': password, 'SERVICE_AUTH_KEY_ID': public['kid'],
+        'SERVICE_AUTH_PRIVATE_KEY': signing_key, 'GATEWAY_TRUSTED_ISSUERS': json.dumps(issuers),
+        'GATEWAY_UPSTREAM_PROPERTY_OPERATIONS_SERVICE_URL': runtime['api_url'],
+        'GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS': 'true',
+    }
+    with contextlib.ExitStack() as stack:
+        children = {'Redis': stack.enter_context(fixture.process(
+            db.base, binary('redis-server'), redis_config.name, env=fixture.os_defaults()))}
+        # On Windows the Cygwin Redis port expects a basename relative to its
+        # working directory. Probe authenticated Redis before starting the edge.
+        def redis_ready():
+            with socket.create_connection(('127.0.0.1', redis_port), timeout=2) as conn:
+                conn.sendall(f'AUTH {password}\r\nPING\r\n'.encode('ascii'))
+                with conn.makefile('rb') as reply:
+                    return reply.readline() == b'+OK\r\n' and reply.readline() == b'+PONG\r\n'
+
+        fixture.wait_for(redis_ready, children, 'mobile Redis')
+        children['Gateway'] = stack.enter_context(fixture.process(db.base, gateway, env=env))
+        fixture.wait_for(lambda: fixture.get(gateway_port, '/ready')[0] == 200, children, 'mobile gateway')
+        try:
+            yield gateway_port
+        except RuntimeError:
+            diagnostic = (db.base / 'gateway.log').read_bytes()
+            if b'rate limiter backend unavailable' in diagnostic:
+                print('Gateway Redis rate limiter unavailable', flush=True)
+            raise
+        if any(child.poll() is not None for child in children.values()):
+            raise RuntimeError('Mobile gateway dependency exited unexpectedly')
+
+
+def exercise(runtime):
+    with mobile_gateway(runtime) as port:
+        source, organisation, credentials = setup_source(port)
+        data = seed_grants(runtime['db'], source, organisation)
+        data.update(credentials)
+        data['URL'] = f'http://127.0.0.1:{port}'
+        paths = ('USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'PUB_CACHE', 'PATHEXT', 'COMSPEC',
+                 'PROGRAMDATA', 'HOMEDRIVE', 'HOMEPATH', 'PROGRAMFILES', 'FLUTTER_ROOT')
+        env = fixture.os_defaults() | {k: v for k, v in os.environ.items() if k.upper() in paths}
+        env.update({'PO_MOBILE_FIXTURE_' + k: v for k, v in data.items()})
+        env.update(FLUTTER_SUPPRESS_ANALYTICS='true', DART_SUPPRESS_ANALYTICS='true', NO_PROXY='127.0.0.1')
+        result = subprocess.run([binary('flutter'), '--no-version-check', 'test', '--no-pub',
+                                 '--concurrency=1', '--reporter=expanded', 'tool/local_gateway_test.dart'],
+                                env=env, cwd=MOBILE, capture_output=True, timeout=180)
+        if result.returncode:
+            # Print only a fixed public test phase if available.
+            phases = [line for line in result.stdout.splitlines() if line.startswith(b'PO_FIXTURE_PHASE ')]
+            stage = phases[-1].split()[-1].decode('ascii', 'ignore') if phases else 'startup'
+            allowed = {'login', 'mfa', 'organisation', 'exchange', 'workspaces', 'switch', 'list',
+                       'rotate', 'property', 'logout', 'revocation'}
+            raise RuntimeError(f'Mobile Gateway rehearsal failed at {stage if stage in allowed else "startup"}')
+        print('Flutter passed Business MFA, organisation selection, canonical exchange, workspace and grant reads, '
+              'rotation, logout and denied replay.', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pg-bin', type=Path)
+    parser.add_argument('--nats-bin', type=Path)
+    args = parser.parse_args()
+    if not (MOBILE / '.dart_tool/package_config.json').is_file():
+        parser.error('Resolve the mobile app dependencies offline first')
+    binary('redis-server')
+    binary('flutter')
+    with fixture.running(pg_bin=args.pg_bin, nats_bin=args.nats_bin) as runtime:
+        exercise(runtime)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,252 @@
+/// Mobile domain types. Only the Gateway adapter deals in wire fields.
+final uuidV7 = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+);
+
+enum Origin {
+  owner('Individual Owner', 'owner', 'OWNER'),
+  business('Business Operations', 'business', 'BUSINESS');
+
+  const Origin(this.label, this.path, this.code);
+  final String label, path, code;
+}
+
+enum WorkspaceKind {
+  individual('Individual'),
+  business('Business');
+
+  const WorkspaceKind(this.label);
+  final String label;
+}
+
+enum Area {
+  dashboard('Overview'),
+  properties('Properties'),
+  verification('Verification'),
+  organisation('Organisation', businessOnly: true),
+  settings('Settings');
+
+  const Area(this.label, {this.businessOnly = false});
+  final String label;
+  final bool businessOnly;
+}
+
+class Workspace {
+  const Workspace({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.status,
+    required this.role,
+    required this.verification,
+    required this.membershipVersion,
+  });
+  final String id, title, role, status, verification;
+  final int membershipVersion;
+  final WorkspaceKind kind;
+
+  bool get active =>
+      status == 'ACTIVE' &&
+      verification == 'VERIFIED' &&
+      membershipVersion > 0 &&
+      const {'OWNER', 'STAFF', 'REPRESENTATIVE'}.contains(role);
+
+  // The properties screen can request a scoped list. Each returned record
+  // still requires a server-side property grant, regardless of role.
+  bool allows(Area area) =>
+      active && (!area.businessOnly || kind == WorkspaceKind.business);
+}
+
+class PropertySummary {
+  const PropertySummary(this.id, this.status, this.version);
+  final int version;
+  final String id, status;
+}
+
+/// Only displayable fields survive normalization of either origin response.
+class PropertyDetails {
+  const PropertyDetails({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.timezone,
+    required this.version,
+    required this.kind,
+    this.category,
+    this.propertyType,
+    this.verification,
+  });
+  final String id, title, status, timezone;
+  final int version;
+  final WorkspaceKind kind;
+  final String? category, propertyType, verification;
+}
+
+/// Bearers live in memory only. Do not retain response or request dumps.
+class Session {
+  const Session({
+    required this.accountId,
+    required this.id,
+    required this.accessToken,
+    required this.refreshToken,
+    required this.expiresAt,
+    this.workspaceId,
+    this.membershipVersion,
+  });
+  final String accountId, id, accessToken, refreshToken;
+  final DateTime expiresAt;
+  final String? workspaceId;
+  final int? membershipVersion;
+  @override
+  String toString() => 'Session(redacted)';
+}
+
+sealed class SignIn {}
+
+/// A short-lived origin session. Never use as a canonical bearer.
+class OriginProof extends SignIn {
+  OriginProof(this.origin, this.accessToken, {this.organisationId});
+  final String? organisationId;
+  final Origin origin;
+  final String accessToken;
+  @override
+  String toString() => 'OriginProof(redacted)';
+}
+
+class AccountStatus {
+  AccountStatus(this.version, Set<Origin> linked)
+    : origins = Set.unmodifiable(linked);
+  final Set<Origin> origins;
+  final int version;
+}
+
+class Organisation {
+  const Organisation(this.id, this.name);
+  final String id, name;
+}
+
+class Challenge extends SignIn {
+  Challenge(this.origin, this.token, this.methods, {this.contactId});
+  final Origin origin;
+  final String? contactId;
+  final String token;
+  final List<String> methods;
+  @override
+  String toString() => 'Challenge(redacted)';
+}
+
+class Selection {
+  const Selection(this.workspace, this.session);
+  final Workspace workspace;
+  final Session session;
+}
+
+enum Enrollment {
+  register('Create an account'),
+  personal('Individual workspace'),
+  organisation('Business workspace'),
+  invitation('Accept an invitation');
+
+  const Enrollment(this.label);
+  final String label;
+}
+
+class EnrollmentReceipt {
+  const EnrollmentReceipt(this.status, {this.challenge});
+  final Challenge? challenge;
+  final String status;
+}
+
+class Registration {
+  const Registration(
+    this.origin,
+    this.name,
+    this.email,
+    this.password,
+    this.organisation,
+  );
+  final Origin origin;
+  final String name, email, password, organisation;
+  @override
+  String toString() => 'Registration(redacted)';
+}
+
+abstract interface class EnrollmentApi {
+  Set<Enrollment> get available;
+  Future<EnrollmentReceipt> register(Registration input);
+  Future<Workspace> importWorkspace(Session session, Origin origin);
+}
+
+enum Problem implements Exception {
+  configuration('No gateway is configured for this build.'),
+  invalid('Check the details and try again.'),
+  credentials('Sign-in was unsuccessful. Check your credentials.'),
+  challenge('Check the code or start sign-in again.'),
+  denied('Access is unavailable. Check your workspace or sign in again.'),
+  expired('Sign in again to continue.'),
+  revoked('Access has changed. Sign in again to check your workspaces.'),
+  network('The gateway could not be reached. Check your connection.'),
+  unavailable('This service is temporarily unavailable. Try again later.'),
+  contract('The gateway returned an unexpected response. Sign in again.'),
+  limited('Too many attempts. Wait before trying again.'),
+  pending('This action is not connected in this build.'),
+  linking(
+    'Account verification or linking is required before workspace access.',
+  ),
+  conflict('The request conflicts with an existing or updated record.'),
+  stepUp('Additional authentication is required. Sign in again to continue.'),
+  logout('Signed out on this device. The gateway did not confirm revocation.');
+
+  const Problem(this.message);
+  final String message;
+}
+
+abstract interface class PortalApi {
+  Future<SignIn> signIn(Origin origin, String email, String password);
+  Future<void> sendCode(Challenge challenge, String method);
+  Future<List<Organisation>> organisations(OriginProof proof);
+  Future<OriginProof> selectOrganisation(OriginProof proof, String id);
+  Future<OriginProof> verify(Challenge challenge, String method, String code);
+  Future<Session> exchange(OriginProof proof, {bool createAccount = false});
+  Future<void> link(
+    Session primary,
+    OriginProof proof, {
+    required bool consent,
+  });
+  Future<Session> refresh(Session session);
+  Future<void> logout(Session session);
+  Future<AccountStatus> account(Session session);
+  Future<List<Workspace>> workspaces(Session session);
+  Future<Selection> switchTo(Session session, String id);
+  Future<List<PropertySummary>> properties(Session session);
+  Future<PropertySummary> property(Session session, String id);
+  Future<PropertySummary> importProperty(
+    Session session,
+    Origin origin,
+    String sourceId,
+  );
+  Future<PropertyDetails> details(
+    Session session,
+    WorkspaceKind kind,
+    String id,
+  );
+}
+
+/// Links identify one existing, authorized destination, never a credential.
+class Destination {
+  const Destination(this.workspaceId, this.area);
+  final String workspaceId;
+  final Area area;
+
+  static Destination? parse(String value) {
+    if (value.length > 140) return null;
+    final match = RegExp(
+      r'^cosmicforge-po://workspace/([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/([a-z]+)$',
+    ).firstMatch(value);
+    if (match == null) return null;
+    for (final area in Area.values) {
+      if (area.name == match[2]) return Destination(match[1]!, area);
+    }
+    return null;
+  }
+}

@@ -14,6 +14,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
 
@@ -61,6 +62,15 @@ func (a *Authenticator) Authenticate(r *http.Request, route routing.Route) (cont
 	if !route.AllowsDomain(p.Domain) {
 		logging.FromContext(ctx).WarnContext(ctx, "cross-domain token rejected", "token_domain", string(p.Domain), "route", route.Name)
 		return nil, apperrors.PermissionDenied("This access token is not valid for this product.").WithCause(ErrCrossDomain)
+	}
+	if route.Service == platform.PropertyOperationsService {
+		if p.Issuer != string(platform.PropertyOperationsService) || p.Domain != platform.DomainPropertyOperations || p.SessionID.IsZero() {
+			return nil, apperrors.InvalidToken()
+		}
+		// The receiving service still checks live session and workspace authority.
+		if route.RequireWorkspace && p.OrganizationID.IsZero() {
+			return nil, apperrors.PermissionDenied("Select a workspace before using this route.")
+		}
 	}
 	ctx = context.WithValue(ctx, principalKey{}, p)
 	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(p.Domain), ID: p.ActorID})

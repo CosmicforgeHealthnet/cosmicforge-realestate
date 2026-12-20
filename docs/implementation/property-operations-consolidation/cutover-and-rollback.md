@@ -1,0 +1,39 @@
+# Property Operations handover and recovery
+
+The [recovery fixture](../../../scripts/operations/property_operations/recovery_fixture.py) is limited to disposable local databases, synthetic application roles and a temporary JetStream server. It cannot change a deployed route, stop an existing service or connect to staging. This document describes the controls a separately authorized release would need.
+
+## Before opening a window
+
+Assign one incident lead, one release operator, an independent database reviewer and owners for Gateway, identity, delivery and financial reconciliation. Record the approved window, candidate and previous immutable image digests, configuration checksums, trusted issuer and service audiences, routing map, migration versions and backup custody. Require tested restore access before the freeze. Never put tokens, passwords or source rows in the release log.
+
+1. Inventory each writer, including API replicas, scheduled jobs, consumers, maintenance processes, externally triggered callbacks and automation accounts. Record database and broker privileges, active leases, next retry times, idempotency scopes, producer names, durable names, last acknowledged sequences and outstanding payment, ownership and verification decisions.
+2. Pause new mutations at the gateway and signed internal paths. Stop writers and consumers and drain open transactions. Durably retain accepted callbacks and pre-existing queues under their original IDs. Stop sequence allocation. A request accepted by another service retains its original receipt and provider reference.
+3. Fence old database writers and broker publishers. Existing sessions, inherited role privileges, owner privileges and automatic restarts must all be covered. Test a read and a denied write as every former writer. A failed denial, unresolved prepared transaction or unaccounted producer blocks handover.
+4. Capture final read-only source backups and manifests from the same frozen boundary. Compare them to the last rehearsal and include every delta. Restore-test both backups. Import into the fenced candidate using the [database map](source-to-target-database-map.md). Keep original encrypted credentials, audit evidence, leases, event IDs, idempotency keys and stored responses. Require exact table, ancestry, financial group and relationship checks, no unaccounted records, and explicit handling of all reviews and rejected batches.
+5. Verify the canonical registry and review queues. No conflicting account or property is linked from a matching email, UUID, title or address alone. Validate credential revocation, source checks, legal-party scope, workspace selection, delegated grants and payment status readbacks. Verify broker permissions and absence of duplicate publishers before enabling the candidate.
+
+## Switching the writer
+
+Treat the verified, sealed import as the baseline. An auditable first-write boundary starts **before** the candidate can accept a command, renew a lease, change delivery state or issue an external effect. Keep old writers fenced. Install the candidate public and internal routes, issuer aliases, callback ownership and broker permissions under the same change barrier. Enable only the new writer and its designated consumers. Record the instant of first accepted mutation and stop if that instant cannot be determined.
+
+Smoke-test both legacy aliases and the new account and property paths with approved fixture users. Check idempotent retries, session revocation and authority denial. Monitor outbox and callback backlog, old durable positions, permission failures, duplicates, lease expiry, financial mismatches and unrecognized authority references. Verify that only genuinely unpublished work was delivered and that historical events were not republished. Keep both old databases read-only and recoverable.
+
+| Observed state | Permitted action |
+|---|---|
+| Candidate sealed, old writers frozen, no target mutation or external effect | Fence the candidate first, confirm its write boundary remains clean and recompare the old frozen manifests. Restore previous routing, issuer configuration and broker ownership while writes are still blocked. Only then enable the former writers. |
+| First target write, accepted external effect or uncertain boundary | Block any simple rollback. Freeze intake and both sets of writers. Preserve the latest target, command receipts, delivery state, upstream acknowledgements and both source backups. Escalate to the incident lead and financial and ownership reviewers. |
+| Recovery after a write | Restore the latest accepted state into isolation. Reconcile command keys, replies, provider references, events and monetary and title changes against the journal and authority readbacks. Use a reviewed forward repair or a separately verified lossless reverse/replay. Re-enable exactly one writer only after an independent sign-off. |
+
+## Disposable drill
+
+With the [local prerequisites](../../../scripts/operations/property_operations/README.md), run
+
+```powershell
+python -X utf8 scripts/operations/property_operations/recovery_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+This drill uses independent source writers and a candidate writer. An explicit DML probe checks the source privilege fence. Transactional [test triggers](../../../scripts/operations/property_operations/fence.sql) guard the candidate application tables. A rollback of a transaction leaves the clean marker intact. The first committed row mutation dirties it in the same commit, including worker changes. The test marker serializes writes for observation and is specific to this disposable drill.
+
+The worker publishes a pending synthetic event to each original namespace. A read-only broker observer checks the envelope, subject, producer, payload and `Nats-Msg-Id`. Both origins deliberately reuse event UUID `01900000-0000-7000-8000-000000000024`. The test stops the broker, checks that the worker loses readiness, and records a second synthetic command and outbox event ending in `0025` during the outage. After restarting the same broker store, it checks acknowledgements and exact stream counts. A successful drill must reject rollback, fence both writers and restore the latest target with the original pending and completed receipts and the post-handover command intact.
+
+These controls exercise a database privilege boundary and recorded delivery behavior. A live window additionally requires an externally coordinated intake and publisher fence and verified recovery of every external effect. No live cutover or reverse migration is authorized here.

@@ -57,6 +57,7 @@ type Config struct {
 // upstreamEnv maps services to their URL variables.
 var upstreamEnv = map[platform.Service]string{
 	platform.VerificationService:         "GATEWAY_UPSTREAM_VERIFICATION_SERVICE_URL",
+	platform.PropertyOperationsService:   "GATEWAY_UPSTREAM_PROPERTY_OPERATIONS_SERVICE_URL",
 	platform.MediaDocumentService:        "GATEWAY_UPSTREAM_MEDIA_DOCUMENT_SERVICE_URL",
 	platform.NotificationService:         "GATEWAY_UPSTREAM_NOTIFICATION_SERVICE_URL",
 	platform.PaymentService:              "GATEWAY_UPSTREAM_PAYMENT_SERVICE_URL",
@@ -117,6 +118,7 @@ func Load(l *sharedcfg.Loader) (*Config, error) {
 		}
 		upstreams[platform.ArtisanService] = provider
 	}
+	routeOrigins := l.Bool("GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS", false)
 	c.RateLimits = map[routing.Category]ratelimit.Policy{}
 	for cat, def := range DefaultRateLimits {
 		env := "GATEWAY_RATE_LIMIT_" + strings.ToUpper(strings.ReplaceAll(string(cat), "-", "_"))
@@ -179,6 +181,9 @@ func Load(l *sharedcfg.Loader) (*Config, error) {
 	issuers, err := auth.ParseTrustedIssuers([]byte(issuersJSON.Reveal()), &http.Client{Timeout: 5 * time.Second})
 	if err != nil {
 		return nil, fmt.Errorf("GATEWAY_TRUSTED_ISSUERS: %w", err)
+	}
+	if err = propertyOperations(upstreams, issuers, routeOrigins); err != nil {
+		return nil, err
 	}
 	c.TrustedIssuers = issuers
 

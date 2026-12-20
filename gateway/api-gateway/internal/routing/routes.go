@@ -44,16 +44,18 @@ type Rule struct {
 
 // Route is one edge mapping.
 type Route struct {
-	Name    string
-	Prefix  string // must end with "/"
-	Service platform.Service
-	Auth    AuthMode
+	Name             string
+	Prefix           string // must end with "/"
+	Service          platform.Service
+	Exact            bool // match only the prefix itself, never a descendant
+	RequireWorkspace bool // the access token must carry a workspace claim
+	Auth             AuthMode
 	// Category is the default rate-limit category; authenticated requests on
 	// public routes use CategoryAuthenticated.
 	Category Category
 	Rules    []Rule
 	// ActorDomains restricts which user domains' tokens are accepted (nil =
-	// any trusted domain). Domain-owned routes accept only their own domain
+	// any deployed domain). Domain-owned routes accept only their own domain
 	// (cross-domain token misuse is rejected at the edge; the domain service
 	// still authorizes).
 	ActorDomains []platform.Domain
@@ -82,7 +84,9 @@ func (r Route) CategoryFor(method, path string, authenticated bool) Category {
 // AllowsDomain reports whether tokens of d are accepted on this route.
 func (r Route) AllowsDomain(d platform.Domain) bool {
 	if len(r.ActorDomains) == 0 {
-		return true
+		// The staged account authority must not inherit generic shared-service
+		// access before each receiver can verify its live workspace grant.
+		return d != platform.DomainPropertyOperations
 	}
 	for _, x := range r.ActorDomains {
 		if x == d {
@@ -92,7 +96,7 @@ func (r Route) AllowsDomain(d platform.Domain) bool {
 	return false
 }
 
-// domainPrefixes are the reserved public prefixes of the seven user-domain
+// domainPrefixes are the reserved public prefixes of the existing user-domain
 // services. They are mounted only when an upstream URL is configured, so the
 // gateway never exposes functionality that does not exist yet.
 var domainPrefixes = map[platform.Domain]string{
@@ -106,7 +110,12 @@ var domainPrefixes = map[platform.Domain]string{
 }
 
 // DomainPrefix returns the reserved prefix of a domain.
-func DomainPrefix(d platform.Domain) string { return domainPrefixes[d] }
+func DomainPrefix(d platform.Domain) string {
+	if d == platform.DomainPropertyOperations {
+		return propertyOperationsPrefix
+	}
+	return domainPrefixes[d]
+}
 
 // Build assembles the registry from configured upstream URLs.
 //
@@ -158,6 +167,10 @@ func Build(upstreams map[platform.Service]*url.URL, webhooks map[string]platform
 		ActorDomains: []platform.Domain{platform.DomainBusinessOperations}, ForwardUserToken: true,
 		Rules: []Rule{{Prefix: "/api/v1/business/auth/", Category: CategoryAuthSensitive}, {Prefix: "/api/v1/business/staff/invitations/accept", Category: CategoryAuthSensitive}}})
 
+	for _, r := range propertyOperationsRoutes() {
+		_ = add(r)
+	}
+
 	// Provider webhooks: /webhooks/v1/<provider>/...
 	providers := make([]string, 0, len(webhooks))
 	for p := range webhooks {
@@ -201,7 +214,7 @@ func validProvider(p string) bool {
 // Match returns the route for path (longest prefix).
 func Match(routes []Route, path string) (Route, bool) {
 	for _, r := range routes {
-		if strings.HasPrefix(path, r.Prefix) || path+"/" == r.Prefix {
+		if path+"/" == r.Prefix || path == r.Prefix || (!r.Exact && strings.HasPrefix(path, r.Prefix)) {
 			return r, true
 		}
 	}

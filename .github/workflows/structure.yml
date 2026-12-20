@@ -19,6 +19,7 @@ jobs:
             services/marketplace-service \
             services/individual-owner-service \
             services/business-operations-service \
+            services/property-operations-service \
             services/property-manager-service \
             services/vendor-artisan-service \
             services/professional-services-service \

@@ -47,6 +47,10 @@ type App struct {
 	Internal        func(r chi.Router)
 	// Consumers registers JetStream consumers in the worker.
 	Consumers func(ctx context.Context, conn *jetstream.Conn) error
+	// WorkerLoops run under the same shutdown boundary as the canonical relay.
+	WorkerLoops []func(context.Context) error
+	// Close releases application resources after the server and worker loops stop.
+	Close func()
 	// Sweep runs periodically in the worker (expiries, reconciliation).
 	Sweep      func(ctx context.Context) error
 	SweepEvery time.Duration
@@ -55,7 +59,7 @@ type App struct {
 // Handler builds the API handler for app.
 func (rt *Runtime) Handler(app App) http.Handler {
 	r := rt.Router()
-	if app.Actor != nil || app.Public != nil || rt.Accounts != nil {
+	if app.Actor != nil || app.Public != nil || rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
 		rt.actorRoutes(r, app.Public, app.ActorMiddleware, app.AccountView, func(r chi.Router) {
 			if app.Actor != nil {
 				app.Actor(r)
@@ -90,6 +94,12 @@ func (rt *Runtime) Handler(app App) http.Handler {
 // Main runs the api or worker process of svc ("worker" as first argument
 // selects the worker; "healthcheck" probes).
 func Main(svc platform.Service, mode Mode, build func(rt *Runtime) App) {
+	MainWith(svc, mode, func(rt *Runtime) (App, error) { return build(rt), nil })
+}
+
+// MainWith supports applications that validate domain-specific configuration
+// before starting the API or worker.
+func MainWith(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) {
 	def := ":8080"
 	if mode == ModeWorker {
 		def = ":8081"
@@ -104,7 +114,7 @@ func Main(svc platform.Service, mode Mode, build func(rt *Runtime) App) {
 	}
 }
 
-func run(svc platform.Service, mode Mode, build func(rt *Runtime) App) error {
+func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) error {
 	cfg, err := Load(sharedcfg.New(), svc, mode)
 	if err != nil {
 		return err
@@ -122,7 +132,13 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) App) error {
 		return err
 	}
 	defer rt.Close()
-	app := build(rt)
+	app, err := build(rt)
+	if err != nil {
+		return err
+	}
+	if app.Close != nil {
+		defer app.Close()
+	}
 	log.Info(string(svc)+" "+string(mode)+" starting", "commit", buildinfo.Get().Commit)
 	if mode == ModeWorker {
 		if app.Sweep != nil {
@@ -146,7 +162,7 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) App) error {
 				}
 			}()
 		}
-		return rt.RunWorker(ctx, app.Consumers)
+		return rt.RunWorker(ctx, app.Consumers, app.WorkerLoops...)
 	}
 	return httpx.ListenAndServe(ctx, httpx.ServerConfig{Addr: cfg.HTTPAddr, Handler: rt.Handler(app), Logger: log, ShutdownTimeout: cfg.ShutdownTimeout, BeforeShutdown: rt.Health.SetShuttingDown})
 }

@@ -1,0 +1,34 @@
+// Package app composes the retained Business handlers. The parent owns the
+// connection pool, process lifetime, observability and readiness endpoint.
+package app
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type App struct {
+	Pool   *pgxpool.Pool
+	Outbox *outbox.Store
+	Health *health.Handler
+	Router http.Handler
+}
+
+// Bind never creates or closes a second database. NewRouter is installed
+// only after EnableIdentity validates the complete origin identity.
+func Bind(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config) (*App, error) {
+	if err := config.ValidatePool(ctx, pool); err != nil {
+		return nil, err
+	}
+	a := &App{Pool: pool, Outbox: outbox.NewStore(pool, cfg.SubjectPrefix)}
+	a.Health = health.New(string(platform.BusinessOperationsService), cfg.Environment, 2*time.Second, health.Check{Name: "postgres", Fn: database.Ping(pool)})
+	return a, nil
+}

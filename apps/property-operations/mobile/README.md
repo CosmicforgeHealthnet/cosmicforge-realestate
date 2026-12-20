@@ -1,0 +1,47 @@
+# CosmicForge Property Operations mobile
+
+Run Flutter from this directory. The checked-in Android and iOS targets use the Owner package by relative path for the shared design tokens, typefaces and separate visual review. The mobile app needs the existing repository layout. Leave the Owner app unchanged.
+
+## Configure and check
+
+Use Flutter 3.44.2 with Dart 3.12.2 and the locked dependencies. If the required Flutter packages are cached locally, the following commands resolve and check the app without contacting a backend.
+
+```sh
+flutter --no-version-check pub get --offline
+dart format --output=none --set-exit-if-changed lib test tool
+flutter --no-version-check analyze --no-pub
+flutter --no-version-check test --no-pub --concurrency=1
+python -X utf8 tool/map_screens.py --check
+```
+
+`tool/map_screens.py` rebuilds the public screen index from the pinned contract ledger in the repository. It fails on new presentation groups, ambiguous routes and missing mapped operations. Regenerate without `--check` only after reviewing a ledger change.
+
+## Entry points
+
+The normal entry point requires a public gateway origin. Supply a test origin without an API suffix, fragment, credentials or query. The placeholder below is deliberately unreachable.
+
+```sh
+flutter run --dart-define=PO_GATEWAY_URL=https://gateway.example.invalid
+```
+
+The regular target never falls back to fixtures. Omitting the origin displays a configuration error on submission. Release mode requires HTTPS. Debug clients permit HTTP loopback for local rehearsals. Device network policy may still require HTTPS. Never package tokens or credentials as Dart defines.
+
+For the fictional Owner design review, use a separate debug run.
+
+```sh
+flutter run --debug -t lib/main_review.dart
+```
+
+This entry has a DEMO banner and rejects non-debug builds. The regular entry does not load the review repository. Keep source proof, canonical bearer and mock record identifiers separate.
+
+## Isolated signed gateway rehearsal
+
+From the repository root, an optional process test builds and launches the local API, worker, gateway, PostgreSQL, Redis and NATS fixture. Install Go, Python with `cryptography`, PostgreSQL 18 tools, `redis-server` and Flutter first. Use a disposable machine-local environment with sufficient memory for serial toolchain runs. The runner resolves no Flutter dependencies and requires the offline setup above.
+
+```sh
+python -B -X utf8 scripts/operations/property_operations/mobile_gateway_fixture.py --pg-bin "<PostgreSQL 18 bin directory>"
+```
+
+The script generates private test credentials, registers a Business account on the loopback gateway, enrolls TOTP and supplies a recovery code to the Flutter test. It prepares synthetic canonical account, workspace and property grants separately. The test target `tool/local_gateway_test.dart` consumes only disposable inputs and refuses non-loopback hosts. The script does not use external Verification, notifications, customer data or registered devices. UI review and independent proof of verification-provider integration are separate.
+
+See the [handoff](../../../docs/implementation/property-operations-consolidation/frontend-handoff.md) and [request map](../../../docs/implementation/property-operations-consolidation/screen-api-permission-matrix.md) for role, origin, verification and error handling details.

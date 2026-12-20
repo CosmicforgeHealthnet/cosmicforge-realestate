@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -48,6 +50,13 @@ jobs:
         run: python scripts/contracts/render_pm_catalogue.py --check
       - name: Property Manager database catalogue, API/event/worker inventory and cross-service certification match the sources
         run: python scripts/contracts/render_pm_deliverables.py --check
+      - name: Property Operations requirements, source contracts and candidate API
+        run: |
+          python scripts/contracts/render_property_operations_matrix.py --check
+          python scripts/contracts/discover_property_operations.py --check
+          python scripts/contracts/property_operations_business_scope.py --check
+          python scripts/contracts/render_property_operations_api.py --check
+          python services/property-operations-service/internal/legacyview/generate.py --check
       - name: OpenAPI documents are valid
         run: |
           set -euo pipefail
