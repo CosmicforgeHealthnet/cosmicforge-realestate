@@ -18,6 +18,7 @@ func (h *Handler) projectHandover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p businessProject
+	var link *DevelopmentMilestone
 	e = database.WithTx(r.Context(), h.Auth.Service.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		t, _, err := h.authorize(ctx, tx, "finance:read", "COMPANY", ids.Nil, false)
 		if err != nil {
@@ -28,6 +29,13 @@ func (h *Handler) projectHandover(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		_, _, err = h.authorize(ctx, tx, "projects:read", "PROPERTY", p.Grant.Property, false)
+		if err != nil || p.Receipt == nil {
+			return err
+		}
+		if err = tx.QueryRow(ctx, `SELECT handover->'development_milestone' FROM business_project_authorizations WHERE id=$1 AND organisation_id=$2`, id, t.Organisation).Scan(&link); err != nil || link == nil {
+			return err
+		}
+		_, _, err = h.authorize(ctx, tx, "projects:read", "DEVELOPMENT", link.Development, false)
 		return err
 	})
 	if e != nil {
@@ -36,7 +44,7 @@ func (h *Handler) projectHandover(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	if p.Receipt != nil {
-		reply(w, r, 200, p.Receipt, nil)
+		reply(w, r, 200, BusinessHandoverReceipt{ProjectReceipt: *p.Receipt, Development: link}, nil)
 		return
 	}
 	p, e = h.projectSnapshot(r.Context(), id, false)
@@ -82,7 +90,7 @@ func (h *Handler) acceptProjectHandover(w http.ResponseWriter, r *http.Request) 
 		reply(w, r, 0, nil, e)
 		return
 	}
-	var in ProjectAuthorityDecision
+	var in BusinessHandoverDecision
 	if !decode(w, r, &in) {
 		return
 	}
@@ -90,11 +98,28 @@ func (h *Handler) acceptProjectHandover(w http.ResponseWriter, r *http.Request) 
 		reply(w, r, 0, nil, projectConflict())
 		return
 	}
+	if in.Development != nil {
+		if !in.Development.valid() {
+			reply(w, r, 0, nil, projectConflict())
+			return
+		}
+		// Check both scopes before any idempotent response can be replayed.
+		if _, _, e = h.authorize(r.Context(), h.Auth.Service.Pool, "projects:write", "DEVELOPMENT", in.Development.Development, true); e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
+	}
 	// Match the source commitment and reviewed schedule before crossing any service boundary.
 	snapshot, e := h.projectSnapshot(r.Context(), id, false)
 	if e != nil {
 		reply(w, r, 0, nil, e)
 		return
+	}
+	if in.Development != nil {
+		if _, _, e = h.authorize(r.Context(), h.Auth.Service.Pool, "projects:write", "PROPERTY", snapshot.Grant.Property, true); e != nil {
+			reply(w, r, 0, nil, e)
+			return
+		}
 	}
 	receipt := snapshot.Receipt
 	if receipt == nil {
@@ -123,18 +148,25 @@ func (h *Handler) acceptProjectHandover(w http.ResponseWriter, r *http.Request) 
 			return 0, nil, projectConflict()
 		}
 		operation := map[string]any{"project_authorization_id": id, "digest": in.Digest, "budget_id": p.Budget, "budget_line_no": p.Line, "decision": "handover"}
+		if in.Development != nil {
+			if e = h.bindMilestone(ctx, tx, t, g, *in.Development); e != nil {
+				return 0, nil, e
+			}
+			operation["development_milestone"] = *in.Development
+		}
 		if e = h.requireCommercialApproval(ctx, tx, t, "COMMERCIAL_EXPENSE_APPROVAL", target.Scope, in.Approval, operation, "", &report.Outcome.Total, g.Currency); e != nil {
 			return 0, nil, e
 		}
 		receipt.Acceptance, receipt.AcceptedAt = &in.Approval, &now
+		stored := BusinessHandoverReceipt{ProjectReceipt: *receipt, Development: in.Development}
 		tag, e := tx.Exec(ctx, `UPDATE business_project_authorizations SET handover=$2,handover_at=$3,handover_by=$4,handover_approval_id=$5
- WHERE id=$1 AND state='APPROVED' AND handover IS NULL`, id, receipt, now, t.Account, in.Approval)
+ WHERE id=$1 AND state='APPROVED' AND handover IS NULL`, id, stored, now, t.Account, in.Approval)
 		if e != nil {
 			return 0, nil, e
 		}
 		if tag.RowsAffected() != 1 {
 			return 0, nil, projectConflict()
 		}
-		return 200, receipt, h.projectEvent(ctx, tx, t, g, "SCHEDULE_APPROVED", "HANDOVER_ACCEPTED", g.Version+p.Schedule.Version+1)
+		return 200, stored, h.projectEvent(ctx, tx, t, g, "SCHEDULE_APPROVED", "HANDOVER_ACCEPTED", g.Version+p.Schedule.Version+1)
 	})
 }

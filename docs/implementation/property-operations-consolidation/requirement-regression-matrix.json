@@ -1980,7 +1980,7 @@
         "line": 280
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Business, Professional Services and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1988,13 +1988,24 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessProjectCertifiedMilestone",
+        "TestBusinessProjectHandover",
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessProjectCertifiedMilestone",
+        "TestBusinessProjectHandover",
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The corporate Professional appointment and Business milestone approval passed signed Verification and Media with independent findings. The full BOQ-to-construction path remains open."
+        },
+        {
+          "artifact": "test-and-certification-report.md",
+          "result": "The retained Business integration verified the exact approved development and independently certified milestone on a property-bound handover, denied mismatched scope and stale revisions, and preserved the original payment boundary on replay. Actual accepted material and trade Payments for that same project remain pending. Raw log SHA-256 e5299ced7ba01e976dd9ac3190a82fd21384d50f3f5f1d4481afbeec389aea05."
         }
       ]
     },

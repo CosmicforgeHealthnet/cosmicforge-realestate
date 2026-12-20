@@ -111,6 +111,12 @@ def adapt(origin, filename, text, helpers):
     else:
         if filename in {"contracts_test.go", "pms_automation_test.go"}:
             text = text.replace('"../../../.."', '"../../../../../.."')
+        # Extend only the complete project fixture, preserving both original paths.
+        if filename == "project_authority_test.go":
+            text = text.replace("func exerciseBusinessProject(t *testing.T, complete bool) {",
+                                "func exerciseBusinessProject(t *testing.T, complete bool, linked ...bool) {", 1)
+            text = text.replace("\t\tc.must(c.owner, \"POST\", final, decision, 200)",
+                                "\t\tif len(linked) > 0 && linked[0] {\n\t\t\texerciseMilestone(c, final, grant, budget.ID, outcome.Total, decision)\n\t\t\treturn\n\t\t}\n\t\tc.must(c.owner, \"POST\", final, decision, 200)", 1)
         if filename == "auth_test.go":
             text = text.replace("testkit.NewDatabase(t, schema)", 'originfixture.New(t, "po_business", schema)')
     return text
@@ -152,7 +158,7 @@ def verify(origin, seed=False):
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
         "owner": {"application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go"},
-        "business": {"approval_notification_test.go"},
+        "business": {"approval_notification_test.go", "project_milestone_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")

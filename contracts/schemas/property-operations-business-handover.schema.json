@@ -1,0 +1,343 @@
+{
+  "$comment": "Retained POST /api/v1/business/project-authorizations/{id}/handover. Response data and accepted GET use #/$defs/ProjectReceipt. Linking requires projects:write on the property and development plus an independent expense approval bound to this exact milestone, report, budget and total. No payment release.",
+  "$defs": {
+    "DevelopmentMilestone": {
+      "additionalProperties": false,
+      "properties": {
+        "certification_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "certification_version": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "development_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "development_version": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "milestone_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "milestone_version": {
+          "format": "int64",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "development_id",
+        "development_version",
+        "milestone_id",
+        "milestone_version",
+        "certification_id",
+        "certification_version"
+      ],
+      "type": "object"
+    },
+    "ProjectHandover": {
+      "additionalProperties": true,
+      "properties": {
+        "contractor_account_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "finding": {
+          "type": "string"
+        },
+        "id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "inspector_account_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/ProjectOutcome"
+        },
+        "state": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ProjectHireReceipt": {
+      "additionalProperties": true,
+      "properties": {
+        "agreement_digest": {
+          "type": "string"
+        },
+        "invoice_digest": {
+          "type": "string"
+        },
+        "refunded_deposit_minor": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "usage_minutes": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "agreement_digest",
+        "invoice_digest",
+        "usage_minutes",
+        "refunded_deposit_minor"
+      ],
+      "type": "object"
+    },
+    "ProjectInvoiceMatch": {
+      "additionalProperties": true,
+      "properties": {
+        "amount_minor": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "invoice_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "order_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "quantity": {
+          "type": "string"
+        },
+        "receipt_digest": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ProjectLineOutcome": {
+      "additionalProperties": true,
+      "properties": {
+        "amount_minor": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "booking_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "consumed": {
+          "type": "string"
+        },
+        "evidence_digest": {
+          "type": "string"
+        },
+        "hire": {
+          "$ref": "#/$defs/ProjectHireReceipt"
+        },
+        "invoice_matches": {
+          "items": {
+            "$ref": "#/$defs/ProjectInvoiceMatch"
+          },
+          "type": "array"
+        },
+        "line_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "loss": {
+          "type": "string"
+        },
+        "received_orders": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "request_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "returned": {
+          "type": "string"
+        },
+        "waste": {
+          "type": "string"
+        },
+        "workmanship": {
+          "$ref": "#/$defs/ProjectWorkmanship"
+        }
+      },
+      "type": "object"
+    },
+    "ProjectOutcome": {
+      "additionalProperties": true,
+      "properties": {
+        "contract_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "design_digest": {
+          "description": "Approved design digest, if supplied.",
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "grant_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/ProjectLineOutcome"
+          },
+          "type": "array"
+        },
+        "schedule_digest": {
+          "type": "string"
+        },
+        "supply_total_minor": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ProjectReceipt": {
+      "additionalProperties": true,
+      "properties": {
+        "acceptance_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "accepted_at": {
+          "example": "2026-10-30T12:00:00Z",
+          "format": "date-time",
+          "type": "string"
+        },
+        "development_milestone": {
+          "$ref": "#/$defs/DevelopmentMilestone"
+        },
+        "handover": {
+          "$ref": "#/$defs/ProjectHandover"
+        }
+      },
+      "type": "object"
+    },
+    "ProjectWorkmanship": {
+      "additionalProperties": true,
+      "properties": {
+        "booking_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        "ends_at": {
+          "example": "2026-10-30T12:00:00Z",
+          "format": "date-time",
+          "type": "string"
+        },
+        "starts_at": {
+          "example": "2026-10-30T12:00:00Z",
+          "format": "date-time",
+          "type": "string"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "warranty_id": {
+          "example": "019a5fb0-0000-7000-8000-000000000001",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "warranty_id",
+        "booking_id",
+        "terms",
+        "starts_at",
+        "ends_at"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approval_id": {
+      "example": "019a5fb0-0000-7000-8000-000000000001",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "development_milestone": {
+      "$ref": "#/$defs/DevelopmentMilestone"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "version": {
+      "format": "int64",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "digest",
+    "reason"
+  ],
+  "title": "Property Operations Business project handover decision",
+  "type": "object"
+}

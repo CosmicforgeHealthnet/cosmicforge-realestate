@@ -21,3 +21,9 @@ Nine exact integration tests from the reviewed Business origin ran against the c
 - Work orders verified independent quote approval, assignment, evidence, completion, separation of verification duties and warranty rework.
 
 The real process report separately records the local Marketplace checkout, guest lifecycle and Business Manager hospitality flow. Remaining process proof is tracked in the journey register.
+
+## Development milestone at Business project handover
+
+Four retained Business integration tests passed against disposable PostgreSQL. The candidate confirms the active physical property relationship, frozen development and milestone revisions, independently signed Professional certification and the exact approved handover digest before retaining the optional link. It rejects a different property, stale certification, locally asserted certification, reuse of a milestone across grants and readback after scope loss. Existing linked and historical unlinked requests replay with the same receipt. The replay produced no budget release or new collection. Raw Go JSONL SHA-256 `e5299ced7ba01e976dd9ac3190a82fd21384d50f3f5f1d4481afbeec389aea05`.
+
+The exact project material and trade payment authority, including consent and signed Payment allocations, remains open. Equipment rental already owns its own signed receipt and associated deposit lifecycle.

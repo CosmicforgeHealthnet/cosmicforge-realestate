@@ -19,7 +19,7 @@ import (
 
 func TestBusinessProjectAuthority(t *testing.T) { exerciseBusinessProject(t, false) }
 func TestBusinessProjectHandover(t *testing.T)  { exerciseBusinessProject(t, true) }
-func exerciseBusinessProject(t *testing.T, complete bool) {
+func exerciseBusinessProject(t *testing.T, complete bool, linked ...bool) {
 	c, _ := newS15(t)
 	now := time.Now().UTC()
 	type reference struct {
@@ -204,6 +204,10 @@ func exerciseBusinessProject(t *testing.T, complete bool) {
 		decision.Version, decision.Digest, decision.Approval = report.Version, report.Digest, ids.Nil
 		c.must(c.owner, "POST", final, decision, 403)
 		decision.Approval = c.companyApproval("COMMERCIAL_EXPENSE_APPROVAL", "finance:approve", &outcome.Total, "NGN", map[string]any{"project_authorization_id": pending.ID, "digest": report.Digest, "budget_id": budget.ID, "budget_line_no": 1, "decision": "handover"})
+		if len(linked) > 0 && linked[0] {
+			exerciseMilestone(c, final, grant, budget.ID, outcome.Total, decision)
+			return
+		}
 		c.must(c.owner, "POST", final, decision, 200)
 		c.must(c.owner, "POST", evidence, photo, 404)
 		c.must(c.owner, "POST", final, decision, 409)
