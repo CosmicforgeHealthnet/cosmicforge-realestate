@@ -70,6 +70,16 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 		return ov.Primary.Status == "VERIFIED"
 	}, "ownership authority never verified through verification-service")
 
+	if consolidatePropertyOperations() {
+		recovery := p.secureOwnerFixture(tok)
+		t.Run("verified_personal_workspace_and_property", func(t *testing.T) {
+			previous := p.t
+			p.t = t
+			defer func() { p.t = previous }()
+			p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID)
+		})
+	}
+
 	// Photos and a complete listing.
 	jpeg := func(i int) []byte {
 		return append([]byte{0xFF, 0xD8, 0xFF, 0xE0, byte(i)}, bytes.Repeat([]byte("photo"), 400)...)
@@ -119,6 +129,9 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	}, "marketplace never got read access to the published listing's photos")
 	// Extend the existing real-service harness rather than creating a second
 	// platform suite. Future source actors remain explicitly signed simulators.
+	if !consolidatePropertyOperations() {
+		p.secureOwnerFixture(tok)
+	}
 	p.certifyPrimaryOwnerJourneys(tok, ownerID, prop.ID, l.ID, photos[0], deed)
 	if r := p.asUser(tok, "POST", lp+"/withdraw", nil, ids.New().String()); r.status != 200 || !strings.Contains(string(r.body), `"status":"WITHDRAWN"`) {
 		t.Fatalf("withdraw: %d %s", r.status, r.body)
@@ -154,5 +167,133 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != 200 || !bytes.HasPrefix(body, []byte("%PDF")) {
 		t.Fatalf("report download: %d %q", resp.StatusCode, body[:min(len(body), 40)])
+	}
+}
+
+// verifyPersonalWorkspace adopts the verified identity and deed from the
+// running Owner journey. No grants, sessions or case decisions are seeded.
+func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sourceID ids.ID) {
+	t := p.t
+	const prefix = "/api/v1/property-operations"
+	call := func(bearer, method, path string, body any, want int) response {
+		t.Helper()
+		key := ""
+		if method == "POST" {
+			key = ids.New().String()
+		}
+		r := p.asUser(bearer, method, path, body, key)
+		if r.status != want {
+			// Never include tokens, challenge data or recovery codes in diagnostics.
+			t.Fatalf("%s %s returned %d, want %d", method, path, r.status, want)
+		}
+		return r
+	}
+	// Registration and step-up alone do not create an MFA login session.
+	owner := dataOf[struct {
+		Email    string
+		Verified bool `json:"email_verified"`
+	}](t, call(tok, "GET", "/api/v1/owner/me", nil, 200))
+	if !owner.Verified || owner.Email == "" {
+		t.Fatal("owner email was not confirmed")
+	}
+	challenge := dataOf[struct {
+		Status string
+		MFA    struct {
+			Token string `json:"mfa_token"`
+		}
+	}](t, call("", "POST", "/api/v1/owner/auth/login", map[string]string{"email": owner.Email, "password": "correct horse battery"}, 200))
+	if challenge.Status != "MFA_REQUIRED" || challenge.MFA.Token == "" {
+		t.Fatal("expected a fresh MFA challenge")
+	}
+	type token struct {
+		Access string `json:"access_token"`
+	}
+	login := dataOf[struct {
+		Status  string
+		Tokens  token
+		Account struct {
+			ID ids.ID `json:"account_id"`
+		}
+	}](t, call("", "POST", "/api/v1/owner/auth/mfa/verify", map[string]string{
+		"method": "RECOVERY_CODE", "mfa_token": challenge.MFA.Token, "code": recovery,
+	}, 200))
+	if login.Status != "AUTHENTICATED" || login.Tokens.Access == "" || login.Account.ID != ownerID {
+		t.Fatal("owner MFA session mismatch")
+	}
+	session := dataOf[struct {
+		Access  string `json:"access_token"`
+		Account ids.ID `json:"account_id"`
+	}](t, call("", "POST", prefix+"/auth/exchange", map[string]any{
+		"origin": "OWNER", "access_token": login.Tokens.Access, "create_account": true,
+	}, 200))
+	if session.Account.ValidateV7() != nil || session.Account == ownerID || session.Access == "" {
+		t.Fatal("missing separate canonical account")
+	}
+	type workspace struct {
+		ID         ids.ID
+		Kind, Role string
+	}
+	wsPath := prefix + "/workspaces"
+	initial := dataOf[struct{ Items []workspace }](t, call(session.Access, "GET", wsPath, nil, 200))
+	if initial.Items == nil || len(initial.Items) != 0 {
+		t.Fatal("exchange must start without workspace grants")
+	}
+	ws := dataOf[workspace](t, call(session.Access, "POST", wsPath+"/import-origin", map[string]string{"origin": "OWNER"}, 200))
+	if ws.ID.ValidateV7() != nil || ws.Kind != "INDIVIDUAL" || ws.Role != "OWNER" {
+		t.Fatal("incorrect personal workspace")
+	}
+	path := wsPath + "/" + ws.ID.String()
+	call(session.Access, "GET", path+"/properties", nil, 403)
+	scope := dataOf[struct {
+		Workspace workspace
+		Access    string `json:"access_token"`
+	}](t, call(session.Access, "POST", path+"/switch", nil, 200))
+	if scope.Workspace != ws || scope.Access == "" {
+		t.Fatal("incorrect selected workspace")
+	}
+	type property struct {
+		ID      ids.ID
+		State   string
+		Version int64
+	}
+	list := func() []property {
+		rows := dataOf[struct{ Items []property }](t, call(scope.Access, "GET", path+"/properties", nil, 200))
+		if rows.Items == nil {
+			t.Fatal("missing property list")
+		}
+		return rows.Items
+	}
+	adopt := func(id ids.ID, want int) response {
+		return call(scope.Access, "POST", path+"/properties/import-origin", map[string]any{"origin": "OWNER", "source_property_id": id}, want)
+	}
+	if len(list()) != 0 {
+		t.Fatal("workspace import granted a property")
+	}
+	adopt(ids.New(), 403)
+	if len(list()) != 0 {
+		t.Fatal("unknown property granted access")
+	}
+	item := dataOf[property](t, adopt(sourceID, 200))
+	if item.ID.ValidateV7() != nil || item.ID == sourceID || item.State != "VERIFIED" || item.Version < 1 {
+		t.Fatal("invalid canonical property")
+	}
+	if rows := list(); len(rows) != 1 || rows[0] != item {
+		t.Fatal("incorrect workspace property grants")
+	}
+	if dataOf[property](t, call(scope.Access, "GET", prefix+"/properties/"+item.ID.String(), nil, 200)) != item {
+		t.Fatal("canonical property mismatch")
+	}
+	call(scope.Access, "GET", prefix+"/properties/"+sourceID.String(), nil, 404)
+	alias := call(scope.Access, "GET", prefix+"/personal/properties/"+item.ID.String(), nil, 200)
+	if alias.header.Get("X-Canonical-Property-ID") != item.ID.String() {
+		t.Fatal("missing canonical binding on personal detail")
+	}
+	type detail struct {
+		ID    ids.ID
+		Title string
+	}
+	original := dataOf[detail](t, call(tok, "GET", "/api/v1/owner/properties/"+sourceID.String(), nil, 200))
+	if original.ID != sourceID || original.Title != "Journey home" || dataOf[detail](t, alias) != original {
+		t.Fatal("legacy property identity changed")
 	}
 }

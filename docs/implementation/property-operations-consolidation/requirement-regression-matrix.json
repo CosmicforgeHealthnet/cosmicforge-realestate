@@ -439,20 +439,25 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 242
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations individual onboarding",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices/verified_personal_workspace_and_property",
+        "TestOwnerFunctionalJourneyWithRealServices"
+      ],
+      "negative_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices/verified_personal_workspace_and_property"
+      ],
       "evidence": [
         {
-          "artifact": "frontend-handoff.md",
-          "result": "The real Owner fixture completed original registration, email confirmation, genuine MFA and canonical enrollment. Full ownership-verification onboarding remains separate."
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real owner registration, Notification confirmation, MFA login, scanned identity and title evidence and verified case readbacks passed. Canonical enrollment and workspace import implied no property access. Explicit verified title adoption preserved the exact legacy detail. Unknown property and missing scope were denied. Raw log SHA-256 f0dbaeaae3f0d55a1f6ccc82a5db249664d5aa192fc712043da6792e1fcf85c5."
         }
       ]
     },
@@ -1163,6 +1168,10 @@
         {
           "artifact": "payment-and-verification.md",
           "result": "Eleven focused PostgreSQL integrations passed after extending the exact company and applicant scope to Business title evidence. Foreign company, sibling property and unrelated owner references were denied. Same-property evidence from older service-created cases retains its original path. Raw log SHA-256 6aa843421b9d172087c2b4fdb595e951a3362950561a34c2f4c1e3f3b2110dc9."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real process rerun after the title evidence guard passed both verified Owner identity and ownership onboarding and signed Business KYB, operating capacity and title adoption. Both legal providers were isolated test doubles."
         }
       ]
     },
