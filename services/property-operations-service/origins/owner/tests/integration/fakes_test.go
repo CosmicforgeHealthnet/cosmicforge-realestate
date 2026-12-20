@@ -306,6 +306,19 @@ func (f *fakePayment) GetRefund(_ context.Context, ref string) (payment.Refund, 
 	return *f.refunds[ref], nil
 }
 
+func (f *fakePayment) completeRefunds() []payment.RefundRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var done []payment.RefundRequest
+	for ref, req := range f.refReqs {
+		if r := f.refunds[ref]; r.Status == payment.RefundPending {
+			r.Status, r.RefundedMinor = payment.RefundCompleted, req.AmountMinor
+			done = append(done, req)
+		}
+	}
+	return done
+}
+
 type fakeESign struct {
 	mu              sync.Mutex
 	envelopes       map[string]*esign.Envelope

@@ -613,13 +613,20 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCanonicalMaintenanceOriginFixture"
+        "TestCanonicalMaintenanceOriginFixture",
+        "TestCoOwnersConsentAndGuardedTransfer"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCoOwnersConsentAndGuardedTransfer"
+      ],
       "evidence": [
         {
           "artifact": "candidate-api-handoff.md",
           "result": "A property.view-only representative can access permitted Owner views and is denied stronger capabilities. Exact verified Business legal representatives and employees are independently distinguished. Title-transfer and co-owner consent process runs remain open."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The exact original test ran on PostgreSQL in the retained Owner module. Verified co-owner acceptance, immutable consent, representative capability restriction, refusal before consent and scoped transfer readback passed."
         }
       ]
     },
@@ -735,13 +742,24 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestOwnerFunctionalJourneyWithRealServices"
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestShortletBookingRaceApprovalStayAndDamageClaim",
+        "TestShortletPlatformPaymentRefundsAndHoldExpiry",
+        "TestShortletPropertyClockAndAccessWindow",
+        "TestShortletExternalCalendarSync"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestShortletBookingRaceApprovalStayAndDamageClaim",
+        "TestShortletPlatformPaymentRefundsAndHoldExpiry"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real Owner shortlet hold, stay, property access, turnover and completion passed. Cancellation, availability contention and separate finance checks remain open."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The exact four original shortlet tests passed in the retained Owner module. They exercised overlap conflict, platform payment/refund and hold expiry, access windows, damage handling and external calendar sync with isolated Payment and calendar doubles."
         }
       ]
     },

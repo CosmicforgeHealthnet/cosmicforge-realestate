@@ -20,17 +20,24 @@ ORIGINS = {"owner": "individual-owner-service", "business": "business-operations
 MATRIX = "docs/implementation/vendor-artisan-requirements-matrix.json"
 
 
-def helper_source(text, names):
+# Exact named acceptance tests ported alongside the matrix-selected helpers.
+# These names come only from the reviewed origin file at PIN.
+JOURNEY_TESTS = {
+    ("owner", "property_test.go"): ("TestCoOwnersConsentAndGuardedTransfer",),  # POJ-07
+}
+
+
+def helper_source(text, names, tests=()):
     # The reviewed helpers use simple, unindented declaration headers.
     imports = text.split("import (", 1)[1].split("\n)", 1)[0].splitlines()
     declarations = []
-    remaining = set(names)
+    remaining = set(names).union(tests)
     for block in re.split(r"(?=^(?:func |type |var |const ))", text, flags=re.M)[1:]:
         header = re.match(r"(?:func |type |var |const )(?:\(\w+ \*?(\w+)\) )?(\w+)", block)
         if not header:
             continue
         name = ".".join(x for x in header.groups() if x)
-        if name in remaining and not name.startswith("Test"):
+        if name in remaining and (not name.startswith("Test") or name in tests):
             remaining.remove(name)
             declarations.append(re.sub(r"(?:\n//[^\n]*)+$", "", block.rstrip()).rstrip())
     if remaining:
@@ -55,7 +62,7 @@ def helper_source(text, names):
 def adapt(origin, filename, text, helpers):
     text = text.replace(PREFIX + ORIGINS[origin] + "/", HOST + "origins/" + origin + "/")
     if helpers:
-        text = helper_source(text, helpers)
+        text = helper_source(text, helpers, JOURNEY_TESTS.get((origin, filename), ()))
     if origin == "owner":
         if filename == "events_test.go":
             text = text.replace("../../../../contracts/events/owners/", "../../../../../../contracts/events/owners/")
@@ -82,7 +89,15 @@ def verify(origin, seed=False):
         if set(plan["sources"]) != {p for _, p in named} or set(plan["sources"]) & set(plan["helpers"]):
             raise ValueError("fixture selection changed from original Provider matrix")
         output = {}
-        for filename in plan["sources"] + list(plan["helpers"]):
+        # POJ-11 keeps all four original shortlet tests and the helpers
+        # required by Provider. Verify this complete file separately from
+        # the unchanged selection of matrix-mapped test sources.
+        journeys = ["shortlet_test.go"] if origin == "owner" else []
+        if any(filename not in plan["helpers"] for source, filename in JOURNEY_TESTS if source == origin):
+            raise ValueError("journey test fixture is missing")
+        if set(journeys) & set(plan["helpers"]):
+            raise ValueError("journey sources must remain intact")
+        for filename in plan["sources"] + journeys + list(plan["helpers"]):
             if not re.fullmatch(r"[a-z0-9_]+_test\.go", filename):
                 raise ValueError("invalid test path")
             text = files.extractfile(base + filename).read().decode().replace("\r\n", "\n")

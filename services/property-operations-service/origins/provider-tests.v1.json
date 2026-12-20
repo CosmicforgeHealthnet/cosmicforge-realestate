@@ -48,6 +48,7 @@
         "fakePayment.RegisterBeneficiary",
         "fakePayment.RequestDepositRelease",
         "fakePayment.RequestRefund",
+        "fakePayment.completeRefunds",
         "fakePayment.init",
         "fakePayment.settle",
         "fakeVerification",
@@ -137,6 +138,9 @@
         "keyMu",
         "keySeq"
       ],
+      "property2_test.go": [
+        "harness.completeTransfer"
+      ],
       "sale_test.go": [
         "harness.liveOf",
         "harness.offer",
@@ -147,21 +151,11 @@
       "shortlet_extension_test.go": [
         "harness.checkIn"
       ],
-      "shortlet_test.go": [
-        "bookingBody",
-        "dayN",
-        "fakeCalendar",
-        "fakeCalendar.Fetch",
-        "harness.booking",
-        "harness.relogin",
-        "harness.requestBooking",
-        "shortletPricing",
-        "shortletSettings"
-      ],
       "tenancy_test.go": [
         "day",
         "harness.admin",
         "harness.agreementTemplate",
+        "harness.customerMedia",
         "harness.prepareDraft",
         "harness.runJobs",
         "harness.signOffline",

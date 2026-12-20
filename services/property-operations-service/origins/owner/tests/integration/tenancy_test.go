@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -15,6 +16,15 @@ func withPayment(h *harness) { h.pay = &fakePayment{status: "VERIFIED", match: "
 func (h *harness) admin(method, path string, body any) result {
 	h.t.Helper()
 	return h.do(call{method: method, path: internal + path, as: platform.AdminService, delegate: adminActor(), key: key(), body: body})
+}
+
+func (h *harness) customerMedia(c *serviceauth.Delegation, class string) ids.ID {
+	id := ids.New()
+	h.media.mu.Lock()
+	h.media.files[id] = media.Media{MediaID: id, OwnerDomain: string(platform.DomainMarketplace), OwnerType: "USER", OwnerID: c.ActorID,
+		MediaClass: class, Status: "READY", MimeType: "image/jpeg", AccessClassification: "PRIVATE"}
+	h.media.mu.Unlock()
+	return id
 }
 
 func (h *harness) agreementTemplate(kind string, required ...string) ids.ID {
