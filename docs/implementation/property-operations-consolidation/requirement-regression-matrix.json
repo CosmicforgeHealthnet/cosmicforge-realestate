@@ -1647,8 +1647,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 284
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Vendor & Artisan Provider and Property Operations origin compatibility",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1659,9 +1659,15 @@
         "TestProviderUpgradePreservesLegacyArtisanIdentity",
         "TestBoundedOutboxReplay",
         "TestOwnerWorkOverRealJetStream",
-        "TestProviderReplayRealProcess"
+        "TestProviderReplayRealProcess",
+        "TestProviderOriginRecoveryAcrossRestore",
+        "TestPropertyOperationsProviderAuthority",
+        "TestBusinessWorkOutcomeBeforeCreation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessWorkOutcomeBeforeCreation",
+        "TestProviderConsumerQuarantine"
+      ],
       "evidence": [
         {
           "artifact": "provider-evidence.md",
@@ -1670,6 +1676,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The combined process fixture recovered the original Provider privacy event after a worker crash using one independently approved command. The five checked outboxes had zero pending and dead records. Separate named tests proved database upgrade and restore through migration 208."
+        },
+        {
+          "artifact": "provider-evidence.md",
+          "result": "The Provider restore rehearsal retained pending jobs and durable offsets on both origin consumers, advanced both to acknowledgement floor 5, delivered three pending outbox IDs once each and recorded six unique receipts from ten deliveries with zero backlog and dead records. JetStream redelivered cancellation and withdrawal after their creation events. Signed quote terms and stale or foreign outcome protections passed. This is local evidence against a disposable test stack."
         }
       ]
     },

@@ -1263,8 +1263,14 @@ func (s *svc) listWarranties(w http.ResponseWriter, r *http.Request) {
 // name an artisan account of this service.
 func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b domainkit.BusinessEvent) error {
 	account, ok := s.rt.AccountFromReference(b.Snapshot.CounterpartyReference)
-	if !ok || b.PropertyID == nil || b.Snapshot.ParentID == nil {
+	if !ok {
+		if strings.HasPrefix(b.Snapshot.CounterpartyReference, string(platform.ArtisanService)+":") || b.Snapshot.CounterpartyReference == "" {
+			return events.Permanent(errors.New("invalid Business work recipient"))
+		}
 		return nil
+	}
+	if err := validateBusinessWork(e, b); err != nil {
+		return err
 	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM domain_accounts WHERE id=$1)`, account).Scan(&exists); err != nil || !exists {
@@ -1307,46 +1313,14 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 			}
 			return s.emit(ctx, tx, "artisan.work_request.updated.v1", "work_request", id, map[string]any{"work_request_id": id, "business_assignment_id": b.TargetID, "organisation_id": b.OrganisationID, "state": "OFFERED", "action": "OFFERED"})
 		}
-		// Business cancellation ends local work that has not completed.
-		if b.State == "CANCELLED" {
-			var id ids.ID
-			var state string
-			var version int64
-			if err := tx.QueryRow(ctx, `SELECT id,state,version FROM work_requests WHERE business_assignment_id=$1 FOR UPDATE`, b.TargetID).Scan(&id, &state, &version); err != nil {
-				return nil
-			}
-			if slices.Contains([]string{"OFFERED", "ACCEPTED", "ON_SITE"}, state) {
-				if _, err := domainkit.Move(ctx, tx, "work_requests", id, version, []string{state}, "CANCELLED"); err != nil {
-					return err
-				}
-			}
-		}
-		_, err := tx.Exec(ctx, `UPDATE work_requests SET business_state=$2,business_version=$3,version=version+1,updated_at=now() WHERE business_assignment_id=$1 AND business_version<$3`, b.TargetID, b.State, b.Version)
-		return err
+		return updateBusinessAssignment(ctx, tx, b, account)
 	case "vendor_quote":
 		if b.Operation == "CREATED" {
 			_, err := tx.Exec(ctx, `INSERT INTO quote_requests(id,business_quote_id,organisation_id,property_id,work_order_id,artisan_account_id,title,scope_of_work,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'REQUESTED') ON CONFLICT (business_quote_id) DO NOTHING`,
 				ids.New(), b.TargetID, b.OrganisationID, *b.PropertyID, *b.Snapshot.ParentID, account, truncate(b.Snapshot.Title, 200), truncate(scope, 2000))
 			return err
 		}
-		to := map[string]string{"ACCEPTED": "ACCEPTED", "REJECTED": "REJECTED", "WITHDRAWN": "WITHDRAWN"}[b.State]
-		if to == "" {
-			return nil
-		}
-		var id ids.ID
-		var state string
-		var version int64
-		if err := tx.QueryRow(ctx, `SELECT id,state,version FROM quote_requests WHERE business_quote_id=$1 FOR UPDATE`, b.TargetID).Scan(&id, &state, &version); err != nil || state == to {
-			return nil
-		}
-		if _, err := domainkit.Move(ctx, tx, "quote_requests", id, version, []string{"REQUESTED", "SUBMITTED"}, to); err != nil {
-			var ae *apperrors.Error
-			if errors.As(err, &ae) {
-				return nil
-			}
-			return err
-		}
-		return s.emit(ctx, tx, "artisan.quote.updated.v1", "quote_request", id, map[string]any{"quote_request_id": id, "business_quote_id": b.TargetID, "organisation_id": b.OrganisationID, "state": to})
+		return s.updateBusinessQuote(ctx, tx, b, account)
 	}
 	return nil
 }

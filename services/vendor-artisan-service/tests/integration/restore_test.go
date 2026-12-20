@@ -42,41 +42,7 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 	if e := k.Deliver(usecases.OwnerConsumer, usecases.OwnerHandler(k.RT), event); e != nil {
 		t.Fatal(e)
 	}
-	target := testkit.NewDatabase(t, nil)
-	// Stream a custom archive through standard I/O so CI can execute the
-	// matching clients inside the PostgreSQL service without a host mount.
-	archive, err := os.CreateTemp(t.TempDir(), "provider-*.dump")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer archive.Close()
-	run := func(dsn, tool string, args ...string) {
-		t.Helper()
-		u, err := url.Parse(dsn)
-		if err != nil || !strings.HasPrefix(u.Path, "/cf_test_") {
-			t.Fatal("restore requires a disposable database")
-		}
-		pass, _ := u.User.Password()
-		cmd := exec.CommandContext(ctx, tool, append([]string{"--no-password", "--dbname=" + strings.TrimPrefix(u.Path, "/")}, args...)...)
-		cmd.Env = append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+u.Port(), "PGUSER="+u.User.Username(), "PGPASSWORD="+pass, "PGSSLMODE="+u.Query().Get("sslmode"))
-		if tool == "pg_dump" {
-			cmd.Stdout = archive
-		} else {
-			size, err := archive.Seek(0, io.SeekCurrent)
-			if err != nil || size < 5 {
-				t.Fatalf("missing backup stream: %v", err)
-			}
-			if _, err = archive.Seek(0, io.SeekStart); err != nil {
-				t.Fatal(err)
-			}
-			cmd.Stdin = archive
-		}
-		if err := cmd.Run(); err != nil {
-			t.Fatalf("%s failed on disposable database: %v", tool, err)
-		}
-	}
-	run(k.RT.Cfg.DatabaseURL.Reveal(), "pg_dump", "--format=custom", "--no-owner", "--no-privileges")
-	run(target.URL, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges")
+	target := restoreProviderDatabase(t, ctx, k)
 	db, err := migrate.Open(target.URL)
 	if err != nil {
 		t.Fatal(err)
@@ -122,4 +88,45 @@ func restoreProvider(t *testing.T, k *domaintest.Kit, account ids.ID, snapshot, 
 		t.Fatalf("restored legacy manifest mismatch: %v", err)
 	}
 	t.Logf("Restored v4 identity and work, %d catalogue nodes (%s) and one processed Owner event", plan.Nodes, plan.SHA256)
+}
+
+// The two restore rehearsals share the exact same dump and restore path.
+func restoreProviderDatabase(t *testing.T, ctx context.Context, k *domaintest.Kit) *testkit.Database {
+	t.Helper()
+	target := testkit.NewDatabase(t, nil)
+	// Stream a custom archive through standard I/O so CI can execute the
+	// matching clients inside the PostgreSQL service without a host mount.
+	archive, err := os.CreateTemp(t.TempDir(), "provider-*.dump")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	run := func(dsn, tool string, args ...string) {
+		t.Helper()
+		u, err := url.Parse(dsn)
+		if err != nil || !strings.HasPrefix(u.Path, "/cf_test_") {
+			t.Fatal("restore requires a disposable database")
+		}
+		pass, _ := u.User.Password()
+		cmd := exec.CommandContext(ctx, tool, append([]string{"--no-password", "--dbname=" + strings.TrimPrefix(u.Path, "/")}, args...)...)
+		cmd.Env = append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+u.Port(), "PGUSER="+u.User.Username(), "PGPASSWORD="+pass, "PGSSLMODE="+u.Query().Get("sslmode"))
+		if tool == "pg_dump" {
+			cmd.Stdout = archive
+		} else {
+			size, err := archive.Seek(0, io.SeekCurrent)
+			if err != nil || size < 5 {
+				t.Fatalf("missing backup stream: %v", err)
+			}
+			if _, err = archive.Seek(0, io.SeekStart); err != nil {
+				t.Fatal(err)
+			}
+			cmd.Stdin = archive
+		}
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("%s failed on disposable database: %v", tool, err)
+		}
+	}
+	run(k.RT.Cfg.DatabaseURL.Reveal(), "pg_dump", "--format=custom", "--no-owner", "--no-privileges")
+	run(target.URL, "pg_restore", "--exit-on-error", "--single-transaction", "--no-owner", "--no-privileges")
+	return target
 }
