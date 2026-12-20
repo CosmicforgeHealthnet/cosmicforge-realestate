@@ -121,6 +121,6 @@ No native push transport, external sign-on, verification provider, payment rail,
 
 ## Android package verification
 
-The ARM64 debug build passed on Windows using the installed Flutter, Android SDK and Java 21. Android build tools verified the APK signature and reported package `com.cosmicforge.property_operations`, version `0.1.0`, minimum SDK 24, target SDK 36 and `arm64-v8a` native code.
+The refreshed ARM64 debug build passed on Windows using Flutter 3.44.2, Android SDK 36 and Java 21. The Android Gradle task completed in 74.4 seconds. Android build tools verified the APK signature and reported package `com.cosmicforge.property_operations`, version `0.1.0`, minimum SDK 24, target SDK 36 and `arm64-v8a` native code.
 
-The local artifact is `apps/property-operations/mobile/build/app/outputs/flutter-apk/app-debug.apk` (84,279,484 bytes). SHA-256 `c8b276696174626a309c9f3b05f4db8f0c624794203067dba1f50b48c02904dc`. The build log SHA-256 is `a4b231a458445c0bd091b9b2044da43da6d8e3dc8e7427e0c79280cfe16ce506`. This package verifies the Android debug build with the gateway supplied at build time when needed. Physical-device and release-signed builds are tracked separately.
+The local artifact is `apps/property-operations/mobile/build/app/outputs/flutter-apk/app-debug.apk` (84,287,220 bytes). SHA-256 `30fa962d6e19274931153822b6f53df70ddffbaab161401205f8ce59000c64d4`. The build log SHA-256 is `f32f450da64e93d9c7e8367c41a4563431ac4b03d983939a61cbb4291543ddad`. This package verifies the Android debug build with the gateway supplied at build time when needed. Physical-device and release-signed builds are tracked separately.

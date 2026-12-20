@@ -1792,8 +1792,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 275
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations mobile, Gateway and both source origins",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1802,9 +1802,16 @@
       "consumer_impact": [],
       "positive_tests": [
         "business_inventory_test.dart",
-        "local_gateway_test.dart"
+        "local_gateway_test.dart",
+        "flutter test --no-pub --concurrency=1",
+        "local_linked_test.dart",
+        "local_staff_test.dart"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "session_controller_test.dart",
+        "business_inventory_test.dart",
+        "local_linked_test.dart"
+      ],
       "evidence": [
         {
           "result": "41 Flutter tests and signed Business MFA and live workspace session journey passed with synthetic grants. Cross-origin, device and broader feature coverage remain open.",
@@ -1825,6 +1832,10 @@
         {
           "artifact": "frontend-handoff.md",
           "result": "All 58 Flutter tests passed. The signed local Business Gateway delivered the exact property hierarchy, rejected graph access during suspension and returned the same source root after reinstatement. Device integration remains open."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The local app verified live signed Owner and Business enrollment, consent, staff invitation, workspace switching, revocation and exact inventory. The Flutter tests exercised isolated cache behavior, navigation and injected push handling. The refreshed signed ARM64 debug APK verified with Android build tools. Remote push activation, phone testing and release signing remain separately tracked."
         }
       ]
     },
