@@ -1107,9 +1107,15 @@
       "positive_tests": [
         "TestPropertyOriginCaseIsolation",
         "TestExpiryAndReverify",
-        "TestOperatingCapacityTypeBoundToCapacityCode"
+        "TestOperatingCapacityTypeBoundToCapacityCode",
+        "TestCompanyEvidenceScopeAndReplay",
+        "TestCompanyVerificationEvidenceDelegation",
+        "TestExpiryAndReverify"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCompanyEvidenceScopeAndReplay",
+        "TestVerificationRejectsHostDelegationBeforeIdempotency"
+      ],
       "evidence": [
         {
           "artifact": "payment-and-verification.md",
@@ -1118,6 +1124,10 @@
         {
           "artifact": "frontend-handoff.md",
           "result": "The signed invitation rehearsal verified an original Business verification refresh and then a real Verification API readback during canonical import. Its disposable KYB decision was seeded explicitly. Separate source-scoped readback tests verified signed Owner and Business claims."
+        },
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Business KYB and operating capacity evidence use the exact signed company and authenticated account on attachment, submission and replay. Same-domain foreign and different-uploader documents were denied. Older draft evidence was rechecked and the original property-authority flow retained. The complete legal journey and separate title evidence scope remain open."
         }
       ]
     },

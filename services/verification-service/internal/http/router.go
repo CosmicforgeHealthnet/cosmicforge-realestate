@@ -301,6 +301,10 @@ func (h *Handler) attachEvidence(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	if err = h.svc.CheckEvidenceCaller(r.Context(), caller(r), id); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	var b evidenceBody
 	var checksum string
 	h.command(w, r, "verification.evidence", &b, func(ctx context.Context) error {
@@ -322,6 +326,10 @@ func (h *Handler) attachEvidence(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if err = h.svc.CheckEvidenceCaller(r.Context(), caller(r), id); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}

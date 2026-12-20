@@ -172,6 +172,9 @@ func (s *Service) PrecheckEvidence(ctx context.Context, caller platform.Service,
 	if err != nil {
 		return "", err
 	}
+	if err := checkCompanyMedia(ctx, c, in.MediaID, info); err != nil {
+		return "", err
+	}
 	if info.OwnerDomain != c.SubjectDomain {
 		return "", apperrors.Unprocessable(domain.CodeEvidenceOwnerMismatch, "The evidence file does not belong to the subject's domain.")
 	}
@@ -246,6 +249,9 @@ func (s *Service) PrecheckSubmit(ctx context.Context, caller platform.Service, i
 	for _, ev := range evs {
 		info, err := s.mediaInfo(ctx, ev.MediaID)
 		if err != nil {
+			return 0, err
+		}
+		if err := checkCompanyMedia(ctx, c, ev.MediaID, info); err != nil {
 			return 0, err
 		}
 		if info.Status != media.StatusReady {

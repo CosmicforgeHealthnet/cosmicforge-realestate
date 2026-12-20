@@ -33,7 +33,11 @@ The seven focused Media integrations passed against disposable PostgreSQL in 4.0
 
 ### Evidence that remains necessary
 
-[Verification evidence checks](../../../services/verification-service/internal/usecases/commands.go) compare the Media owner domain and recheck file readiness on submit. This establishes cross-domain rejection. It does **not** independently establish which company owns a reference inside `business-operations`. The [KYB handler](../../../services/property-operations-service/origins/business/internal/http/organisation.go) authorizes the company and selects its linked case, and the [capacity handler](../../../services/property-operations-service/origins/business/internal/http/capacities.go) derives its business subject. Both forward a media reference. Before treating same-domain reuse as covered, verify the media owner or an authorized representative against that exact company on every attach path, including previously accepted documents, re-verification and applicant changes. Include two distinct organisations in a negative test. Existing case isolation alone cannot satisfy that gate.
+Verification reads protected Media metadata with its existing service authority. Business KYB and operating capacity attachments and submissions now require a Business service signature with the exact company and authenticated account before command replay. Media must match the requested ID, its protected classification and the original Business owner domain. A user-owned file must belong to that signed account. A company-owned file must belong to the case's company. Submission rechecks every attached file, including files on an older draft.
+
+Ten focused Verification tests passed on disposable PostgreSQL, including two distinct company cases, a different same-company uploader, company-owned evidence, legacy draft rechecks and deliberate replay attempts with the wrong company. The original property-evidence test still passes. The retained Business client's signed outgoing attachment and submission also passed. Raw log SHA-256 values are `10d7ce9c15086fd3db6806f455a4f154f6eb1a533b6b29093c96b549bf97c2b0` for Verification and `a3130dd304eeee159cf6adc648f657a22f2848195b5979fbef27696e24f1db16` for the Business client.
+
+Title verification retains the original property-specific path and requires its own same-domain cross-property evidence check. The complete representative change, provider renewals and legal restriction journey remains open.
 
 ## Source comparison
 
