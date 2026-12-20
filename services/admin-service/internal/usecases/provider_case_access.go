@@ -10,7 +10,7 @@ import (
 )
 
 func (c Case) privateCase() bool {
-	if c.Kind == propertyMatch {
+	if c.Kind == propertyMatch || c.Kind == companyWorkspace {
 		return true
 	}
 	if c.SourceService != string(platform.ArtisanService) {
@@ -26,7 +26,7 @@ func (c Case) staffReceipt() Case {
 	if !c.privateCase() {
 		return c
 	}
-	return Case{ID: c.ID, Kind: c.Kind, SourceService: c.SourceService, SourceReference: c.SourceReference,
+	return Case{ID: c.ID, Kind: c.Kind, ReviewOnly: c.ReviewOnly, SourceService: c.SourceService, SourceReference: c.SourceReference,
 		ParentCaseID: c.ParentCaseID, State: c.State, AssigneeID: c.AssigneeID, ProposedBy: c.ProposedBy,
 		ProposedOutcome: c.ProposedOutcome, DecidedBy: c.DecidedBy, Outcome: c.Outcome, DecidedAt: c.DecidedAt,
 		Version: c.Version, CreatedAt: c.CreatedAt, Attributes: map[string]any{}}

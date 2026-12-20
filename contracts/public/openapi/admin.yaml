@@ -530,7 +530,7 @@
     },
     "/api/v1/admin/cases/{id}/decide": {
       "post": {
-        "summary": "Distinct supervisor decides (X-MFA-Code). PROPERTY_MATCH requires the exact version and evidence_digest from the submitted case.",
+        "summary": "Distinct supervisor decides (X-MFA-Code). PROPERTY_MATCH and COMPANY_WORKSPACE require the exact version and evidence_digest from the submitted case. A company review records SUPPORTED or DECLINED without enforcement.",
         "operationId": "adminPOST_cases_id_decide",
         "responses": {
           "200": {
@@ -706,7 +706,7 @@
     },
     "/api/v1/admin/cases/{id}/propose": {
       "post": {
-        "summary": "Assigned reviewer proposes an outcome. PROPERTY_MATCH requires the exact version and evidence_digest from the claimed case.",
+        "summary": "Assigned reviewer proposes an outcome. PROPERTY_MATCH and COMPANY_WORKSPACE require the exact version and evidence_digest from the claimed case.",
         "operationId": "adminPOST_cases_id_propose",
         "responses": {
           "200": {

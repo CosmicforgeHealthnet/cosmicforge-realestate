@@ -103,10 +103,11 @@ func (c Case) checkMatchBasis(in versionInput) error {
 // Signed polling needs the bound evidence, status and two reviewer IDs, not
 // the private review notes or either staff member's free-text rationale.
 func (c Case) sourceReceipt() Case {
-	if c.Kind != propertyMatch {
+	if c.Kind != propertyMatch && c.Kind != companyWorkspace {
 		return c
 	}
 	receipt := c.staffReceipt()
 	receipt.Attributes = c.Attributes
+	receipt.OrganisationID = c.OrganisationID
 	return receipt
 }

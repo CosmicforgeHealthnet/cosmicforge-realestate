@@ -57,6 +57,7 @@ const HeaderMFA = "X-MFA-Code"
 // outcomes allowed per case kind.
 var outcomes = map[string][]string{
 	propertyMatch:          {"VERIFIED", "REJECTED"},
+	companyWorkspace:       {"SUPPORTED", "DECLINED"},
 	"PROVIDER_REMEDIATION": {"VERIFIED", "REJECTED"},
 	"ORDER_DISPUTE":        {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
 	"DISPUTE":              {"UPHELD", "PARTIALLY_UPHELD", "REJECTED"},
@@ -249,6 +250,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 
 // Case is a review case.
 type Case struct {
+	ReviewOnly        bool       `json:"review_only,omitempty"`
 	ID                ids.ID     `json:"id"`
 	Kind              string     `json:"kind"`
 	SourceService     string     `json:"source_service"`
@@ -286,6 +288,7 @@ func scanCase(row pgx.Row) (Case, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found.")
 	}
+	c.ReviewOnly = c.Kind == companyWorkspace
 	return c, err
 }
 
@@ -453,7 +456,7 @@ func (s *svc) propose(w http.ResponseWriter, r *http.Request) {
 		case len(strings.TrimSpace(in.Rationale)) < 10 || len(in.Rationale) > 4000:
 			return domainkit.Change{}, apperrors.InvalidRequest("A rationale of 10-4000 characters is required.")
 		}
-		if err = c.checkMatchBasis(in); err != nil {
+		if err = c.checkReviewBasis(in); err != nil {
 			return domainkit.Change{}, err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE review_cases SET state='PROPOSED',proposed_by=$2,proposed_outcome=$3,proposed_rationale=$4,version=version+1,updated_at=now() WHERE id=$1`, id, me, in.Outcome, strings.TrimSpace(in.Rationale)); err != nil {
@@ -474,6 +477,11 @@ func (s *svc) returnCase(w http.ResponseWriter, r *http.Request) {
 		c, err := s.loadCase(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
+		}
+		if c.Kind == companyWorkspace {
+			if err := c.authorizeEvidence(ctx); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		if c.State != "PROPOSED" || len(strings.TrimSpace(in.Reason)) < 5 {
 			return domainkit.Change{}, apperrors.Conflict("INVALID_TRANSITION", "Only a proposed case can be returned, with a reason.")
@@ -516,7 +524,7 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 		case len(strings.TrimSpace(in.Rationale)) < 10:
 			return apperrors.InvalidRequest("A decision rationale of at least 10 characters is required.")
 		}
-		if err = c.checkMatchBasis(in); err != nil {
+		if err = c.checkReviewBasis(in); err != nil {
 			return err
 		}
 		step, err := s.stepUpStep(ctx, r)
@@ -663,6 +671,9 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		if err := validateMatchIntake(in, caller); err != nil {
 			return domainkit.Change{}, err
 		}
+		if err := validateCompanyIntake(ctx, in); err != nil {
+			return domainkit.Change{}, err
+		}
 		if in.Kind == "PROVIDER_REMEDIATION" {
 			if err := validateRemediation(ctx, tx, in, caller); err != nil {
 				return domainkit.Change{}, err
@@ -685,7 +696,7 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		if in.Kind == "PROVIDER_ELIGIBILITY" && caller != string(platform.ArtisanService) {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the Provider service may submit eligibility cases.")
 		}
-		if !slices.Contains([]string{propertyMatch, "PROVIDER_REMEDIATION", "ORDER_DISPUTE", "MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
+		if !slices.Contains([]string{propertyMatch, companyWorkspace, "PROVIDER_REMEDIATION", "ORDER_DISPUTE", "MODERATION", "FINANCIAL_REMEDY", "HIGH_RISK", "MANAGER_COMPLAINT", "FEE_DISPUTE", "PAYOUT_APPROVAL", "PRIVACY_REQUEST", "PROVIDER_ELIGIBILITY"}, in.Kind) || len(in.SourceReference) < 3 || len(in.SourceReference) > 200 || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(in.Summary) > 4000 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A moderation, financial remedy or high-risk case with a source reference and title is required.")
 		}
 		if slices.Contains(pmKinds, in.Kind) && caller != string(platform.PropertyManagerService) && !providerPrivacy(in, caller) {
@@ -715,8 +726,11 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() == 0 {
 			c, err := scanCase(tx.QueryRow(ctx, `SELECT `+caseColumns+` FROM review_cases WHERE source_service=$1 AND source_reference=$2 AND kind=$3`, caller, in.SourceReference, in.Kind))
-			if err == nil && !c.matchesBusinessSource(ctx) {
+			if err == nil && (!c.matchesBusinessSource(ctx) || !c.matchesRepresentative(ctx)) {
 				return domainkit.Change{}, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found.")
+			}
+			if err == nil && in.Kind == companyWorkspace && c.Attributes["digest"] != in.Attributes["digest"] {
+				return domainkit.Change{}, apperrors.Conflict("COMPANY_WORKSPACE_CHANGED", "This reference already identifies a different company review basis.")
 			}
 			if err == nil && in.Kind == propertyMatch && (!matchEvidence(c.SourceReference, c.Attributes) || c.Attributes["digest"] != in.Attributes["digest"]) {
 				return domainkit.Change{}, apperrors.Conflict("PROPERTY_MATCH_CHANGED", "This reference is already bound to different evidence.")
@@ -733,6 +747,13 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 func (s *svc) bySource(w http.ResponseWriter, r *http.Request) {
 	caller, _ := serviceCaller(r)
 	q := r.URL.Query()
+	if q.Get("kind") == companyWorkspace {
+		if _, ok := companyDelegation(r.Context()); !ok || len(q) != 2 || len(q["kind"]) != 1 || len(q["reference"]) != 1 || !companyReference(q.Get("reference")) {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("Use the exact Business representative and company review reference."))
+			return
+		}
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	if caller == string(platform.PropertyOperationsService) || q.Get("kind") == propertyMatch {
 		if !matchSourceAllowed(r) || q.Get("kind") != propertyMatch || len(q) != 2 || len(q["kind"]) != 1 || len(q["reference"]) != 1 || !matchReference(q.Get("reference")) {
 			domainkit.Fail(w, r, apperrors.PermissionDenied("Use the exact originating property review reference."))
@@ -745,7 +766,7 @@ func (s *svc) bySource(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if !c.matchesBusinessSource(r.Context()) {
+	if !c.matchesBusinessSource(r.Context()) || !c.matchesRepresentative(r.Context()) {
 		domainkit.Fail(w, r, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found."))
 		return
 	}
@@ -781,7 +802,7 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 		if (parent.SourceService == string(platform.ArtisanService) || caller == string(platform.ArtisanService) || parent.SubjectService != nil && *parent.SubjectService == string(platform.ArtisanService)) && parent.SourceService != caller {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the originating service can file this appeal.")
 		}
-		if parent.State != "DECIDED" || parent.Kind == "APPEAL" || parent.Kind == "PROVIDER_REMEDIATION" || parent.Kind == propertyMatch {
+		if parent.State != "DECIDED" || parent.Kind == "APPEAL" || parent.Kind == "PROVIDER_REMEDIATION" || parent.Kind == propertyMatch || parent.Kind == companyWorkspace {
 			return domainkit.Change{}, apperrors.Conflict("NOT_APPEALABLE", "Only a decided, non-appeal case can be appealed.")
 		}
 		attrs := map[string]any{}

@@ -1449,13 +1449,15 @@
         "TestCrossServiceCertificationFlows",
         "TestAdminBusinessCaseIsolation",
         "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
-        "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace"
+        "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace",
+        "TestAdminCompanyWorkspaceIsReviewOnly"
       ],
       "negative_tests": [
         "TestAdminBusinessCaseIsolation",
         "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
         "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace",
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestAdminCompanyWorkspaceIsReviewOnly"
       ],
       "evidence": [
         {
@@ -1473,6 +1475,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The exact local Owner suspension and reinstatement preserved Admin audit references and revoked the old source and workspace bearer. The signed Business appeal lifted only the original scoped Provider account restriction. A complete new canonical company-workspace Admin enforcement path remains open. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
+        },
+        {
+          "artifact": "company-workspace-review.md",
+          "result": "The company-workspace Admin review preserved exact signed representative and organisation references, independent maker/checker, immutable evidence digest and replay. The Business source still owns any suspension action. Raw log SHA-256 21e3544882cae9dbaaf52e60028e279c5bf319274acf06a34d1037bfa6a3b64e."
         }
       ]
     },

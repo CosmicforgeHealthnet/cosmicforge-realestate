@@ -8,7 +8,7 @@
   "paths": {
     "/internal/v1/cases": {
       "post": {
-        "summary": "Open a review case by source reference. Only undelegated property-operations-service may submit PROPERTY_MATCH for evidence review. It cannot open other kinds. The decision never merges records or transfers rights. Provider alone may submit PROVIDER_ELIGIBILITY with verification references , a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest, or a PROVIDER_REMEDIATION bound to a confirmed report and corrected draft for independent verification.",
+        "summary": "Open a review case by source reference. Only undelegated property-operations-service may submit PROPERTY_MATCH for evidence review. It cannot open other kinds. The decision never merges records or transfers rights. COMPANY_WORKSPACE requires business-operations-service acting for its primary representative with the signed organisation, company-workspace reference, current KYB, workspace, party, membership, evidence and version bound by a digest. The receipt is review_only. Provider alone may submit PROVIDER_ELIGIBILITY with verification references , a nonfinancial ORDER_DISPUTE bound to a paid order, line and digest, or a PROVIDER_REMEDIATION bound to a confirmed report and corrected draft for independent verification.",
         "operationId": "internaladminPOST_cases",
         "security": [
           {
@@ -59,7 +59,7 @@
     },
     "/internal/v1/cases/by-source": {
       "get": {
-        "summary": "Authoritative case readback for the raising service (query: kind, reference). PROPERTY_MATCH accepts only undelegated property-operations-service and an exact property-match reference.",
+        "summary": "Authoritative case readback for the raising service (query: kind, reference). PROPERTY_MATCH accepts only undelegated property-operations-service and an exact property-match reference. COMPANY_WORKSPACE requires the original signed Business organisation and representative and an exact company-workspace reference. Its review_only receipt grants no enforcement authority.",
         "operationId": "internaladminGET_cases_by_source",
         "security": [
           {
@@ -90,7 +90,7 @@
     },
     "/internal/v1/cases/{id}/appeals": {
       "post": {
-        "summary": "Open the single appeal of a decided case.",
+        "summary": "Open the single appeal of an eligible decided case. PROPERTY_MATCH and COMPANY_WORKSPACE are review-only and cannot be appealed here.",
         "operationId": "internaladminPOST_cases_id_appeals",
         "security": [
           {
