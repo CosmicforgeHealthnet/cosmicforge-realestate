@@ -463,8 +463,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 243
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations Business onboarding",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -472,13 +472,22 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph",
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestCompanyEvidenceScopeAndReplay"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestCompanyEvidenceScopeAndReplay"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
-          "result": "The corporate setup ran through the real Business, Verification and Admin processes for the hospitality and procurement flows. Full KYB and role-policy coverage remains separate."
+          "result": "A newly registered company enrolled the representative in MFA, attached scanned incorporation evidence, submitted and synchronized its KYB approval through the actual Verification service. A distinct MFA-authenticated appointee accepted the original SMTP invitation and approved the hotel's pricing and fiscal actions through source approval policies. The verified representative then adopted the company workspace through the actual Gateway."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "The scoped PostgreSQL fixture denied staff bootstrap and refreshed the canonical representative role after a verified source handover."
         }
       ]
     },
@@ -1308,16 +1317,20 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 271
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations migration and worker handover",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "recovery_fixture.py"
+      ],
+      "negative_tests": [
+        "recovery_fixture.py"
+      ],
       "evidence": [
         {
           "result": "Disposable cutover and recovery verified both source writer fences, pre-write rollback, preserved event IDs, and refusal after an accepted target write.",
@@ -1326,6 +1339,10 @@
         {
           "result": "Disposable drill verified both writer fences, pre-write reverse, after-write recovery, exact event IDs and two interrupted batches. Live handover remains outside this run.",
           "artifact": "cutover-and-rollback.md"
+        },
+        {
+          "artifact": "cutover-and-rollback.md",
+          "result": "The 407-row dry run recovered two interrupted imports across 16 batches, replayed zero batches and fenced both old roles from lease claim, renewal and acknowledgement. The real worker delivered original and outage events once after JetStream restart. Existing leases, replies and delivery state survived forward restore. Rollback was blocked after the first committed target write. Raw log SHA-256 46247c146f78ba16a3f23edbabd7c12bdcbf6afaa61b74f78b4116eb15f77c2e."
         }
       ]
     },

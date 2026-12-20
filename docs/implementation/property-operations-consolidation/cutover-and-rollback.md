@@ -61,3 +61,16 @@ Blocked rollback after a target write. Both writers fenced. Latest target restor
 ```
 
 The two local inputs had LF-normalized SHA-256 values `99a4b0d1e50514f5f438c52966737e49a5f582c570025da949b2827e55b71627` for `recovery_fixture.py` and `75dceeb8541c0edec1950859be0bf28b60b4bcc0b52652412f3b85162a7dbd69` for `fence.sql`. This was a local integration result recorded during candidate development. A final release needs evidence bound to its exact revision.
+
+
+## Outbox lease checks on 20 December 2026
+
+The extended fixture passed on Windows from 11:28:10 to 11:29:44 CET using the command above. It created a fresh local PostgreSQL 18 cluster on a random loopback port and a private JetStream server. The 407-row import again reconciled 16 batches, recovered both injected failures and copied zero batches on replay.
+
+1. Before freezing, both original application roles could claim only the due event ending in `0024`. Each could extend and acknowledge the active `frozen-worker` lease ending in `0020`. The probes rolled back every successful statement.
+2. After freezing and while the candidate was active, both old roles received SQLSTATE `42501` for each claim, extension and acknowledgement attempt. The candidate could claim only the due event. That rolled-back claim left the clean rollback point available. Fencing the candidate then denied its next claim.
+3. The actual candidate worker delivered `0024` and recovered `0025` after the broker outage. The committed target change blocked clean rollback. For each origin, the complete `0020` row matched its pre-freeze snapshot in the frozen source, stopped target and restored target. The original lease stayed live with its owner, expiry and attempt count unchanged.
+
+This checks SQL privileges, lease selection and real broker replay on synthetic data. The lease-extension attempt is a direct SQL probe. It does not simulate a running legacy publisher or a production broker credential handoff.
+
+The LF-normalized fixture SHA-256 was `275481e3f689aaa594510274ca7a6a6d79113f84e893acb4089f872dc8b34a49`. The fence SQL retained its earlier hash. The local redacted output `worker-lease-handover.log` had SHA-256 `46247C146F78BA16A3F23EDBABD7C12BDCBF6AFAA61B74F78B4116EB15F77C2E`.

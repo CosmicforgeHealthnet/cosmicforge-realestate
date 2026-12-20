@@ -15,6 +15,7 @@ from restore import TARGET, backup, verify
 from sandbox import isolated
 from snapshot import capture
 
+LEASED = "01900000-0000-7000-8000-000000000020"
 FIRST = "01900000-0000-7000-8000-000000000024"
 DURING = "01900000-0000-7000-8000-000000000025"
 SUBJECT = {"OWNER": "owner", "BUSINESS": "business_operations"}
@@ -58,6 +59,43 @@ def probe(db, database, login, schema, permitted):
     check(permitted and result == "1", "writer fence did not enforce expected SQL privilege")
 
 
+def lease_probe(db, database, login, schema, permitted):
+    # Match the real worker's due-row predicate. The old login also tries
+    # to extend and acknowledge its active lease. Roll back even successful
+    # probes so that only the real candidate worker can commit a delivery.
+    table = f"{schema}.outbox_events"
+    commands = [(FIRST, f"""
+        WITH due AS (
+          SELECT event_id FROM {table}
+          WHERE published_at IS NULL AND dead_at IS NULL AND next_attempt_at<=now()
+            AND (lease_expires_at IS NULL OR lease_expires_at<now())
+          FOR UPDATE SKIP LOCKED)
+        UPDATE {table} o SET lease_owner='handover-probe',lease_expires_at=now()+interval '30 seconds',
+          attempts=o.attempts+1 FROM due WHERE o.event_id=due.event_id RETURNING o.event_id;""")]
+    if database != TARGET:
+        for change in ("lease_expires_at=lease_expires_at+interval '1 minute'",
+                       "published_at=now(),lease_owner=NULL,lease_expires_at=NULL"):
+            commands.append((LEASED, f"""UPDATE {table} SET {change}
+                WHERE event_id='{LEASED}' AND published_at IS NULL AND lease_owner='frozen-worker'
+                  AND lease_expires_at>now() RETURNING event_id;"""))
+    for expected, sql in commands:
+        try:
+            result = run_as(db, database, login, "BEGIN; " + sql + " ROLLBACK;")
+        except RuntimeError as err:
+            if not permitted and "(42501 " in str(err):
+                continue
+            raise
+        check(permitted and result == expected, "outbox lease fence or due-row selection failed")
+
+
+def lease_snapshot(db, database, schema):
+    result = db.sql(database, f"""SELECT to_jsonb(o) FROM {schema}.outbox_events o
+      WHERE event_id='{LEASED}' AND published_at IS NULL AND lease_owner='frozen-worker'
+        AND lease_expires_at>now();""")
+    check(result, "expected the existing live lease")
+    return result
+
+
 def event(origin, schema, event_id):
     _, producer, _ = ORIGINS[origin]
     name = SUBJECT[origin] + ".handover_probe.v1"
@@ -77,6 +115,7 @@ def source_fence(db, logins, freeze):
         REVOKE INSERT,UPDATE,DELETE ON public.goose_db_version FROM {name};
         REVOKE USAGE ON SEQUENCE public.goose_db_version_id_seq FROM {name};""")
         probe(db, database, logins[origin], "public", not freeze)
+        lease_probe(db, database, logins[origin], "public", not freeze)
 
 
 def freeze(db, spec):
@@ -85,6 +124,7 @@ def freeze(db, spec):
         login = role(db, database, "source_" + origin.lower(), "public")
         run_as(db, database, login, event(origin, "public", FIRST))
         logins[origin] = login
+        lease_probe(db, database, login, "public", True)
     source_fence(db, logins, True)
     manifest = {o: capture(db, s["database"], "public", o, s["objects"], db.base / "frozen" / o)
                 for o, s in spec["origins"].items()}
@@ -101,6 +141,9 @@ def activate(db, logins):
 
 def rollback_probe(db, spec, logins, manifest, candidate):
     activate(db, logins)
+    for origin, (database, _, schema) in ORIGINS.items():
+        lease_probe(db, database, logins[origin], "public", False)
+        lease_probe(db, TARGET, candidate, schema, True)
     # A rolled back transaction may run the trigger, but must not consume
     # the safe rollback point. A committed transaction is tested separately.
     run_as(db, TARGET, candidate, """BEGIN; UPDATE po_owner.idempotency_records
@@ -109,6 +152,7 @@ def rollback_probe(db, spec, logins, manifest, candidate):
           "clean rollback blocked")
     for origin, entity in spec["origins"].items():
         probe(db, TARGET, candidate, entity["schema"], False)
+        lease_probe(db, TARGET, candidate, entity["schema"], False)
         verify(db, entity["database"], "public", origin, entity, manifest[origin], "rollback_" + origin)
     source_fence(db, logins, False)
     source_fence(db, logins, True)
@@ -274,6 +318,8 @@ def run(db, paths):
     state = {}
 
     def prepare(cluster, schema):
+        state["leases"] = {o: lease_snapshot(cluster, dbname, "public")
+                           for o, (dbname, _, _) in ORIGINS.items()}
         state["logins"], state["manifest"] = freeze(cluster, schema)
 
     options = argparse.Namespace(empty=False, save=None, snapshot=None)
@@ -281,8 +327,14 @@ def run(db, paths):
     db.sql(TARGET, (HERE / "fence.sql").read_text(encoding="utf-8"))
     candidate = role(db, TARGET, "candidate_writer", "public,property_operations,po_owner,po_business")
     rollback_probe(db, spec, state["logins"], state["manifest"], candidate)
+    print("Both old writers denied outbox claim, lease extension and acknowledgement with SQLSTATE 42501", flush=True)
     relay(db, paths, candidate)
     stop_and_restore(db, candidate, state["logins"])
+    for origin, (database, _, schema) in ORIGINS.items():
+        for name, namespace in ((database, "public"), (TARGET, schema), ("forward_recovery", schema)):
+            check(lease_snapshot(db, name, namespace) == state["leases"][origin],
+                  "outbox lease identity changed across handover")
+    print("Original live leases matched in both sources, candidate and forward restore", flush=True)
 
 
 def main():
