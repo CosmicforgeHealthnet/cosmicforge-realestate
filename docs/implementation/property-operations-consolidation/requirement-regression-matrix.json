@@ -847,8 +847,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 253
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Business operations revenue management and Marketplace distribution",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -859,12 +859,14 @@
         "TestCrossServiceCertificationFlows",
         "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
         "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
+        "TestCrossServiceCertificationFlows/POJ13_governed_RMS"
       ],
       "negative_tests": [
         "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
         "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
+        "TestCrossServiceCertificationFlows/POJ13_governed_RMS"
       ],
       "evidence": [
         {
@@ -873,7 +875,11 @@
         },
         {
           "artifact": "core-test-rehearsal.md",
-          "result": "All three original Business RMS cases passed in consolidated PostgreSQL. They verified scoped overrides, approved application and rollback, idempotency, concurrent transition refusal and unknown channel handling. The package runner uses a controlled clock and an isolated channel simulator. The owning-process rate and distribution readback remains open."
+          "result": "All three original Business RMS cases passed in consolidated PostgreSQL. They verified scoped overrides, approved application and rollback, idempotency, concurrent transition refusal and unknown channel handling. The package runner uses a controlled clock and an isolated channel simulator."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Business and Marketplace processes verified observed demand, independently approved application of the rate recommendation, exact replay and stale denial, and the same new authoritative version in Business and Marketplace quotes. The earlier real process books and publishes the original hotel inventory. External channel uncertainty and compensating rollback were verified with the scoped simulator. Raw log SHA-256 ed686d453990d78a07286f2a3889e95e04d62dc23aa2fe3ec70fa452517c43a5."
         }
       ]
     },

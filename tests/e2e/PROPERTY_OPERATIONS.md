@@ -28,3 +28,19 @@ CF_E2E_PROPERTY_OPERATIONS=1 CF_REQUIRE_INTEGRATION=1 GOWORK=off \
 The parent test registers the company and verifies its operating capacity and hotel. The consolidated setup puts a second property in the same portfolio before the hotel title check. The subtest uses the public gateway for source inventory creation, account exchange, workspace import and selection, title import, source hierarchy and canonical graph reads. It compares root IDs and checks the canonical response header, room links, asset visibility, scope loss and recovery. No bookings or sales are required for this selection.
 
 The representative cannot edit their own grants. The test inserts two short-lived, deny-only decisions into the disposable Business schema, one at a time. A department denial hides equipment from both the page and its summary. A branch denial prevents reading the graph. The test revokes each exact fixture denial and reads the graph again. This tests live authorization enforcement. Staff administration and representative handover have separate tests.
+
+## Governed hotel pricing
+
+With the same isolated dependencies and consolidated fixture, select the pricing subtest alone.
+
+```bash
+CF_E2E_PROPERTY_OPERATIONS=1 CF_REQUIRE_INTEGRATION=1 GOWORK=off \
+  go test -race -count=1 -timeout=40m -v \
+  -run '^TestCrossServiceCertificationFlows$/^POJ13_governed_RMS$' .
+```
+
+A second company verifies and publishes its own hotel to the local Marketplace. When the original booking scenario has already created the platform HOTEL policy, the new company uses that policy with its own reservation and publication approvals. The fixture supplies Marketplace certification as an external activation fact in the disposable Business schema.
+
+Through the Gateway, the hotel records one room of historical capacity for each of 21 nights with zero committed bookings. This synthetic history gives three comparable weekdays. The forecast must cover the entire history. The approved policy limits a 7.5% proposed reduction to 5%, changing the next night from 2,500,000 to 2,375,000 NGN minor units. The test rejects early application, requires independent approval, repeats the same application key and rejects the stale version under a fresh key.
+
+Before and after the change the test requests a customer quote from Marketplace and reads the exact Business quote by ID. The new nightly rate must match the single applied rate version. These reads exercise signed first-party pricing. They do not prove external channel delivery, create a reservation or initiate collection.

@@ -64,7 +64,9 @@ func (p *crossEnv) paymentPolicy() ids.ID {
 // distribute connects the Marketplace channel and publishes the listing.
 func (b *bizEnv) distribute() (listingTitle string) {
 	t, p := b.t, b.p
-	b.paymentPolicy = p.paymentPolicy()
+	if b.paymentPolicy.IsZero() {
+		b.paymentPolicy = p.paymentPolicy()
+	}
 	policy := map[string]any{"property_id": b.property, "expected_version": 0, "definition": map[string]any{"require_approval": false, "require_risk_clear": false, "allowed_payment_policy_ids": []ids.ID{b.paymentPolicy}, "allowed_sources": []string{"DIRECT", "MARKETPLACE", "OTA"},
 		"allowed_guarantees": []string{"PAY_AT_PROPERTY"}, "max_guarantee_minor": 1000000, "hold_seconds": 900, "allow_source_cancellation": true, "cancellation_hours": 24, "cancellation_penalty_bps": 5000,
 		"no_show_grace_hours": 2, "no_show_retain_nights": 1, "check_in_local": "14:00", "check_out_local": "11:00", "policy_reference": "e2e-hotel-acceptance:v1"},
@@ -696,6 +698,9 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		mustStatus(t, p.as(fresh.AccessToken, "GET", "/api/v1/artisan/work-requests", nil), 200)
 		mustStatus(t, p.as(artisan, "GET", "/api/v1/vendor-artisan/work-requests", nil), 401)
 	})
+	if consolidatePropertyOperations() {
+		t.Run("POJ13_governed_RMS", func(t *testing.T) { exerciseHotelRMS(t, p, b.paymentPolicy) })
+	}
 }
 
 func mustStatus(t *testing.T, r response, status int) response {

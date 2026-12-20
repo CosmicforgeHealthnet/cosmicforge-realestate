@@ -37,7 +37,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-10](../../../docs/implementation/property-operations-consolidation/master-plan.md#L250) | Owner land sale/property transfer and Professional findings, source approval. | IN_PROGRESS |
 | [POJ-11](../../../docs/implementation/property-operations-consolidation/master-plan.md#L251) | Owner shortlet availability, booking, cancellation and finance; concurrent reservation. | DONE |
 | [POJ-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L252) | Business portfolio, hotel/room/asset graph, branch/department scope. | DONE |
-| [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | IN_PROGRESS |
+| [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | DONE |
 | [POJ-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L254) | Business hospitality/PMS, folio, business day, housekeeping, access, guest/CRM and offline flow. | IN_PROGRESS |
 | [POJ-15](../../../docs/implementation/property-operations-consolidation/master-plan.md#L255) | Business development/project milestones, approved PO/approval, no principal contractor authority drift. | DONE |
 | [POJ-16](../../../docs/implementation/property-operations-consolidation/master-plan.md#L256) | Existing employee multi-level approval, maker/checker, delegation and emergency scope; cannot self-approve. | IN_PROGRESS |
