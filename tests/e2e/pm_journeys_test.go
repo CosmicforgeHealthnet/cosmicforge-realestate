@@ -31,7 +31,15 @@ func (p *platformEnv) managedListing(t *testing.T, tag string, capabilities []st
 // short-let (SHORT_LET) or land sale (SALE) listing.
 func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64) managedListing {
 	t.Helper()
-	tok, _ := p.activeOwner(t)
+	m, _ := p.managedListingIdentity(t, tag, transaction, capabilities, spendLimit)
+	return m
+}
+
+// A candidate journey can adopt the very same owner and title later using
+// the second, unused recovery code. Other journeys discard the closure.
+func (p *platformEnv) managedListingIdentity(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64) (managedListing, func() personalAlias) {
+	t.Helper()
+	tok, ownerID := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	mgrEmail := tag + "-" + ids.New().String()[24:] + "@pm.e2e"
 	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, mgrEmail)
@@ -57,8 +65,10 @@ func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, ca
 		pricing = map[string]any{"currency": "NGN", "base_amount_minor": 9000000000, "base_period": "TOTAL", "payment_cycle": "ONE_TIME"}
 	}
 	propertyID, listingID := p.primaryListing(tok, category, kind, transaction, details, pricing, photos, deed)
-	p.secureOwnerFixture(tok)
-	return p.acceptOwnerAssignment(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit)
+	recovery := p.secureOwnerFixture(tok)
+	return p.acceptOwnerAssignment(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit), func() personalAlias {
+		return p.verifyPersonalWorkspace(tok, recovery, ownerID, propertyID)
+	}
 }
 
 // A fresh manager can receive a separate mandate on the same real listing.

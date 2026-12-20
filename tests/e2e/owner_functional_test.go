@@ -70,13 +70,16 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 		return ov.Primary.Status == "VERIFIED"
 	}, "ownership authority never verified through verification-service")
 
+	var verifiedAlias personalAlias
+	var recovery string
 	if consolidatePropertyOperations() {
-		recovery := p.secureOwnerFixture(tok)
+		recovery = p.secureOwnerFixture(tok)
 		t.Run("verified_personal_workspace_and_property", func(t *testing.T) {
 			previous := p.t
 			p.t = t
 			defer func() { p.t = previous }()
-			if alias := p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID); alias.title != "Journey home" {
+			verifiedAlias = p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID)
+			if verifiedAlias.title != "Journey home" {
 				t.Fatal("unexpected adopted property title")
 			}
 		})
@@ -178,6 +181,15 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	if consolidatePropertyOperations() {
 		t.Run("co_owner_consent_blocks_title_transfer", func(t *testing.T) {
 			p.verifyTitleConsent(t, tok, prop.ID)
+		})
+		t.Run("source_account_restriction_revokes_personal_workspace", func(t *testing.T) {
+			previous := p.t
+			p.t = t
+			defer func() { p.t = previous }()
+			if verifiedAlias.access == "" {
+				verifiedAlias = p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID)
+			}
+			p.verifyOwnerRestriction(t, tok, ownerID, verifiedAlias)
 		})
 	}
 }
@@ -313,6 +325,9 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 	if original.ID != sourceID || dataOf[detail](t, alias) != original {
 		t.Fatal("legacy property identity changed")
 	}
+	p.checkPropertyGatewayBoundary(t,
+		"/api/v1/owner/properties/"+sourceID.String(), prefix+"/personal/properties/"+item.ID.String(),
+		tok, session.Access, scope.Access, session.Account, ws.ID)
 	return personalAlias{access: scope.Access, title: original.Title, property: item.ID}
 }
 

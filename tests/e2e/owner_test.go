@@ -108,7 +108,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
 			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms"}
 		for k, v := range overrides {
-			if k != pmCanonicalFixture && k != ownerDepositFixture {
+			if k != pmCanonicalFixture && k != ownerDepositFixture && k != artisanCanonicalFixture {
 				m[k] = v
 			}
 		}
@@ -271,6 +271,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
 			if s == platform.ArtisanService {
 				extra = append(extra, "INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+				if consolidated && overrides[artisanCanonicalFixture] == "1" {
+					extra = append(extra, "PROPERTY_OPERATIONS_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+				}
 			}
 			if s == platform.PropertyManagerService {
 				// Passwordless sign-in codes go through the real notification-service;
@@ -346,7 +349,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		gwEnv["GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS"] = "true"
 	}
 	for k, v := range overrides {
-		if k != ownerDepositFixture {
+		if k != ownerDepositFixture && k != artisanCanonicalFixture {
 			gwEnv[k] = v
 		}
 	}

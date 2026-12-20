@@ -188,6 +188,7 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		var graph graphHotel
 		b.supplyBusinessWithPortfolio(&graph)
 		t.Run("POJ12_canonical_inventory_graph", func(t *testing.T) { graph.check(t, b) })
+		t.Run("POJ16_scoped_approval_and_delegation", func(t *testing.T) { verifyBusinessScopedApprovals(t, p) })
 	} else {
 		b.supplyBusiness()
 	}
@@ -681,7 +682,11 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		if r := p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil); r.status != 403 {
 			t.Fatalf("restricted account still served %d", r.status)
 		}
-		mustStatus(t, step("/api/v1/admin/restrictions/"+restriction.ID+"/lift"), 200)
+		if consolidatePropertyOperations() {
+			verifyScopedRestrictionAppeal(t, p, b.owner.org, artisanID, caseID, restriction.ID, reviewer, supervisor, sup)
+		} else {
+			mustStatus(t, step("/api/v1/admin/restrictions/"+restriction.ID+"/lift"), 200)
+		}
 		expired := mustStatus(t, p.as(artisan, "GET", "/api/v1/artisan/work-requests", nil), 401)
 		if !strings.Contains(string(expired.body), "SESSION_REVOKED") {
 			t.Fatal("suspended session was not explicitly revoked")
@@ -700,6 +705,7 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 	})
 	if consolidatePropertyOperations() {
 		t.Run("POJ13_governed_RMS", func(t *testing.T) { exerciseHotelRMS(t, p, b.paymentPolicy) })
+		t.Run("POJ25_company_title_and_KYB_expiry", func(t *testing.T) { verifyCompanyExpiry(t, b) })
 	}
 }
 

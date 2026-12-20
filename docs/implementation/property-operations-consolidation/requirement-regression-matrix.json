@@ -1154,8 +1154,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 260
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner, Business, Property Manager and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1165,9 +1165,16 @@
       "positive_tests": [
         "TestVendorArtisanPublicRouteCompatibility",
         "TestPMJ10BusinessMaintenanceArtisanRealProcess",
-        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework"
+        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework",
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
+        "TestPMJ10MaintenanceArtisanCollectionRealProcess",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess",
+        "TestVendorArtisanPublicRouteCompatibility"
+      ],
       "evidence": [
         {
           "artifact": "process-compatibility-rehearsal.md",
@@ -1176,6 +1183,10 @@
         {
           "artifact": "test-and-certification-report.md",
           "result": "The retained Business source fixture verified independent quote approval, assignment, evidence, completion, distinct verification and warranty rework. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The signed personal and company maintenance runs retained exact scopes, approvals, assignments, evidence, completion, rework and warranty. The selected personal alias and both Provider prefixes preserved original work through revoke, expiry and restart. Dedicated Payment used the original test instrument. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
         }
       ]
     },
@@ -1353,7 +1364,7 @@
         "line": 265
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Verification, Owner, Business and Property Operations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1366,13 +1377,14 @@
         "TestOperatingCapacityTypeBoundToCapacityCode",
         "TestCompanyEvidenceScopeAndReplay",
         "TestCompanyVerificationEvidenceDelegation",
-        "TestExpiryAndReverify",
-        "TestBusinessTitleEvidenceBindsCompanyAndProperty"
+        "TestBusinessTitleEvidenceBindsCompanyAndProperty",
+        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry"
       ],
       "negative_tests": [
         "TestCompanyEvidenceScopeAndReplay",
         "TestVerificationRejectsHostDelegationBeforeIdempotency",
-        "TestBusinessTitleEvidenceBindsCompanyAndProperty"
+        "TestBusinessTitleEvidenceBindsCompanyAndProperty",
+        "TestCrossServiceCertificationFlows/POJ25_company_title_and_KYB_expiry"
       ],
       "evidence": [
         {
@@ -1398,6 +1410,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real process rerun after the title evidence guard passed both verified Owner identity and ownership onboarding and signed Business KYB, operating capacity and title adoption. Both legal providers were isolated test doubles."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local signed Verification expiry separately removed the exact property and then restricted the exact company. Old grants and company writes were denied. Representative replacement remained refused through the current missing-issuer gate. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
         }
       ]
     },
@@ -1409,7 +1425,7 @@
         "line": 266
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Admin, Owner, Business and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1419,11 +1435,14 @@
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
         "TestAdminBusinessCaseIsolation",
-        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release"
+        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
+        "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace"
       ],
       "negative_tests": [
         "TestAdminBusinessCaseIsolation",
-        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release"
+        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release",
+        "TestOwnerFunctionalJourneyWithRealServices/source_account_restriction_revokes_personal_workspace",
+        "TestCrossServiceCertificationFlows"
       ],
       "evidence": [
         {
@@ -1437,6 +1456,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real consolidated Owner source limited Admin moderation to the exact listing, rejected a Marketplace principal and an unknown listing, blocked owner publication while paused and resumed only after signed release. The other tasks still need a canonical workspace enforcement and appeal rehearsal. Raw log SHA-256 b03aea9e941c9d7035ba8336f57a54c9a41fc5a24234a7fa9bf4c279f5c97132."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The exact local Owner suspension and reinstatement preserved Admin audit references and revoked the old source and workspace bearer. The signed Business appeal lifted only the original scoped Provider account restriction. A complete new canonical company-workspace Admin enforcement path remains open. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
         }
       ]
     },
@@ -1626,8 +1649,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 272
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Gateway, Property Operations, Owner and Business",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1637,9 +1660,16 @@
       "positive_tests": [
         "TestOwnerAccountJourneyThroughGateway",
         "TestOwnerListenerCollision",
-        "TestOwnerRealProcessTracingAndReadinessRecovery"
+        "TestOwnerRealProcessTracingAndReadinessRecovery",
+        "TestPropertyOperationsGatewayActorSeparation",
+        "TestOwnerFunctionalJourneyWithRealServices/verified_personal_workspace_and_property",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPropertyOperationsGatewayActorSeparation",
+        "TestOwnerFunctionalJourneyWithRealServices/verified_personal_workspace_and_property",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
+      ],
       "evidence": [
         {
           "result": "Signed gateway route and actor separation tests passed. Real Business fixture verified legacy alias receipt replay. Full canonical equivalence remains open.",
@@ -1648,6 +1678,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The original Owner path and JWKS reached the consolidated API, with separate candidate, Business and Owner issuer trust. Real log tracing, wrong-listener refusal and recovery passed. Other exact canonical action-equivalence checks remain open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local real process compared both origin property contracts with their canonical reads. Wrong issuer realms, public internal paths and spoofed workspace or actor headers were refused. The existing Gateway suite also verified exact upstream audience delegation. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
         }
       ]
     },
@@ -1948,19 +1982,29 @@
         "line": 281
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Owner, Business, Property Manager and Vendor & Artisan",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
+        "TestVendorArtisanPublicRouteCompatibility"
+      ],
+      "negative_tests": [
+        "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
+        "TestVendorArtisanPublicRouteCompatibility"
+      ],
       "evidence": [
         {
           "result": "The independent Provider and Manager processes verified signed maintenance, corrective work, original terms and command recovery. Remaining scope and contention cases are open.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The local candidate verified original work preservation and expired mandate denial together with warranty and crew schedule variation. The full recurring emergency and reassignment process needs candidate rerun. Raw log SHA-256 81ffd1227296530dee157910690e4b693bb9bbb78f4df8cd962d589d5f91a24e."
         }
       ]
     },

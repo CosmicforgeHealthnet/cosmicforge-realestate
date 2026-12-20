@@ -25,16 +25,16 @@ import (
 // command: the owner's record is COMPLETED with the quoted warranty. Payment is OFF_PLATFORM here:
 // no Payment readback is claimed (Payment port, S15-03/04).
 func TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess(t *testing.T) {
-	runPMArtisanMaintenance(t, startOwnerPlatformWith(t, nil, true, true), "OFF_PLATFORM")
+	runPMArtisanMaintenance(t, startOwnerPlatformWith(t, maintenanceSourceFixture(), true, true), "OFF_PLATFORM")
 }
 
 func TestPMJ10MaintenanceArtisanCollectionRealProcess(t *testing.T) {
-	runPMArtisanMaintenance(t, startOwnerPlatformWithRefunds(t, nil, true, true, true, true), "PLATFORM")
+	runPMArtisanMaintenance(t, startOwnerPlatformWithRefunds(t, maintenanceSourceFixture(), true, true, true, true), "PLATFORM")
 }
 
 func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	t.Helper()
-	m := p.managedListing(t, "j10", []string{"property.view", "maintenance.request", "maintenance.approve"}, 5000000)
+	m, adopt := p.managedListingIdentity(t, "j10", "RENT_LONG_TERM", []string{"property.view", "maintenance.request", "maintenance.approve"}, 5000000)
 	artTok, artID := p.domainAccount(platform.DomainArtisan, "j10-"+ids.New().String()[24:]+"@artisan.e2e")
 	committed := func(action string, payload map[string]any) map[string]any {
 		t.Helper()
@@ -162,7 +162,7 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		t.Fatalf("the owner's record after the manager accepted: %v", final["status"])
 	}
 	job, ok := final["job"].(map[string]any)
-	if !ok || job["quote_id"] != quoteID || job["provider_ref"] != artID.String() || job["amount_minor"] != 1500000.0 || job["rework_count"] != 1.0 {
+	if !ok || job["id"] != jobID || job["quote_id"] != quoteID || job["provider_ref"] != artID.String() || job["amount_minor"] != 1500000.0 || job["rework_count"] != 1.0 {
 		t.Fatal("approved quote, assignment or rework count drifted", job)
 	}
 	if w, _ := final["warranty"].(map[string]any); w == nil || w["status"] != "ACTIVE" {
@@ -173,9 +173,24 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 	if payment["request_id"] != rid || payment["collection_mode"] != collection || payment["funding_confirmed"] != false {
 		t.Fatalf("unexpected provider payment readback: %v", payment)
 	}
+	revoke := func() {
+		t.Helper()
+		dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+		late := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Another repair", "description": "No remaining delegation", "category": "PLUMBING", "priority": "LOW"}, "")
+		if late["local_denial"] != true && late["state"] != "DENIED" {
+			t.Fatal("revoked manager retained maintenance authority", late)
+		}
+	}
+	exerciseExpiry := assetID != "" && consolidatePropertyOperations()
 	if assetID != "" {
 		path := "/api/v1/owner/maintenance/" + rid
 		exerciseAssignedAsset(t, p, artTok, wid, rid, assetID, func() response { return p.asUser(m.tok, "GET", path+"/asset-service", nil, "") })
+		var afterClaim func(map[string]any)
+		if exerciseExpiry {
+			alias := adopt()
+			revoke()
+			afterClaim = p.checkMaintenanceContinuity(t, m, alias, artTok, otherTok, wid, final)
+		}
 		claim := map[string]any{"description": "Leaking joint after repair", "evidence_media_ids": []ids.ID{p.upload(t, m.tok, "IMAGE", "image/jpeg", "", jpeg("leaking joint "))}}
 		linked := dataMap(t, p.asUser(m.tok, "POST", path+"/warranty-claim", claim, ids.New().String()), 201)
 		if linked["responsibility"] != "WARRANTY" || linked["warranty_of_request_id"] != rid {
@@ -186,6 +201,9 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		if history["claim_state"] != linked["status"] || history["warranty_state"] != "CLAIMED" {
 			t.Fatal("missing linked claim", history)
 		}
+		if exerciseExpiry {
+			afterClaim(linked)
+		}
 	}
 	if collection == "PLATFORM" {
 		refund := p.collectOwnerMaintenanceJob(t, m.tok, jobID)
@@ -195,10 +213,8 @@ func runPMArtisanMaintenance(t *testing.T, p *platformEnv, collection string) {
 		}, "the assigned Artisan did not see the settled Payment receipt")
 		refund(artID, func() map[string]any { return dataMap(t, p.asUser(artTok, "GET", paymentPath, nil, ""), 200) })
 	}
-	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
-	late := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Another repair", "description": "No remaining delegation", "category": "PLUMBING", "priority": "LOW"}, "")
-	if late["local_denial"] != true && late["state"] != "DENIED" {
-		t.Fatal("revoked manager retained maintenance authority", late)
+	if !exerciseExpiry {
+		revoke()
 	}
 }
 

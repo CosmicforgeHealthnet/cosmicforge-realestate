@@ -109,26 +109,32 @@ func (b *bizEnv) login(u *bizUser) {
 	b.t.Helper()
 	r := b.call(nil, "POST", "/auth/login", map[string]any{"email": u.email, "password": u.password, "organisation_id": u.org})
 	if r.status != 200 {
-		b.t.Fatalf("login %d %s", r.status, r.body)
+		b.t.Fatalf("login HTTP %d", r.status)
+	}
+	type tokens struct {
+		AccessToken string `json:"access_token"`
 	}
 	var out struct {
-		MFARequired bool   `json:"mfa_required"`
-		MFAToken    string `json:"mfa_token"`
-		Tokens      *struct {
-			AccessToken string `json:"access_token"`
-		} `json:"tokens"`
+		MFARequired bool    `json:"mfa_required"`
+		MFAToken    string  `json:"mfa_token"`
+		Tokens      *tokens `json:"tokens"`
 	}
 	r.data(b.t, &out)
 	if out.MFARequired {
+		if out.MFAToken == "" || out.Tokens != nil {
+			b.t.Fatal("invalid Business login challenge")
+		}
 		v := b.call(nil, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": out.MFAToken, "code": u.code(b.t)})
 		if v.status != 200 {
-			b.t.Fatalf("mfa login %d %s", v.status, v.body)
+			b.t.Fatalf("mfa login HTTP %d", v.status)
 		}
-		v.data(b.t, &out)
+		// CompleteMFALogin returns the pair directly. Password-only login wraps it in tokens.
+		pair := dataOf[tokens](b.t, v)
+		out.Tokens = &pair
 		u.mfaAt = time.Now()
 	}
-	if out.Tokens == nil {
-		b.t.Fatalf("login without tokens %s", r.body)
+	if out.Tokens == nil || out.Tokens.AccessToken == "" {
+		b.t.Fatal("Business login without access token")
 	}
 	u.access = out.Tokens.AccessToken
 }
@@ -244,6 +250,12 @@ func onboardBusiness(t *testing.T, p *crossEnv) *bizEnv {
 // onboardBusinessAs registers, secures and KYB-verifies one organisation
 // (a distinct tenant per name and registration number).
 func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, extraApproverCapabilities ...string) *bizEnv {
+	b, _ := prepareBusinessWithApprover(t, p, name, extraApproverCapabilities...)
+	b.verifyCompany(name, registration)
+	return b
+}
+
+func prepareBusinessWithApprover(t *testing.T, p *crossEnv, name string, extraApproverCapabilities ...string) (*bizEnv, ids.ID) {
 	b := &bizEnv{p: p, t: t, policies: map[string]bool{}}
 	b.owner = &bizUser{email: "owner-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery"}
 	r := b.call(nil, "POST", "/auth/register", map[string]any{"email": b.owner.email, "password": b.owner.password, "display_name": "Ada Owner", "organisation_name": name + " Ltd"})
@@ -276,17 +288,25 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, ext
 			role, best = it.RoleID, len(it.Capabilities)
 		}
 	}
-	b.approver = &bizUser{email: "approver-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery", org: b.owner.org}
-	grants := []map[string]any{}
-	for _, c := range append([]string{"approvals:decide", "rates:approve", "pricing:approve", "publication:approve", "channels:approve", "reservations:approve",
+	b.approver, _ = b.inviteStaff(role, "approver", "Ben Approver", append([]string{"approvals:decide", "rates:approve", "pricing:approve", "publication:approve", "channels:approve", "reservations:approve",
 		"maintenance:read", "maintenance:write", "maintenance:approve", "managers:read", "managers:write", "professional:read", "professional:write",
-		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write", "residential:read", "residential:write"}, extraApproverCapabilities...) {
-		grants = append(grants, map[string]any{"capability": c, "scope_kind": "COMPANY", "scope_id": b.owner.org, "inherit": true})
+		"projects:read", "projects:write", "disputes:read", "disputes:write", "pms:approve", "folios:approve", "finance:approve", "guest_privacy:write", "residential:read", "residential:write"}, extraApproverCapabilities...))
+	return b, role
+}
+
+func (b *bizEnv) inviteStaff(role ids.ID, tag, displayName string, capabilities []string) (*bizUser, ids.ID) {
+	b.t.Helper()
+	staff := &bizUser{email: tag + "-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery", org: b.owner.org}
+	grants := make([]map[string]any, 0, len(capabilities))
+	for _, capability := range capabilities {
+		grants = append(grants, map[string]any{"capability": capability, "scope_kind": "COMPANY", "scope_id": b.owner.org, "inherit": true})
 	}
-	b.must(b.owner, "POST", "/staff", map[string]any{"email": b.approver.email, "role_id": role, "grants": grants, "reason": "Independent approver for commercial controls"}, 201)
-	token := p.captured(b.approver.email, regexp.MustCompile(`(cfbi_[A-Za-z0-9_-]+)`))
-	if r := b.call(nil, "POST", "/staff/invitations/accept", map[string]any{"invitation_token": token, "password": b.approver.password, "display_name": "Ben Approver"}); r.status != 200 {
-		t.Fatalf("accept invitation %d %s", r.status, r.body)
+	invitation := dataOf[struct {
+		StaffID ids.ID `json:"staff_id"`
+	}](b.t, b.must(b.owner, "POST", "/staff", map[string]any{"email": staff.email, "role_id": role, "grants": grants, "reason": "Independent approver for commercial controls"}, 201))
+	token := b.p.captured(staff.email, regexp.MustCompile(`(cfbi_[A-Za-z0-9_-]+)`))
+	if r := b.call(nil, "POST", "/staff/invitations/accept", map[string]any{"invitation_token": token, "password": staff.password, "display_name": displayName}); r.status != 200 {
+		b.t.Fatalf("accept invitation %d %s", r.status, r.body)
 	} else if consolidatePropertyOperations() {
 		var accepted struct {
 			Account       ids.ID `json:"account_id"`
@@ -294,27 +314,30 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, ext
 			Status        string `json:"status"`
 			LoginRequired bool   `json:"login_required"`
 		}
-		r.data(t, &accepted)
+		r.data(b.t, &accepted)
 		if accepted.Account.ValidateV7() != nil || accepted.Account == b.owner.account || accepted.Organisation != b.owner.org || accepted.Status != "ACTIVE" || !accepted.LoginRequired {
-			t.Fatal("invitation did not bind an independent staff account in the requested organisation")
+			b.t.Fatal("invitation did not bind an independent staff account in the requested organisation")
 		}
-		b.approver.account = accepted.Account
+		staff.account = accepted.Account
 	}
-	b.login(b.approver)
-	b.secure(b.approver)
+	b.login(staff)
+	b.secure(staff)
+	return staff, invitation.StaffID
+}
 
+func (b *bizEnv) verifyCompany(name, registration string) {
+	b.t.Helper()
 	// KYB decided by the Verification Service.
 	b.must(b.owner, "PATCH", "/organisation", map[string]any{"version": 1, "registered_name": name + " Limited", "registration_number": registration, "jurisdiction": "NG"}, 200)
 	b.must(b.owner, "POST", "/organisation/verification", map[string]any{}, 202)
-	doc := p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "cac-certificate.pdf", "application/pdf", pdf("certificate of incorporation"), map[string]any{"document_type": "CAC_CERTIFICATE"})
+	doc := b.p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "cac-certificate.pdf", "application/pdf", pdf("certificate of incorporation"), map[string]any{"document_type": "CAC_CERTIFICATE"})
 	b.must(b.owner, "POST", "/organisation/verification/evidence", map[string]any{"media_id": doc, "evidence_type": "INCORPORATION_CERTIFICATE"}, 201)
 	b.must(b.owner, "POST", "/organisation/verification/submit", map[string]any{}, 202)
-	eventually(t, 60*time.Second, "KYB VERIFIED and organisation ACTIVE", func() bool {
+	eventually(b.t, 60*time.Second, "KYB VERIFIED and organisation ACTIVE", func() bool {
 		b.call(b.owner, "POST", "/organisation/verification/refresh", map[string]any{})
 		r := b.call(b.owner, "GET", "/organisation", nil)
 		return r.status == 200 && strings.Contains(string(r.body), `"state":"ACTIVE"`)
 	})
-	return b
 }
 
 // approval obtains an independent approval (distinct approver, MFA) for one

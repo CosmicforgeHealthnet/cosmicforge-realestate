@@ -98,6 +98,16 @@ func (g graphHotel) check(t *testing.T, b *bizEnv) {
 	if property.ID.ValidateV7() != nil || property.ID == b.property || property.State != "VERIFIED" {
 		t.Fatal("incorrect canonical property")
 	}
+	legacyPath := "/api/v1/business/properties/" + b.property.String()
+	propertyPath := prefix + "/business/properties/" + property.ID.String()
+	legacy := dataOf[bizNode](t, mustStatus(t, p.as(b.owner.access, "GET", legacyPath, nil), 200))
+	compatibility := dataOf[bizNode](t, mustStatus(t, p.as(b.owner.access, "GET", "/api/v1/business-operations/properties/"+b.property.String(), nil), 200))
+	translated := mustStatus(t, p.as(scoped.Access, "GET", propertyPath, nil), 200)
+	if legacy.ID != b.property || compatibility != legacy || dataOf[bizNode](t, translated) != legacy ||
+		translated.header.Get("X-Canonical-Property-ID") != property.ID.String() {
+		t.Fatal("the legacy and canonical Business property reads diverged")
+	}
+	p.platformEnv.checkPropertyGatewayBoundary(t, legacyPath, propertyPath, b.owner.access, identity.Access, scoped.Access, b.owner.account, workspace.ID)
 	department := dataOf[bizNode](t, b.must(b.owner, "POST", "/departments", map[string]any{"branch_id": g.branch, "name": "Engineering"}, 201)).ID
 	category := dataOf[bizNode](t, b.must(b.owner, "POST", "/room-types", map[string]any{
 		"parent_id": b.property, "code": "KING", "name": "King", "attributes": map[string]any{"beds": 1, "capacity": 2},
