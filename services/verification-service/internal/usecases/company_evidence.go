@@ -12,50 +12,70 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
-func companyEvidence(c db.VerificationCase) bool {
+func businessEvidence(c db.VerificationCase) bool {
 	return c.SubjectDomain == string(platform.DomainBusinessOperations) &&
-		(c.VerificationType == string(domain.TypeBusiness) || c.VerificationType == string(domain.TypeOperatingCapacity))
+		(c.VerificationType == string(domain.TypeBusiness) ||
+			c.VerificationType == string(domain.TypeOperatingCapacity) ||
+			c.VerificationType == string(domain.TypePropertyAuthority))
 }
 
 // CheckEvidenceCaller runs before the command store. Its caller key binds
 // a delegated actor but does not distinguish that actor's organisations.
 func (s *Service) CheckEvidenceCaller(ctx context.Context, caller platform.Service, id ids.ID) error {
 	c, err := s.visible(ctx, caller, id)
-	if err != nil || !companyEvidence(c) {
+	if err != nil || !businessEvidence(c) {
 		return err
 	}
-	_, err = companyApplicant(ctx, c)
+	_, _, err = businessEvidenceApplicant(ctx, c)
 	return err
 }
 
-func companyApplicant(ctx context.Context, c db.VerificationCase) (ids.ID, error) {
+func businessEvidenceApplicant(ctx context.Context, c db.VerificationCase) (actor, org ids.ID, err error) {
 	p, ok := serviceauth.PrincipalFrom(ctx)
-	d := p.Delegation
-	if !ok || p.Service != platform.BusinessOperationsService || c.RequestedByService != string(p.Service) ||
-		c.SubjectType != string(domain.SubjectBusiness) || d.ActorDomain != platform.DomainBusinessOperations ||
-		d.ActorID.ValidateV7() != nil || d.OrganizationID.ValidateV7() != nil || d.OrganizationID != c.SubjectID ||
-		c.OrganizationID != nil && *c.OrganizationID != c.SubjectID {
-		return ids.Nil, apperrors.PermissionDenied("Business verification requires the authorized company representative.")
+	if !ok || p.Service != platform.BusinessOperationsService || c.RequestedByService != string(p.Service) {
+		return ids.Nil, ids.Nil, apperrors.PermissionDenied("Business verification requires the authorized source.")
 	}
-	return d.ActorID, nil
+	d := p.Delegation
+	if c.VerificationType == string(domain.TypePropertyAuthority) {
+		if c.SubjectType != string(domain.SubjectProperty) {
+			return ids.Nil, ids.Nil, apperrors.PermissionDenied("Property verification requires the bound title subject.")
+		}
+		// An older service-created case can use evidence owned by the exact
+		// property. It has no company or user authority to verify other owners.
+		if c.OrganizationID == nil && d.ActorID.IsZero() && d.OrganizationID.IsZero() {
+			return ids.Nil, ids.Nil, nil
+		}
+		if c.OrganizationID != nil {
+			org = *c.OrganizationID
+		}
+	} else if c.SubjectType == string(domain.SubjectBusiness) &&
+		(c.OrganizationID == nil || *c.OrganizationID == c.SubjectID) {
+		org = c.SubjectID
+	}
+	if org.ValidateV7() != nil || d.ActorDomain != platform.DomainBusinessOperations ||
+		d.ActorID.ValidateV7() != nil || d.OrganizationID != org {
+		return ids.Nil, ids.Nil, apperrors.PermissionDenied("Business verification requires the account and company bound to the case.")
+	}
+	return d.ActorID, org, nil
 }
 
 // Verification can read restricted document metadata. The Business caller
 // needs no new Media grant. Recheck all attached references at submission,
 // including older drafts and documents submitted by a different employee.
-func checkCompanyMedia(ctx context.Context, c db.VerificationCase, id ids.ID, info media.Info) error {
-	if !companyEvidence(c) {
+func checkBusinessMedia(ctx context.Context, c db.VerificationCase, id ids.ID, info media.Info) error {
+	if !businessEvidence(c) {
 		return nil
 	}
-	actor, err := companyApplicant(ctx, c)
+	actor, org, err := businessEvidenceApplicant(ctx, c)
 	if err != nil {
 		return err
 	}
-	permitted := info.OwnerType == "USER" && info.OwnerID == actor ||
-		(info.OwnerType == "BUSINESS" || info.OwnerType == "ORGANIZATION") && info.OwnerID == c.SubjectID
+	permitted := !actor.IsZero() && info.OwnerType == "USER" && info.OwnerID == actor ||
+		!org.IsZero() && (info.OwnerType == "BUSINESS" || info.OwnerType == "ORGANIZATION") && info.OwnerID == org ||
+		c.SubjectType == string(domain.SubjectProperty) && info.OwnerType == "PROPERTY" && info.OwnerID == c.SubjectID
 	if !permitted || info.MediaID != id || info.OwnerDomain != c.SubjectDomain ||
 		(info.AccessClassification != "ADMIN_RESTRICTED" && info.AccessClassification != "DOMAIN_RESTRICTED" && info.AccessClassification != "PRIVATE") {
-		return apperrors.Unprocessable(domain.CodeEvidenceOwnerMismatch, "Evidence does not match this company or submitting representative.")
+		return apperrors.Unprocessable(domain.CodeEvidenceOwnerMismatch, "Evidence does not match the authorized account, company or property.")
 	}
 	return nil
 }

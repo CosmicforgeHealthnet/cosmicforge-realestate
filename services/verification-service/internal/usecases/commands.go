@@ -172,7 +172,7 @@ func (s *Service) PrecheckEvidence(ctx context.Context, caller platform.Service,
 	if err != nil {
 		return "", err
 	}
-	if err := checkCompanyMedia(ctx, c, in.MediaID, info); err != nil {
+	if err := checkBusinessMedia(ctx, c, in.MediaID, info); err != nil {
 		return "", err
 	}
 	if info.OwnerDomain != c.SubjectDomain {
@@ -251,7 +251,7 @@ func (s *Service) PrecheckSubmit(ctx context.Context, caller platform.Service, i
 		if err != nil {
 			return 0, err
 		}
-		if err := checkCompanyMedia(ctx, c, ev.MediaID, info); err != nil {
+		if err := checkBusinessMedia(ctx, c, ev.MediaID, info); err != nil {
 			return 0, err
 		}
 		if info.Status != media.StatusReady {

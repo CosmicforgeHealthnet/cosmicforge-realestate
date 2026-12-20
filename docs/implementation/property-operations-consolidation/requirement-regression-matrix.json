@@ -1116,11 +1116,13 @@
         "TestOperatingCapacityTypeBoundToCapacityCode",
         "TestCompanyEvidenceScopeAndReplay",
         "TestCompanyVerificationEvidenceDelegation",
-        "TestExpiryAndReverify"
+        "TestExpiryAndReverify",
+        "TestBusinessTitleEvidenceBindsCompanyAndProperty"
       ],
       "negative_tests": [
         "TestCompanyEvidenceScopeAndReplay",
-        "TestVerificationRejectsHostDelegationBeforeIdempotency"
+        "TestVerificationRejectsHostDelegationBeforeIdempotency",
+        "TestBusinessTitleEvidenceBindsCompanyAndProperty"
       ],
       "evidence": [
         {
@@ -1133,11 +1135,15 @@
         },
         {
           "artifact": "payment-and-verification.md",
-          "result": "Business KYB and operating capacity evidence use the exact signed company and authenticated account on attachment, submission and replay. Same-domain foreign and different-uploader documents were denied. Older draft evidence was rechecked and the original property-authority flow retained. The complete legal journey and separate title evidence scope remain open."
+          "result": "Business KYB and operating capacity evidence use the exact signed company and authenticated account on attachment, submission and replay. Same-domain foreign and different-uploader documents were denied. Older draft evidence was rechecked and the original property-authority flow retained. The complete legal renewal and restriction journey remains open."
         },
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real Business Gateway fixture completed KYB and operating capacity after the attachment and submission guard was added. The same run verified legal title before allowing canonical hotel adoption."
+        },
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Eleven focused PostgreSQL integrations passed after extending the exact company and applicant scope to Business title evidence. Foreign company, sibling property and unrelated owner references were denied. Same-property evidence from older service-created cases retains its original path. Raw log SHA-256 6aa843421b9d172087c2b4fdb595e951a3362950561a34c2f4c1e3f3b2110dc9."
         }
       ]
     },

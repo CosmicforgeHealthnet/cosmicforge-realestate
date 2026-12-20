@@ -140,6 +140,58 @@ func TestBusinessPropertyEvidenceKeepsOriginalAuthority(t *testing.T) {
 	evidence := media.Info{MediaID: ids.New(), OwnerType: "PROPERTY", OwnerDomain: "business-operations", OwnerID: property, Status: "READY", AccessClassification: "ADMIN_RESTRICTED", ChecksumSHA256: strings.Repeat("b", 64)}
 	h.media.put(evidence)
 	base := "/" + c.VerificationID.String()
+	unbound := evidence
+	unbound.MediaID, unbound.OwnerID, unbound.OwnerType = ids.New(), ids.New(), "USER"
+	h.media.put(unbound)
+	post(base+"/evidence", map[string]any{"media_id": unbound.MediaID, "evidence_type": "TITLE_DEED"}, 422)
 	post(base+"/evidence", map[string]any{"media_id": evidence.MediaID, "evidence_type": "TITLE_DEED"}, 201)
 	post(base+"/submit", map[string]any{}, 200)
+}
+
+func TestBusinessTitleEvidenceBindsCompanyAndProperty(t *testing.T) {
+	h := newHarness(t)
+	property, sibling, org, otherOrg, account, otherAccount := ids.New(), ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
+	principal := serviceauth.Delegation{ActorDomain: platform.DomainBusinessOperations, ActorID: account, OrganizationID: org}
+	post := func(suffix string, body any) call {
+		return call{method: "POST", path: "/internal/v1/verifications" + suffix, as: platform.BusinessOperationsService,
+			actor: &principal, key: ids.New().String(), body: body}
+	}
+	check := func(req call, want int) result {
+		t.Helper()
+		r := h.do(req)
+		if r.status != want {
+			t.Fatalf("title evidence command: %d %s, expected %d", r.status, r.code(), want)
+		}
+		return r
+	}
+	var c caseView
+	check(post("", map[string]any{"verification_type": "PROPERTY_AUTHORITY",
+		"subject": map[string]any{"subject_type": "PROPERTY", "subject_domain": "business-operations", "subject_id": property}}), 201).data(t, &c)
+	base := "/" + c.VerificationID.String()
+	attach := func(kind string, owner ids.ID) call {
+		m := media.Info{MediaID: ids.New(), OwnerType: kind, OwnerDomain: "business-operations", OwnerID: owner,
+			Status: "READY", AccessClassification: "ADMIN_RESTRICTED", ChecksumSHA256: strings.Repeat("b", 64)}
+		h.media.put(m)
+		return post(base+"/evidence", map[string]any{"media_id": m.MediaID, "evidence_type": "TITLE_DEED"})
+	}
+	check(attach("PROPERTY", sibling), 422)
+	check(attach("ORGANIZATION", otherOrg), 422)
+	check(attach("USER", otherAccount), 422)
+	propertyDeed := attach("PROPERTY", property)
+	check(propertyDeed, 201)
+	check(attach("BUSINESS", org), 201)
+	check(attach("USER", account), 201)
+	before := h.count("SELECT count(*) FROM idempotency_records")
+	wrongCompany := principal
+	wrongCompany.OrganizationID = otherOrg
+	bad := propertyDeed
+	bad.actor = &wrongCompany
+	check(bad, 403)
+	if h.count("SELECT count(*) FROM idempotency_records") != before {
+		t.Fatal("a foreign company reached the title evidence command store")
+	}
+	submit := post(base+"/submit", nil)
+	check(submit, 200)
+	submit.actor = &wrongCompany
+	check(submit, 403)
 }
