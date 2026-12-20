@@ -28,6 +28,20 @@ class TopologyTests(unittest.TestCase):
             self.assertEqual([k for k in entry["private_input_names"] if "DATABASE_URL" in k],
                              ["DATABASE_URL_FILE"])
 
+    def test_command_secrets_and_compatibility_destinations(self):
+        for unit, name in (("admin-api", "INDIVIDUAL_OWNER_SERVICE_URL"),
+                           ("marketplace-worker", "BUSINESS_OPERATIONS_SERVICE_URL"),
+                           ("professional-services-api", "PROPERTY_OPERATIONS_SERVICE_URL"),
+                           ("property-operations-migrate", "PROPERTY_OPERATIONS_CUTOVER_CONFIRMATION")):
+            services = copy.deepcopy(self.current)
+            services[unit]["environment"][name] = "http://admin-api:8080"
+            with self.assertRaises(ValueError):
+                project(services)
+        services = copy.deepcopy(self.current)
+        services["property-operations-api"]["volumes"] = services["property-operations-migrate"]["volumes"]
+        with self.assertRaises(ValueError):
+            project(services)
+
     def test_sha_and_exact_manifest(self):
         revision = "b" * 40
         manifest = "# staging @ " + revision + "\n"

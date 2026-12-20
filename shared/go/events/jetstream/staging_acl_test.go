@@ -29,8 +29,8 @@ func TestStagingBrokerPermissions(t *testing.T) {
 		t.Setenv(pair[2], val)
 		credentials[pair[1]] = val
 	}
-	if len(credentials) != 11 {
-		t.Fatal("expected separate credentials per worker")
+	if len(credentials) != 12 {
+		t.Fatal("expected 10 worker credentials plus both retained origins")
 	}
 	opts, err := server.ProcessConfigFile(file)
 	if err != nil {
@@ -55,6 +55,7 @@ func TestStagingBrokerPermissions(t *testing.T) {
 	var provider *Conn
 	for _, spec := range []struct{ name, area, subject, durable string }{
 		{"artisan", "artisan", "artisan", ""},
+		{"property-operations", "property_operations", "property_operations", ""},
 		{"payment", "finance", "finance", "artisan-service-payment-collected"},
 		{"admin", "admin", "admin.financial_policy", "artisan-service-financial-policy"},
 		{"verification", "verification", "verification", "artisan-service-verification"},
@@ -87,6 +88,24 @@ func TestStagingBrokerPermissions(t *testing.T) {
 		}
 		if _, err := c.Publish(ctx, filters[0], event(t)); err != nil {
 			t.Fatal(user, err)
+		}
+		if spec.name == "property-operations" {
+			denied := make(chan error, 4)
+			c.nc.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, e error) { denied <- e })
+			for _, subj := range []string{"realestate.owner.test.v1", "realestate.business.test.v1", "$JS.API.STREAM.DELETE.REALESTATE_PROPERTY_OPERATIONS", "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_OWNER.individual-owner-service--payment"} {
+				if err := c.nc.Publish(subj, nil); err != nil {
+					t.Fatal(err)
+				}
+				select {
+				case e := <-denied:
+					if !strings.Contains(e.Error(), subj) {
+						t.Fatal(e)
+					}
+				case <-ctx.Done():
+					t.Fatal("expected Property Operations denial", subj)
+				}
+			}
+			continue
 		}
 		if spec.durable == "" {
 			command := ids.New()

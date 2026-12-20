@@ -13,7 +13,7 @@ if not SERVICE.exists():
     SERVICE = ROOT / "services/vendor-artisan-service"
 SRC = SERVICE / "internal/usecases"
 OUT = DOC / "operations-controls.md"
-OWNER = ROOT / "services/individual-owner-service/internal/usecases"
+OWNER = ROOT / "services/property-operations-service/origins/owner/internal/usecases"
 CUSTOMER = ROOT / "services/marketplace-service/internal/customer"
 SUBJECT = re.compile(r'"([a-z][a-z._0-9]+\.v1)"')
 

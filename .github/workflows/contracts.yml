@@ -20,7 +20,10 @@ jobs:
           python-version: "3.12"
       - run: pip install openapi-spec-validator==0.9.0 check-jsonschema==0.38.2
       - name: Check staging topology and immutable catalogue
-        run: python scripts/ci/check-provider-staging.py
+        run: |
+          python scripts/ci/check-provider-staging.py --property-operations-source
+          python scripts/operations/property_operations/topology.py
+          python scripts/operations/property_operations/test_topology.py
       - name: Check release evidence rules
         run: python scripts/ci/test_provider_evidence.py
       - name: Provider migration, API and worker inventory matches staging sources

@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [shared/go, gateway/api-gateway, services/verification-service, services/media-document-service, services/notification-service, services/individual-owner-service, services/payment-service, services/business-operations-service, services/property-operations-service, services/marketplace-service, services/property-manager-service, services/vendor-artisan-service, services/professional-services-service, services/admin-service, tests/e2e]
+        module: [shared/go, gateway/api-gateway, services/verification-service, services/media-document-service, services/notification-service, services/payment-service, services/property-operations-service, services/marketplace-service, services/property-manager-service, services/vendor-artisan-service, services/professional-services-service, services/admin-service, tests/e2e]
     defaults:
       run:
         working-directory: ${{ matrix.module }}
@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [shared/go, gateway/api-gateway, services/verification-service, services/media-document-service, services/notification-service, services/individual-owner-service, services/payment-service, services/business-operations-service, services/property-operations-service, services/marketplace-service, services/property-manager-service, services/vendor-artisan-service, services/professional-services-service, services/admin-service]
+        module: [shared/go, gateway/api-gateway, services/verification-service, services/media-document-service, services/notification-service, services/payment-service, services/property-operations-service, services/marketplace-service, services/property-manager-service, services/vendor-artisan-service, services/professional-services-service, services/admin-service]
     services:
       postgres:
         image: postgres:16-alpine
@@ -199,6 +199,7 @@ jobs:
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       CF_REQUIRE_INTEGRATION: "1"
+      CF_E2E_PROPERTY_OPERATIONS: "1"
       CF_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
       CF_TEST_REDIS_ADDR: 127.0.0.1:6379
     steps:
@@ -221,30 +222,6 @@ jobs:
           if [[ "$suite" == platform ]]; then selector="-skip=$pattern"; fi
           go test -race -count=1 -timeout=60m -v -json "$selector" ./... | tee test-results.jsonl
           python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"
-      - name: Rehearse Property Operations process compatibility
-        working-directory: tests/e2e
-        env:
-          CF_E2E_PROPERTY_OPERATIONS: "1"
-          PROCESS_SUITE: ${{ matrix.suite }}
-        run: |
-          set -o pipefail
-          cases='TestComponentDirectories|TestCrossPlatformBootsEveryOwningService|TestCrossServiceCertificationFlows|TestPMJ10BusinessMaintenanceArtisanRealProcess'
-          cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
-          cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
-          cases="$cases|TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess|TestPMJ10MaintenanceArtisanCollectionRealProcess"
-          cases="$cases|TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess"
-          cases="$cases|TestOwnerShortletPaymentRefundRealProcess|TestPMJ22EventResilienceAndWorkerRestartRealProcess"
-          cases="$cases|TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess|TestPMJ07BusinessListingViewingApplicationRealProcess|TestPMJ08BusinessTenancyRenewalRealProcess|TestPMJ14BusinessHotelOperationsRealProcess"
-          cases="$cases|TestPMJ03J05J06J21AppointmentToHandoverRealProcess|TestPMJ08TenancyAgreementNoticeMoveOutRealProcess|TestPMJ15ManagerFeePaidByOwnerRealProcess"
-          cases="$cases|TestOwnerConsumedFamiliesLiveAcrossRealProducers"
-          timeout=30m
-          if [[ "$PROCESS_SUITE" == provider ]]; then
-            cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess|TestVendorEmergencyAndRecurringRealProcess'
-            timeout=45m
-          fi
-          go test -race -count=1 -timeout="$timeout" -v -json -run "^($cases)$" ./... \
-            | tee property-operations-candidate.jsonl
-          python3 ../../scripts/ci/check-process-tests.py candidate "$cases"
       - name: Preserve process test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -253,7 +230,6 @@ jobs:
           path: |
             tests/e2e/test-results.jsonl
             tests/e2e/test-inventory.jsonl
-            tests/e2e/property-operations-candidate.jsonl
           if-no-files-found: error
 
   # Preserve the existing required status name. Both suites must actually pass.

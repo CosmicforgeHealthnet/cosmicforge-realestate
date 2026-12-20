@@ -5,8 +5,7 @@ Every microservice owns exactly one PostgreSQL database boundary.
 | Service | Database | Account authority |
 |---|---|---|
 | marketplace-service | marketplace_db | Marketplace accounts |
-| individual-owner-service | individual_owner_db | Individual-owner accounts |
-| business-operations-service | business_operations_db | Business/staff accounts |
+| property-operations-service | property_operations_db | Personal and company workspaces with separate, origin-qualified authorities |
 | property-manager-service | property_manager_db | Property-manager accounts |
 | vendor-artisan-service | artisan_db | Vendor and Artisan workspaces, accounts, operational records and payment references |
 | professional-services-service | professional_services_db | Professional-provider accounts |
@@ -15,6 +14,8 @@ Every microservice owns exactly one PostgreSQL database boundary.
 | payment-service | payment_db | None |
 | notification-service | notification_db | None |
 | media-document-service | media_document_db | None |
+
+In the consolidated staging configuration, the former Owner and Business databases are read-only import sources after the writer freeze. Their origin schemas share the Property Operations database boundary. Their account IDs, signing authorities and permissions stay distinct.
 
 The API Gateway owns no business database.
 

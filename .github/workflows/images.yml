@@ -35,9 +35,7 @@ jobs:
           - {component: verification-service, dockerfile: services/verification-service/Dockerfile}
           - {component: media-document-service, dockerfile: services/media-document-service/Dockerfile}
           - {component: notification-service, dockerfile: services/notification-service/Dockerfile}
-          - {component: individual-owner-service, dockerfile: services/individual-owner-service/Dockerfile}
           - {component: payment-service, dockerfile: services/payment-service/Dockerfile}
-          - {component: business-operations-service, dockerfile: services/business-operations-service/Dockerfile}
           - {component: property-operations-service, dockerfile: services/property-operations-service/Dockerfile}
           - {component: marketplace-service, dockerfile: services/marketplace-service/Dockerfile}
           - {component: property-manager-service, dockerfile: services/property-manager-service/Dockerfile}
@@ -94,12 +92,12 @@ jobs:
       - name: Smoke test (non-root, all binaries, probes fail without a server)
         run: bash scripts/ci/check-image-smoke.sh '${{ steps.ref.outputs.image }}' '${{ matrix.component }}'
       - uses: actions/setup-go@v5
-        if: matrix.component == 'business-operations-service'
+        if: matrix.component == 'property-operations-service'
         with:
           go-version: "1.26.12"
           cache-dependency-path: tests/e2e/go.sum
       - name: Fetch disposable Business test dependencies
-        if: matrix.component == 'business-operations-service'
+        if: matrix.component == 'property-operations-service'
         run: |
           for ref in postgres:16-alpine nats:2.11-alpine; do
             for attempt in 1 2 3; do
@@ -109,12 +107,17 @@ jobs:
             done
           done
       - name: Business API worker migration and broker recovery containers
-        if: matrix.component == 'business-operations-service'
+        if: matrix.component == 'property-operations-service'
         working-directory: tests/e2e
         env:
           GOWORK: "off"
           GOTOOLCHAIN: local
-        run: go run ../../scripts/ci/business-container-smoke.go '${{ steps.ref.outputs.image }}'
+        run: |
+          docker build --tag cf-business-baseline:local -f ../../services/business-operations-service/Dockerfile ../..
+          go run ../../scripts/ci/business-container-smoke.go cf-business-baseline:local
+      - name: Check consolidated migration API and worker from the exact image
+        if: matrix.component == 'property-operations-service'
+        run: bash scripts/ci/check-property-image.sh '${{ steps.ref.outputs.image }}'
       - name: Vulnerability scan (Trivy, HIGH/CRITICAL with a fix available)
         # Container pinned by digest (no third-party action dependency). PR
         # images are read from the local daemon; pushed images from GHCR.

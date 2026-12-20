@@ -63,15 +63,19 @@ for name, service in services.items():
         for channel in ("PUSH", "EMAIL", "SMS"):
             require(config.get("NOTIFY_" + channel + "_PROVIDER") == "disabled", channel)
 
-candidate = "--property-operations" in sys.argv
+source_only = sys.argv[1:] in ([], ["--property-operations-source"])
+candidate = "--property-operations" in sys.argv or sys.argv[1:] == ["--property-operations-source"] or (
+    source_only and "PROPERTY_OPERATIONS_SERVICE_DIGEST" in images)
 if candidate:
-    require(len(sys.argv) == 4 and sys.argv[2] == "--property-operations", "Expected manifest, profile and SHA")
     import provider_candidate
-    provider_candidate.manifest(Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[3])
+    if not source_only:
+        require(len(sys.argv) == 4 and sys.argv[2] == "--property-operations", "Expected manifest, profile and SHA")
+        provider_candidate.manifest(Path(sys.argv[1]).read_text(encoding="utf-8"), sys.argv[3])
     provider_candidate.layout(root)
     provider_candidate.compose(services, images, workers, broker, env)
 else:
-    require(len(images) == 12 and len(workers) == 11, "expected twelve deployables and eleven workers")
+    require(len(sys.argv) <= 2 and len(images) == 12 and len(workers) == 11,
+            "Expected legacy layout or supply consolidated artifact with --property-operations <exact SHA>")
 gateway = services["api-gateway"]["environment"]
 for alias in ("ARTISAN", "VENDOR_ARTISAN"):
     require(gateway["GATEWAY_UPSTREAM_" + alias + "_SERVICE_URL"] == "http://artisan-api:8080", alias)
@@ -82,7 +86,7 @@ seed = root / "services" / provider / "catalogue/provider-taxonomy-1.1.0.json"
 expected = seed.with_suffix(".sha256").read_text(encoding="utf-8").split()[0]
 require(hashlib.sha256(seed.read_bytes()).hexdigest() == expected, "catalogue digest mismatch")
 
-if len(sys.argv) > 1:
+if not source_only:
     found = set()
     for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):

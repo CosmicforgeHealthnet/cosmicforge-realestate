@@ -69,19 +69,15 @@ def candidate_artifact(text, sha):
 def identities():
     source = (ROOT / "docs/architecture/DATABASE_OWNERSHIP.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| ([a-z-]+-service) \| ([a-z_]+_db) \|", source, re.M)
-    origins = {**{k: v for k, v in FINAL.items() if k != PO}, **RETIRED}
-    require(len(rows) == len(origins) and dict(rows) == origins, "active database ownership needs review")
-    for name in RETIRED:
-        del origins[name]
-    origins[PO] = "property_operations_db"
-    require(origins == FINAL and len(set(origins.values())) == 10, "wrong final ownership map")
-    return origins
+    require(len(rows) == 10 and dict(rows) == FINAL and len(set(FINAL.values())) == 10,
+            "expected the exact consolidated database owners")
+    return dict(rows)
 
 
 def acl_plan():
     text = (STAGE / "broker.conf").read_text(encoding="utf-8")
     accounts = re.findall(r'user:\s*"([\w-]+)"\s+password:\s*\$(\w+)', text)
-    expected = (FINAL_IMAGES | set(RETIRED)) - {GATEWAY, PO, "vendor-artisan-service"} | {"artisan-service"}
+    expected = (FINAL_IMAGES | set(RETIRED)) - {GATEWAY, "vendor-artisan-service"} | {"artisan-service"}
     require(len(accounts) == len(expected) and set(dict(accounts)) == expected, "broker identity mismatch")
     registry = (DOCKER / "service-env/broker.env.example").read_text(encoding="utf-8")
     for user, variable in accounts:
@@ -125,62 +121,39 @@ def private_inputs(mode):
 
 def project(source):
     services = copy.deepcopy(source)
-    remove = []
+    remove = [name.removesuffix("-service") + "-" + suffix
+              for name in RETIRED for suffix in ("api", "worker", "migrate")]
+    require(not set(remove).intersection(source), "retired origin runtime in final configuration")
     changes = {}
     gateway = services[GATEWAY]
-    replacements = {}
-    for unit, item in source.items():
-        if unit in INFRASTRUCTURE:
-            continue
-        if component(item) in RETIRED:
-            remove.append(unit)
-            del services[unit]
-            continue
-        for key, url in item.get("environment", {}).items():
-            if not key.endswith("_URL") or not isinstance(url, str):
-                continue
-            if urlsplit(url).hostname in ("individual-owner-api", "business-operations-api"):
-                if unit == GATEWAY:
-                    del gateway["environment"][key]
-                else:
-                    services[unit]["environment"][key] = API
-                    changes.setdefault(unit, {})[key] = API
-    require(set(remove) == {name.removesuffix("-service") + "-" + suffix
-                            for name in RETIRED for suffix in ("api", "worker", "migrate")},
-            "unexpected source runtime set")
-    for name in ("business-operations-api", "individual-owner-api"):
-        del gateway["depends_on"][name]
-    gateway["depends_on"]["property-operations-api"] = {"condition": "service_healthy"}
-    gateway["environment"][PO_GATEWAY] = API
+    require(gateway["environment"].get(ORIGIN_FLAGS[0]) == "true", "missing final gateway selection")
     gateway["environment"][ORIGIN_FLAGS[0]] = "false"
+    for counterpart in ("marketplace", "property-manager", "professional-services", "artisan", "admin"):
+        names = ["INDIVIDUAL_OWNER_SERVICE_URL", "BUSINESS_OPERATIONS_SERVICE_URL"]
+        if counterpart != "admin":
+            names.append("PROPERTY_OPERATIONS_SERVICE_URL")
+        for action in ("api", "worker"):
+            unit = counterpart + "-" + action
+            env = source[unit]["environment"]
+            require(all(env.get(k) == API for k in names), f"{unit}: split origin destination")
+            changes[unit] = {key: API for key in names}
+    replacements = {}
     for mode in ("api", "worker", "migrate"):
         unit = "property-operations-" + mode
-        model = source["business-operations-" + mode]
-        item = copy.deepcopy(model)
-        item["image"] = model["image"].replace("business-operations-service", PO).replace(
-            image_key("business-operations-service"), image_key(PO))
-        item.pop("volumes", None)
-        item.pop("env_file", None)
-        bindings = {"APP_ENV": "staging"}
-        if mode != "migrate":
-            allowed = {"APP_ENV", "HTTP_ADDR", "LOG_LEVEL", "NATS_SUBJECT_PREFIX", "OTEL_TRACES_SAMPLER_RATIO"}
-            bindings.update({key: value for key, value in model["environment"].items() if key in allowed})
+        item = services[unit]
+        bindings = item["environment"]
+        require(item.get("volumes") == [
+            "$" + "{SECRETS_DIR:-/etc/cosmicforge}/property-operations/" + mode + ":/run/secrets/property-operations:ro"
+        ], f"{unit}: use only private command secrets")
+        require(item["command"] == ["/app/" + mode] + (["up"] if mode == "migrate" else []),
+                f"{unit}: unexpected command")
+        if mode == "migrate":
+            require(bindings.get("PROPERTY_OPERATIONS_CUTOVER_CONFIRMATION", "").startswith(
+                "$" + "{PROPERTY_OPERATIONS_CUTOVER_CONFIRMATION:?"), "missing cutover interlock")
+        else:
+            require(bindings.get(ORIGIN_FLAGS[1]) == "true", "missing origin runtime")
             bindings[ORIGIN_FLAGS[1]] = "false"
-            for origin, legacy in [("BUSINESS", "business-operations-"), ("OWNER", "individual-owner-")]:
-                prefix = "PROPERTY_OPERATIONS_" + origin + "_"
-                for key, url in source[legacy + mode]["environment"].items():
-                    if key.endswith("_URL") and isinstance(url, str) and url.startswith("http://"):
-                        bindings[prefix + key] = url
-                bindings[prefix + "VERIFICATION_SERVICE_URL"] = "http://verification-api:8080"
-                bindings[prefix + "NOTIFICATION_SERVICE_URL"] = "http://notification-api:8080"
-            item["depends_on"] = {"property-operations-migrate": {"condition": "service_completed_successfully"}}
-            if mode == "worker":
-                item["depends_on"]["nats"] = {"condition": "service_healthy"}
-            item["healthcheck"] = {"test": ["CMD", "/app/" + mode, "healthcheck"]}
-        item["environment"] = bindings
-        services[unit] = item
         replacements[unit] = {
-            "inherits_hardening_from": "business-operations-" + mode,
             "image": item["image"], "command": item["command"],
             "private_input_names": private_inputs(mode), "environment": bindings,
             "historical_key_ring_inputs": [] if mode == "migrate" else [
@@ -252,7 +225,7 @@ def workflow_plan():
         return workflow["jobs"][job]["strategy"]["matrix"][key]
 
     images = matrix("images", "build", "include")
-    current = FINAL_IMAGES | set(RETIRED)
+    current = FINAL_IMAGES
     require(len(images) == len(current) and {d["component"] for d in images} == current,
             "mixed image inventory changed")
     for item in images:
@@ -268,8 +241,8 @@ def workflow_plan():
         require(set(modules) == set(checks) | {"tests/e2e"} and len(modules) == len(checks) + 1,
                 "lint or security scope mismatch")
     require(sorted(suites) == ["platform", "provider"], "real-process inventory changed")
-    projected = [m for m in checks if m.removeprefix("services/") not in RETIRED]
-    return {"mixed_images": sorted(current), "mixed_release_allowed": False,
+    projected = checks
+    return {"source_images": sorted(current), "mixed_release_allowed": False,
             "projected_image_sources": [d for d in images if d["component"] in FINAL_IMAGES],
             "projected_artifacts": {**{f"backend-tests-{index}": name for index, name in enumerate(projected)},
                                     **{f"backend-tests-e2e-{suite}": suite for suite in suites}}}
@@ -310,6 +283,10 @@ def pending_inputs(source):
                         endpoint.port == 8080 and endpoint.username is None and
                         not (endpoint.path or endpoint.query or endpoint.fragment),
                         f"{name}: unexpected source service endpoint")
+        for key in env:
+            if key.endswith(("DATABASE_URL_FILE", "NATS_URL_FILE")):
+                require(source[name]["environment"].get(key) == env[key],
+                        f"{name}: mismatched database or broker reference")
         urls.append(env["DATABASE_URL_FILE"])
         inputs.append(path)
     require(len(set(urls)) == len(modes), "runtime and migration database credentials must be distinct")

@@ -81,9 +81,24 @@ def migrations():
             entries.append(entry)
         if entries:
             result[folder.parent.name] = entries
-    if len(result) != 11:
-        raise ValueError("Check staging database ownership")
-    return result
+    company = "property-operations-service"
+    origins = {"individual-owner-service": "owner", "business-operations-service": "business"}
+    rows = re.findall(r"^\| ([a-z-]+-service) \| ([a-z_]+_db) \|",
+                      read(ROOT / "docs/architecture/DATABASE_OWNERSHIP.md"), re.M)
+    owners = dict(rows)
+    if (len(rows) != 10 or len(set(owners.values())) != 10 or
+            owners.get(company) != "property_operations_db" or set(owners) & origins.keys() or
+            set(result) != set(owners) | origins.keys()):
+        raise ValueError("Check staging database ownership and retained migration chains")
+    retained = {}
+    for original, namespace in origins.items():
+        path = ROOT / "services" / company / "origins" / namespace / "migrations"
+        files = {f.name: hashlib.sha256(read(f).encode()).hexdigest() for f in path.glob("*.sql")}
+        if not files or files != {e["file"]: e["sha256_lf"] for e in result[original]}:
+            raise ValueError(f"Retained migration drift in {namespace}")
+        retained[original] = {"owner": company, "schema": "po_" + namespace,
+                              "directory": path.relative_to(ROOT).as_posix()}
+    return result, owners, retained
 
 
 def operations(file):
@@ -176,7 +191,7 @@ def inventory():
             raise ValueError(f"Missing Marketplace durable for {constant}")
     if not sweep or not durable:
         raise ValueError("Missing worker inventory")
-    schema = migrations()
+    schema, owners, retained = migrations()
     matrix = json.loads(read(DOC / "vendor-artisan-requirements-matrix.json"))
     verify_legacy(matrix)
     counts = {}
@@ -202,6 +217,7 @@ def inventory():
                    "migration_heads": {k: len(v) for k, v in schema.items()}},
         "legacy_prefix": "/api/v1/artisan", "public_operations": canonical, "internal_operations": internal,
         "event_schemas": events, "durable_consumers": durable, "sweep_calls": sweep,
+        "database_owners": owners, "retained_chains": retained,
         "migration_directory": "services/{service}/migrations", "migrations": schema,
     }
 

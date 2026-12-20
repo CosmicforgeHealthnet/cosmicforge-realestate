@@ -13,15 +13,16 @@
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
-      "admin-service": 14,
+      "admin-service": 15,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 20,
+      "marketplace-service": 21,
       "media-document-service": 2,
       "notification-service": 17,
       "payment-service": 14,
       "professional-services-service": 9,
       "property-manager-service": 25,
+      "property-operations-service": 6,
       "vendor-artisan-service": 208,
       "verification-service": 5
     }
@@ -940,6 +941,30 @@
     "syncRecalls",
     "syncStockAlerts"
   ],
+  "database_owners": {
+    "marketplace-service": "marketplace_db",
+    "property-operations-service": "property_operations_db",
+    "property-manager-service": "property_manager_db",
+    "vendor-artisan-service": "artisan_db",
+    "professional-services-service": "professional_services_db",
+    "admin-service": "admin_db",
+    "verification-service": "verification_db",
+    "payment-service": "payment_db",
+    "notification-service": "notification_db",
+    "media-document-service": "media_document_db"
+  },
+  "retained_chains": {
+    "individual-owner-service": {
+      "owner": "property-operations-service",
+      "schema": "po_owner",
+      "directory": "services/property-operations-service/origins/owner/migrations"
+    },
+    "business-operations-service": {
+      "owner": "property-operations-service",
+      "schema": "po_business",
+      "directory": "services/property-operations-service/origins/business/migrations"
+    }
+  },
   "migration_directory": "services/{service}/migrations",
   "migrations": {
     "admin-service": [
@@ -998,6 +1023,10 @@
       {
         "file": "00014_remediations.sql",
         "sha256_lf": "e4a5c465cd8ad7b57ef951a2e9eea58eccf11b9908899b5428e6d3305d7e2302"
+      },
+      {
+        "file": "00015_company_workspace.sql",
+        "sha256_lf": "c355286ff59038eedcaf55ec0113d1a479025402a815c7193098821b0c3f214d"
       }
     ],
     "business-operations-service": [
@@ -1480,6 +1509,10 @@
       {
         "file": "00020_claim_notices.sql",
         "sha256_lf": "303919c9dd478ac0774a2b35e8554dea7f1aa218ffe3a832fbcd52dab3b13975"
+      },
+      {
+        "file": "00021_personal_stay_quotes.sql",
+        "sha256_lf": "4917a755cd60c686380e13aa8ddc0bb88723032765c8e00d48a5bc4a794ed9fc"
       }
     ],
     "media-document-service": [
@@ -1758,6 +1791,32 @@
       {
         "file": "00025_supply_commands.sql",
         "sha256_lf": "3413eea126c07a1c130105d394e497c8aeb8faf21f612205598d8d7b7825af76"
+      }
+    ],
+    "property-operations-service": [
+      {
+        "file": "00001_authority.sql",
+        "sha256_lf": "21f28720c02060ca24996a1b757aaf944f9f89b4317866e69a8310c4eeba98fc"
+      },
+      {
+        "file": "00002_delivery_and_audit.sql",
+        "sha256_lf": "8b306e359767bd3f12c15a9f35e65ce71fdc487225633613127df90592c85e5d"
+      },
+      {
+        "file": "00003_origin_sessions.sql",
+        "sha256_lf": "028b5b8419d28cae6e8c700497ff4be265e435d8891e4e9fa96266601ced9da4"
+      },
+      {
+        "file": "00004_verified_origins.sql",
+        "sha256_lf": "77b76cbd3e07bf25113c764d3763710aefce5d710e52ac81e75c70b43f7b8eb1"
+      },
+      {
+        "file": "00005_workspace_origins.sql",
+        "sha256_lf": "1e7c185f217a6b444f4163be515997391a4f0ba2b3ba817a28ff350a3aaee67c"
+      },
+      {
+        "file": "00006_property_origins.sql",
+        "sha256_lf": "d8cd9379cdcf2e865aaa5e7dc1ecfe58c5d0a3b253ff202dc6190f65e561c279"
       }
     ],
     "vendor-artisan-service": [

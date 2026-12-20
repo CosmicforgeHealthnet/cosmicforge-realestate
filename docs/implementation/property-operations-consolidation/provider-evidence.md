@@ -2,7 +2,7 @@
 
 ## Which revision can pass
 
-This is an opt-in evidence profile. The default collector and promotion workflow keep the existing staging rules. The deployed topology has not changed. The current mixed source discovery and the disabled topology proposal both fail the candidate profile.
+This is an opt-in evidence profile. The default collector and promotion workflow keep the existing staging rules. The deployed topology has not changed. The reviewed staging source now selects eleven images and ten database owners. Mixed discovery and the disabled topology proposal both fail the candidate profile. A successful offline source check alone cannot certify a build or authorize handover.
 
 After a reviewed final staging push exists, use a checkout with that exact revision and its full Git history. The following read-only collection command requires access to the matching staging push runs. No hosted collection was performed for this local rehearsal.
 
