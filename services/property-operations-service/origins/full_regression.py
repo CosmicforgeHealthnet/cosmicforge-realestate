@@ -77,6 +77,20 @@ def adapt(origin, name, original):
     else:
         if name in {"commercial_catalogue_test.go", "partner_webhooks_test.go", "reservation_database_security_test.go"}:
             text = replace(text, '"../../../..', '"../../../../../..')
+        # These restricted roles share the handler's private fixture. Translate
+        # only its two grants. Keep the specific REVOKEs and the standalone
+        # public-schema migration and deployment ACL fixtures intact.
+        permissions = {
+            "crm_history_test.go": "SELECT",
+            "pms_access_test.go": "SELECT,INSERT,UPDATE",
+            "pms_arrivals_test.go": "SELECT,INSERT,UPDATE",
+            "pms_automation_test.go": "SELECT",
+            "pms_reconciliation_test.go": "SELECT,INSERT,UPDATE",
+        }
+        if name in permissions:
+            for grant in ("USAGE ON", permissions[name] + " ON ALL TABLES IN"):
+                old = f'"GRANT {grant} SCHEMA public TO " + quoted'
+                text = replace(text, old, old.replace("SCHEMA public", "SCHEMA po_business"))
     return text
 
 

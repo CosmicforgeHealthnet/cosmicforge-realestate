@@ -298,7 +298,7 @@ def overlay_inventory(root):
     """Verify the runner's pinned source set without importing it or running Go."""
     script = f"{SERVICE}/origins/full_regression.py"
     workflow = ".github/workflows/backend.yml"
-    if "python3 origins/full_regression.py" not in (root / workflow).read_text(encoding="utf-8"):
+    if "python3 -B origins/full_regression.py" not in (root / workflow).read_text(encoding="utf-8"):
         raise ValueError("Review the origin integration package runner in Backend")
     tree = ast.parse((root / script).read_text(encoding="utf-8"))
     pins = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
