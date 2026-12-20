@@ -34,3 +34,30 @@ The three entry commands are `/app/migrate up`, `/app/api` and `/app/worker`. Th
 For the isolated one-writer drill, run `python scripts/operations/property_operations/recovery_fixture.py`. The [handover notes](../../../docs/implementation/property-operations-consolidation/cutover-and-rollback.md) explain the frozen sources, simulated interruption and forward recovery checks.
 
 The [topology review](../../../docs/implementation/property-operations-consolidation/staging-topology-review.md) uses PyYAML. Run `python scripts/operations/property_operations/topology.py` to validate the disabled candidate projection. It performs no deployment and reads no service credentials.
+
+## Database permissions
+
+The process and recovery fixtures both apply [the Business policy renderer](runtime_grants.py) to their disposable runtime logins. Its source is the [historical Business grant script](../../database/business-operations-runtime-grants.sql), checked against its LF-normalized SHA-256. A changed policy requires review. The only migration reads available to each login are `version_id` and `is_applied` in the three Goose histories. The migration sequences are unavailable.
+
+Run the isolated regression with PostgreSQL 18 tools on PATH.
+
+```sh
+python3 scripts/operations/property_operations/privilege_fixture.py
+```
+
+The test accepts `--pg-bin` and always uses a new private loopback cluster. It exercises four synthetic logins, readiness, Business account and session writes, an audit append and a worker lease and acknowledgement. It checks denials on protected history, channel configuration, models, schema creation and migration metadata. A missing login, an owner, a privileged login, another database or excessive PUBLIC rights aborts provisioning. Missing worker readiness access rolls back both roles' changes.
+
+### Offline rendering and staging review
+
+1. Select the distinct, already provisioned API and worker login names from the approved release configuration. Use dedicated non-owner logins with no role memberships, elevated attributes or database or schema creation rights. Names must begin with a lowercase ASCII letter, contain only lowercase letters, digits and underscores, and use at most 63 characters. The migration identity remains separate.
+2. From the repository root, render to a local review file using a UTF-8 preserving shell. Replace both example identifiers with the intended login names. This step only writes SQL.
+
+   ```sh
+   python3 scripts/operations/property_operations/runtime_grants.py \
+     --api-role cf_property_operations_api \
+     --worker-role cf_property_operations_worker > runtime-grants.review.sql
+   ```
+
+3. Review the rendered transaction and its source pin. For an approved release, complete the three migration histories first. Provision database CONNECT and separately reviewed non-Business permissions, including schema USAGE on `public` and `po_owner`, before this transaction. It grants the Business policy in `po_business` and limits Goose access in `public`, `po_owner` and `po_business`. The process fixture's synthetic non-Business table grants are excluded from the staging output.
+4. Only the authorized operator may apply the approved SQL to `property_operations_db` with the schema owner or migration identity. Use a fresh PostgreSQL 18 `psql` session with `-X -v ON_ERROR_STOP=1 -f runtime-grants.review.sql` before starting either runtime. The transaction checks both logins before any grant. On error, stop the handover and resolve the failed check. Regenerate and review after any migration or policy change.
+5. Verify the API and worker independently through their approved DSNs. For each of the three schemas, confirm `SELECT coalesce(max(version_id),0) FROM goose_db_version WHERE is_applied` returns the expected head through its exact search path. Confirm full-table Goose reads and sequence use are denied, and that both runtime readiness probes pass before releasing the writer fence. Keep secrets and connection strings out of logs.

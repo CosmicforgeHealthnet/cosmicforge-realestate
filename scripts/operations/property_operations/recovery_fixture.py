@@ -12,6 +12,7 @@ from catalogue import HERE, ORIGINS, baseline, write_catalogue
 from offline import rehearse
 from process_fixture import binaries, get, os_defaults, ports, process, ready, settings, streams, wait_for
 from restore import TARGET, backup, verify
+from runtime_grants import fixture_access
 from sandbox import isolated
 from snapshot import capture
 
@@ -28,17 +29,12 @@ def check(condition, problem):
 
 def role(db, database, name, schemas):
     password = secrets.token_hex(24)
-    db.sql(database, f"""
-    CREATE ROLE {name} LOGIN PASSWORD '{password}';
+    grants = fixture_access(name) if database == TARGET else f"""
     GRANT USAGE ON SCHEMA {schemas} TO {name};
     GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA {schemas} TO {name};
     GRANT SELECT,USAGE ON ALL SEQUENCES IN SCHEMA {schemas} TO {name};
-    """)
-    if database == TARGET:
-        db.sql(database, f"""REVOKE INSERT,UPDATE,DELETE ON public.goose_db_version,
-          po_owner.goose_db_version,po_business.goose_db_version FROM {name};
-          REVOKE USAGE ON SEQUENCE public.goose_db_version_id_seq,
-          po_owner.goose_db_version_id_seq,po_business.goose_db_version_id_seq FROM {name};""")
+    """
+    db.sql(database, f"CREATE ROLE {name} LOGIN PASSWORD '{password}';\n" + grants)
     return {"PGUSER": name, "PGPASSWORD": password}
 
 

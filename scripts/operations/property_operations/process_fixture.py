@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives import serialization
 from broker import configuration, PREFIX, seed_upstreams, UPSTREAM
 from catalogue import ORIGINS, ROOT, chain, validate_history
 from restore import TARGET
+from runtime_grants import fixture_access
 from sandbox import isolated
 
 APP = "property-operations-service"
@@ -110,11 +111,7 @@ def database(db, migrate):
     db.sql(TARGET, f"""
     CREATE ROLE po_process LOGIN PASSWORD '{password}';
     GRANT CONNECT ON DATABASE {TARGET} TO po_process;
-    GRANT USAGE ON SCHEMA public,property_operations,po_owner,po_business TO po_process;
-    GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public,property_operations,po_owner,po_business TO po_process;
-    GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public,property_operations,po_owner,po_business TO po_process;
-    REVOKE INSERT,UPDATE,DELETE ON public.goose_db_version,po_owner.goose_db_version,po_business.goose_db_version FROM po_process;
-    """)
+    """ + fixture_access("po_process"))
     return {"DATABASE_URL": dsn.format("po_process"), "PGPASSWORD": password}
 
 
