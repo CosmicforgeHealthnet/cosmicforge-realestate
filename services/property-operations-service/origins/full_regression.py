@@ -1,7 +1,7 @@
 """Run the complete pinned integration sources in their retained Go packages.
 
 Invoke from services/property-operations-service with ordinary go test arguments:
-    python origins/full_regression.py -race -count=1 -json -timeout=90m ./...
+    python -B origins/full_regression.py -race -count=1 -json -timeout=90m ./...
 The overlay replaces partial helper files, never appends a second copy of a
 test. No persistent files, extra Go modules, or extra package runs are needed.
 """
