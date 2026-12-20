@@ -70,7 +70,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 6)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 7)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
