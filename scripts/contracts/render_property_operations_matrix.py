@@ -7,6 +7,11 @@ from pathlib import Path
 import re
 import subprocess
 
+if __package__:
+    from .property_operations_trace import BUSINESS_MAP, OWNER_MAP, enrich, fingerprint
+else:
+    from property_operations_trace import BUSINESS_MAP, OWNER_MAP, enrich, fingerprint
+
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = Path("docs/implementation/property-operations-consolidation")
 MATRIX = REPORTS / "requirement-regression-matrix.json"
@@ -133,7 +138,7 @@ def pm_register():
     return [
         pending(
             f"PM-{item['id']}", item["behavior"], PM, lines[item["id"]], "BASELINE_PRESENT",
-            original_status=item["status"], original_test_ref=item.get("test_name") or item.get("test"),
+            original_status=item["status"], original_test_ref=item.get("named_test") or item.get("test_name") or item.get("test"),
         )
         for item in json.loads(text)["rows"]
     ]
@@ -143,7 +148,9 @@ def migrate_review(group, previous):
     for row in group:
         old = previous.get(row["id"])
         if old is not None:
-            row.update({name: old[name] for name in REVIEW_FIELDS if name in old})
+            generated = old.get("source_trace", {}).get("generated", {})
+            row.update({name: old[name] for name in REVIEW_FIELDS if name in old
+                        and generated.get(name) != fingerprint(old[name])})
         if row["status"] not in STATUSES:
             raise ValueError(f"Unknown status at {row['id']}")
         if row["status"] == "DONE" and not row["evidence"]:
@@ -165,12 +172,64 @@ def render(matrix):
         ("owner", "Individual Owner source groups"), ("business", "Business Operations source groups"),
         ("property_manager", "Property Manager source groups"),
     ):
-        out.extend([f"## {title}", "", "| ID | Requirement | Status |", "| --- | --- | --- |"])
+        if key == "owner":
+            overlay = matrix["retained_overlay"]
+            out.extend([
+                "## Reading source traces", "",
+                "The source links below preserve the original IDs. The JSON register also links the pinned "
+                "Owner coverage and Business closure tables. Property Manager retains its original named test text. "
+                "Source security controls and dependencies describe historical requirements, including external "
+                "providers. Activation and cutover need separate evidence.", "",
+                "Operations count exact path shapes in the source service's contracts. A source route without a "
+                "verb identifies the whole route group. Wildcards and fragments do not expand. Target operations "
+                "include retained routes and only matching personal or business views published in the canonical "
+                "public contract. Each request still requires its own live authorization. Table counts include "
+                "exact declared relations in the [origin ledger](source-database-catalogue.v1.jsonl) or "
+                "[Manager catalogue](../property-manager-database-catalogue.md).", "",
+                "The test column counts uniquely located declarations outside the two archived service trees. "
+                "See source_trace in JSON for paths, reviewed selections, archived suites and unresolved names. "
+                "A named test shows where to look. A journey link requires an exact name in one completed "
+                "journey, preserves that journey's positive or negative classification and covers only its "
+                "recorded scenario. Zero means no verified mapping in this register. Existing assessments take "
+                "precedence over generated values.", "",
+                f"The [Backend job](../../../{overlay['workflow']}) uses a [temporary Go overlay](../../../{overlay['runner']}) "
+                "to run the original integration sources in retained packages. See retained_overlay in JSON for "
+                "the complete input inventory and source_trace.overlay_declarations for unambiguous row matches. "
+                "Overlay counts include named declarations already present in the retained tree. Do not add "
+                "the two counts or infer a pass from inclusion. Tagged cases require separate execution.", "",
+            ])
+            for origin, spec in overlay["packages"].items():
+                out.append(f"- {origin.title()} has {len(spec['ordinary'])} ordinary declarations in "
+                           f"`{spec['package']}`.")
+                for test, details in spec["requires_build_tag"].items():
+                    out.append(f"  - [`{test}`](../../../{details['archive']}) requires "
+                               f"`{details['build_constraint']}`.")
+            out.append("")
+        traced = key in ("owner", "business", "property_manager")
+        out.extend([f"## {title}", ""])
+        if traced:
+            out.extend([
+                "| ID | Requirement | Status | Operations | Tables | Tests | Ordinary overlay | Related journeys |",
+                "| --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
+            ])
+        else:
+            out.extend(["| ID | Requirement | Status |", "| --- | --- | --- |"])
         for row in matrix[key]:
             ref = row["source"]
             path = "../../../" + ref["path"]
             name = row["description"].replace("|", r"\|").replace("\n", " ")
-            out.append(f"| [{row['id']}]({path}#L{ref['line']}) | {name} | {row['status']} |")
+            line = f"| [{row['id']}]({path}#L{ref['line']}) | {name} | {row['status']} |"
+            if traced:
+                tests = row["source_trace"].get("named_tests", {})
+                entries = row["source_trace"].get("overlay_declarations", {})
+                ordinary = sum("build_constraint" not in entry for entry in entries.values())
+                journeys = sorted({item["journey"] for item in row["evidence"] if "journey" in item})
+                references = ", ".join(f"[{j}](#{j.lower()})" for j in journeys)
+                line += (f" {len(row['legacy_operations'])} | {len(row['entity_map'])} | {len(tests)} |"
+                         f" {ordinary} | {references or '—'} |")
+            if key == "journeys":
+                line = line.replace("| [", f'| <a id="{row["id"].lower()}"></a>[', 1)
+            out.append(line)
         out.append("")
     return "\n".join(out).rstrip() + "\n"
 
@@ -184,7 +243,8 @@ def main():
     workstreams, journeys = master_register()
     matrix = {
         "baseline_sha": BASELINE,
-        "source_sha256": {file.as_posix(): hashlib.sha256(source(file)).hexdigest() for file in (MASTER, OWNER, BUSINESS, PM)},
+        "source_sha256": {file.as_posix(): hashlib.sha256(source(file)).hexdigest()
+                          for file in (MASTER, OWNER, BUSINESS, PM, OWNER_MAP, BUSINESS_MAP)},
         **{
             key: migrate_review(rows, {r["id"]: r for r in existing.get(key, [])})
             for key, rows in (
@@ -193,6 +253,7 @@ def main():
             )
         },
     }
+    enrich(ROOT, ROOT / REPORTS, matrix, text_source, PM)
     ids = [row["id"] for group in matrix.values() if isinstance(group, list) for row in group]
     if len(ids) != len(set(ids)):
         raise ValueError("Requirement identifier repeated")
