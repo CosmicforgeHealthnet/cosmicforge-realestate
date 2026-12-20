@@ -23,11 +23,11 @@ The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on 
 | Payment | Focused caller, wallet and ledger behavior passed. Local real-process Payment verified refunds on the original instruments using provider doubles. |
 | Verification | Real source case readback, typed isolation, expiry and authentication checks passed. Canonical import uses signed source account and organisation context. |
 | Admin | The real Business dispute proceeded through independent maker and checker to source enforcement. Focused financial authority checks passed. |
-| Media & Document | The real Professional evidence path and focused private-media checks passed. Verification owns the legal decision. |
+| Media & Document | The real Professional evidence path, public listing access, private case grants and independent legal holds passed. Verification owns the legal decision. |
 | Notification | Original Owner OTP and the Business employee invitation were delivered by the real local Notification worker to the isolated SMTP capture. |
 | Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
 
-The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, eight meet their local completion checks and 38 have partial evidence. The Provider mapping still requires exact final-SHA certification.
+The current register records four locally completed workstreams and ten in progress. Of the 46 consolidation journeys, ten meet their local completion checks and 36 have partial evidence. The Provider mapping still requires exact final-SHA certification.
 
 ## Completion gates
 

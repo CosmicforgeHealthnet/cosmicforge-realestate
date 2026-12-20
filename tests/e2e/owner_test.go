@@ -136,6 +136,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		if s == platform.IndividualOwnerService {
 			p.ownerDB = db
 		}
+		if s == platform.MediaDocumentService {
+			p.mediaDB = db
+		}
 		if s == platform.MarketplaceService {
 			p.marketDB = db
 		}

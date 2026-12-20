@@ -36,7 +36,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-09](../../../docs/implementation/property-operations-consolidation/master-plan.md#L249) | Owner property listing, leads/viewing, rental/tenancy, deposits, utility and history. | IN_PROGRESS |
 | [POJ-10](../../../docs/implementation/property-operations-consolidation/master-plan.md#L250) | Owner land sale/property transfer and Professional findings, source approval. | IN_PROGRESS |
 | [POJ-11](../../../docs/implementation/property-operations-consolidation/master-plan.md#L251) | Owner shortlet availability, booking, cancellation and finance; concurrent reservation. | IN_PROGRESS |
-| [POJ-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L252) | Business portfolio, hotel/room/asset graph, branch/department scope. | IN_PROGRESS |
+| [POJ-12](../../../docs/implementation/property-operations-consolidation/master-plan.md#L252) | Business portfolio, hotel/room/asset graph, branch/department scope. | DONE |
 | [POJ-13](../../../docs/implementation/property-operations-consolidation/master-plan.md#L253) | Business commercial supply, reservations, pricing/RMS and distribution rules. | IN_PROGRESS |
 | [POJ-14](../../../docs/implementation/property-operations-consolidation/master-plan.md#L254) | Business hospitality/PMS, folio, business day, housekeeping, access, guest/CRM and offline flow. | IN_PROGRESS |
 | [POJ-15](../../../docs/implementation/property-operations-consolidation/master-plan.md#L255) | Business development/project milestones, approved PO/approval, no principal contractor authority drift. | IN_PROGRESS |
@@ -51,7 +51,7 @@ Source baseline `12ede77a2df4c784309bd038a1b513e91fbe387f`. The [machine-readabl
 | [POJ-24](../../../docs/implementation/property-operations-consolidation/master-plan.md#L264) | Legacy Payment intent/callback unknown or pending; replays reconcile across source ref changes. | IN_PROGRESS |
 | [POJ-25](../../../docs/implementation/property-operations-consolidation/master-plan.md#L265) | Verification legal person/company/title/representative expiry and restriction; no skipped verification from migration. | IN_PROGRESS |
 | [POJ-26](../../../docs/implementation/property-operations-consolidation/master-plan.md#L266) | Admin exact account/workspace/listing case, suspension, appeal, financial case and enforcement readback. | IN_PROGRESS |
-| [POJ-27](../../../docs/implementation/property-operations-consolidation/master-plan.md#L267) | Media public listing vs private evidence, source grants, revoked access, legal holds/history. | IN_PROGRESS |
+| [POJ-27](../../../docs/implementation/property-operations-consolidation/master-plan.md#L267) | Media public listing vs private evidence, source grants, revoked access, legal holds/history. | DONE |
 | [POJ-28](../../../docs/implementation/property-operations-consolidation/master-plan.md#L268) | Notification OTP/MFA/invite/booking/approval, recipient mapping and event deduplication. | IN_PROGRESS |
 | [POJ-29](../../../docs/implementation/property-operations-consolidation/master-plan.md#L269) | CF Meet/adapters context grants and revocation where internally available, outage/failure with no fabricated external success. | DONE |
 | [POJ-30](../../../docs/implementation/property-operations-consolidation/master-plan.md#L270) | Migration empty + populated source snapshots, counts/digests, FK integrity, legacy ID lookup, pending/completed records and history, repeat importer with zero duplicate effects. | DONE |

@@ -43,3 +43,14 @@ A separate four-test boot and communication run then verified that candidate mod
 The consolidated scenario then passed with the mixed checkout refund routed to its original test payment instrument. The partial goods-and-tax refund left the installation agreement in place. The run confirmed one release for the accepted installer earnings, two seller orders under one payment, serialized replacement without a duplicate refund, and independent resolution of a paid delivery dispute. The original strategy was selected only for the consolidated test rail. The existing legacy wallet-credit scenario remains in the suite.
 
 `TestCombinedCheckoutRealProcess` passed in 496.27 seconds, `TestPMJ10BusinessMaintenanceArtisanRealProcess` in 55.68 seconds, and `TestOriginalInstrumentRefundDouble` passed. The full command returned exit code 0 in 633.085 seconds including builds. Log SHA-256 `d9637c6a09da8d110a0083605c17008bc3ab9aa883931327de3473bcc4fd69d0`.
+
+## Canonical inventory and case evidence
+
+The scoped Windows run built the real consolidated processes with their test provider doubles. Both top-level tests and their selected subtests passed in 137.006 seconds including process builds. Raw log SHA-256 `9517ec1c84d90bd7f09a58877bce2401c0561314abed60449c28fdf4658d97d1`.
+
+| Process check | Result |
+| --- | --- |
+| `TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph` | Real Business onboarding, KYB, hospitality capacity and hotel title verification used the running Verification and Media services. The representative exchanged a signed source session, adopted its company workspace and verified hotel, then read the original and canonical inventory through the Gateway. The canonical graph included only the granted property's portfolio, hotel, rooms, category and equipment, with the expected links and unambiguous canonical header. It excluded the property sharing that portfolio. A synthetic department denial hid the equipment and removed it from the summary. A synthetic branch denial blocked graph reads. Revoking the exact denials restored access. The graph subtest took 0.60 seconds. |
+| `TestOwnerConsumesRealProducerEvents/public_listing_media_and_retained_private_case_evidence` | The real Media API and worker stored and scanned an Owner listing image and separate private evidence. The listing image could be read by the test-signed Marketplace service. Private evidence granted a time-bounded URL only to the matching case and denied access after revocation. A foreign source could not release a hold. Deletion remained blocked until both holds were released. PostgreSQL retained two policy changes, two hold placements and two releases. The subtest took 0.26 seconds. |
+
+The inventory check covers this fixture's measured graph and restrictions. The two permission denials, continued Provider test rails and case IDs are disposable inputs. A large inventory load run and hosted race-instrumented evidence remain release work.

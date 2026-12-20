@@ -17,8 +17,8 @@ import (
 
 // certifyProviderActivation records the Marketplace provider certification
 // in Business. Certification evidence is an external activation fact (a
-// production certification task), the only Business row this suite writes
-// directly; every other Business state is reached through its API.
+// production certification task). The consolidated graph subtest separately
+// injects short-lived denials to model Business scope loss.
 func (p *crossEnv) certifyProviderActivation() {
 	p.t.Helper()
 	db, err := sql.Open("pgx", p.businessDB)
@@ -182,7 +182,13 @@ type checkoutView struct {
 func TestCrossServiceCertificationFlows(t *testing.T) {
 	p := startCrossPlatform(t)
 	b := onboardBusiness(t, p)
-	b.supplyBusiness()
+	if consolidatePropertyOperations() {
+		var graph graphHotel
+		b.supplyBusinessWithPortfolio(&graph)
+		t.Run("POJ12_canonical_inventory_graph", func(t *testing.T) { graph.check(t, b) })
+	} else {
+		b.supplyBusiness()
+	}
 	var title string
 	t.Run("1 listing publication reaches Marketplace discovery", func(t *testing.T) {
 		b.t = t

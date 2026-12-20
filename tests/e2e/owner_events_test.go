@@ -157,4 +157,80 @@ func TestOwnerConsumesRealProducerEvents(t *testing.T) {
 	if n := p.processed(t, "individual-owner-service--media", "media.deleted.v1"); n != 1 {
 		t.Fatalf("media.deleted.v1 processed %d times", n)
 	}
+
+	t.Run("public listing media and retained private case evidence", func(t *testing.T) {
+		p.checkCaseEvidence(t, tok)
+	})
+}
+
+// checkCaseEvidence uses test-signed domain principals at the real Media API.
+// Both objects are scanned by the real Media worker before access is tested.
+func (p *platformEnv) checkCaseEvidence(t *testing.T, token string) {
+	t.Helper()
+	owner, consumer, media := platform.IndividualOwnerService, platform.MarketplaceService, platform.MediaDocumentService
+	jpeg := func(label string) []byte {
+		return append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte(label), 400)...)
+	}
+	image := p.upload(t, token, "IMAGE", "image/jpeg", "", jpeg("listing image"))
+	evidence := p.upload(t, token, "IMAGE", "image/jpeg", "", jpeg("case evidence"))
+	path := func(id ids.ID, action string) string {
+		return "/internal/v1/media/" + id.String() + "/" + action
+	}
+	policy := func(id ids.ID, classification string, grants ...map[string]any) response {
+		body := map[string]any{"access_classification": classification}
+		if len(grants) > 0 {
+			body["grants"] = grants
+		}
+		return p.asService(owner, media, "PUT", path(id, "access-policy"), body, ids.New().String())
+	}
+	download := func(id ids.ID, purpose string) response {
+		return p.asService(consumer, media, "POST", path(id, "download-url"), map[string]any{"purpose": purpose}, "")
+	}
+	first, second := ids.New(), ids.New()
+	casePurpose := func(id ids.ID) string { return "CASE:" + id.String() }
+	mustStatus(t, policy(image, "PUBLIC"), 200)
+	mustStatus(t, download(image, "LISTING"), 200)
+	mustStatus(t, download(evidence, casePurpose(first)), 404)
+	expires := time.Now().UTC().Add(90 * time.Second)
+	grant := map[string]any{"grantee_type": "SERVICE", "service": string(consumer), "case_id": first, "expires_at": expires}
+	mustStatus(t, policy(evidence, "PRIVATE", grant), 200)
+	mustStatus(t, download(evidence, casePurpose(second)), 404)
+	var link struct {
+		Expires time.Time `json:"expires_at"`
+	}
+	mustStatus(t, download(evidence, casePurpose(first)), 200).data(t, &link)
+	if link.Expires.IsZero() || link.Expires.After(expires) {
+		t.Fatalf("case evidence URL expiry %s exceeds grant %s", link.Expires, expires)
+	}
+	mustStatus(t, policy(evidence, "PRIVATE"), 200)
+	mustStatus(t, download(evidence, casePurpose(first)), 404)
+
+	hold := func(caller platform.Service, caseID ids.ID, action string) response {
+		return p.asService(caller, media, "POST", path(evidence, "case-holds"),
+			map[string]any{"case_id": caseID, "action": action}, ids.New().String())
+	}
+	remove := func() response {
+		return p.asService(owner, media, "POST", path(evidence, "deletion"),
+			map[string]any{"reason": "CASE_RESOLVED"}, ids.New().String())
+	}
+	mustStatus(t, hold(owner, first, "PLACE"), 200)
+	mustStatus(t, hold(owner, second, "PLACE"), 200)
+	mustStatus(t, hold(consumer, first, "RELEASE"), 404)
+	mustStatus(t, remove(), 409)
+	mustStatus(t, hold(owner, first, "RELEASE"), 200)
+	mustStatus(t, remove(), 409)
+	mustStatus(t, hold(owner, second, "RELEASE"), 200)
+	mustStatus(t, remove(), 202)
+
+	var policies, placed, released int
+	if err := p.mediaDB.Pool.QueryRow(t.Context(), `
+		SELECT count(*) FILTER (WHERE action='media.access_policy_changed'),
+		       count(*) FILTER (WHERE action='media.hold_place'),
+		       count(*) FILTER (WHERE action='media.hold_release')
+		FROM audit_events WHERE target_id=$1`, evidence).Scan(&policies, &placed, &released); err != nil {
+		t.Fatal(err)
+	}
+	if policies != 2 || placed != 2 || released != 2 {
+		t.Fatalf("evidence history: policy changes=%d holds placed=%d released=%d", policies, placed, released)
+	}
 }

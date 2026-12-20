@@ -728,7 +728,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 252
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Property Operations canonical Business inventory",
       "legacy_operations": [],
       "target_operations": [],
@@ -739,12 +739,14 @@
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
         "TestCanonicalBusinessPropertyGraphFixture",
-        "TestGraphNeedsDirectStructureAndResourceAuthority"
+        "TestGraphNeedsDirectStructureAndResourceAuthority",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
       ],
       "negative_tests": [
         "TestCanonicalBusinessPropertyGraphFixture",
         "TestBusinessGraphOnlyAcceptsCanonicalPropertyRoot",
-        "TestGraphNeedsDirectStructureAndResourceAuthority"
+        "TestGraphNeedsDirectStructureAndResourceAuthority",
+        "TestCrossServiceCertificationFlows/POJ12_canonical_inventory_graph"
       ],
       "evidence": [
         {
@@ -753,7 +755,11 @@
         },
         {
           "artifact": "candidate-api-handoff.md",
-          "result": "Signed canonical hierarchy and summary fixture adopted a hotel in PostgreSQL 18 and verified visible room and asset links, pagination and counts. Sibling portfolio isolation, wrong branch, department denial, room-type filtering and scope revocation passed. The new routes still need an owning-process Gateway rehearsal."
+          "result": "Signed canonical hierarchy and summary fixture adopted a hotel in PostgreSQL 18 and verified visible room and asset links, pagination and counts. Sibling portfolio isolation, wrong branch, department denial, room-type filtering and scope revocation passed."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Gateway, combined Business and Verification processes passed the original and canonical inventory graph for one verified hotel. The graph showed the authorized portfolio, rooms and equipment and excluded its same-portfolio sibling. Department and branch denials and recovery passed with synthetic access decisions. Raw log SHA-256 9517ec1c84d90bd7f09a58877bce2401c0561314abed60449c28fdf4658d97d1."
         }
       ]
     },
@@ -1128,6 +1134,10 @@
         {
           "artifact": "payment-and-verification.md",
           "result": "Business KYB and operating capacity evidence use the exact signed company and authenticated account on attachment, submission and replay. Same-domain foreign and different-uploader documents were denied. Older draft evidence was rechecked and the original property-authority flow retained. The complete legal journey and separate title evidence scope remain open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Business Gateway fixture completed KYB and operating capacity after the attachment and submission guard was added. The same run verified legal title before allowing canonical hotel adoption."
         }
       ]
     },
@@ -1164,7 +1174,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 267
       },
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "target_module": "Media & Document",
       "legacy_operations": [],
       "target_operations": [],
@@ -1178,17 +1188,23 @@
         "TestAccessPolicyChange",
         "TestPublicUploadViaGateway",
         "TestSignedUploadScanAndDownload",
-        "TestDeletionAndRetention"
+        "TestDeletionAndRetention",
+        "TestOwnerConsumesRealProducerEvents/public_listing_media_and_retained_private_case_evidence"
       ],
       "negative_tests": [
         "TestCaseEvidenceAccess",
         "TestAccessPolicyChange",
-        "TestPropertyOriginMediaIsolation"
+        "TestPropertyOriginMediaIsolation",
+        "TestOwnerConsumesRealProducerEvents/public_listing_media_and_retained_private_case_evidence"
       ],
       "evidence": [
         {
           "artifact": "payment-and-verification.md",
-          "result": "Seven PostgreSQL-backed Media integrations passed with signed source grants, bounded download expiry, revoked access, public upload, case isolation, and independent legal holds and audit history. A combined owning-process rehearsal remains open."
+          "result": "Seven PostgreSQL-backed Media integrations passed with signed source grants, bounded download expiry, revoked access, public upload, case isolation, and independent legal holds and audit history."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Gateway upload, Media scan and signed Media access passed. Private case grants were exact and revocable, foreign release was denied, and both legal holds blocked deletion independently. PostgreSQL retained all six policy and hold audit entries. Raw log SHA-256 9517ec1c84d90bd7f09a58877bce2401c0561314abed60449c28fdf4658d97d1."
         }
       ]
     },

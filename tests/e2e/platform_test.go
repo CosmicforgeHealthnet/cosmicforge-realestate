@@ -183,6 +183,7 @@ type platformEnv struct {
 	captureFile string
 	// ownerDB is individual-owner-service's database (owner platform only).
 	ownerDB *testkit.Database
+	mediaDB *testkit.Database
 	// marketDB is marketplace-service's database (owner platform with domains).
 	marketDB *testkit.Database
 	// pmDB is property-manager-service's database (owner platform with domains).

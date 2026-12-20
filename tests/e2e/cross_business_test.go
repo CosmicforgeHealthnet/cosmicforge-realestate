@@ -353,6 +353,10 @@ func (b *bizEnv) node(id ids.ID) bizNode {
 // active property with physical stock, approved tax, rate and product, and
 // an open calendar.
 func (b *bizEnv) supplyBusiness() {
+	b.supplyBusinessWithPortfolio(nil)
+}
+
+func (b *bizEnv) supplyBusinessWithPortfolio(graph *graphHotel) {
 	t, p := b.t, b.p
 	// Operating capacity decided by the Verification Service.
 	capacity := dataOf[struct {
@@ -375,7 +379,12 @@ func (b *bizEnv) supplyBusiness() {
 	branch := dataOf[struct {
 		ID ids.ID `json:"id"`
 	}](t, b.must(b.owner, "POST", "/branches", map[string]any{"name": "Lagos branch", "timezone": "Africa/Lagos", "currency": "NGN"}, 201))
-	prop := dataOf[bizNode](t, b.must(b.owner, "POST", "/properties", map[string]any{"branch_id": branch.ID, "code": "LEKKI-SUITES", "name": "Lekki Suites", "capacity_code": "HOSPITALITY", "attributes": map[string]any{"classification": "HOTEL"}}, 201))
+	hotel := map[string]any{"branch_id": branch.ID, "code": "LEKKI-SUITES", "name": "Lekki Suites", "capacity_code": "HOSPITALITY", "attributes": map[string]any{"classification": "HOTEL"}}
+	if graph != nil {
+		graph.prepare(b, branch.ID)
+		hotel["portfolio_ids"] = []ids.ID{graph.portfolio}
+	}
+	prop := dataOf[bizNode](t, b.must(b.owner, "POST", "/properties", hotel, 201))
 	unit := dataOf[bizNode](t, b.must(b.owner, "POST", "/units", map[string]any{"parent_id": prop.ID, "code": "SUITE-101", "name": "Sea-view suite", "attributes": map[string]any{"classification": "APARTMENT", "capacity": 2}}, 201))
 	b.property, b.unit = prop.ID, unit.ID
 	deed := p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "deed.pdf", "application/pdf", pdf("certificate of occupancy"), map[string]any{"document_type": "TITLE_DEED"})
