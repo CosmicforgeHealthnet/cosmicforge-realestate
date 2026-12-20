@@ -985,20 +985,32 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 258
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Manager and Business property operations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
+      "positive_tests": [
+        "TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess",
+        "TestPMJ07BusinessListingViewingApplicationRealProcess",
+        "TestPMJ08BusinessTenancyRenewalRealProcess",
+        "TestPMJ14BusinessHotelOperationsRealProcess",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess"
+      ],
+      "negative_tests": [
+        "TestPMJ08BusinessTenancyRenewalRealProcess"
+      ],
       "evidence": [
         {
           "result": "Business preventive approval and delegated maintenance ran with an independent Property Manager and signed consolidated sources. Remaining letting, volume and hotel coverage is separate.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real canonical Business Manager appointment, fee, letting, tenancy, hotel and maintenance passed. An altered renewal did not spend approval, exact terms did, and local canonical reads returned actual scope data. Revocation ended tenancy and rent collection visibility. Independent signed Business commercial authority and original financial readbacks were retained. Raw log SHA-256 9989082f523efa7e1695bc9307180f19b8ef7d9ffaf21d1dde64a10d0c03b9d1."
         }
       ]
     },
@@ -1166,8 +1178,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 264
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Owner, Marketplace and Payment",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1176,13 +1188,21 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestRoutingAndUnknownOutcomeNeverRecharges",
-        "TestRefundUnknownPartialCapsAndSingleSubmission"
+        "TestRefundUnknownPartialCapsAndSingleSubmission",
+        "TestOwnerShortletPaymentRefundRealProcess",
+        "offline.py rehearse --paid-supply"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOwnerShortletPaymentRefundRealProcess"
+      ],
       "evidence": [
         {
           "artifact": "payment-and-verification.md",
           "result": "Payment resolved unknown outcomes and partial refunds through its original IDs in disposable integration tests. A cutover-spanning callback is still required."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Payment observed unknown and pending status before verified alias adoption and Owner restart. Legacy collection replay preserved its exact intent and receipt. Duplicate callback delivery kept one collection journal and did not add a charge or refund. A separate disposable paid source migration preserved the original financial references. Raw log SHA-256 9989082f523efa7e1695bc9307180f19b8ef7d9ffaf21d1dde64a10d0c03b9d1."
         }
       ]
     },

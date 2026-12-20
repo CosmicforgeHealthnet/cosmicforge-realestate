@@ -232,6 +232,7 @@ jobs:
           cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
           cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
           cases="$cases|TestOwnerShortletPaymentRefundRealProcess|TestPMJ22EventResilienceAndWorkerRestartRealProcess"
+          cases="$cases|TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess|TestPMJ07BusinessListingViewingApplicationRealProcess|TestPMJ08BusinessTenancyRenewalRealProcess|TestPMJ14BusinessHotelOperationsRealProcess"
           timeout=30m
           if [[ "$PROCESS_SUITE" == provider ]]; then
             cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess'

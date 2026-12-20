@@ -84,3 +84,17 @@ The three process tests below passed in 172.968 seconds including builds. Raw lo
 `TestPMJ11LandFitOutProfessionalRealProcess/personal_survey_report_and_owner_acceptance` passed. The Owner accepted the appointed surveyor's signed report after the running Media worker scanned it. The unsigned report, unrelated surveyor and unrelated Owner were denied. Source and Professional readbacks agreed on the accepted report and source version. The fixture used a signed, single-document Media grant and revoked it after source receipt. Automatic authenticated report metadata readback remains open.
 
 The subtest ran in 0.48 seconds and its full process parent passed in 22.89 seconds. The command took 116.423 seconds including builds. Raw log SHA-256 `72401058fea594832a03315cbb3a13bf45ceb8b3eda755c09e6e039bf00893f6`.
+
+## Pending payment and delegated Business operations
+
+Five consolidated process tests passed in 299.389 seconds including builds. Raw log SHA-256 `9989082f523efa7e1695bc9307180f19b8ef7d9ffaf21d1dde64a10d0c03b9d1`.
+
+| Process check | Result |
+| --- | --- |
+| `TestOwnerShortletPaymentRefundRealProcess` | Read back both UNKNOWN_OUTCOME and PENDING from the real Payment service. Adopted a canonical property alias and restarted the Owner host while the original intent stayed pending. The legacy checkout key retained its exact response and references. The authenticated callback, duplicate delivery, one collection receipt and one journal, signed allocation, and one original-instrument refund preserved the source links. The payment rail used the local provider double. |
+| `TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess` | A verified Business assigned a manager with the actual fee and volume mandate. The signed Manager client reached canonical source authority and the Payment-backed fee and collection readback passed. |
+| `TestPMJ07BusinessListingViewingApplicationRealProcess` | The manager acted on the exact approved Business property, listing and letting records through the canonical source. The original owner approvals and source authority remained in effect. |
+| `TestPMJ08BusinessTenancyRenewalRealProcess` | Independent source approval bound the exact renewal terms. Altered rent did not consume the approval. The approved offer created the correct renewal. The manager read the authoritative tenant and rent obligation, and revocation ended both reads. |
+| `TestPMJ14BusinessHotelOperationsRealProcess` | The manager operated only within the Business hotel mandate. Live hospitality, assignment and source permission decisions passed through the owner and manager processes. |
+
+Earlier real-process tests separately verified delegated Business maintenance, source permission restrictions, original-instrument refund and readback after restart.

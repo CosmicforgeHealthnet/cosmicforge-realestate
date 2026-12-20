@@ -1,6 +1,10 @@
 package e2e
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -76,8 +80,27 @@ func TestPMJ08BusinessTenancyRenewalRealProcess(t *testing.T) {
 		t.Fatalf("Business holds the withdrawal: %s", r.body)
 	}
 	approvalID := m.approved(t, "TENANCY_RENEW", renew, "Renew at 330,000 for 12 months")
-	if r := m.committed(t, "TENANCY_RENEW", renew, approvalID); r == nil {
-		t.Fatal("renewal offered")
+	checkRenewalApproval(t, m, approvalID, renew, "APPROVED")
+	altered := maps.Clone(renew)
+	altered["amount_minor"] = 330001
+	refused := p.as(m.tok, "POST", "/api/v1/property-manager/delegated-commands", map[string]any{
+		"mandate_source": "BUSINESS", "mandate_id": m.mandate, "action": "TENANCY_RENEW", "payload": altered, "approval_request_id": approvalID,
+	})
+	if refused.status != 409 || !strings.Contains(string(refused.body), "APPROVAL_DIGEST_MISMATCH") {
+		t.Fatalf("changed renewal amount was not rejected by digest: %d %s", refused.status, refused.body)
+	}
+	checkRenewalApproval(t, m, approvalID, renew, "APPROVED")
+	offered := m.committed(t, "TENANCY_RENEW", renew, approvalID)
+	renewalID, ok := offered["id"].(string)
+	if !ok || renewalID == "" || offered["state"] != "OFFERED" {
+		t.Fatalf("renewal not offered: %v", offered)
+	}
+	checkRenewalApproval(t, m, approvalID, renew, "USED")
+	source := businessTenancyRecord(t, b, "/renewals/"+renewalID)
+	if source.ID.String() != renewalID || source.State != "OFFERED" || source.Property != b.property || source.Subject != ten.ID ||
+		source.Amount != 330000 || source.Currency != "NGN" || source.Attributes.Assignment != m.assignment.ID ||
+		source.Attributes.Manager != m.id || source.Attributes.Command.IsZero() {
+		t.Fatalf("source did not hold the approved delegated offer: %+v", source)
 	}
 	if r := b.call(b.owner, "GET", "/tenancies/"+ten.ID.String(), nil); r.status != 200 {
 		t.Fatalf("tenancy read %d", r.status)
@@ -88,10 +111,88 @@ func TestPMJ08BusinessTenancyRenewalRealProcess(t *testing.T) {
 	if r := p.as(m.tok, "GET", "/api/v1/property-manager/tenancies"+q, nil); r.status != 200 || !strings.Contains(string(r.body), ten.ID.String()) {
 		t.Fatalf("manager reads the tenancy: %d %s", r.status, r.body)
 	}
-	if r := p.as(m.tok, "GET", "/api/v1/property-manager/rent-obligations"+q, nil); r.status != 200 {
-		t.Fatalf("manager reads rent obligations: %d %s", r.status, r.body)
-	}
+	checkBusinessRent(t, m, q, ten.ID, rent)
 	if r := p.as(m.tok, "GET", "/api/v1/property-manager/maintenance"+q, nil); r.status != 403 && r.status != 404 {
 		t.Fatalf("a record kind the delegation does not grant: %d", r.status)
+	}
+	cur := b.opsGet("/manager-assignments/" + m.assignment.ID.String())
+	b.must(b.owner, "POST", "/manager-assignments/"+m.assignment.ID.String()+"/revoke", map[string]any{"version": cur.Version, "reason": "Tenancy management ended"}, 200)
+	for _, kind := range []string{"tenancies", "rent-obligations"} {
+		denied := p.as(m.tok, "GET", "/api/v1/property-manager/"+kind+q, nil)
+		if (denied.status != 403 && denied.status != 404) || strings.Contains(string(denied.body), ten.ID.String()) {
+			t.Fatalf("revoked mandate read %s: %d %s", kind, denied.status, denied.body)
+		}
+	}
+}
+
+func checkRenewalApproval(t *testing.T, m *businessManager, id string, payload map[string]any, want string) {
+	t.Helper()
+	// The wire payload contains only text and an integer amount. Hash the
+	// exact action, Business assignment and submitted terms independently.
+	raw, err := json.Marshal(map[string]any{"assignment_id": m.assignment.ID.String(), "action": "TENANCY_RENEW", "payload": payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(raw)
+	list := dataOf[struct {
+		Items []map[string]any `json:"items"`
+	}](t, m.b.must(m.b.owner, "GET", "/manager-approval-requests?property_id="+m.b.property.String(), nil, 200))
+	for _, item := range list.Items {
+		if item["id"] != id {
+			continue
+		}
+		if item["action"] != "TENANCY_RENEW" || item["state"] != want || item["assignment_id"] != m.assignment.ID.String() ||
+			item["property_id"] != m.b.property.String() || item["manager_account_id"] != m.id.String() || item["digest"] != hex.EncodeToString(sum[:]) {
+			t.Fatalf("source approval did not bind the exact %s terms: %+v", want, item)
+		}
+		return
+	}
+	t.Fatalf("source omitted %s approval", want)
+}
+
+type tenancySourceRecord struct {
+	ID         ids.ID `json:"id"`
+	Property   ids.ID `json:"property_id"`
+	Subject    ids.ID `json:"subject_id"`
+	Kind       string `json:"kind"`
+	State      string `json:"state"`
+	Amount     int64  `json:"amount_minor"`
+	Currency   string `json:"currency"`
+	Attributes struct {
+		Assignment ids.ID `json:"delegated_by_assignment"`
+		Manager    ids.ID `json:"manager_account"`
+		Command    ids.ID `json:"pm_command_id"`
+	} `json:"attributes"`
+}
+
+func businessTenancyRecord(t *testing.T, b *bizEnv, path string) tenancySourceRecord {
+	t.Helper()
+	return dataOf[struct {
+		Record tenancySourceRecord `json:"record"`
+	}](t, b.must(b.owner, "GET", path, nil, 200)).Record
+}
+
+func checkBusinessRent(t *testing.T, m *businessManager, q string, tenancy ids.ID, rent int64) {
+	t.Helper()
+	view := dataOf[struct {
+		Mandate  ids.ID                `json:"mandate_id"`
+		Property ids.ID                `json:"property_id"`
+		Source   string                `json:"source"`
+		ReadAt   time.Time             `json:"read_at"`
+		Items    []tenancySourceRecord `json:"items"`
+	}](t, mustStatus(t, m.p.as(m.tok, "GET", "/api/v1/property-manager/rent-obligations"+q, nil), 200))
+	if len(view.Items) == 0 || view.Source != "business-operations-service" || view.Mandate != m.mandate || view.Property != m.b.property || view.ReadAt.IsZero() {
+		t.Fatalf("missing live rent schedule for Business mandate: %+v", view)
+	}
+	for _, item := range view.Items {
+		if item.ID.IsZero() || item.Property != m.b.property || item.Subject != tenancy || item.Kind != "RENT" || item.Amount != rent || item.Currency != "NGN" {
+			t.Fatalf("manager received an obligation outside the active tenancy: %+v", item)
+		}
+	}
+	// The scheduled rent is unchanged until an offer is actually accepted.
+	item := view.Items[0]
+	source := businessTenancyRecord(t, m.b, "/rent-obligations/"+item.ID.String())
+	if source.ID != item.ID || source.Subject != item.Subject || source.Property != item.Property || source.Amount != item.Amount || source.Currency != item.Currency {
+		t.Fatalf("manager and source disagree on obligation: %+v %+v", item, source)
 	}
 }

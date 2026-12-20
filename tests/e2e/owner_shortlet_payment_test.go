@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +34,7 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 	pid, lid := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", "SHORT_LET",
 		map[string]any{"max_guests": 2, "min_nights": 1, "check_in_time": "00:00", "check_out_time": "11:00"},
 		map[string]any{"currency": "NGN", "base_amount_minor": 5000000, "base_period": "NIGHT", "payment_cycle": "PER_STAY"}, 5, deed)
-	p.secureOwnerFixture(tok)
+	recovery := p.secureOwnerFixture(tok)
 	listing := "/api/v1/owner/listings/" + lid.String() + "/shortlet"
 	p.checked(p.ifMatch(tok, "PUT", listing+"/settings", 0, map[string]any{
 		"max_guests": 2, "min_nights": 1, "max_nights": 30, "check_in_time": "00:00", "check_out_time": "11:00",
@@ -112,26 +113,82 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		"components": []map[string]any{{"component_ref": "stay", "kind": "ACCOMMODATION", "amount_minor": amount, "recurrence": "ONE_TIME", "payer_ref": party}},
 	})
 	key := ids.New().String()
+	input := map[string]any{"business_type": kind, "quote_id": quote, "payer_email": email}
 	checkout := func() map[string]any {
 		t.Helper()
-		return dataMap(t, p.asUser(tok, "POST", path+"/collections", map[string]any{
-			"business_type": kind, "quote_id": quote, "payer_email": email,
-		}, key), 200)
+		return dataMap(t, p.asUser(tok, "POST", path+"/collections", input, key), 200)
 	}
 	intent := checkout()
 	if intent["wallet_id"] != wallet["wallet_id"] || checkout()["intent_id"] != intent["intent_id"] {
 		t.Fatal("checkout replay changed payer or intent")
 	}
 	ref, ok := strings.CutPrefix(intent["checkout_url"].(string), "https://checkout.paystack.test/")
-	if !ok || !p.paystack.pay(ref, "success") {
+	if !ok || ref == "" || ref != intent["reference"] {
+		t.Fatal("checkout reference changed")
+	}
+	if consolidatePropertyOperations() {
+		// POJ-24. The source has already issued a charge. Neither a provider
+		// ambiguity nor adopting a personal alias can authorize another one.
+		assertPending := func(state string) {
+			t.Helper()
+			receipt := get("/receipt")
+			q := receipt["quote"].(map[string]any)
+			payer := receipt["payer_context"].(map[string]any)
+			if receipt["collection_state"] != state || receipt["settlement_state"] != "PENDING" || receipt["funding_confirmed"] != false ||
+				receipt["intent_id"] != intent["intent_id"] || q["quote_id"] != quote.String() || q["business_ref"] != business ||
+				q["domain"] != "individual-owner" || q["payer_wallet_id"] != wallet["wallet_id"] || payer["source_account_id"] != guestID.String() ||
+				stay()["status"] != "PENDING_PAYMENT" {
+				t.Fatalf("expected original unpaid %s collection, got %v", state, receipt["collection_state"])
+			}
+		}
+		observe := func(status, want string) {
+			t.Helper()
+			if !p.paystack.pay(ref, status) {
+				t.Fatal("missing original charge")
+			}
+			current := post(platform.IndividualOwnerService, owner, "payment-intents/"+intent["intent_id"].(string)+"/verify", nil)
+			if current["state"] != want || current["reference"] != ref || current["intent_id"] != intent["intent_id"] {
+				t.Fatalf("expected %s provider readback", want)
+			}
+			assertPending(want)
+		}
+		observe("unrecognized", "UNKNOWN_OUTCOME")
+		observe("pending", "PENDING")
+		alias := p.verifyPersonalWorkspace(tok, recovery, ownerID, pid)
+		p.restartOwner()
+		const personal = "/api/v1/property-operations/personal"
+		detail := p.asUser(alias.access, "GET", personal+"/properties/"+alias.property.String(), nil, "")
+		if detail.header.Get("X-Canonical-Property-ID") != alias.property.String() || idOf(dataMap(t, detail, 200)) != pid.String() {
+			t.Fatal("adopted property lost its original binding after restart")
+		}
+		mustStatus(t, p.asUser(alias.access, "POST", personal+"/financial-business/"+id+"/collections", input, key), 403)
+		if !reflect.DeepEqual(checkout(), intent) {
+			t.Fatal("adopting a property changed the original keyed collection response")
+		}
+		assertPending("PENDING")
+	}
+	if !p.paystack.pay(ref, "success") {
 		t.Fatal("missing test charge")
 	}
-	for range 2 {
+	webhook := func() {
+		t.Helper()
 		if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", ref); r.status >= 300 {
 			t.Fatalf("shortlet webhook failed %d", r.status)
 		}
 	}
+	webhook()
 	testkit.Eventually(t, 45*time.Second, func() bool { return get("/receipt")["collection_state"] == "VERIFIED_SUCCESS" }, "guest collection unverified")
+	var receiptID, journalID ids.ID
+	if consolidatePropertyOperations() {
+		err := p.paymentDB.Pool.QueryRow(t.Context(), `SELECT c.receipt_id,c.journal_id
+			FROM collection_receipts c JOIN payment_intents i ON i.credited_journal_id=c.journal_id
+			WHERE i.intent_id=$1 AND c.provider_account_id=i.provider_account_id AND c.external_ref=$2`,
+			intent["intent_id"], ref).Scan(&receiptID, &journalID)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	webhook()
 	if get("/receipt")["funding_confirmed"] != false || stay()["status"] != "PENDING_PAYMENT" {
 		t.Fatal("guest confirmed from collection alone")
 	}
@@ -225,6 +282,37 @@ func TestOwnerShortletPaymentRefundRealProcess(t *testing.T) {
 		if res["intent_id"] != intent["intent_id"] || res["refunded_minor"] != float64(amount) || len(res["allocations"].([]any)) != 1 ||
 			current["status"] != "CANCELLED" || current["paid_minor"] != float64(amount) || current["refunded_minor"] != float64(amount) || current["refund_due_minor"] != float64(amount) {
 			t.Fatal("refund replay changed the original stay or payment")
+		}
+	}
+	if consolidatePropertyOperations() {
+		// Read-only cross-checks in the two disposable databases. One binding,
+		// credited journal, allocation and original-instrument remedy survive.
+		var preserved bool
+		err := p.ownerDB.Pool.QueryRow(t.Context(), `SELECT EXISTS(SELECT 1 FROM financial_core_business_bindings
+			WHERE business_type='shortlet_booking' AND business_id=$1 AND property_id=$2 AND owner_account_id=$3
+			AND quote_id=$4 AND intent_id=$5 AND amount_minor=$6 AND currency='NGN')`,
+			id, pid, ownerID, quote, intent["intent_id"], amount).Scan(&preserved)
+		if err != nil || !preserved {
+			t.Fatalf("original Owner binding missing: %v", err)
+		}
+		err = p.paymentDB.Pool.QueryRow(t.Context(), `SELECT COUNT(*)=1 FROM payment_intents i
+			JOIN locked_quotes q ON q.quote_id=i.locked_quote_id
+			JOIN collection_receipts c ON c.journal_id=i.credited_journal_id AND c.provider_account_id=i.provider_account_id
+			JOIN allocation_snapshots a ON a.intent_id=i.intent_id
+			JOIN allocation_lines l ON l.allocation_id=a.allocation_id
+			JOIN financial_cases f ON f.line_id=l.line_id
+			JOIN refund_attempts r ON r.case_id=f.case_id AND r.intent_id=i.intent_id AND r.line_id=l.line_id
+			WHERE i.intent_id=$1 AND i.provider_reference=$2 AND i.source_service='individual-owner-service'
+			AND q.quote_id=$3 AND q.source_service=i.source_service AND q.source_domain='individual-owner' AND q.business_ref=$4
+			AND c.receipt_id=$5 AND c.journal_id=$6 AND c.external_ref=$2 AND c.amount_minor=$7 AND c.currency='NGN'
+			AND c.wallet_id=q.payer_wallet_id AND c.wallet_id=r.payer_wallet_id
+			AND a.allocation_id=$8 AND l.line_id=$9 AND f.case_id=$10 AND r.refund_id=$11
+			AND r.original_reference=$2 AND r.state='CONFIRMED_REFUNDED' AND r.terminal_journal_id IS NOT NULL
+			AND (SELECT count(*) FROM payment_intents)=1 AND (SELECT count(*) FROM collection_receipts)=1
+			AND (SELECT count(*) FROM allocation_snapshots)=1 AND (SELECT count(*) FROM refund_attempts)=1`,
+			intent["intent_id"], ref, quote, business, receiptID, journalID, amount, allocation["allocation_id"], line["line_id"], caseID, attempt["refund_id"]).Scan(&preserved)
+		if err != nil || !preserved {
+			t.Fatalf("Payment lineage or original receipt changed: %v", err)
 		}
 	}
 	p.paystack.mu.Lock()

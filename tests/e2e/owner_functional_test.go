@@ -76,7 +76,9 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 			previous := p.t
 			p.t = t
 			defer func() { p.t = previous }()
-			p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID)
+			if alias := p.verifyPersonalWorkspace(tok, recovery, ownerID, prop.ID); alias.title != "Journey home" {
+				t.Fatal("unexpected adopted property title")
+			}
 		})
 	}
 
@@ -180,9 +182,14 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	}
 }
 
+type personalAlias struct {
+	access, title string
+	property      ids.ID
+}
+
 // verifyPersonalWorkspace adopts the verified identity and deed from the
 // running Owner journey. No grants, sessions or case decisions are seeded.
-func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sourceID ids.ID) {
+func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sourceID ids.ID) personalAlias {
 	t := p.t
 	const prefix = "/api/v1/property-operations"
 	call := func(bearer, method, path string, body any, want int) response {
@@ -303,9 +310,10 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 		Title string
 	}
 	original := dataOf[detail](t, call(tok, "GET", "/api/v1/owner/properties/"+sourceID.String(), nil, 200))
-	if original.ID != sourceID || original.Title != "Journey home" || dataOf[detail](t, alias) != original {
+	if original.ID != sourceID || dataOf[detail](t, alias) != original {
 		t.Fatal("legacy property identity changed")
 	}
+	return personalAlias{access: scope.Access, title: original.Title, property: item.ID}
 }
 
 func (p *platformEnv) verifyTitleConsent(t *testing.T, ownerToken string, property ids.ID) {
