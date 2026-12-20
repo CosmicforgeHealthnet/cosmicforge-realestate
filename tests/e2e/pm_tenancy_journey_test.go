@@ -24,7 +24,7 @@ import (
 // a second mandate checks the unpaid platform rent schedule and revocation.
 func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 	consolidated := consolidatePropertyOperations()
-	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, consolidated)
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1", ownerDepositFixture: "1"}, true, true, consolidated)
 	m := p.managedListing(t, "j08", []string{"property.view", "agreements.manage", "tenancy.manage", "notices.issue"})
 	runManagerLease(t, p, m, "OFF_PLATFORM")
 	if consolidated {
@@ -39,6 +39,11 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("signed lease "))
 	customer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+	var email string
+	if collection == "PLATFORM" {
+		email = "tenant-" + ids.New().String()[24:] + "@example.com"
+		_, customer.ActorID = p.domainAccount(platform.DomainMarketplace, email)
+	}
 	admin := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
 	committed := func(action string, payload map[string]any, approvalID string) map[string]any {
 		t.Helper()
@@ -75,7 +80,15 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 	tpl := p.checked(p.actor(platform.AdminService, admin, "POST", "/admin/agreement-templates", map[string]any{"code": code, "country": "NG", "agreement_kind": "RESIDENTIAL_LEASE",
 		"title": "TEST fixture, not legally approved", "document_media_id": deed, "clauses": []any{}}), 201)
 	terms := agreement["current_version"].(map[string]any)["terms"].(map[string]any)
-	terms["rent_collection"], terms["deposit_handling"], terms["deposit_minor"] = collection, "NONE", 0
+	terms["rent_collection"] = collection
+	if collection == "PLATFORM" {
+		if terms["deposit_minor"] != float64(residentialDepositMinor) {
+			t.Fatal("tenant did not accept the advertised annual lease deposit")
+		}
+		terms["deposit_handling"] = "PLATFORM"
+	} else {
+		terms["deposit_handling"], terms["deposit_minor"] = "NONE", 0
+	}
 	p.checked(p.ifMatch(tok, "PATCH", "/api/v1/owner"+ap, versionOf(agreement), map[string]any{"terms": terms, "template_id": idOf(tpl), "document_media_id": deed}), 200)
 	p.ownerCommand(tok, ap+"/submit-review", nil)
 
@@ -94,6 +107,7 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 	tenancyID := p.ownerCommand(tok, ap+"/activate", nil)["tenancy_id"].(string)
 
 	if collection == "PLATFORM" {
+		checkOwnerDeposit(t, p, m, tenancyID, agreement, customer, email)
 		checkManagerUnpaidRent(t, p, m, tenancyID)
 		return
 	}
@@ -153,7 +167,7 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 	p.checked(p.asUser(tok, "POST", reports+"/"+rid+"/comments", map[string]any{"kind": "ACKNOWLEDGEMENT", "body": "Thanks, noted"}, ids.New().String()), 201)
 }
 
-// This listing has one annual period, no deposit and no collection request.
+// Only the deposit was funded. The annual rent still has no collection request.
 // The Manager reads the live Owner schedule, without any Payment credentials.
 func checkManagerUnpaidRent(t *testing.T, p *platformEnv, m managedListing, tenancy string) {
 	t.Helper()

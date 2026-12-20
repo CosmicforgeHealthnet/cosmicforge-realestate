@@ -108,7 +108,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
 			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms"}
 		for k, v := range overrides {
-			if k != pmCanonicalFixture {
+			if k != pmCanonicalFixture && k != ownerDepositFixture {
 				m[k] = v
 			}
 		}
@@ -241,6 +241,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		if withPayment {
 			p.paystack, p.providerAccount = newPaystackDouble(t), ids.New()
 			providerConfig := fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE","SHORT_LET"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)
+			if consolidated && overrides[ownerDepositFixture] == "1" {
+				providerConfig = strings.Replace(providerConfig, `"SHORT_LET"`, `"SHORT_LET","RESIDENTIAL_DEPOSIT"`, 1)
+			}
 			if originalRefund {
 				providerConfig = originalInstrumentRefundConfig(p.paystack, providerConfig, "test-only-owner")
 			}
@@ -343,7 +346,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		gwEnv["GATEWAY_PROPERTY_OPERATIONS_ROUTE_ORIGINS"] = "true"
 	}
 	for k, v := range overrides {
-		gwEnv[k] = v
+		if k != ownerDepositFixture {
+			gwEnv[k] = v
+		}
 	}
 	for k, v := range gatewayUpstreams {
 		gwEnv[k] = v

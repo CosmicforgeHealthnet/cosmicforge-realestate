@@ -687,8 +687,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 249
       },
-      "status": "IN_PROGRESS",
-      "target_module": "Owner and Media",
+      "status": "DONE",
+      "target_module": "Owner, Media, Payment and Property Manager",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -703,13 +703,15 @@
         "TestResidentialLeaseLifecycle",
         "TestUtilitiesAndServiceCharges",
         "TestApplicationInquiryScope",
-        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening"
+        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening",
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess"
       ],
       "negative_tests": [
         "TestInquiriesAndViewings",
         "TestResidentialLeaseLifecycle",
         "TestApplicationInquiryScope",
-        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening"
+        "TestOwnerFunctionalJourneyWithRealServices/14_2_rental_application_signing_occupancy_inspection_and_reopening",
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess"
       ],
       "evidence": [
         {
@@ -727,6 +729,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real local Owner and Media preserved signed inquiry, viewing, tenancy and utility evidence through source restart. A separate exact-scope integration denied cross-customer and cross-listing inquiry linkage. The real Payment deposit proof remains pending. Raw log SHA-256 9adedc8188ab37586b741a8e44eea5c4f07ac14cfd6cbfc4c2c8fca513989e9f."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Listing, viewing, residential lease, signed utility history and restart readback passed in local processes. The exact tenant security deposit used the existing Payment policy and protected allocation, kept one journal on callback replay, and did not waive the initial rent requirement. Raw log SHA-256 541bc4ccf9aa475f6d6427ae3f01cc72d8f1c8f8673435dff15c0bb4ca217f5a."
         }
       ]
     },
@@ -905,8 +911,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 254
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Business, Marketplace, Property Manager and Payment",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -922,7 +928,10 @@
         "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
         "TestPMJ14BusinessHotelOperationsRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ14BusinessHotelOperationsRealProcess",
+        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport"
+      ],
       "evidence": [
         {
           "result": "Real front-desk registration, room readiness, assignment, check-in and departure supported a verified stay review. Folio, business-day, offline and other hospitality cases are tracked separately.",
@@ -931,6 +940,10 @@
         {
           "artifact": "test-and-certification-report.md",
           "result": "The retained Business HTTP and PostgreSQL fixtures verified audit close, folio completion, physical credential return, housekeeping and durable offline reconciliation. The local Marketplace and Business Manager process runs separately checked the real guest lifecycle. Raw log SHA-256 bdd6d49aea9a182a7b99a312cc34fdc28276dc1e800d43ba3804b582af3e6361."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The signed local hotel process covered funded arrival, guest registration and CRM, folio review, room readiness, manual access issue and return, business-day validation and durable offline reconciliation. The original signed Business integration separately closed the exact business day and preserved its immutable report. Raw log SHA-256 541bc4ccf9aa475f6d6427ae3f01cc72d8f1c8f8673435dff15c0bb4ca217f5a."
         }
       ]
     },

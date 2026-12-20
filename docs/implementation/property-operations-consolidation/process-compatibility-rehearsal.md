@@ -145,3 +145,10 @@ The consolidated topology completed two process tests and three selected subtest
 - The completed Owner land sale retained its original transfer and property IDs. A verified recipient accepted the seller's exact nomination, the Marketplace caller was denied decision authority, and the signed local Admin fixture completed the transfer. The prior owner lost access, and the recipient saw the prior transferred title and the new draft ownership record. Settlement used the existing off-platform sale option. The live Professional report was exercised in the separate Owner report process.
 
 The focused Owner and Business integrations also verified wrong inquiry actor and listing denial, current approval authority and unchanged historical decision policy. Raw log SHA-256 `a4f3bd1d304f22b2ee0795c478e6f7a9d8885505bc6b541e9ded5fd778fcd8ba`.
+
+## Business hotel access and Owner residential deposit
+
+The two process tests completed in 181.241 seconds. Raw log SHA-256 `541bc4ccf9aa475f6d6427ae3f01cc72d8f1c8f8673435dff15c0bb4ca217f5a`.
+
+- `TestPMJ14BusinessHotelOperationsRealProcess` exercised paid Marketplace booking, checked-in guest and registration, folio review, housekeeping and inspection under the Business mandate. An offline command for an obsolete room revision created one reconciliation task and could not change its receipt. A separate current Manager command assigned the room. Staff recorded issue and return of the exact manual key, and the source refused substitution and unauthorized close. The retained Business integration verified the normal business-day close and immutable report.
+- `TestPMJ08TenancyAgreementNoticeMoveOutRealProcess` exercised a Payment-backed security deposit in the scoped platform tenancy. The verified tenant, agreement and policy bound the original intent and protected allocation. Duplicate callbacks left one credited journal. Owner and Manager read the protected holding state. The signed source refused move-in while rent remained unpaid. The local Payment rail was a test double.

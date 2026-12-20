@@ -130,10 +130,19 @@ func TestPMJ14BusinessHotelOperationsRealProcess(t *testing.T) {
 	}
 	reservation := func() resDetail { return dataOf[resDetail](t, b.must(b.owner, "GET", "/reservations/"+rid, nil, 200)) }
 	v := reservation()
-	assigned := committed("HOTEL_ROOM_ASSIGN", map[string]any{"reservation_id": rid, "reservation_room_id": v.Rooms[0].ID.String(), "room_id": b.unit.String(),
-		"reservation_version": v.Reservation.Version, "room_status_version": inspected["version"], "slot": 1, "reason": "Assign the inspected suite for arrival"})
+	assignment := map[string]any{"reservation_id": rid, "reservation_room_id": v.Rooms[0].ID.String(), "room_id": b.unit.String(),
+		"reservation_version": v.Reservation.Version, "room_status_version": inspected["version"], "slot": 1, "reason": "Assign the inspected suite for arrival"}
+	var resolveOffline func()
+	if consolidatePropertyOperations() {
+		resolveOffline = b.rehearseHotelOfflineAssignment(t, *checkout.BusinessReservationID, assignment)
+		b.configureManualRoomAccess()
+	}
+	assigned := committed("HOTEL_ROOM_ASSIGN", assignment)
 	if assigned["state"] != "ASSIGNED" {
 		t.Fatalf("assignment %v", assigned)
+	}
+	if resolveOffline != nil {
+		resolveOffline()
 	}
 
 	// The front desk registers and checks the guest in (identity stays with
@@ -169,6 +178,9 @@ func TestPMJ14BusinessHotelOperationsRealProcess(t *testing.T) {
 		FolioID ids.ID `json:"folio_id"`
 	}
 	b.must(b.owner, "POST", "/reservations/"+rid+"/check-in", checkIn, 201).data(t, &stay)
+	if consolidatePropertyOperations() {
+		b.observeManualRoomAccess(t, stay.StayID, "ISSUE")
+	}
 
 	// Guest service by the manager.
 	request := committed("HOTEL_GUEST_REQUEST", map[string]any{"reservation_id": rid, "kind": "HOUSEKEEPING", "request": "Extra pillows requested by the guest"})
@@ -213,6 +225,9 @@ func TestPMJ14BusinessHotelOperationsRealProcess(t *testing.T) {
 		out["approval_id"] = b.approval("COMMERCIAL_PMS_DEPARTURE_DEBT", "pms:approve", "", &exposure, detail.Folio.Currency, map[string]any{"stay_id": stay.StayID, "command": withoutApproval(out)}, "PROPERTY", b.property)
 	}
 	b.must(b.owner, "POST", "/reservations/"+rid+"/check-out", out, 200)
+	if consolidatePropertyOperations() {
+		b.observeManualRoomAccess(t, stay.StayID, "REVOKE")
+	}
 	room := dataOf[struct {
 		State   string `json:"state"`
 		Version int64  `json:"version"`
