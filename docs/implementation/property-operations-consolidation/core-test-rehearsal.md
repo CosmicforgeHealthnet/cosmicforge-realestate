@@ -13,3 +13,7 @@ The full Property Operations Go module completed successfully against disposable
 The initial full run found three Owner contract tests still using paths relative to their previous module location. The fixture paths were corrected and the entire module was rerun. The passing log captured at 2026-12-20T04:43:51Z has SHA-256 `b5659a461bb826205b2097bdc11b5616cb100f8563f12f52927ed670a9de32a0`. It reflects the local candidate worktree before final staging certification.
 
 A subsequent run passed the signed `TestCanonicalMaintenanceOriginFixture` and all five `TestPropertyMaintenanceReadScope` subtests in 0.627 seconds for the package. Six focused authority integrations passed in 17.491 seconds. The 100-request samples took 116.6452 ms for isolated reads and 192.9207 ms for property adoption. The latter again committed one canonical property and one audit event. The signed fixture also denied a mismatched Verification authority and ambiguous or reassigned origin aliases. [Canonical API handoff](candidate-api-handoff.md)
+
+## Latest full module rerun
+
+The later full `go test -count=1 -timeout=18m -json ./...` run completed against the disposable PostgreSQL cluster with 174 top-level tests passing across 39 test-bearing packages. No test skips or failures were recorded. This run includes the 38 retained Owner and Business tests and the scoped Verification readback fix. Its raw JSONL capture has SHA-256 `75dee3993c7a1dac952ffc703f6c6acbb8724005112d2d0bae9551631933d28d`. Tagged fixtures and hosted race-instrumented process jobs have separate records.

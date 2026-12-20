@@ -1,0 +1,41 @@
+# Property Operations closure record
+
+**PARTIAL. Local consolidation candidate verified in the documented scopes.**
+
+The candidate starts from staging `12ede77a2df4c784309bd038a1b513e91fbe387f` on the isolated `property-operations-consolidation` branch. Live handover and external activation are pending separately.
+
+## Delivered and rehearsed
+
+- The Property Operations API, worker and migrate commands host both source schemas and their 99 origin migrations in one database. The disposable combined process stack verified 11 running components and 10 database owners.
+- The canonical identity and workspace paths verify source proof, MFA and current authority. Canonical property import and approved reads preserve qualified source IDs, audit and role boundaries. The expanded views cover property graph and selected utilities and maintenance reads.
+- The disposable migration restored 595 origin tables, reconciled 405 fixture rows, resumed two induced interruptions and replayed without duplicate effects. The recovery drill reconciled 407 rows, preserved exact event IDs and blocked simple reversal after the first committed target write.
+- Real local counterpart tests covered signed maintenance, Marketplace publication and checkout, Professional findings, Media evidence, Admin disputes, Payment refunds, and broker recovery. The canonical module, mobile shell, two production web builds and focused counterpart integrations have separate records.
+- The Provider register preserves all 428 requirement groups, 43 journeys and 133 V5 crosswalk entries. The exact-SHA collector checks the final topology and package paths alongside the original release criteria.
+
+## Counterpart results
+
+| Owner | Local verification |
+| --- | --- |
+| Property Manager | Signed maintenance, restart readback and original-instrument refund passed. Corporate mandate revocation denied a new source action. |
+| Vendor & Artisan | Both public legacy prefixes passed live local compatibility. The original four contention gates passed, and 38 Origin tests ran in the retained packages. |
+| Marketplace | Real listing discovery and a paid stay with signed Business confirmation passed. Both production web builds used their existing lockfiles. |
+| Professional Services | Exact appointment, actor, company and property scope checks passed locally. The real corporate process recorded findings, approved evidence and completed the source milestone. |
+| Payment | Focused caller, wallet and ledger behavior passed. Local real-process Payment verified refunds on the original instruments using provider doubles. |
+| Verification | Real source case readback, typed isolation, expiry and authentication checks passed. Canonical import uses signed source account and organisation context. |
+| Admin | The real Business dispute proceeded through independent maker and checker to source enforcement. Focused financial authority checks passed. |
+| Media & Document | The real Professional evidence path and focused private-media checks passed. Verification owns the legal decision. |
+| Notification | Original Owner OTP and the Business employee invitation were delivered by the real local Notification worker to the isolated SMTP capture. |
+| Gateway and runtime | Real origin paths share the combined API. Signed issuer, actor and session checks, synthetic broker recovery and the disabled topology review passed. |
+
+## Completion gates
+
+| Gate | State |
+| --- | --- |
+| Interactive product capabilities | Canonical promotion of further interactive operations requires per-action resource and permission proof. Original application routes remain available through the scoped origins in the candidate. |
+| Complete journey certification | The register gives the observed scope for each of the 46 journeys. Full Owner, Business, Property Manager, Provider and counterpart integration certification remains open. |
+| Release configuration | The configuration examples are pending review. Final staging requires the reviewed retirement of the two separate origin runtime entries and exact source and broker binding. |
+| Hosted proof | The starting SHA has successful runs for all five workflows. The exact final SHA, successful workflow URLs and eleven immutable image digests are pending. |
+| Mobile | The Flutter shell has functional signed sessions, staff invitation and workspace access, with limited operation screens. Final design, physical-device verification, push/deep-link release and remaining feature screens are pending. |
+| Live migration and cutover | Synthetic rehearsal is recorded. Live snapshots, release approval, cutover, reconciliation and provider activation remain separate operational work. |
+
+[Workstream and journey register](requirement-regression-matrix.md) · [Test and certification report](test-and-certification-report.md) · [Staging readiness](staging-readiness.md) · [External activation register](external-activation-register.md)

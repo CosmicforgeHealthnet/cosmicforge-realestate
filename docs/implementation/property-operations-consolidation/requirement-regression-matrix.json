@@ -128,6 +128,10 @@
         {
           "result": "Workspace and property authority are keyed by origin and UUID. Verified property import and origin reads are under validation.",
           "artifact": "canonical-property-and-data-model.md"
+        },
+        {
+          "artifact": "candidate-api-handoff.md",
+          "result": "Exact origin readback checks bind imported property grants to their verification, source account, workspace and source property alias. Six focused authority integrations passed, including 100 simultaneous reads and 100 convergent adoptions."
         }
       ]
     },
@@ -152,6 +156,10 @@
         {
           "result": "Owner handlers and migrations ported. An explicit canonical property view is wired. Feature and counterpart coverage remains open.",
           "artifact": "legacy-api-and-event-map.md"
+        },
+        {
+          "artifact": "candidate-api-handoff.md",
+          "result": "Five canonical personal property views for utilities, meter readings, bills, observations and preventive schedules passed signed legacy permission, cross-property filter and grant revocation checks."
         }
       ]
     },
@@ -200,6 +208,10 @@
         {
           "result": "The Business fixture proved live Manager mandate readback and immediate revocation. PM-side source binding is being verified.",
           "artifact": "cross-service-integration-register.md"
+        },
+        {
+          "result": "The signed Manager maintenance process rerun passed, including preventive delegation, restart readback and one original-instrument refund. Other mandate and property workflows remain separately tracked.",
+          "artifact": "process-compatibility-rehearsal.md"
         }
       ]
     },
@@ -224,6 +236,10 @@
         {
           "result": "Counterpart dependencies and the complete Provider source regression inventory were mapped.",
           "artifact": "vendor-artisan-regression-map.md"
+        },
+        {
+          "result": "The focused counterpart run passed 34 Admin, Payment, Verification, Media, Notification and origin checks. Professional exact grant tests also passed. Complete counterpart certification remains pending.",
+          "artifact": "payment-and-verification.md"
         }
       ]
     },
@@ -300,6 +316,14 @@
         {
           "result": "Flutter shell and representative real API clients tested locally. Disposable real gateway test is in progress.",
           "artifact": "frontend-handoff.md"
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "All 52 Flutter tests passed, including Business invitation, authenticator setup, exact role and membership readback, staff property-authority denial and suspension. The signed invitation rehearsal has its own gate."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "A signed loopback staff process fully passed actual SMTP invitation, activation and failed replay, TOTP enrollment, fresh MFA, representative-first workspace creation, distinct staff role and suspended access denial."
         }
       ]
     },
@@ -328,6 +352,14 @@
         {
           "result": "The full Property Operations Go module passed 134 top-level tests with zero skips. Local contention checks verified canonical property grants and idempotent adoption under 100 simultaneous calls.",
           "artifact": "core-test-rehearsal.md"
+        },
+        {
+          "result": "Three 100-request fixtures and the focused counterpart authorization checks passed their local invariants. Remaining concurrency gates, race-instrumented process tests and exact release results are pending.",
+          "artifact": "security-and-load-results.md"
+        },
+        {
+          "artifact": "security-and-load-results.md",
+          "result": "The original independent Provider stock, crew, rental and role pause gates passed with their measured invariant outcomes."
         }
       ]
     },
@@ -352,6 +384,10 @@
         {
           "result": "Preparation is local and additive. Final 11-image cutover topology and exact staging SHA certification are gated.",
           "artifact": "progress.md"
+        },
+        {
+          "result": "Both production web builds passed locally. The two origin retirements and current hosted evidence remain open.",
+          "artifact": "process-compatibility-rehearsal.md"
         }
       ]
     }
@@ -364,7 +400,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 241
       },
-      "status": "OPEN",
+      "status": "DONE",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -372,9 +408,21 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestOwnerAccountJourneyThroughGateway",
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "Both signed mobile origin rehearsals exercised original register or sign-in endpoints through the real Gateway and consolidated host. The full historical Owner process regression has a separate run."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The historical Owner account journey passed against the consolidated API and worker through the original Owner route, including registration, confirmation, login, refresh, replay denial, restriction and logout. The Business process and signed mobile registration and login also passed through the original Business routes."
+        }
+      ]
     },
     {
       "id": "POJ-02",
@@ -383,7 +431,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 242
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -393,7 +441,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The real Owner fixture completed original registration, email confirmation, genuine MFA and canonical enrollment. Full ownership-verification onboarding remains separate."
+        }
+      ]
     },
     {
       "id": "POJ-03",
@@ -402,7 +455,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 243
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -410,9 +463,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The corporate setup ran through the real Business, Verification and Admin processes for the hospitality and procurement flows. Full KYB and role-policy coverage remains separate."
+        }
+      ]
     },
     {
       "id": "POJ-04",
@@ -421,7 +481,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 244
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -429,9 +489,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "Signed workspace import and current origin membership passed. Person and company authority remain separate and consent-based source linking was verified. A complete mobile dual-workspace journey remains open."
+        }
+      ]
     },
     {
       "id": "POJ-05",
@@ -464,7 +532,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 246
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -474,7 +542,16 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The Flutter client tests cover guided acceptance, new staff MFA setup, existing account acceptance and mandatory relogin, exact company and membership version, denial of property import and suspension. Earlier real-process sessions verify source membership readback, with first invitation delivery tracked separately."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The signed staff rehearsal passed actual SMTP invitation, fresh MFA with one consumed recovery code, staff bootstrap denial, representative workspace creation, exact source role and grants, and suspension denial. The complete multi-company and branch combinations remain separate."
+        }
+      ]
     },
     {
       "id": "POJ-07",
@@ -483,7 +560,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 247
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -491,9 +568,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCanonicalMaintenanceOriginFixture"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "candidate-api-handoff.md",
+          "result": "A property.view-only representative can access permitted Owner views and is denied stronger capabilities. Exact verified Business legal representatives and employees are independently distinguished. Title-transfer and co-owner consent process runs remain open."
+        }
+      ]
     },
     {
       "id": "POJ-08",
@@ -502,7 +586,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 248
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -510,9 +594,18 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestPropertyOperationsWorkspaceAndPropertyAuthority",
+        "TestScopedPropertyReadsUnderConcurrentRequests",
+        "TestPropertyListRequiresCurrentWorkspaceGrant"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "Canonical imports and lists use qualified IDs and reviewed origin paths. The snapshot retained original ownership and graph rows, reported duplicate candidates and confirmed old IDs. Ambiguous or reassigned aliases fail closed."
+        }
+      ]
     },
     {
       "id": "POJ-09",
@@ -521,7 +614,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 249
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -529,9 +622,21 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestOwnerConsumesRealProducerEvents"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "candidate-api-handoff.md",
+          "result": "The signed canonical route rehearsal passed five Owner utility and maintenance read views while retaining each source permission check. The broad personal lifecycle remains separately tracked."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The original Owner real-process rental and producer tests passed listing, tenant application, signing, occupancy, inspection and reopening. The exact utility and history endpoints have focused canonical evidence. Remaining full deposit and cross-service cases are tracked separately."
+        }
+      ]
     },
     {
       "id": "POJ-10",
@@ -540,7 +645,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 250
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -548,9 +653,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestPMJ11LandFitOutProfessionalRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The Owner land sale diligence, milestones, closing and withdrawal passed. The separate Manager and Professional test verified signed fit-out approvals, verified credential discovery, appointment and a refused out-of-scope data room."
+        }
+      ]
     },
     {
       "id": "POJ-11",
@@ -559,7 +672,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 251
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -567,9 +680,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Owner shortlet hold, stay, property access, turnover and completion passed. Cancellation, availability contention and separate finance checks remain open."
+        }
+      ]
     },
     {
       "id": "POJ-12",
@@ -578,7 +698,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 252
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -586,9 +706,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Real Business inventory and policies supported published lodging supply and room assignment. Branch and department restrictions have separate evidence requirements.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-13",
@@ -597,7 +724,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 253
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -605,9 +732,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The consolidated process passed listing publication, Marketplace discovery, a real hold, test-instrument booking, confirmation and verified stay review. Broader supply and pricing cases remain open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-14",
@@ -616,7 +750,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 254
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -624,9 +758,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Real front-desk registration, room readiness, assignment, check-in and departure supported a verified stay review. Folio, business-day, offline and other hospitality cases are tracked separately.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-15",
@@ -635,7 +776,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 255
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -643,9 +784,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The real Business and Professional processes projected the appointment and development workflow, then approved a milestone on verified Media evidence. Broader project and financial authority remain separately tracked.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-16",
@@ -673,7 +821,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 257
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -681,9 +829,22 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess",
+        "TestPMJ20DelegatedCommandsAndRevocationRealProcess",
+        "TestOwnerFunctionalJourneyWithRealServices"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The independent Process and signed authority layer remains intact. Focused property authority checks and real Business mandates are complementary evidence. The full personal mandate journey remains open."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The consolidated Owner fixture verified personal Manager mandate changes, retained history, actual listing and maintenance commands, and denial after revocation. Full fee, expiry and handover variants remain separately tracked."
+        }
+      ]
     },
     {
       "id": "POJ-18",
@@ -692,7 +853,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 258
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -702,7 +863,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Business preventive approval and delegated maintenance ran with an independent Property Manager and signed consolidated sources. Remaining letting, volume and hotel coverage is separate.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-19",
@@ -711,7 +877,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 259
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -719,9 +885,25 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows",
+        "TestPMJ20DelegatedCommandsAndRevocationRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The Manager process confirmed signed recovery after a lost response and one original-instrument refund. Full source revocation and expiry process coverage remains open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "result": "The broader process test also revoked a Business mandate, denied the next delegated command at source and observed the permission projection. Expiry and other mandate cases remain open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real personal mandate test confirmed the original Owner command, forbidden availability action and denied maintenance after revocation. The independent corporate and restart replay runs provide complementary evidence."
+        }
+      ]
     },
     {
       "id": "POJ-20",
@@ -730,7 +912,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 260
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -738,9 +920,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real consolidated Provider journey exercised both prefixes, signed personal and company authority, accepted service assignments, correction and warranty. Independent final Provider certification remains required."
+        }
+      ]
     },
     {
       "id": "POJ-21",
@@ -749,7 +939,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 261
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -757,9 +947,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The corporate appointment subtest passed through the Professional, Verification, Media and Business processes, including independent findings and milestone approval. The personal real-process case remains open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-22",
@@ -768,7 +965,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 262
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -776,9 +973,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The Business supply scenario passed production-shaped Marketplace and Payment processes with test provider events. Owner supply and all replay cases still require combined evidence.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-23",
@@ -787,7 +991,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 263
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -797,7 +1001,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Focused Payment and counterpart tests exercised exact source wallet, policy and reference resolution. The Manager rerun confirmed one original-instrument refund. The full payment lifecycle remains pending consolidation certification.",
+          "artifact": "payment-and-verification.md"
+        }
+      ]
     },
     {
       "id": "POJ-24",
@@ -806,7 +1015,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 264
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -814,9 +1023,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestRoutingAndUnknownOutcomeNeverRecharges",
+        "TestRefundUnknownPartialCapsAndSingleSubmission"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Payment resolved unknown outcomes and partial refunds through its original IDs in disposable integration tests. A cutover-spanning callback is still required."
+        }
+      ]
     },
     {
       "id": "POJ-25",
@@ -825,7 +1042,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 265
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -833,9 +1050,22 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestPropertyOriginCaseIsolation",
+        "TestExpiryAndReverify",
+        "TestOperatingCapacityTypeBoundToCapacityCode"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "The real Verification service and signed origin adapter fixtures checked exact case isolation, current identity evidence, expiry and typed capacity. The complete migration/representation journey remains open."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The signed invitation rehearsal verified an original Business verification refresh and then a real Verification API readback during canonical import. Its disposable KYB decision was seeded explicitly. Separate source-scoped readback tests verified signed Owner and Business claims."
+        }
+      ]
     },
     {
       "id": "POJ-26",
@@ -844,7 +1074,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 266
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -852,9 +1082,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Admin dispute resolution completed through independent maker and checker approval, authoritative Business outcome, account enforcement and restoration. Appeal and financial actions remain separate.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-27",
@@ -863,7 +1100,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 267
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -871,9 +1108,19 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestPropertyOriginMediaIsolation",
+        "TestCaseEvidenceAccess",
+        "TestAccessPolicyChange",
+        "TestPublicUploadViaGateway"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Media checks covered signed source grants, ownership, public upload and rejected cross-origin evidence. Full legal holds and history remain separately tracked."
+        }
+      ]
     },
     {
       "id": "POJ-28",
@@ -882,7 +1129,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 268
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -890,9 +1137,21 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestPropertyOriginRecipientIsolation",
+        "TestRecipientIsolationAndCallerPolicy"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Signed recipient separation passed. Owner email and MFA delivery ran against a real Notification worker and local SMTP capture. Broader invitation, push, booking and approval replay remain separately tracked."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The real Notification API and worker delivered the Business employee invitation to a local SMTP capture. The signed client completed activation and denied invite replay. Push and the complete booking and approval notification set remain open."
+        }
+      ]
     },
     {
       "id": "POJ-29",
@@ -958,6 +1217,10 @@
         {
           "result": "Disposable cutover and recovery verified both source writer fences, pre-write rollback, preserved event IDs, and refusal after an accepted target write.",
           "artifact": "cutover-and-rollback.md"
+        },
+        {
+          "result": "Disposable drill verified both writer fences, pre-write reverse, after-write recovery, exact event IDs and two interrupted batches. Live handover remains outside this run.",
+          "artifact": "cutover-and-rollback.md"
         }
       ]
     },
@@ -976,12 +1239,20 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestOwnerAccountJourneyThroughGateway",
+        "TestOwnerListenerCollision",
+        "TestOwnerRealProcessTracingAndReadinessRecovery"
+      ],
       "negative_tests": [],
       "evidence": [
         {
           "result": "Signed gateway route and actor separation tests passed. Real Business fixture verified legacy alias receipt replay. Full canonical equivalence remains open.",
           "artifact": "legacy-api-and-event-map.md"
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The original Owner path and JWKS reached the consolidated API, with separate candidate, Business and Owner issuer trust. Real log tracing, wrong-listener refusal and recovery passed. Other exact canonical action-equivalence checks remain open."
         }
       ]
     },
@@ -992,7 +1263,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 273
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1000,9 +1271,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "Real JetStream and worker recovery replayed a command once under the original idempotency key and confirmed origin permission restriction. The complete event and queue suite is outstanding.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-34",
@@ -1025,6 +1303,10 @@
         {
           "result": "100 concurrent signed reads preserved property grant isolation, and 100 competing property adoptions produced one canonical reference and one audit event.",
           "artifact": "core-test-rehearsal.md"
+        },
+        {
+          "result": "The 100-request local fixtures checked signed authorization, one canonical property adoption and Provider stock capacity. Other contention cases remain open.",
+          "artifact": "security-and-load-results.md"
         }
       ]
     },
@@ -1053,6 +1335,14 @@
         {
           "result": "Both signed Owner and Business mobile authentication rehearsals passed. The Business property alias checked the original inventory record and denied access on staff suspension.",
           "artifact": "frontend-handoff.md"
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "All 52 current Flutter tests passed. Separate signed Owner and Business gateway flows covered MFA, exchange, aliases and account boundaries. Fresh invitation delivery is tracked separately."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The real staff process added signed end-to-end invitation, MFA, role separation, company workspace and suspension evidence to the 52 local Flutter cases and two earlier signed origin flows. Device integration remains separate."
         }
       ]
     },
@@ -1063,7 +1353,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 276
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1071,9 +1361,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossPlatformBootsEveryOwningService",
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real candidate topology and focused counterpart tests passed. All five hosted checks at the starting SHA are historical. The complete profile at the final SHA remains open."
+        }
+      ]
     },
     {
       "id": "POJ-37",
@@ -1082,7 +1380,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 277
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1090,9 +1388,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVendorArtisanPublicRouteCompatibility"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Provider journey reconciled a protected personal purchase and a Business hotel wholesale purchase against signed allocations. A complete original staff/budget and competition replay remains open."
+        }
+      ]
     },
     {
       "id": "POJ-38",
@@ -1101,7 +1406,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 278
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1109,9 +1414,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVendorArtisanPublicRouteCompatibility"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The Provider journey performed a gateway stock race and original-instrument refunds. An isolated Marketplace process also completed a paid checkout. The named multi-vendor mixed checkout process remains open."
+        }
+      ]
     },
     {
       "id": "POJ-39",
@@ -1139,7 +1451,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 280
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1147,9 +1459,16 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The corporate Professional appointment and Business milestone approval passed signed Verification and Media with independent findings. The full BOQ-to-construction path remains open."
+        }
+      ]
     },
     {
       "id": "POJ-41",
@@ -1158,7 +1477,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 281
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1168,7 +1487,12 @@
       "consumer_impact": [],
       "positive_tests": [],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "result": "The independent Provider and Manager processes verified signed maintenance, corrective work, original terms and command recovery. Remaining scope and contention cases are open.",
+          "artifact": "process-compatibility-rehearsal.md"
+        }
+      ]
     },
     {
       "id": "POJ-42",
@@ -1201,7 +1525,7 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 283
       },
-      "status": "OPEN",
+      "status": "IN_PROGRESS",
       "target_module": null,
       "legacy_operations": [],
       "target_operations": [],
@@ -1209,9 +1533,17 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestVendorArtisanPublicRouteCompatibility",
+        "TestPMJ10BusinessMaintenanceArtisanRealProcess"
+      ],
       "negative_tests": [],
-      "evidence": []
+      "evidence": [
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The Provider and Manager processes verified original-instrument refunds, protected purchase and returns, warranty and one repair transfer. The full POS and during-cutover replay remain open."
+        }
+      ]
     },
     {
       "id": "POJ-44",
@@ -1219,25 +1551,6 @@
       "source": {
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 284
-      },
-      "status": "OPEN",
-      "target_module": null,
-      "legacy_operations": [],
-      "target_operations": [],
-      "entity_map": [],
-      "migration_transform": null,
-      "authorization": null,
-      "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": []
-    },
-    {
-      "id": "POJ-45",
-      "description": "Provider concurrency gates: repeat all four documented contention scenarios (stock, crew allocation, rental and role pause), inspect current named tests, verify expected conflicts/denials and timing; refresh generated inventory and preserve all mapped requirement and V5 evidence.",
-      "source": {
-        "path": "docs/implementation/property-operations-consolidation/master-plan.md",
-        "line": 285
       },
       "status": "IN_PROGRESS",
       "target_module": null,
@@ -1247,12 +1560,48 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
+      "positive_tests": [
+        "TestProviderUpgradePreservesLegacyArtisanIdentity",
+        "TestBoundedOutboxReplay",
+        "TestOwnerWorkOverRealJetStream"
+      ],
+      "negative_tests": [],
+      "evidence": [
+        {
+          "artifact": "provider-evidence.md",
+          "result": "The Provider migration-208 catalogue, retained identity upgrade, restore and replay, Owner work over JetStream and bounded outbox replay all passed. A separate consolidated process test checks worker and consumer recovery across service boundaries."
+        }
+      ]
+    },
+    {
+      "id": "POJ-45",
+      "description": "Provider concurrency gates: repeat all four documented contention scenarios (stock, crew allocation, rental and role pause), inspect current named tests, verify expected conflicts/denials and timing; refresh generated inventory and preserve all mapped requirement and V5 evidence.",
+      "source": {
+        "path": "docs/implementation/property-operations-consolidation/master-plan.md",
+        "line": 285
+      },
+      "status": "DONE",
+      "target_module": null,
+      "legacy_operations": [],
+      "target_operations": [],
+      "entity_map": [],
+      "migration_transform": null,
+      "authorization": null,
+      "consumer_impact": [],
+      "positive_tests": [
+        "TestMultiSellerCommitments",
+        "TestCompanyFieldTeams",
+        "TestRentalReservationContention"
+      ],
       "negative_tests": [],
       "evidence": [
         {
           "result": "The gateway stock case ran 100 concurrent requests with one acceptance and 99 conflicts. Remaining contention evidence is pending.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "security-and-load-results.md",
+          "result": "Repeated all four original Provider contention gates locally with 100 requests per scenario. Stock, crew and rental each produced one success and 99 conflicts. Role pause blocked all 100 attempts including eight in flight and left stock and commitments untouched. Final hosted provenance is tracked in POJ-46."
         }
       ]
     },
@@ -1276,6 +1625,10 @@
       "evidence": [
         {
           "result": "The Provider public compatibility process test passed on the local candidate topology. Mapped complete suites and exact final staging workflows are pending.",
+          "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "result": "Production builds for Provider and Marketplace passed. The full exact-SHA interoperability and artifact gate remains open.",
           "artifact": "process-compatibility-rehearsal.md"
         }
       ]

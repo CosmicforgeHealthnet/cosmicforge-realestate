@@ -60,6 +60,17 @@
         "TestCompanyFieldTeams": "services/vendor-artisan-service/tests/integration/service_bookings_test.go",
         "TestRentalReservationContention": "services/vendor-artisan-service/tests/integration/rentals_test.go"
       }
+    },
+    {
+      "id": "provider-upgrade-and-recovery",
+      "artifact": "provider-evidence.md",
+      "tests": {
+        "TestProviderDatabaseCatalogue": "services/vendor-artisan-service/tests/integration/database_catalogue_test.go",
+        "TestOwnerWorkOverRealJetStream": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
+        "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
+        "TestProviderRouteAuthenticationBoundary": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
+        "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go"
+      }
     }
   ]
 }

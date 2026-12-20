@@ -69,6 +69,17 @@
           "TestMultiSellerCommitments": "services/vendor-artisan-service/tests/integration/commitments_test.go",
           "TestRentalReservationContention": "services/vendor-artisan-service/tests/integration/rentals_test.go"
         }
+      },
+      {
+        "artifact": "provider-evidence.md",
+        "id": "provider-upgrade-and-recovery",
+        "tests": {
+          "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
+          "TestOwnerWorkOverRealJetStream": "services/vendor-artisan-service/tests/integration/owner_work_test.go",
+          "TestProviderDatabaseCatalogue": "services/vendor-artisan-service/tests/integration/database_catalogue_test.go",
+          "TestProviderRouteAuthenticationBoundary": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go"
+        }
       }
     ],
     "scope": "LOCAL_DEVELOPMENT"
@@ -92,6 +103,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -120,6 +134,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -147,7 +164,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestProviderEmailAccessCreatesOrReusesIdentity": "services/vendor-artisan-service/tests/integration/provider_email_test.go",
@@ -165,7 +189,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestStagingBrokerPermissions": "shared/go/events/jetstream/staging_acl_test.go",
@@ -183,7 +214,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go"
@@ -222,7 +260,14 @@
       "kind": "requirements",
       "section": 1,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestLegacyManifestBoundaries": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
         "TestProviderUpgradePreservesLegacyArtisanIdentity": "services/vendor-artisan-service/tests/integration/provider_migration_test.go",
@@ -241,6 +286,15 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -386,7 +440,14 @@
       "kind": "requirements",
       "section": 2,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestConcurrentRefreshSameTokenOnlyOneWins": "shared/go/sessions/sessions_test.go",
         "TestCrossDomainTokenMisuse": "gateway/api-gateway/internal/server/server_test.go",
@@ -4903,6 +4964,9 @@
         "runs_by_test": {
           "TestCompanyFieldTeams": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -5138,7 +5202,14 @@
       "kind": "requirements",
       "section": 25,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestMarketplaceProviderInvalidation": "services/marketplace-service/tests/integration/source_refresh_test.go",
         "TestMarketplaceProviderRefreshBroker": "services/marketplace-service/tests/integration/source_refresh_broker_test.go",
@@ -10546,6 +10617,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -10619,6 +10693,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -10648,6 +10725,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -10673,6 +10753,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -10719,11 +10802,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -10784,7 +10882,14 @@
       "kind": "requirements",
       "section": 53,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestLeasedRunsOnOneReplicaAtATime": "shared/go/domainkit/lease_test.go",
@@ -10805,6 +10910,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
             "candidate-process"
           ],
@@ -10833,7 +10941,17 @@
       "kind": "requirements",
       "section": 53,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -10852,7 +10970,17 @@
       "kind": "requirements",
       "section": 53,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestBoundedOutboxReplay": "services/vendor-artisan-service/tests/integration/recovery_test.go",
         "TestHealthReadyVersion": "gateway/api-gateway/internal/server/server_test.go",
@@ -10920,6 +11048,12 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -10950,6 +11084,9 @@
           ],
           "TestOwnerSupplyOrder": [
             "retained-origin-suites"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -10974,7 +11111,17 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderDatabaseCatalogue": "services/vendor-artisan-service/tests/integration/database_catalogue_test.go",
         "TestProviderExpiryBatchSkipsLockedCredential": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -10992,7 +11139,17 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestIndividualSupplyInvoice": "services/payment-service/tests/integration/company_purchase_test.go",
         "TestManagedSupplyRefund": "services/vendor-artisan-service/tests/integration/managed_fulfillment_test.go",
@@ -11010,7 +11167,14 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestAuthSensitiveRateLimitAndRedisOutage": "gateway/api-gateway/internal/server/server_test.go",
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -11029,7 +11193,14 @@
       "kind": "requirements",
       "section": 54,
       "status": "OPEN",
-      "target_pass_evidence": null,
+      "target_pass_evidence": {
+        "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ]
+        },
+        "scope": "LOCAL_DEVELOPMENT"
+      },
       "test_sources": {
         "TestProviderCommandReceiptIsolation": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
         "TestProviderConsumerQuarantine": "services/vendor-artisan-service/tests/integration/provider_operations_test.go",
@@ -11055,6 +11226,15 @@
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -11138,11 +11318,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -11197,6 +11392,9 @@
           "TestMultiSellerCommitments": [
             "provider-contention"
           ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestRentalReservationContention": [
             "provider-contention"
           ],
@@ -11228,6 +11426,12 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -11261,6 +11465,9 @@
           ],
           "TestPMJ10BusinessMaintenanceArtisanRealProcess": [
             "candidate-process"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
           ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
@@ -11301,6 +11508,12 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -11335,11 +11548,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -11413,11 +11641,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -11521,11 +11764,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"
@@ -11569,6 +11827,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -11597,6 +11858,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -12262,6 +12526,9 @@
         "runs_by_test": {
           "TestOwnerManagedSupply": [
             "retained-origin-suites"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
           ]
         },
         "scope": "LOCAL_DEVELOPMENT"
@@ -12639,6 +12906,21 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestVendorArtisanPublicRouteCompatibility": [
             "candidate-process"
           ]
@@ -12766,6 +13048,9 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCrossServiceCertificationFlows": [
             "candidate-process"
           ]
@@ -12803,11 +13088,26 @@
       "status": "OPEN",
       "target_pass_evidence": {
         "runs_by_test": {
+          "TestBoundedOutboxReplay": [
+            "provider-upgrade-and-recovery"
+          ],
           "TestCompanyFieldTeams": [
             "provider-contention"
           ],
           "TestMultiSellerCommitments": [
             "provider-contention"
+          ],
+          "TestOwnerWorkOverRealJetStream": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderDatabaseCatalogue": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderRouteAuthenticationBoundary": [
+            "provider-upgrade-and-recovery"
+          ],
+          "TestProviderUpgradePreservesLegacyArtisanIdentity": [
+            "provider-upgrade-and-recovery"
           ],
           "TestRentalReservationContention": [
             "provider-contention"

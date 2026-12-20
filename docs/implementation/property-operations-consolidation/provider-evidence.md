@@ -61,3 +61,7 @@ On 20 December 2026 the Windows working tree passed both commands above in order
 * Business passed 17 top-level tests in 102.427 s. The combined 38 include the 34 mapped names, three other original tests in the same files and the new atomicity regression. The run required both processes to exit successfully with those exact counts and no skipped tests or subtests.
 
 These local checks ran without the race detector. The runner streamed verbose output and did not retain the raw logs, so no original log SHA-256 is available. The final gate still needs the complete race-enabled Property Operations module log on the exact staging revision and its associated digest. Local checks supply no release authorization.
+
+## Provider upgrade and recovery rehearsal
+
+Five Provider service tests passed against disposable PostgreSQL and JetStream in 40.416 seconds. `TestProviderDatabaseCatalogue` counted 319 application tables, 71 views, 871 indexes, 653 foreign keys and 912 check constraints at migration 208. `TestProviderUpgradePreservesLegacyArtisanIdentity` passed upgrade, refresh with the original identity, restore and replay. The other passing checks recovered Owner work over JetStream, verified the Provider route authentication boundary and reconciled bounded outbox replay. The capture has SHA-256 `d644d939acabd1cbaea5156dba66299be38c1f7ec0c4e0264032eabbf20457a4`. These package tests complement the consolidated real-process checks.
