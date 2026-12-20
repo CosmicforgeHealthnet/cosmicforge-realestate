@@ -630,6 +630,26 @@ type intakeInput struct {
 	Attributes map[string]any `json:"attributes"`
 }
 
+// Business shares one service identity across organisations. The command
+// store can replay a response before the handler reaches the case checks.
+func caseCommandScope(ctx context.Context, action string) string {
+	principal, ok := serviceauth.PrincipalFrom(ctx)
+	if ok && principal.Service == platform.BusinessOperationsService {
+		return action + ":business:" + principal.Delegation.OrganizationID.String()
+	}
+	return action
+}
+
+// Match the signed origin delegation, independent of the reviewing Admin.
+func (c Case) matchesBusinessSource(ctx context.Context) bool {
+	if c.SourceService != string(platform.BusinessOperationsService) {
+		return true
+	}
+	principal, ok := serviceauth.PrincipalFrom(ctx)
+	return ok && principal.Service == platform.BusinessOperationsService && c.OrganisationID != nil &&
+		!principal.Delegation.OrganizationID.IsZero() && principal.Delegation.OrganizationID == *c.OrganisationID
+}
+
 // intake opens a moderation, financial remedy or high-risk case from the
 // service that owns the subject (idempotent per source reference).
 func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
@@ -639,7 +659,7 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in intakeInput
-	s.rt.Command(w, r, "case.intake", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.Command(w, r, caseCommandScope(r.Context(), "case.intake"), &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if err := validateMatchIntake(in, caller); err != nil {
 			return domainkit.Change{}, err
 		}
@@ -681,6 +701,12 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Unsupported subject service.")
 		}
 		org := orgFrom(ctx)
+		if caller == string(platform.BusinessOperationsService) {
+			principal, ok := serviceauth.PrincipalFrom(ctx)
+			if !ok || org == nil || principal.Delegation.OrganizationID != *org {
+				return domainkit.Change{}, apperrors.PermissionDenied("Business cases require the signed source organisation.")
+			}
+		}
 		id := ids.New()
 		tag, err := tx.Exec(ctx, `INSERT INTO review_cases(id,kind,source_service,source_reference,organisation_id,subject_service,subject_account_id,title,summary,amount_minor,currency,attributes,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'OPEN') ON CONFLICT (source_service,source_reference,kind) DO NOTHING`,
 			id, in.Kind, caller, in.SourceReference, org, in.SubjectService, in.SubjectAccountID, strings.TrimSpace(in.Title), in.Summary, in.AmountMinor, in.Currency, in.Attributes)
@@ -689,6 +715,9 @@ func (s *svc) intake(w http.ResponseWriter, r *http.Request) {
 		}
 		if tag.RowsAffected() == 0 {
 			c, err := scanCase(tx.QueryRow(ctx, `SELECT `+caseColumns+` FROM review_cases WHERE source_service=$1 AND source_reference=$2 AND kind=$3`, caller, in.SourceReference, in.Kind))
+			if err == nil && !c.matchesBusinessSource(ctx) {
+				return domainkit.Change{}, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found.")
+			}
 			if err == nil && in.Kind == propertyMatch && (!matchEvidence(c.SourceReference, c.Attributes) || c.Attributes["digest"] != in.Attributes["digest"]) {
 				return domainkit.Change{}, apperrors.Conflict("PROPERTY_MATCH_CHANGED", "This reference is already bound to different evidence.")
 			}
@@ -716,6 +745,10 @@ func (s *svc) bySource(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	if !c.matchesBusinessSource(r.Context()) {
+		domainkit.Fail(w, r, apperrors.NotFound("CASE_NOT_FOUND", "Review case not found."))
+		return
+	}
 	domainkit.Data(w, http.StatusOK, c.sourceReceipt())
 }
 
@@ -734,13 +767,16 @@ func (s *svc) appeal(w http.ResponseWriter, r *http.Request) {
 	}
 	caller, _ := serviceCaller(r)
 	var in appealInput
-	s.rt.Command(w, r, "case.appeal", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+	s.rt.Command(w, r, caseCommandScope(r.Context(), "case.appeal"), &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		if len(strings.TrimSpace(in.Grounds)) < 10 || len(in.Grounds) > 4000 || len(in.AppellantReference) < 3 || len(in.AppellantReference) > 200 {
 			return domainkit.Change{}, apperrors.InvalidRequest("Appellant reference and grounds (10-4000 characters) are required.")
 		}
 		parent, err := s.loadCase(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
+		}
+		if !parent.matchesBusinessSource(ctx) {
+			return domainkit.Change{}, apperrors.PermissionDenied("Only the originating Business organisation can appeal this case.")
 		}
 		if (parent.SourceService == string(platform.ArtisanService) || caller == string(platform.ArtisanService) || parent.SubjectService != nil && *parent.SubjectService == string(platform.ArtisanService)) && parent.SourceService != caller {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the originating service can file this appeal.")
@@ -824,7 +860,7 @@ func (s *svc) onDispute(ctx context.Context, tx pgx.Tx, e events.Envelope, b dom
 		}
 		return s.rt.Outbox.Add(ctx, tx, ev)
 	case "WITHDRAWN":
-		_, err := tx.Exec(ctx, `UPDATE review_cases SET state='WITHDRAWN',version=version+1,updated_at=now() WHERE kind='DISPUTE' AND source_service=$1 AND source_reference=$2 AND state IN ('OPEN','IN_REVIEW','PROPOSED')`, string(platform.BusinessOperationsService), b.TargetID.String())
+		_, err := tx.Exec(ctx, `UPDATE review_cases SET state='WITHDRAWN',version=version+1,updated_at=now() WHERE kind='DISPUTE' AND source_service=$1 AND source_reference=$2 AND organisation_id=$3 AND state IN ('OPEN','IN_REVIEW','PROPOSED')`, string(platform.BusinessOperationsService), b.TargetID.String(), b.OrganisationID)
 		return err
 	}
 	return nil

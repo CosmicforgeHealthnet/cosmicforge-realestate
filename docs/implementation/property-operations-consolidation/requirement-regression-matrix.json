@@ -1238,13 +1238,20 @@
       "authorization": null,
       "consumer_impact": [],
       "positive_tests": [
-        "TestCrossServiceCertificationFlows"
+        "TestCrossServiceCertificationFlows",
+        "TestAdminBusinessCaseIsolation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestAdminBusinessCaseIsolation"
+      ],
       "evidence": [
         {
           "result": "Admin dispute resolution completed through independent maker and checker approval, authoritative Business outcome, account enforcement and restoration. Appeal and financial actions remain separate.",
           "artifact": "process-compatibility-rehearsal.md"
+        },
+        {
+          "artifact": "payment-and-verification.md",
+          "result": "Business case intake, receipt readback, duplicate replay, appeal and withdrawal had exact signed organisation checks. Four Admin focused integrations passed, including original maker-checker enforcement, Property Manager enforcement and scoped Property Match. A historic case without an organisation binding requires separate review before Business readback."
         }
       ]
     },

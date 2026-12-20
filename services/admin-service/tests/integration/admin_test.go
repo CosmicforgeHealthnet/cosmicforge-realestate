@@ -115,8 +115,8 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 
 	// Business submits a dispute for platform review.
 	org, dispute, artisan := ids.New(), ids.New(), ids.New()
-	deliver := func(state string, version int64) {
-		b := domainkit.BusinessEvent{OrganisationID: org, TargetID: dispute, Operation: state, State: state, Version: version, Snapshot: domainkit.BusinessDetail{Domain: "dispute", Kind: "DEPOSIT", Title: "Deposit dispute", CounterpartyReference: "artisan-service:account:" + artisan.String(), Attributes: map[string]any{"claim_summary": "Deduction contested", "requested_remedy_minor": 50000.0}}}
+	deliver := func(sourceOrg ids.ID, state string, version int64) {
+		b := domainkit.BusinessEvent{OrganisationID: sourceOrg, TargetID: dispute, Operation: state, State: state, Version: version, Snapshot: domainkit.BusinessDetail{Domain: "dispute", Kind: "DEPOSIT", Title: "Deposit dispute", CounterpartyReference: "artisan-service:account:" + artisan.String(), Attributes: map[string]any{"claim_summary": "Deduction contested", "requested_remedy_minor": 50000.0}}}
 		env, _ := events.New(context.Background(), platform.BusinessOperationsService, "dispute.updated.v1", "dispute", dispute, b)
 		if err := database.WithTx(t.Context(), k.RT.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 			return usecases.DisputeHandler(k.RT)(ctx, tx, env, b)
@@ -124,8 +124,10 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	deliver("SUBMITTED", 3)
-	deliver("SUBMITTED", 3) // redelivery is a no-op
+	deliver(org, "SUBMITTED", 3)
+	deliver(org, "SUBMITTED", 3) // redelivery is a no-op
+	otherOrg := ids.New()
+	deliver(otherOrg, "WITHDRAWN", 4)
 	cases := k.Actor(rev, "GET", "/cases?kind=DISPUTE", "", nil).Items()
 	if len(cases) != 1 {
 		t.Fatalf("cases %v", cases)
@@ -194,7 +196,16 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 	}
 
 	// Appeal (raised by Business for the affected party) overturns it.
-	ap := k.Service(platform.BusinessOperationsService, org, "POST", "/cases/"+cid+"/appeals", "a1", map[string]any{"appellant_reference": "artisan-service:account:" + artisan.String(), "grounds": "The deductions were caused by the tenant"})
+	appealBody := map[string]any{"appellant_reference": "artisan-service:account:" + artisan.String(), "grounds": "The deductions were caused by the tenant"}
+	appeal := func(sourceOrg ids.ID) domaintest.Response {
+		return k.Service(platform.BusinessOperationsService, sourceOrg, "POST", "/cases/"+cid+"/appeals", "a1", appealBody)
+	}
+	for _, sourceOrg := range []ids.ID{ids.Nil, otherOrg} {
+		if r := appeal(sourceOrg); r.Status != 403 {
+			t.Fatalf("foreign organisation appeal %d", r.Status)
+		}
+	}
+	ap := appeal(org)
 	if ap.Status != 201 {
 		t.Fatalf("appeal %d %s", ap.Status, ap.Raw)
 	}
@@ -202,6 +213,13 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 		t.Fatalf("second appeal %d", r.Status)
 	}
 	aid := ap.Data()["id"].(string)
+	if r := appeal(otherOrg); r.Status != 403 || strings.Contains(string(r.Raw), aid) {
+		t.Fatalf("cross-organisation appeal replay %d", r.Status)
+	}
+	if r := appeal(org); r.Status != 201 || r.Data()["id"] != aid {
+		t.Fatalf("original appeal replay %d", r.Status)
+	}
+
 	k.Actor(rev, "POST", "/cases/"+aid+"/claim", "a3", map[string]any{})
 	k.Actor(rev, "POST", "/cases/"+aid+"/propose", "a4", map[string]any{"outcome": "OVERTURNED", "rationale": "New evidence shows tenant damage"})
 	if r := stepUp(sup, "POST", "/cases/"+aid+"/decide", "a5", map[string]any{"rationale": "Overturned on new evidence"}, clk.code(secret)); r.Status != 200 {
@@ -212,6 +230,16 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 	}
 	if items := k.Actor(sup, "GET", "/restrictions?state=LIFTED", "", nil).Items(); len(items) != 1 {
 		t.Fatalf("lifted %v", items)
+	}
+
+	read := "/cases/by-source?kind=APPEAL&reference=appeal:" + cid
+	for _, sourceOrg := range []ids.ID{ids.Nil, otherOrg} {
+		if r := k.Service(platform.BusinessOperationsService, sourceOrg, "GET", read, "", nil); r.Status != 404 || strings.Contains(string(r.Raw), aid) {
+			t.Fatalf("foreign appeal readback %d", r.Status)
+		}
+	}
+	if r := k.Service(platform.BusinessOperationsService, org, "GET", read, "", nil); r.Status != 200 || r.Data()["id"] != aid || r.Data()["outcome"] != "OVERTURNED" || r.Data()["organisation_id"] != org.String() {
+		t.Fatalf("appeal decision readback %d", r.Status)
 	}
 
 	// Financial remedy approval from Marketplace: authorisation only.
@@ -244,8 +272,50 @@ func TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy(t *testing.T) {
 		t.Fatal("self-decision persisted")
 	}
 	// Withdrawal by Business closes an undecided dispute case only.
-	deliver("WITHDRAWN", 5)
+	deliver(org, "WITHDRAWN", 5)
 	if st := k.Actor(sup, "GET", "/cases/"+cid, "", nil).Data()["case"].(map[string]any)["state"]; st != "DECIDED" {
 		t.Fatalf("decided case withdrawn %v", st)
+	}
+}
+
+// The organisation is authenticated in the service token, never supplied
+// by case metadata. Test both cache hits and the unique-reference path.
+func TestAdminBusinessCaseIsolation(t *testing.T) {
+	k := domaintest.New(t, platform.AdminService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
+		return usecases.NewWith(rt, usecases.Deps{})
+	})
+	const business = platform.BusinessOperationsService
+	org, other := ids.New(), ids.New()
+	ref := "business-refund:" + ids.New().String()
+	in := map[string]any{"kind": "FINANCIAL_REMEDY", "source_reference": ref, "title": "Review refund", "amount_minor": 4200, "currency": "NGN", "attributes": map[string]string{"organisation_id": org.String()}}
+	submit := func(id ids.ID, key string) domaintest.Response {
+		return k.Service(business, id, "POST", "/cases", key, in)
+	}
+	if r := submit(ids.Nil, "initial"); r.Status != 403 {
+		t.Fatalf("intake without signed organisation %d", r.Status)
+	}
+	opened := submit(org, "initial")
+	if opened.Status != 201 || opened.Data()["organisation_id"] != org.String() {
+		t.Fatalf("source intake %d", opened.Status)
+	}
+	id := opened.Data()["id"].(string)
+	read := "/cases/by-source?kind=FINANCIAL_REMEDY&reference=" + ref
+	for _, key := range []string{"initial", "new-key"} {
+		if r := submit(other, key); r.Status != 404 || strings.Contains(string(r.Raw), id) {
+			t.Fatalf("cross-organisation replay %d", r.Status)
+		}
+	}
+	for _, sourceOrg := range []ids.ID{ids.Nil, other} {
+		if r := k.Service(business, sourceOrg, "GET", read, "", nil); r.Status != 404 || strings.Contains(string(r.Raw), id) {
+			t.Fatalf("cross-organisation readback %d", r.Status)
+		}
+	}
+	for key, want := range map[string]int{"initial": 201, "new-key": 200} {
+		if r := submit(org, key); r.Status != want || r.Data()["id"] != id {
+			t.Fatalf("source replay returned %d, want %d", r.Status, want)
+		}
+	}
+	if r := k.Service(business, org, "GET", read, "", nil); r.Status != 200 || r.Data()["id"] != id || r.Data()["state"] != "OPEN" || r.Data()["version"] != 1.0 {
+		t.Fatalf("source receipt %d", r.Status)
 	}
 }
