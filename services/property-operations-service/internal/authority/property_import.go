@@ -15,13 +15,23 @@ type PropertyCandidate struct {
 	SourceAccount, Organization, SourceProperty, Verification ids.ID
 }
 
-// Live grants still need their originating title and account authority.
+// A source-backed grant is valid only while its evidence still refers to
+// this exact property, workspace and verification. Independent grants have
+// no source evidence and retain their own lifecycle and membership checks.
 const livePropertyGrant = `
  g.state='ACTIVE' AND (g.expires_at IS NULL OR g.expires_at>statement_timestamp())
  AND NOT EXISTS (
    SELECT FROM property_operations.property_grant_sources e
    WHERE e.property_id=g.property_id AND e.workspace_id=g.workspace_id AND NOT (
-    EXISTS(SELECT FROM property_operations.account_origins a WHERE a.origin=e.origin
+    e.verification_id=g.authority_ref
+    AND EXISTS(SELECT FROM property_operations.property_origins ref
+      WHERE ref.origin=e.origin AND ref.source_property_id=e.source_property_id
+      AND ref.property_id=g.property_id)
+    AND EXISTS(SELECT FROM property_operations.workspaces target WHERE target.id=g.workspace_id
+      AND ((e.origin='OWNER' AND target.kind='INDIVIDUAL' AND e.source_organisation_id IS NULL)
+        OR (e.origin='BUSINESS' AND target.kind='BUSINESS'
+          AND target.legacy_organisation_id=e.source_organisation_id)))
+    AND EXISTS(SELECT FROM property_operations.account_origins a WHERE a.origin=e.origin
       AND a.source_account_id=e.source_account_id AND a.account_id=$1 AND a.state='LINKED')
     AND property_operations.verified_property_source(e.origin,e.source_account_id,e.source_organisation_id,e.source_property_id)
        IS NOT DISTINCT FROM e.verification_id)

@@ -862,9 +862,9 @@
         ]
       }
     },
-    "/api/v1/property-operations/personal/properties/{id}/assets": {
+    "/api/v1/property-operations/personal/properties/{id}/ownership": {
       "get": {
-        "operationId": "listPersonalPropertyAssets",
+        "operationId": "getPersonalPropertyOwnership",
         "security": [
           {
             "canonicalUser": []
@@ -884,6 +884,79 @@
                   },
                   "required": [
                     "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/assets": {
+      "get": {
+        "operationId": "listPersonalPropertyAssets",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/AssetView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
                   ],
                   "additionalProperties": false
                 }
@@ -952,11 +1025,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object"
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/HistoryView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "page"
                   ],
                   "additionalProperties": false
                 }
@@ -1016,72 +1096,6 @@
         ]
       }
     },
-    "/api/v1/property-operations/personal/properties/{id}/ownership": {
-      "get": {
-        "operationId": "getPersonalPropertyOwnership",
-        "security": [
-          {
-            "canonicalUser": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            },
-            "headers": {
-              "X-Canonical-Property-ID": {
-                "description": "Verified canonical property ID",
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed request"
-          },
-          "401": {
-            "description": "Origin or canonical authentication required"
-          },
-          "403": {
-            "description": "Current operation authority is required"
-          },
-          "404": {
-            "description": "Resource is unavailable in this scope"
-          },
-          "503": {
-            "description": "A required authority is unavailable"
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ]
-      }
-    },
     "/api/v1/property-operations/personal/properties/{id}/parcels": {
       "get": {
         "operationId": "listPersonalPropertyParcels",
@@ -1099,11 +1113,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object"
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/ParcelView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "page"
                   ],
                   "additionalProperties": false
                 }
@@ -1165,11 +1186,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object"
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/UnitView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "page"
                   ],
                   "additionalProperties": false
                 }
@@ -1216,6 +1244,400 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/utilities": {
+      "get": {
+        "operationId": "listPersonalPropertyUtilities",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/UtilityAccountView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/meter-readings": {
+      "get": {
+        "operationId": "listPersonalPropertyMeterReadings",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/MeterReadingView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "utility_account_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/utility-bills": {
+      "get": {
+        "operationId": "listPersonalPropertyUtilityBills",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/UtilityBillView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "utility_account_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/observations": {
+      "get": {
+        "operationId": "listPersonalPropertyObservations",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/ObservationView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LAND_INSPECTION",
+                "LAND_ISSUE",
+                "COMMERCIAL_INSPECTION",
+                "FIT_OUT_REQUEST"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/property-operations/personal/properties/{id}/preventive-schedules": {
+      "get": {
+        "operationId": "listPersonalPropertyPreventiveSchedules",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "./individual-owner-domain.yaml#/components/schemas/PreventiveView"
+                      }
+                    },
+                    "page": {
+                      "$ref": "./individual-owner-domain.yaml#/components/schemas/Page"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ]

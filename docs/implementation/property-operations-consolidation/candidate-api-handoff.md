@@ -1,0 +1,48 @@
+# Candidate property read API
+
+Use the [canonical API definition](../../../contracts/public/openapi/property-operations.v1.yaml) through the configured gateway. The [mobile permission index](screen-api-permission-index.csv) records actual client coverage separately. Its `REFERENCE_ONLY` designation does not authorize a call or attest that a client implements it.
+
+## Selecting a property
+
+1. Use the current Property Operations session to select an authorized workspace with `POST /api/v1/property-operations/workspaces/{id}/switch`.
+2. With the resulting workspace token, get `/api/v1/property-operations/workspaces/{id}/properties`. Use a canonical property ID returned for that workspace. A matching name or street address gives no authority.
+3. Use the appropriate feature path below. All entries are `GET` only. The gateway signs the account, session and selected workspace. The service checks the live account session, linked source account, legal workspace, membership, property grant and source session. A source-backed grant also requires matching current verification evidence. The checked alias must resolve to exactly one property for the selected origin. For an imported grant, the current case must match its recorded authority reference, account, origin, legal workspace and original property alias. A reassigned alias or replaced authority reference invalidates that evidence for both the canonical list and the detail. A separately issued grant without imported title evidence still needs an active membership, an unexpired grant and the original source permission for feature reads.
+4. Verify `X-Canonical-Property-ID` equals the requested canonical ID on success. A source `id`, `property_id` or utility account ID in the body retains its original meaning. Never substitute it for the canonical path ID. Success responses carry `Cache-Control: no-store`. Discard state on a workspace change or loss of access.
+
+## Personal property reads
+
+Append the suffix to `/api/v1/property-operations/personal/properties/{id}`. The original Owner service checks the active relationship to that exact source property. An owner or co-owner can read by role. An authorized representative needs the indicated source capability while their relationship is current. A role on the canonical workspace cannot give the representative additional rights. A Property Manager mandate still requires the separate service path and its own authority.
+
+| Suffix | Optional single-value parameters | Original Owner permission |
+| --- | --- | --- |
+| Base detail | None | `property.view` |
+| `/history` | `cursor`, `limit` | `property.view` |
+| `/ownership` | None | Ownership read for an owner, co-owner or representative with `property.view` |
+| `/parcels` | None | `property.view` |
+| `/units` | `include_archived` | `property.view` |
+| `/observations` | `kind` | `property.view` |
+| `/assets` | `include_retired` | `assets.manage` |
+| `/preventive-schedules` | None | `assets.manage` |
+| `/utilities` | None | `utilities.manage` |
+| `/meter-readings` | `utility_account_id` | `utilities.manage` |
+| `/utility-bills` | `utility_account_id` | `utilities.manage` |
+
+Use `/utilities` to obtain a source utility account ID. On readings and bills, omitting the selector returns the property collection. Supplying it requires a canonical lower-case UUIDv7. The database matches both the source property and account, so an account belonging to a second property selects no rows even if the same person owns both. For observations, use `LAND_INSPECTION`, `LAND_ISSUE`, `COMMERCIAL_INSPECTION` or `FIT_OUT_REQUEST`. Omit `kind` for all observation types. The source caps results at 500 readings, 500 bills or 200 observations. Preventive schedules omit retired schedules.
+
+A personal collection response has the original Owner array and page fields. For example, a valid selector that matches no readings yields
+
+```json
+{"data":[],"page":{"next_cursor":null,"has_more":false}}
+```
+
+Only history accepts a continuation cursor here. The other personal lists preserve the underlying bounded collection behavior. Base detail and ownership each return one object under `data`.
+
+## Business property reads
+
+Use `/api/v1/property-operations/business/properties/{id}` for an authorized Business property with `property:read`. The nested `/facilities`, `/room-types`, `/rooms` and `/units` collections require `structure:read`. The source session must bind to the exact organisation for the selected workspace. Inventory authorization checks the parent and each returned node. Optional `limit`, `offset`, `state`, `q` and `branch_id` narrow results within that organisation and parent. A page may contain fewer authorized items than the limit. The object under `data` contains `items`, `limit` and `offset`. These are separate from personal array pages and the canonical workspace list cursor.
+
+## Failure handling and checks
+
+Reject unknown or duplicate filters. Empty utility selectors and empty observation kinds are invalid. A malformed filter returns 400. A missing or expired canonical session requires authentication. A missing capability can return 403. An unavailable property, workspace, source grant or relationship can return 404. Treat these denials as a stop. Do not retry the same action under another workspace, source URL or service identity.
+
+The [route tests](../../../services/property-operations-service/internal/app/property_operations_reads_test.go) cover path translation, callers and permitted filters. [TestCanonicalMaintenanceOriginFixture](../../../services/property-operations-service/internal/app/maintenance_fixture_test.go) uses the disposable migration sandbox, the `property_operations_fixture` build tag and signed gateway requests to the in-process Owner handler. It checks the representative boundary, property isolation, selector handling, mismatched verification, ambiguous or reassigned aliases and revocation. These checks cover backend behavior. Device, deployment and write operations require separate evidence.

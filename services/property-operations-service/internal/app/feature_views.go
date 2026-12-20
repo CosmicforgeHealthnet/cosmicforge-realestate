@@ -93,17 +93,22 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 var businessInventoryFilters = []string{"limit", "offset", "state", "q", "branch_id"}
 
 var propertyReads = map[string][]string{
-	Prefix + "/personal/properties/{property_id}":           nil,
-	Prefix + "/personal/properties/{property_id}/assets":    {"include_retired"},
-	Prefix + "/personal/properties/{property_id}/history":   {"cursor", "limit"},
-	Prefix + "/personal/properties/{property_id}/ownership": nil,
-	Prefix + "/personal/properties/{property_id}/parcels":   nil,
-	Prefix + "/personal/properties/{property_id}/units":     {"include_archived"},
-	Prefix + "/business/properties/{id}":                    nil,
-	Prefix + "/business/properties/{id}/facilities":         businessInventoryFilters,
-	Prefix + "/business/properties/{id}/room-types":         businessInventoryFilters,
-	Prefix + "/business/properties/{id}/rooms":              businessInventoryFilters,
-	Prefix + "/business/properties/{id}/units":              businessInventoryFilters,
+	Prefix + "/personal/properties/{property_id}":                      nil,
+	Prefix + "/personal/properties/{property_id}/assets":               {"include_retired"},
+	Prefix + "/personal/properties/{property_id}/history":              {"cursor", "limit"},
+	Prefix + "/personal/properties/{property_id}/ownership":            nil,
+	Prefix + "/personal/properties/{property_id}/parcels":              nil,
+	Prefix + "/personal/properties/{property_id}/units":                {"include_archived"},
+	Prefix + "/personal/properties/{property_id}/utilities":            nil,
+	Prefix + "/personal/properties/{property_id}/meter-readings":       {"utility_account_id"},
+	Prefix + "/personal/properties/{property_id}/utility-bills":        {"utility_account_id"},
+	Prefix + "/personal/properties/{property_id}/observations":         {"kind"},
+	Prefix + "/personal/properties/{property_id}/preventive-schedules": nil,
+	Prefix + "/business/properties/{id}":                               nil,
+	Prefix + "/business/properties/{id}/facilities":                    businessInventoryFilters,
+	Prefix + "/business/properties/{id}/room-types":                    businessInventoryFilters,
+	Prefix + "/business/properties/{id}/rooms":                         businessInventoryFilters,
+	Prefix + "/business/properties/{id}/units":                         businessInventoryFilters,
 }
 
 func reviewedFeature(route legacyview.Route) bool {
@@ -119,6 +124,21 @@ func validPropertyQuery(route legacyview.Route, raw string) bool {
 	for key, values := range query {
 		if !slices.Contains(propertyReads[route.Template], key) || len(values) != 1 {
 			return false
+		}
+		switch key {
+		case "utility_account_id":
+			// Empty is an unfiltered list at the origin. Require an exact
+			// selector when supplied and retain the property constraint.
+			id, err := ids.ParseV7(values[0])
+			if err != nil || id.String() != values[0] {
+				return false
+			}
+		case "kind":
+			switch values[0] {
+			case "LAND_INSPECTION", "LAND_ISSUE", "COMMERCIAL_INSPECTION", "FIT_OUT_REQUEST":
+			default:
+				return false
+			}
 		}
 	}
 	return true

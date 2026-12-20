@@ -28,8 +28,12 @@ def content(schema, description):
     return {"description": description, "content": {"application/json": {"schema": schema}}}
 
 
-def operation(name, result=None, body=None, auth=True, parameters=(), headers=None):
-    responses = {"200": content(envelope(result), "Operation completed")} if result else {"204": {"description": "Operation completed"}}
+def operation(name, result=None, body=None, auth=True, parameters=(), headers=None, owner_list=False):
+    response = envelope(result)
+    if owner_list:
+        response = obj({"data": {"type": "array", "items": result},
+                        "page": {"$ref": "./individual-owner-domain.yaml#/components/schemas/Page"}}, ["data", "page"])
+    responses = {"200": content(response, "Operation completed")} if result else {"204": {"description": "Operation completed"}}
     if headers:
         responses["200"]["headers"] = headers
     for code, description in (
@@ -107,12 +111,21 @@ def build():
               "properties": {"id": UUID, "kind": {"const": "PROPERTY"}, "name": text,
                              "state": text, "version": version}}),
     }
-    for subpath, name in {
-        "assets": "listPersonalPropertyAssets", "history": "getPersonalPropertyHistory",
-        "ownership": "getPersonalPropertyOwnership", "parcels": "listPersonalPropertyParcels",
-        "units": "listPersonalPropertyUnits",
-    }.items():
-        views[f"/personal/properties/{{id}}/{subpath}"] = (name, {"type": "object"})
+    views["/personal/properties/{id}/ownership"] = ("getPersonalPropertyOwnership", {"type": "object"})
+    owner_lists = {
+        "assets": ("listPersonalPropertyAssets", "AssetView"),
+        "history": ("getPersonalPropertyHistory", "HistoryView"),
+        "parcels": ("listPersonalPropertyParcels", "ParcelView"),
+        "units": ("listPersonalPropertyUnits", "UnitView"),
+        "utilities": ("listPersonalPropertyUtilities", "UtilityAccountView"),
+        "meter-readings": ("listPersonalPropertyMeterReadings", "MeterReadingView"),
+        "utility-bills": ("listPersonalPropertyUtilityBills", "UtilityBillView"),
+        "observations": ("listPersonalPropertyObservations", "ObservationView"),
+        "preventive-schedules": ("listPersonalPropertyPreventiveSchedules", "PreventiveView"),
+    }
+    for subpath, (name, model) in owner_lists.items():
+        views[f"/personal/properties/{{id}}/{subpath}"] = (
+            name, {"$ref": f"./individual-owner-domain.yaml#/components/schemas/{model}"})
     for subpath, name in {
         "facilities": "listBusinessPropertyFacilities", "room-types": "listBusinessPropertyRoomTypes",
         "rooms": "listBusinessPropertyRooms", "units": "listBusinessPropertyUnits",
@@ -125,12 +138,17 @@ def build():
             "listPersonalPropertyAssets": {"include_retired": boolean},
             "listPersonalPropertyUnits": {"include_archived": boolean},
             "getPersonalPropertyHistory": {"cursor": text, "limit": version},
+            "listPersonalPropertyMeterReadings": {"utility_account_id": UUID},
+            "listPersonalPropertyUtilityBills": {"utility_account_id": UUID},
+            "listPersonalPropertyObservations": {"kind": {"type": "string",
+                "enum": ["LAND_INSPECTION", "LAND_ISSUE", "COMMERCIAL_INSPECTION", "FIT_OUT_REQUEST"]}},
         }.get(name, {})
         if name.startswith("listBusinessProperty"):
             filters = {"limit": version, "offset": {"type": "integer", "minimum": 0},
                        "state": text, "q": text, "branch_id": UUID}
         parameters = [path_id(), *({"name": k, "in": "query", "schema": v} for k, v in filters.items())]
         paths[path] = {"get": operation(name, body, parameters=parameters,
+            owner_list=path.startswith("/personal/") and path.rsplit("/", 1)[-1] in owner_lists,
             headers={"X-Canonical-Property-ID": {"description": "Verified canonical property ID", "schema": UUID}})}
     return {
         "openapi": "3.1.0",
