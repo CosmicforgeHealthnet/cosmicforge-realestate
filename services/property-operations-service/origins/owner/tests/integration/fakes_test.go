@@ -197,6 +197,17 @@ func (f *fakeMedia) Upload(_ context.Context, req media.UploadRequest, key strin
 	return m, nil
 }
 
+func mediaEvent(t *testing.T, m media.Media, status string) events.Envelope {
+	t.Helper()
+	e, err := events.New(context.Background(), platform.MediaDocumentService, "media."+lowerStatus(status)+".v1", "media", m.MediaID,
+		map[string]any{"media_id": m.MediaID, "owner": map[string]any{"owner_domain": m.OwnerDomain, "owner_type": m.OwnerType, "owner_id": m.OwnerID},
+			"status": status, "media_class": m.MediaClass})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
 type fakePayment struct {
 	mu       sync.Mutex
 	status   string
@@ -315,6 +326,24 @@ func (f *fakePayment) completeRefunds() []payment.RefundRequest {
 			r.Status, r.RefundedMinor = payment.RefundCompleted, req.AmountMinor
 			done = append(done, req)
 		}
+	}
+	return done
+}
+
+func (f *fakePayment) completeReleases() []payment.DepositReleaseRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var done []payment.DepositReleaseRequest
+	for ref, req := range f.relReqs {
+		r := f.releases[ref]
+		if r.Status != payment.ReleasePending {
+			continue
+		}
+		r.Status, r.ReleasedMinor = payment.ReleaseCompleted, req.RefundMinor+req.DeductionMinor
+		if req.WithheldMinor > 0 {
+			r.Status = payment.ReleasePartial
+		}
+		done = append(done, req)
 	}
 	return done
 }

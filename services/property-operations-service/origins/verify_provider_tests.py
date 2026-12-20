@@ -23,7 +23,12 @@ MATRIX = "docs/implementation/vendor-artisan-requirements-matrix.json"
 # Exact named acceptance tests ported alongside the matrix-selected helpers.
 # These names come only from the reviewed origin file at PIN.
 JOURNEY_TESTS = {
-    ("owner", "property_test.go"): ("TestCoOwnersConsentAndGuardedTransfer",),  # POJ-07
+    ("owner", "property_test.go"): (
+        "TestCoOwnersConsentAndGuardedTransfer",  # POJ-07
+        "TestPropertyLifecycleOwnershipVerificationAndEvents",  # POJ-09
+    ),
+    ("owner", "leads_test.go"): ("TestInquiriesAndViewings",),  # POJ-09
+    ("owner", "tenancy_test.go"): ("TestResidentialLeaseLifecycle", "TestUtilitiesAndServiceCharges"),  # POJ-09
 }
 
 

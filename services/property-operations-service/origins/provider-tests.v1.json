@@ -49,6 +49,7 @@
         "fakePayment.RequestDepositRelease",
         "fakePayment.RequestRefund",
         "fakePayment.completeRefunds",
+        "fakePayment.completeReleases",
         "fakePayment.init",
         "fakePayment.settle",
         "fakeVerification",
@@ -60,6 +61,7 @@
         "fakeVerification.decide",
         "fakeVerification.step",
         "lowerStatus",
+        "mediaEvent",
         "newFakeMedia",
         "newFakeVerification",
         "verificationEvent"
@@ -95,6 +97,7 @@
       "leads_test.go": [
         "customer",
         "harness.asCustomer",
+        "harness.liveListing",
         "internal"
       ],
       "listing_test.go": [
@@ -153,12 +156,15 @@
       ],
       "tenancy_test.go": [
         "day",
+        "harness.acceptedOffer",
         "harness.admin",
+        "harness.agreementOf",
         "harness.agreementTemplate",
         "harness.customerMedia",
         "harness.prepareDraft",
         "harness.runJobs",
         "harness.signOffline",
+        "harness.tenancy",
         "withPayment"
       ]
     }

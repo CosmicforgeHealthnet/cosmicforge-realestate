@@ -82,6 +82,135 @@ func (h *harness) verifyProperty(o *owner, pid ids.ID) {
 	}
 }
 
+func TestPropertyLifecycleOwnershipVerificationAndEvents(t *testing.T) {
+	h := newHarness(t)
+	o := h.register(true)
+	pending := h.register(false)
+	h.expect(h.post(pending, "/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "Pending",
+		"address": address("1 Pending Road")}), 403, "ACCOUNT_NOT_ACTIVE")
+	h.expect(h.post(o, "/properties", map[string]any{"category": "LAND", "property_type": "PLOT", "title": "Plot", "bedrooms": 2,
+		"address": address("2 Land Road")}), 400, "INVALID_REQUEST")
+
+	p := h.createProperty(o, "12 Admiralty Way")
+	if p.Status != "DRAFT" || p.Ownership == nil || p.Ownership.Status != "DRAFT" || p.MyRole != "OWNER" || len(p.Features) != 1 {
+		t.Fatalf("created %+v", p)
+	}
+	pid := p.ID.String()
+	// Same owner, same address (normalized) → duplicate.
+	h.expect(h.post(o, "/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "Again",
+		"address": address("12, ADMIRALTY  way")}), 409, "PROPERTY_DUPLICATE")
+	// Another owner claiming the same address → recorded CONFLICT (no disclosure).
+	rival := h.register(true)
+	rp := h.createProperty(rival, "12 Admiralty Way.")
+	if rp.Ownership.Status != "CONFLICT" || !rp.Ownership.Conflict {
+		t.Fatalf("conflict not recorded: %+v", rp.Ownership)
+	}
+	// IDOR: the rival cannot see o's property.
+	h.expect(h.get(rival, "/properties/"+pid), 404, "PROPERTY_NOT_FOUND")
+	h.expect(h.get(rival, "/properties/not-a-uuid"), 404, "")
+
+	// List and filters.
+	var list struct {
+		Data []usecases.PropertySummary `json:"data"`
+	}
+	_ = json.Unmarshal(h.get(o, "/properties?status=DRAFT").body, &list)
+	if len(list.Data) != 1 || !list.Data[0].OwnerAccount {
+		t.Fatalf("list %+v", list)
+	}
+
+	// PATCH with If-Match; concurrent writers: exactly one wins.
+	var wg sync.WaitGroup
+	results := make([]int, 2)
+	for i := range results {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			results[i] = h.write(o, "PATCH", "/properties/"+pid, p.Version, map[string]any{"title": fmt.Sprintf("Title %d", i)}).status
+		}(i)
+	}
+	wg.Wait()
+	if !(results[0] == 200 && results[1] == 409 || results[0] == 409 && results[1] == 200) {
+		t.Fatalf("concurrent PATCH results %v", results)
+	}
+
+	// Ownership evidence → verification → VERIFIED → property ACTIVE.
+	h.expect(h.post(o, "/properties/"+pid+"/verification", nil), 409, "OWNERSHIP_NOT_SUBMITTABLE")
+	scanning := h.media.put(o.id, "DOCUMENT", "SCANNING")
+	h.expect(h.post(o, "/properties/"+pid+"/ownership", map[string]any{"documents": []map[string]any{{"media_id": scanning, "document_type": "SURVEY_PLAN"}}}), 200, "")
+	h.expect(h.post(o, "/properties/"+pid+"/verification", nil), 422, "EVIDENCE_NOT_READY")
+	h.verifyProperty(o, p.ID)
+	var pv usecases.PropertyView
+	h.get(o, "/properties/"+pid).data(t, &pv)
+	if pv.Status != "ACTIVE" || !pv.Ownership.Verified {
+		t.Fatalf("after verification %+v %+v", pv.Status, pv.Ownership)
+	}
+	// Media status projection: the scanning document becomes READY via media.ready.
+	m, _ := h.media.Get(context.Background(), scanning)
+	if err := h.app.Service.ApplyMediaEvent(context.Background(), mediaEvent(t, m, "READY")); err != nil {
+		t.Fatal(err)
+	}
+	var ov usecases.OwnershipView
+	h.get(o, "/properties/"+pid+"/ownership").data(t, &ov)
+	ready := 0
+	for _, d := range ov.Primary.Documents {
+		if d.MediaStatus == "READY" {
+			ready++
+		}
+	}
+	if ready != 2 {
+		t.Fatalf("documents %+v", ov.Primary.Documents)
+	}
+
+	// Address change on a verified property requires re-verification.
+	h.get(o, "/properties/"+pid).data(t, &pv)
+	r := h.write(o, "PATCH", "/properties/"+pid, pv.Version, map[string]any{"address": address("14 Admiralty Way")})
+	h.expect(r, 200, "")
+	r.data(t, &pv)
+	if pv.Ownership.Status != "REVERIFICATION_REQUIRED" {
+		t.Fatalf("address change: %s", pv.Ownership.Status)
+	}
+
+	// Immutable history and lifecycle transitions.
+	if n := h.count(`SELECT count(*) FROM lifecycle_transitions WHERE aggregate_id=$1`, pv.Ownership.RecordID); n < 4 {
+		t.Fatalf("ownership transitions %d", n)
+	}
+	if _, err := h.db.Pool.Exec(context.Background(), `UPDATE property_history SET summary='x' WHERE property_id=$1`, p.ID); err == nil {
+		t.Fatal("property_history must be append-only")
+	}
+	var hist struct {
+		Data []usecases.HistoryView `json:"data"`
+		Page struct {
+			HasMore bool `json:"has_more"`
+		} `json:"page"`
+	}
+	_ = json.Unmarshal(h.get(o, "/properties/"+pid+"/history?limit=2").body, &hist)
+	if len(hist.Data) != 2 || !hist.Page.HasMore {
+		t.Fatalf("history page %+v", hist)
+	}
+
+	// Events: property.created / updated / verification_changed with valid payloads.
+	rows, err := h.db.Pool.Query(context.Background(), `SELECT event_type, payload FROM outbox_events WHERE aggregate_id=$1 ORDER BY created_at`, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]int{}
+	for rows.Next() {
+		var typ string
+		var payload []byte
+		_ = rows.Scan(&typ, &payload)
+		seen[typ]++
+		if strings.Contains(string(payload), "Admiralty") {
+			t.Fatalf("exact address leaked in %s", typ)
+		}
+	}
+	rows.Close()
+	for _, typ := range []string{"property.created.v1", "property.updated.v1", "property.verification_changed.v1"} {
+		if seen[typ] == 0 {
+			t.Fatalf("missing %s: %v", typ, seen)
+		}
+	}
+}
+
 func (h *harness) outboxEnvelope(id ids.ID) ([]byte, string) {
 	h.t.Helper()
 	var typ string

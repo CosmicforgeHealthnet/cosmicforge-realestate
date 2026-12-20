@@ -2,12 +2,15 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/integrations/media"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"strings"
+	"testing"
 	"time"
 )
 
@@ -43,6 +46,40 @@ func (h *harness) agreementTemplate(kind string, required ...string) ids.ID {
 
 func day(t time.Time, days int) string { return t.AddDate(0, 0, days).Format(time.DateOnly) }
 
+func (h *harness) acceptedOffer(o *owner, l usecases.ListingView, c *serviceauth.Delegation, start string) usecases.OfferView {
+	h.t.Helper()
+	r := h.asCustomer(c, "POST", "/applications", map[string]any{"listing_id": l.ID, "term_months": 12, "consent": true,
+		"participants": []map[string]any{{"role": "PRIMARY", "display_name": "Kemi Tenant"}}})
+	h.expect(r, 201, "")
+	var a usecases.ApplicationView
+	r.data(h.t, &a)
+	h.expect(h.post(o, "/applications/"+a.ID.String()+"/decision", map[string]any{"decision": "APPROVED"}), 200, "")
+	r = h.post(o, "/applications/"+a.ID.String()+"/offer", map[string]any{"start_date": start, "term_months": 12})
+	h.expect(r, 201, "")
+	var off usecases.OfferView
+	r.data(h.t, &off)
+	h.expect(h.post(o, "/offers/"+off.ID.String()+"/send", nil), 200, "")
+	h.expect(h.asCustomer(c, "POST", "/offers/"+off.ID.String()+"/response", map[string]any{"decision": "ACCEPT"}), 200, "")
+	return off
+}
+
+func (h *harness) agreementOf(o *owner, pid ids.ID, source string) usecases.AgreementView {
+	h.t.Helper()
+	var page struct {
+		Data []usecases.AgreementView `json:"data"`
+	}
+	r := h.get(o, "/agreements?property_id="+pid.String())
+	h.expect(r, 200, "")
+	_ = json.Unmarshal(r.body, &page)
+	for _, a := range page.Data {
+		if a.Source == source && a.Status != "CANCELLED" {
+			return a
+		}
+	}
+	h.t.Fatalf("no %s agreement in %s", source, r.body)
+	return usecases.AgreementView{}
+}
+
 func (h *harness) prepareDraft(o *owner, a usecases.AgreementView, tpl ids.ID, clauses []string) usecases.AgreementView {
 	h.t.Helper()
 	terms := a.CurrentVersion.Terms
@@ -74,6 +111,15 @@ func (h *harness) signOffline(o *owner, c *serviceauth.Delegation, a usecases.Ag
 	return a
 }
 
+func (h *harness) tenancy(o *owner, id ids.ID) usecases.TenancyView {
+	h.t.Helper()
+	var v usecases.TenancyView
+	r := h.get(o, "/tenancies/"+id.String())
+	h.expect(r, 200, "")
+	r.data(h.t, &v)
+	return v
+}
+
 func (h *harness) runJobs(names ...string) {
 	h.t.Helper()
 	for _, j := range h.app.Service.DomainJobs(usecases.JobConfig{Owner: "test", Batch: 50}) {
@@ -84,5 +130,396 @@ func (h *harness) runJobs(names ...string) {
 				}
 			}
 		}
+	}
+}
+
+func TestResidentialLeaseLifecycle(t *testing.T) {
+	h := newHarness(t, withPayment)
+	ctx := context.Background()
+	o, l := h.liveListing("60 Tenancy Crescent")
+	c := customer()
+	// The lease starts on the property's civil date (Africa/Lagos), the date
+	// the obligation jobs use; between 23:00 and 00:00 UTC the UTC date lags it.
+	lagos, err := time.LoadLocation("Africa/Lagos")
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaseStart := h.clock.now().In(lagos)
+	start := day(leaseStart, 0)
+	off := h.acceptedOffer(o, l, c, start)
+
+	// Acceptance prepared the agreement from the frozen price snapshot.
+	a := h.agreementOf(o, l.PropertyID, "RENTAL_OFFER")
+	terms := a.CurrentVersion.Terms
+	if a.Status != "DRAFT" || a.OfferID == nil || *a.OfferID != off.ID || terms.RentMinor != 360000000 || terms.RecurringFeesMinor != 20000000 ||
+		terms.Frequency != "ANNUAL" || terms.DepositMinor != 50000000 || terms.RentCollection != "PLATFORM" || terms.DepositHandling != "PLATFORM" || len(a.Participants) != 2 {
+		t.Fatalf("prepared agreement %+v terms %+v", a, terms)
+	}
+	apath := "/agreements/" + a.ID.String()
+	h.expect(h.post(o, apath+"/submit-review", nil), 422, "AGREEMENT_TEMPLATE_REQUIRED")
+	tpl := h.agreementTemplate("RESIDENTIAL_LEASE", "RENT_PAYMENT")
+	terms.Clauses = nil
+	h.expect(h.write(o, "PATCH", apath, a.Version, map[string]any{"template_id": tpl, "terms": map[string]any{"start_date": start}}), 400, "")
+	a = h.prepareDraft(o, a, tpl, nil)
+	h.expect(h.post(o, apath+"/submit-review", nil), 422, "REQUIRED_CLAUSE_MISSING")
+	a = h.prepareDraft(o, a, tpl, []string{"RENT_PAYMENT"})
+	if a.CurrentVersion.VersionNo != 3 || a.CurrentVersion.TemplateVersionNo == nil {
+		t.Fatalf("versions %+v", a.CurrentVersion)
+	}
+	// Late fees are capped by policy.
+	bad := a.CurrentVersion.Terms
+	bad.LateFeeMinor = bad.RentMinor
+	h.expect(h.write(o, "PATCH", apath, a.Version, map[string]any{"terms": bad}), 422, "LATE_FEE_ABOVE_POLICY")
+
+	// Review: the counterparty sees it and may request changes.
+	h.expect(h.post(o, apath+"/submit-review", nil), 200, "")
+	h.expect(h.do(call{method: "GET", path: internal + apath + "/customer-view", as: platform.MarketplaceService, delegate: customer()}), 404, "")
+	h.expect(h.do(call{method: "GET", path: internal + apath + "/customer-view", as: platform.MarketplaceService, delegate: c}), 200, "")
+	h.expect(h.asCustomer(c, "POST", apath+"/customer-action", map[string]any{"action": "REQUEST_CHANGES", "reason": "Fix the due day"}), 200, "")
+	h.get(o, apath).data(t, &a)
+	if a.Status != "DRAFT" {
+		t.Fatalf("after changes requested %s", a.Status)
+	}
+	h.expect(h.post(o, apath+"/send-for-signature", map[string]any{"method": "OFFLINE"}), 409, "INVALID_STATE_TRANSITION")
+	h.expect(h.post(o, apath+"/submit-review", nil), 200, "")
+	h.expect(h.post(o, apath+"/send-for-signature", map[string]any{"method": "ESIGN"}), 503, "FEATURE_UNAVAILABLE")
+	h.expect(h.post(o, apath+"/send-for-signature", map[string]any{"method": "OFFLINE"}), 200, "")
+	h.get(o, apath).data(t, &a)
+	h.expect(h.write(o, "PATCH", apath, a.Version, map[string]any{"terms": a.CurrentVersion.Terms}), 409, "AGREEMENT_NOT_EDITABLE")
+	if _, err := h.db.Pool.Exec(ctx, `UPDATE agreement_versions SET terms='{}' WHERE agreement_id=$1`, a.ID); err == nil {
+		t.Fatal("agreement versions must be immutable")
+	}
+	var ownerP, tenantP ids.ID
+	for _, p := range a.Participants {
+		if p.Role == "OWNER" {
+			ownerP = p.ID
+		} else {
+			tenantP = p.ID
+		}
+	}
+	scan := h.media.put(o.id, "DOCUMENT", "READY")
+	h.expect(h.post(o, apath+"/signatures", map[string]any{"participant_id": ownerP, "evidence_media_id": ids.New(), "signed_at": h.clock.now()}), 422, "MEDIA_NOT_FOUND")
+	h.expect(h.post(o, apath+"/signatures", map[string]any{"participant_id": ownerP, "evidence_media_id": scan, "signed_at": h.clock.now()}), 200, "")
+	h.expect(h.post(o, apath+"/signatures", map[string]any{"participant_id": tenantP, "evidence_media_id": scan, "signed_at": h.clock.now()}), 200, "")
+	h.get(o, apath).data(t, &a)
+	if a.Status != "SIGNING" {
+		t.Fatalf("the tenant's signature needs their confirmation: %s", a.Status)
+	}
+	h.expect(h.post(o, apath+"/activate", nil), 409, "INVALID_STATE_TRANSITION")
+	h.expect(h.asCustomer(c, "POST", apath+"/customer-action", map[string]any{"action": "CONFIRM_SIGNATURE"}), 200, "")
+	h.get(o, apath).data(t, &a)
+	if a.Status != "FULLY_SIGNED" || a.FullySignedAt == nil {
+		t.Fatalf("signed %+v", a)
+	}
+
+	// Effective → tenancy with schedule and deposit; move-in waits for payment truth.
+	r := h.post(o, apath+"/activate", nil)
+	h.expect(r, 200, "")
+	r.data(t, &a)
+	if a.Status != "EFFECTIVE" || a.TenancyID == nil {
+		t.Fatalf("activate %+v", a)
+	}
+	tid := *a.TenancyID
+	tpath := "/tenancies/" + tid.String()
+	tn := h.tenancy(o, tid)
+	if tn.Status != "PENDING_MOVE_IN" || tn.Deposit == nil || tn.Deposit.Status != "REQUIRED" || tn.Outstanding == nil {
+		t.Fatalf("tenancy %+v", tn)
+	}
+	var obl []usecases.RentObligationView
+	h.get(o, tpath+"/rent-obligations").data(t, &obl)
+	if len(obl) != 1 || obl[0].AmountMinor != 380000000 || obl[0].Status != "SCHEDULED" || obl[0].DueDate != start {
+		t.Fatalf("schedule %+v", obl)
+	}
+	h.expect(h.post(o, tpath+"/move-in", nil), 422, "INITIAL_RENT_UNPAID")
+	h.runJobs("rent-obligations-arrears", "deposits")
+	h.get(o, tpath+"/rent-obligations").data(t, &obl)
+	if obl[0].Status != "DUE" || obl[0].PaymentIntentRef == nil {
+		t.Fatalf("due %+v", obl[0])
+	}
+	h.runJobs("rent-obligations-arrears", "deposits")
+	if h.pay.creates != 2 {
+		t.Fatalf("payment intents created %d (must be idempotent)", h.pay.creates)
+	}
+	// Partial payment → PARTIAL; full payment via the event path → PAID.
+	ref := h.pay.settle(obl[0].ID, 100000000, payment.IntentPartiallyPaid)
+	h.clock.advance(time.Second)
+	h.runJobs("rent-obligations-arrears")
+	h.get(o, tpath+"/rent-obligations").data(t, &obl)
+	if obl[0].Status != "PARTIAL" || obl[0].PaidMinor != 100000000 {
+		t.Fatalf("partial %+v", obl[0])
+	}
+	if err := h.app.Service.ProjectPaymentIntent(ctx, ids.New(), payment.Intent{Ref: ref, Status: payment.IntentSucceeded, AmountMinor: 380000000, PaidMinor: 380000000, UpdatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.app.Service.ProjectPaymentIntent(ctx, ids.New(), payment.Intent{Ref: "pi_unknown", Status: payment.IntentSucceeded}); err == nil {
+		t.Fatal("an unknown intent must be retried, not dropped")
+	}
+	h.expect(h.post(o, tpath+"/move-in", nil), 422, "DEPOSIT_NOT_FUNDED")
+	h.pay.settle(tn.Deposit.ID, 50000000, payment.IntentHeld)
+	h.clock.advance(time.Second)
+	h.runJobs("deposits")
+	r = h.post(o, tpath+"/move-in", nil)
+	h.expect(r, 200, "")
+	r.data(t, &tn)
+	if tn.Status != "ACTIVE" || tn.Deposit.Status != "HELD" || tn.Outstanding.OutstandingMinor != 0 {
+		t.Fatalf("moved in %+v", tn)
+	}
+	if got := h.listing(o, l.ID); got.Availability.Status != "OCCUPIED" {
+		t.Fatalf("availability %s", got.Availability.Status)
+	}
+	var hist usecases.RentObligationView
+	h.get(o, "/rent-obligations/"+obl[0].ID.String()).data(t, &hist)
+	if len(hist.History) != 3 || hist.History[2].Source != "PAYMENT_EVENT" {
+		t.Fatalf("obligation history %+v", hist.History)
+	}
+
+	// Move-in checklist: owner records, tenant acknowledges → locked; later entries are addenda.
+	photo := h.media.put(o.id, "IMAGE", "READY")
+	h.expect(h.post(o, tpath+"/move-in-checklist/submit", nil), 422, "CHECKLIST_EMPTY")
+	h.expect(h.post(o, tpath+"/move-in-checklist/items", map[string]any{"items": []map[string]any{{"room": "Kitchen", "item": "Hob", "condition": "GOOD", "media_ids": []ids.ID{photo}}}}), 200, "")
+	h.expect(h.post(o, tpath+"/move-in-checklist/submit", nil), 200, "")
+	h.expect(h.post(o, tpath+"/move-in-checklist/items", map[string]any{"items": []map[string]any{{"room": "Kitchen", "item": "Sink", "condition": "FAIR"}}}), 409, "CHECKLIST_AWAITING_TENANT")
+	h.expect(h.asCustomer(c, "POST", tpath+"/move-in-checklist/customer-response", map[string]any{"decision": "ACKNOWLEDGE"}), 200, "")
+	r = h.post(o, tpath+"/move-in-checklist/items", map[string]any{"items": []map[string]any{{"room": "Kitchen", "item": "Sink", "condition": "FAIR"}}})
+	h.expect(r, 200, "")
+	var cl usecases.ChecklistView
+	r.data(t, &cl)
+	if cl.Status != "ACKNOWLEDGED" || cl.LockedAt == nil || len(cl.Items) != 2 || cl.Items[0].Addendum || !cl.Items[1].Addendum {
+		t.Fatalf("checklist %+v", cl)
+	}
+	if _, err := h.db.Pool.Exec(ctx, `UPDATE condition_items SET condition='POOR' WHERE checklist_id=$1`, cl.ID); err == nil {
+		t.Fatal("condition evidence must be immutable")
+	}
+	r = h.post(o, tpath+"/keys", map[string]any{"item_type": "KEY", "label": "Front door", "quantity": 2})
+	h.expect(r, 201, "")
+	var k usecases.KeyItemView
+	r.data(t, &k)
+
+	// Renewal: explained rent change, tenant counter, owner accepts → addendum.
+	h.expect(h.post(o, tpath+"/renewal", map[string]any{"rent_minor": 400000000, "term_months": 12}), 422, "RENT_CHANGE_EXPLANATION_REQUIRED")
+	r = h.post(o, tpath+"/renewal", map[string]any{"rent_minor": 400000000, "term_months": 12, "change_explanation": "Market rents in the area rose about 10%.",
+		"market_context": map[string]any{"median_rent_minor": 410000000, "comparables": 7}})
+	h.expect(r, 201, "")
+	var rn usecases.RenewalView
+	r.data(t, &rn)
+	h.expect(h.post(o, tpath+"/renewal", map[string]any{"rent_minor": 1, "term_months": 12}), 409, "")
+	rpath := "/renewals/" + rn.ID.String()
+	h.expect(h.post(o, rpath+"/response", map[string]any{"decision": "ACCEPT"}), 409, "RENEWAL_NOT_AWAITING_YOU")
+	h.expect(h.asCustomer(c, "POST", rpath+"/customer-response", map[string]any{"decision": "COUNTER",
+		"counter": map[string]any{"rent_minor": 380000000, "term_months": 12, "change_explanation": "Please keep the current rent."}}), 200, "")
+	r = h.post(o, rpath+"/response", map[string]any{"decision": "ACCEPT"})
+	h.expect(r, 200, "")
+	r.data(t, &rn)
+	if rn.Status != "ACCEPTED" || rn.AddendumAgreementID == nil || len(rn.Rounds) != 2 || h.tenancy(o, tid).Status != "RENEWAL_PENDING" {
+		t.Fatalf("renewal %+v", rn)
+	}
+	var add usecases.AgreementView
+	h.get(o, "/agreements/"+rn.AddendumAgreementID.String()).data(t, &add)
+	if add.AgreementKind != "RENEWAL_ADDENDUM" || add.CurrentVersion.Terms.RentMinor != 380000000 || add.CurrentVersion.Terms.StartDate != leaseStart.AddDate(1, 0, 0).Format(time.DateOnly) {
+		t.Fatalf("addendum %+v", add.CurrentVersion)
+	}
+	add = h.prepareDraft(o, add, h.agreementTemplate("RENEWAL_ADDENDUM"), nil)
+	add = h.signOffline(o, c, add)
+	h.expect(h.post(o, "/agreements/"+add.ID.String()+"/activate", nil), 200, "")
+	tn = h.tenancy(o, tid)
+	if tn.Status != "ACTIVE" || tn.EndDate == nil || *tn.EndDate != leaseStart.AddDate(2, 0, -1).Format(time.DateOnly) {
+		t.Fatalf("renewed tenancy %+v", tn)
+	}
+
+	// Termination notice: legal template required; effective date by policy.
+	h.expect(h.post(o, tpath+"/notices", map[string]any{"notice_type": "TERMINATION", "summary": "Notice to quit", "delivery_channel": "PLATFORM"}), 422, "NOTICE_TEMPLATE_REQUIRED")
+	r = h.admin("POST", "/admin/notice-templates", map[string]any{"code": "NG_QUIT", "country": "NG", "notice_type": "TERMINATION", "title": "Notice to quit", "min_notice_days": 30})
+	h.expect(r, 201, "")
+	var nt usecases.NoticeTemplateView
+	r.data(t, &nt)
+	r = h.post(o, tpath+"/notices", map[string]any{"notice_type": "TERMINATION", "template_id": nt.ID, "summary": "Notice to quit", "delivery_channel": "PLATFORM",
+		"requested_effective_date": day(h.clock.now().In(lagos), 7)})
+	h.expect(r, 201, "")
+	var n usecases.NoticeView
+	r.data(t, &n)
+	r = h.post(o, "/notices/"+n.ID.String()+"/issue", nil)
+	h.expect(r, 200, "")
+	r.data(t, &n)
+	if n.Status != "ISSUED" || n.EffectiveDate == nil || *n.EffectiveDate != day(h.clock.now().In(lagos), 30) {
+		t.Fatalf("notice %+v", n)
+	}
+	h.expect(h.asCustomer(c, "POST", "/notices/"+n.ID.String()+"/customer-action", map[string]any{"action": "RECEIVED"}), 200, "")
+	r = h.asCustomer(c, "POST", "/notices/"+n.ID.String()+"/customer-action", map[string]any{"action": "ACKNOWLEDGE"})
+	h.expect(r, 200, "")
+	r.data(t, &n)
+	if n.Status != "ACKNOWLEDGED" || *n.EffectiveDate != day(h.clock.now().In(lagos), 30) || h.tenancy(o, tid).Status != "TERMINATION_PENDING" {
+		t.Fatalf("acknowledged %+v", n)
+	}
+
+	// Move-out: inspection, keys, deposit deductions disputed in part.
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE", "return_to_market": true}), 409, "MOVE_OUT_NOT_STARTED")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "START", "move_out_date": day(h.clock.now().In(lagos), 30), "notice_id": n.ID}), 200, "")
+	dpath := tpath + "/deposit/settlement"
+	evidence := h.media.put(o.id, "IMAGE", "READY")
+	ded := map[string]any{"deductions": []map[string]any{{"code": "WALL_REPAIR", "description": "Hole in bedroom wall", "amount_minor": 10000000, "media_ids": []ids.ID{evidence}}}}
+	h.expect(h.post(o, dpath, ded), 409, "MOVE_OUT_INSPECTION_REQUIRED")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE_INSPECTION"}), 422, "MOVE_OUT_CHECKLIST_REQUIRED")
+	h.expect(h.post(o, tpath+"/move-out-checklist/items", map[string]any{"items": []map[string]any{{"room": "Bedroom", "item": "Wall", "condition": "DAMAGED", "media_ids": []ids.ID{evidence}}}}), 200, "")
+	h.expect(h.post(o, tpath+"/move-out-checklist/submit", nil), 200, "")
+	// The tenant disputes with their own evidence (owner files are not theirs to use).
+	tenantItem := func(m ids.ID) map[string]any {
+		return map[string]any{"decision": "DISPUTE", "items": []map[string]any{{"room": "Bedroom", "item": "Wall", "condition": "FAIR", "notes": "Crack was there at move-in",
+			"media_ids": []ids.ID{m}}}}
+	}
+	h.expect(h.asCustomer(c, "POST", tpath+"/move-out-checklist/customer-response", tenantItem(evidence)), 422, "MEDIA_NOT_OWNED")
+	h.expect(h.asCustomer(c, "POST", tpath+"/move-out-checklist/customer-response", tenantItem(h.customerMedia(c, "IMAGE"))), 200, "")
+	r = h.post(o, tpath+"/move-out-checklist/submit", nil)
+	h.expect(r, 200, "")
+	r.data(t, &cl)
+	if cl.Status != "ACKNOWLEDGED" || len(cl.Items) != 2 || cl.Items[1].RecordedByParty != "TENANT" || !cl.Items[1].Addendum {
+		t.Fatalf("disputed move-out checklist %+v", cl)
+	}
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE_INSPECTION"}), 200, "")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "KEYS_RETURNED"}), 422, "KEYS_OUTSTANDING")
+	h.expect(h.post(o, tpath+"/keys/"+k.ID.String()+"/return", map[string]any{"returned_quantity": 2}), 200, "")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "KEYS_RETURNED"}), 200, "")
+	h.expect(h.post(o, dpath, map[string]any{"deductions": []map[string]any{{"code": "WALL_REPAIR", "description": "x", "amount_minor": 60000000, "media_ids": []ids.ID{evidence}}}}), 422, "DEDUCTIONS_EXCEED_DEPOSIT")
+	r = h.post(o, dpath, ded)
+	h.expect(r, 200, "")
+	var dep usecases.DepositView
+	r.data(t, &dep)
+	if dep.Status != "DEDUCTION_PROPOSED" || dep.DeductionTotalMinor != 10000000 {
+		t.Fatalf("proposal %+v", dep)
+	}
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE", "return_to_market": true}), 422, "DEPOSIT_SETTLEMENT_PENDING")
+	r = h.asCustomer(c, "POST", tpath+"/deposit/customer-response", map[string]any{"decision": "DISPUTE", "disputed_minor": 4000000, "reason": "Pre-existing crack"})
+	h.expect(r, 200, "")
+	r.data(t, &dep)
+	if dep.Status != "DISPUTED" || dep.DisputedMinor != 4000000 || !h.tenancy(o, tid).DisputeFlag {
+		t.Fatalf("dispute %+v", dep)
+	}
+	h.runJobs("deposits")
+	done := h.pay.completeReleases()
+	if len(done) != 1 || done[0].RefundMinor != 40000000 || done[0].DeductionMinor != 6000000 || done[0].WithheldMinor != 4000000 {
+		t.Fatalf("undisputed release %+v", done)
+	}
+	h.clock.advance(time.Second)
+	h.runJobs("deposits")
+	h.expect(h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE"}), 422, "OWNER_CONFIRMATION_REQUIRED")
+	r = h.post(o, tpath+"/move-out", map[string]any{"action": "COMPLETE", "return_to_market": true})
+	h.expect(r, 200, "")
+	tn = h.tenancy(o, tid)
+	if tn.Status != "ENDED" || tn.EndedAt == nil {
+		t.Fatalf("ended %+v", tn)
+	}
+	if got := h.listing(o, l.ID); got.Availability.Status != "AVAILABLE" || got.Status != "PAUSED" {
+		t.Fatalf("after move-out availability=%s listing=%s", got.Availability.Status, got.Status)
+	}
+	// An operator resolves the frozen amount; payment-service executes it.
+	h.expect(h.do(call{method: "POST", path: internal + "/admin/tenancies/" + tid.String() + "/deposit/resolution", as: platform.AdminService, key: key(),
+		body: map[string]any{"owner_awarded_minor": 1000000}}), 403, "")
+	h.expect(h.admin("POST", "/admin/tenancies/"+tid.String()+"/deposit/resolution", map[string]any{"owner_awarded_minor": 9000000}), 422, "AWARD_EXCEEDS_DISPUTE")
+	h.expect(h.admin("POST", "/admin/tenancies/"+tid.String()+"/deposit/resolution", map[string]any{"owner_awarded_minor": 1000000}), 200, "")
+	h.runJobs("deposits")
+	done = h.pay.completeReleases()
+	if len(done) != 1 || done[0].RefundMinor != 3000000 || done[0].DeductionMinor != 1000000 {
+		t.Fatalf("resolution release %+v", done)
+	}
+	h.clock.advance(time.Second)
+	h.runJobs("deposits")
+	h.get(o, tpath+"/deposit").data(t, &dep)
+	if dep.Status != "PARTIAL_RELEASED" || h.tenancy(o, tid).DisputeFlag {
+		t.Fatalf("settled %+v", dep)
+	}
+	types := h.outboxTypes(tid)
+	if types["tenancy.started.v1"] != 1 || types["tenancy.ended.v1"] != 1 {
+		t.Fatalf("tenancy events %v", types)
+	}
+	h.validateEvents(tid)
+	// Every transition of every aggregate is in the immutable history.
+	if n := h.count(`SELECT count(*) FROM lifecycle_transitions WHERE aggregate_id=$1 AND aggregate_type='tenancy'`, tid); n < 6 {
+		t.Fatalf("tenancy transitions %d", n)
+	}
+}
+
+func TestUtilitiesAndServiceCharges(t *testing.T) {
+	h := newHarness(t)
+	o := h.register(true)
+	p := h.createProperty(o, "65 Meter Mews")
+	ppath := "/properties/" + p.ID.String()
+	h.expect(h.post(o, ppath+"/utilities", map[string]any{"utility_type": "ELECTRICITY", "provider_name": "IKEDC", "account_ref_last4": "123456",
+		"meter_type": "PREPAID", "responsibility": "SHARED"}), 400, "INVALID_REQUEST")
+	r := h.post(o, ppath+"/utilities", map[string]any{"utility_type": "ELECTRICITY", "provider_name": "IKEDC", "account_ref_last4": "3456",
+		"meter_number": "MTR-1", "meter_type": "POSTPAID", "responsibility": "SHARED"})
+	h.expect(r, 201, "")
+	var u usecases.UtilityAccountView
+	r.data(t, &u)
+	upath := "/utilities/" + u.ID.String()
+	h.expect(h.post(o, upath+"/allocation-rule", map[string]any{"method": "PERCENTAGE", "shares": []map[string]any{{"party": "FLAT_A", "value": 6000}}}), 400, "")
+	h.expect(h.post(o, upath+"/allocation-rule", map[string]any{"method": "PERCENTAGE", "shares": []map[string]any{{"party": "FLAT_A", "value": 6000}, {"party": "FLAT_B", "value": 4000}}}), 200, "")
+
+	// Readings: move-in readings need a meter photo; corrections keep the original.
+	h.expect(h.post(o, ppath+"/meter-readings", map[string]any{"utility_account_id": u.ID, "reading_type": "MOVE_IN", "value": 1200.5, "unit": "KWH"}), 422, "METER_PHOTO_REQUIRED")
+	photo := h.media.put(o.id, "IMAGE", "READY")
+	r = h.post(o, ppath+"/meter-readings", map[string]any{"utility_account_id": u.ID, "reading_type": "MOVE_IN", "value": 1200.5, "unit": "KWH", "media_id": photo})
+	h.expect(r, 201, "")
+	var mr usecases.MeterReadingView
+	r.data(t, &mr)
+	h.expect(h.post(o, ppath+"/meter-readings", map[string]any{"utility_account_id": u.ID, "reading_type": "CORRECTION", "value": 1201.5, "unit": "KWH", "corrects_id": mr.ID}), 201, "")
+	var readings []usecases.MeterReadingView
+	h.get(o, ppath+"/meter-readings").data(t, &readings)
+	if len(readings) != 2 || readings[0].Value != 1201.5 || readings[1].Value != 1200.5 || readings[1].RecordedByParty != "OWNER" {
+		t.Fatalf("readings %+v", readings)
+	}
+
+	// Bill allocation is versioned; disputes keep the original calculation.
+	r = h.post(o, ppath+"/utility-bills", map[string]any{"utility_account_id": u.ID, "period_start": "2026-09-01", "period_end": "2026-09-30", "amount_minor": 1000001, "currency": "NGN"})
+	h.expect(r, 201, "")
+	var b usecases.UtilityBillView
+	r.data(t, &b)
+	bpath := "/utility-bills/" + b.ID.String() + "/action"
+	r = h.write(o, "POST", bpath, b.Version, map[string]any{"action": "ALLOCATE"})
+	h.expect(r, 200, "")
+	r.data(t, &b)
+	if b.Status != "ALLOCATED" || b.Allocation[0].AmountMinor+b.Allocation[1].AmountMinor != 1000001 || *b.AllocationRuleVersion != 1 {
+		t.Fatalf("allocated %+v", b)
+	}
+	r = h.write(o, "POST", bpath, b.Version, map[string]any{"action": "DISPUTE", "reason": "Flat B was vacant"})
+	h.expect(r, 200, "")
+	r.data(t, &b)
+	h.expect(h.post(o, upath+"/allocation-rule", map[string]any{"method": "PERCENTAGE", "shares": []map[string]any{{"party": "FLAT_A", "value": 10000}, {"party": "FLAT_B", "value": 0}}}), 200, "")
+	r = h.write(o, "POST", bpath, b.Version, map[string]any{"action": "RESOLVE"})
+	h.expect(r, 200, "")
+	r.data(t, &b)
+	if b.Status != "RESOLVED" || *b.AllocationRuleVersion != 2 || b.Allocation[0].AmountMinor != 1000001 || len(b.OriginalAllocation) != 2 || b.OriginalAllocation[1].AmountMinor == 0 {
+		t.Fatalf("resolved %+v", b)
+	}
+
+	// Service-charge budget: draft → approved; items need evidence; adjustments keep history.
+	r = h.post(o, ppath+"/service-charge-budgets", map[string]any{"period_start": "2027-01-01", "period_end": "2027-12-31", "currency": "NGN",
+		"categories": []map[string]any{{"category": "SECURITY", "expected_minor": 1200000}, {"category": "CLEANING", "expected_minor": 600000}}})
+	h.expect(r, 201, "")
+	var bud usecases.BudgetView
+	r.data(t, &bud)
+	gpath := "/service-charge-budgets/" + bud.ID.String()
+	item := map[string]any{"category": "SECURITY", "item_type": "ACTUAL", "amount_minor": 100000, "description": "January guards", "incurred_on": "2027-01-31"}
+	h.expect(h.post(o, gpath+"/items", map[string]any{"category": "SECURITY", "item_type": "BILLED", "amount_minor": 1, "description": "x", "incurred_on": "2027-01-31"}), 409, "BUDGET_NOT_APPROVED")
+	body := map[string]any{"period_start": "2027-01-01", "period_end": "2027-12-31", "currency": "NGN", "status": "APPROVED",
+		"categories": []map[string]any{{"category": "SECURITY", "expected_minor": 1200000}, {"category": "CLEANING", "expected_minor": 600000}}}
+	r = h.write(o, "PATCH", gpath, bud.Version, body)
+	h.expect(r, 200, "")
+	r.data(t, &bud)
+	h.expect(h.post(o, gpath+"/items", item), 422, "EVIDENCE_REQUIRED")
+	item["evidence_media_ids"] = []ids.ID{h.media.put(o.id, "DOCUMENT", "READY")}
+	r = h.post(o, gpath+"/items", item)
+	h.expect(r, 201, "")
+	var it usecases.ServiceChargeItemView
+	r.data(t, &it)
+	h.expect(h.post(o, gpath+"/items", map[string]any{"category": "GARDEN", "item_type": "BILLED", "amount_minor": 1, "description": "x", "incurred_on": "2027-01-31"}), 422, "UNKNOWN_BUDGET_CATEGORY")
+	h.expect(h.post(o, gpath+"/items", map[string]any{"category": "SECURITY", "item_type": "ADJUSTMENT", "amount_minor": -20000, "description": "Overtime refund",
+		"incurred_on": "2027-02-01", "adjusts_id": it.ID}), 201, "")
+	h.get(o, gpath).data(t, &bud)
+	if bud.Lines[0].ActualMinor != 100000 || bud.Lines[0].AdjustedMinor != -20000 || bud.TotalExpectedMinor != 1800000 {
+		t.Fatalf("budget lines %+v", bud.Lines)
+	}
+	body["categories"] = []map[string]any{{"category": "SECURITY", "expected_minor": 1}}
+	h.expect(h.write(o, "PATCH", gpath, bud.Version, body), 409, "BUDGET_NOT_EDITABLE")
+	if _, err := h.db.Pool.Exec(context.Background(), `UPDATE service_charge_items SET amount_minor=0 WHERE budget_id=$1`, bud.ID); err == nil {
+		t.Fatal("service-charge items must be append-only")
 	}
 }

@@ -691,9 +691,16 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestOwnerFunctionalJourneyWithRealServices",
-        "TestOwnerConsumesRealProducerEvents"
+        "TestOwnerConsumesRealProducerEvents",
+        "TestInquiriesAndViewings",
+        "TestPropertyLifecycleOwnershipVerificationAndEvents",
+        "TestResidentialLeaseLifecycle",
+        "TestUtilitiesAndServiceCharges"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestInquiriesAndViewings",
+        "TestResidentialLeaseLifecycle"
+      ],
       "evidence": [
         {
           "artifact": "candidate-api-handoff.md",
@@ -702,6 +709,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The original Owner real-process rental and producer tests passed listing, tenant application, signing, occupancy, inspection and reopening. The exact utility and history endpoints have focused canonical evidence. Remaining full deposit and cross-service cases are tracked separately."
+        },
+        {
+          "artifact": "core-test-rehearsal.md",
+          "result": "Four pinned signed PostgreSQL integrations restored original lead and viewing, lease and deposit, utility and history coverage on the consolidated module. These isolated integrations used Payment, Media and Verification test doubles. The end-to-end deposit and utility route rehearsal remains open."
         }
       ]
     },
