@@ -47,6 +47,10 @@ The network adapter is [gateway.dart](../../../apps/property-operations/mobile/l
 
 Canonical account, membership and basic property reads are independent of this legacy index. A legacy security label is a review pointer. The source handler still enforces the current resource relationship, role, step-up, approval, grant scope and segregation of duties. Routes with no declared bearer do not automatically become anonymous actions. Finance, reports, staff administration, partner credentials and write operations have no generic mobile dispatcher.
 
+## Supplemental reference operations
+
+The [project payment and company safeguard supplement](mobile-workspace-actions.md) maps nine project operations for each workspace type and three Business governance examples. The cited suspension reuses the existing lifecycle route. Keep these `REFERENCE_ONLY` examples outside the pinned counts above. The [supplemental collection](mobile-workspace-actions.postman_collection.json) separates the scoped personal and Business payment bearers from the original Business representative and staff sessions.
+
 ## Example wire shapes
 
 The [local Postman requests](mobile-examples.postman_collection.json) use separate variables for each bearer. Set values only in an isolated local environment. Send one request at a time. Leave `create_account` and `consent` unset unless exercising the corresponding optional action with explicit authorization. Both take JSON boolean `true`. Avoid collection-wide runs, exports of populated values and logging request bodies.

@@ -87,7 +87,7 @@ ADAPTER = {
 }
 
 
-FEATURE_DETAILS = {'owner/properties/{property_id}', 'business/properties/{id}'}
+FEATURE_DETAILS = {'owner/properties/{property_id}', 'business/properties/{id}', 'business/inventory-nodes/{id}/hierarchy'}
 
 
 def lookup(groups, value):

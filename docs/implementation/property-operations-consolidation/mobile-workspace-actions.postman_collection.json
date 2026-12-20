@@ -1,0 +1,1056 @@
+{
+  "info": {
+    "name": "Property Operations mobile handoff | REFERENCE_ONLY workspace actions",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Disposable loopback fixtures only. Do not run this collection as a batch. Some requests authorize, collect, release or suspend. Confirm each operation separately. All variables start empty. Keep local secrets out of exports. Follow mobile-workspace-actions.md."
+  },
+  "item": [
+    {
+      "name": "personal project charges",
+      "item": [
+        {
+          "name": "Select the exact payable",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/payables",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns current project material and trade items from Provider under the approved schedule.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Preview one instalment",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/preview",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Proposal returns 200 with charge and approval_digest. Business also returns approval_action and operation. Expiry is future, within 24 hours and bounded by the grant. Fee and tax together must be lower than the charge. External fees and deposit fee or tax must be zero. Milestones require a receipt and final charges require the accepted handover.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"charge_id\": \"{{personal_charge_id}}\",\n  \"reference_id\": \"{{personal_reference_id}}\",\n  \"payer_wallet_id\": \"{{personal_payer_wallet_id}}\",\n  \"policy_id\": \"{{personal_policy_id}}\",\n  \"policy_version\": \"{{personal_policy_version}}\",\n  \"phase\": \"INSTALLMENT\",\n  \"mode\": \"IN_APP\",\n  \"amount_minor\": 50500,\n  \"tax_minor\": 500,\n  \"fee_minor\": 1000,\n  \"requires_custody\": false,\n  \"expires_at\": \"{{personal_expires_at}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_preview_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm the approved charge",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/authorize",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST OwnerAuthorization or BusinessAuthorization returns 201 with the bound charge. Reuse the preview fields unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"charge_id\": \"{{personal_charge_id}}\",\n  \"reference_id\": \"{{personal_reference_id}}\",\n  \"payer_wallet_id\": \"{{personal_payer_wallet_id}}\",\n  \"policy_id\": \"{{personal_policy_id}}\",\n  \"policy_version\": \"{{personal_policy_version}}\",\n  \"phase\": \"INSTALLMENT\",\n  \"mode\": \"IN_APP\",\n  \"amount_minor\": 50500,\n  \"tax_minor\": 500,\n  \"fee_minor\": 1000,\n  \"requires_custody\": false,\n  \"expires_at\": \"{{personal_expires_at}}\",\n  \"approval_digest\": \"{{personal_approval_digest}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_authorize_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Read charge and receipt",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns charge with Payment receipt or AUTHORIZED when absent.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Open in-app checkout",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}/checkout",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 201 for the same in-app charge. Submit again using the original idempotency key after a timeout.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_checkout_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Allocate funded money",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}/allocate",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 200 with the allocation receipt after verified funding. Does not release funds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_allocate_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Reconcile an external statement instead",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}/external",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST ExternalReference returns 200 after reconciliation of the original external payment for a non-deposit charge. Does not create another collection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_account_id\": \"{{personal_provider_account_id}}\",\n  \"reference\": \"{{personal_statement_reference}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_external_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Release verified seller earnings",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}/release",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 200 with the observed Payment receipt only after exact accepted Provider receipt and funded, settled in-app beneficiary allocation. Deposits, partial releases, unresolved remedies and pending refunds cannot release. A release request never accepts client-supplied evidence.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{personal_release_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Read the original-instrument refund",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/personal/project-authorizations/{{personal_grant_id}}/payments/{{personal_charge_id}}/refunds/{{personal_refund_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns refund_id, case_id, amount_minor, currency, state and receipt only for the original instrument, payer, intent, allocation line and matching closed financial case. Read-only. Existing Admin and Payment approvals, execution and reconciliation remain mandatory.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{personal_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "business project charges",
+      "item": [
+        {
+          "name": "Select the exact payable",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/payables",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns current project material and trade items from Provider under the approved schedule.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Preview one instalment",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/preview",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Proposal returns 200 with charge and approval_digest. Business also returns approval_action and operation. Expiry is future, within 24 hours and bounded by the grant. Fee and tax together must be lower than the charge. External fees and deposit fee or tax must be zero. Milestones require a receipt and final charges require the accepted handover.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"charge_id\": \"{{business_charge_id}}\",\n  \"reference_id\": \"{{business_reference_id}}\",\n  \"payer_wallet_id\": \"{{business_payer_wallet_id}}\",\n  \"policy_id\": \"{{business_policy_id}}\",\n  \"policy_version\": \"{{business_policy_version}}\",\n  \"phase\": \"INSTALLMENT\",\n  \"mode\": \"IN_APP\",\n  \"amount_minor\": 50500,\n  \"tax_minor\": 500,\n  \"fee_minor\": 1000,\n  \"requires_custody\": false,\n  \"expires_at\": \"{{business_expires_at}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_preview_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm the approved charge",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/authorize",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST OwnerAuthorization or BusinessAuthorization returns 201 with the bound charge. Reuse the preview fields unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"charge_id\": \"{{business_charge_id}}\",\n  \"reference_id\": \"{{business_reference_id}}\",\n  \"payer_wallet_id\": \"{{business_payer_wallet_id}}\",\n  \"policy_id\": \"{{business_policy_id}}\",\n  \"policy_version\": \"{{business_policy_version}}\",\n  \"phase\": \"INSTALLMENT\",\n  \"mode\": \"IN_APP\",\n  \"amount_minor\": 50500,\n  \"tax_minor\": 500,\n  \"fee_minor\": 1000,\n  \"requires_custody\": false,\n  \"expires_at\": \"{{business_expires_at}}\",\n  \"approval_digest\": \"{{business_approval_digest}}\",\n  \"approval_id\": \"{{business_charge_approval_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_authorize_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Read charge and receipt",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns charge with Payment receipt or AUTHORIZED when absent.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Open in-app checkout",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}/checkout",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 201 for the same in-app charge. Submit again using the original idempotency key after a timeout.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_checkout_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Allocate funded money",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}/allocate",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 200 with the allocation receipt after verified funding. Does not release funds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_allocate_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Reconcile an external statement instead",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}/external",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST ExternalReference returns 200 after reconciliation of the original external payment for a non-deposit charge. Does not create another collection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_account_id\": \"{{business_provider_account_id}}\",\n  \"reference\": \"{{business_statement_reference}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_external_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Release verified seller earnings",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}/release",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "POST Empty returns 200 with the observed Payment receipt only after exact accepted Provider receipt and funded, settled in-app beneficiary allocation. Deposits, partial releases, unresolved remedies and pending refunds cannot release. A release request never accepts client-supplied evidence.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{business_release_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Read the original-instrument refund",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/api/v1/property-operations/business/project-authorizations/{{business_grant_id}}/payments/{{business_charge_id}}/refunds/{{business_refund_id}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "GET 200 returns refund_id, case_id, amount_minor, currency, state and receipt only for the original instrument, payer, intent, allocation line and matching closed financial case. Read-only. Existing Admin and Payment approvals, execution and reconciliation remain mandatory.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_workspace_access}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Business governance with the original Business session",
+      "item": [
+        {
+          "name": "Request or recheck voluntary review",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/business/organisation/lifecycle/reviews",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "200. Requires independent company approval. The review alone changes no company authority.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"state\": \"SUSPENDED\",\n  \"version\": {{organisation_version}},\n  \"reason\": \"Voluntary protective suspension\",\n  \"approval_id\": \"{{state_approval_id}}\",\n  \"company_review\": {\n    \"review_id\": \"{{review_id}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_representative_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{review_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Apply an approved voluntary suspension",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/business/organisation/lifecycle",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "200. State-changing command. Only after explicit confirmation and a DECIDED, SUPPORTED receipt for this same evidence.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"state\": \"SUSPENDED\",\n  \"version\": {{organisation_version}},\n  \"reason\": \"Voluntary protective suspension\",\n  \"approval_id\": \"{{state_approval_id}}\",\n  \"company_review\": {\n    \"review_id\": \"{{review_id}}\",\n    \"case_id\": \"{{case_id}}\",\n    \"case_version\": {{case_version}},\n    \"evidence_digest\": \"{{evidence_digest}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_representative_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{suspension_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Submit successor identity evidence",
+          "request": {
+            "method": "POST",
+            "url": "{{gateway}}/api/v1/business/organisation/representative-verification",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "200. Active employee submitting their own private evidence only. Independent representative change approval is separate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"{{successor_media_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{business_successor_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{successor_key}}"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "business_allocate_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_approval_digest",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_authorize_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_charge_approval_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_charge_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_checkout_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_expires_at",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_external_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_grant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_payer_wallet_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_policy_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_policy_version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_preview_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_provider_account_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_reference_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_refund_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_release_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_representative_access",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_statement_reference",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_successor_access",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "business_workspace_access",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "case_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "case_version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "evidence_digest",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "gateway",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organisation_version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_allocate_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_approval_digest",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_authorize_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_charge_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_checkout_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_expires_at",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_external_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_grant_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_payer_wallet_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_policy_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_policy_version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_preview_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_provider_account_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_reference_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_refund_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_release_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_statement_reference",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "personal_workspace_access",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "state_approval_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "successor_key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "successor_media_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "suspension_key",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
