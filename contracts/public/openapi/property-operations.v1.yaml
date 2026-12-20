@@ -2256,6 +2256,1702 @@
           }
         ]
       }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/payables": {
+      "get": {
+        "operationId": "PersonalProjectListPayables",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPayables"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/preview": {
+      "post": {
+        "operationId": "PersonalProjectPreviewCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PersonalProjectChargePreview"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/Proposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/authorize": {
+      "post": {
+        "operationId": "PersonalProjectAuthorizeCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectCharge"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/OwnerAuthorization"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}": {
+      "get": {
+        "operationId": "PersonalProjectReadCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectChargeStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/checkout": {
+      "post": {
+        "operationId": "PersonalProjectStartCheckout",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectCheckout"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/Empty"
+              }
+            }
+          },
+          "required": false
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/allocate": {
+      "post": {
+        "operationId": "PersonalProjectAllocateVerifiedPayment",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPaymentReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/Empty"
+              }
+            }
+          },
+          "required": false
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/external": {
+      "post": {
+        "operationId": "PersonalProjectRecordExternalPayment",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalProjectPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/ExternalReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/release": {
+      "post": {
+        "operationId": "PersonalProjectReleaseAcceptedEarnings",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPaymentReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/Empty"
+              }
+            }
+          },
+          "required": false
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/personal/project-authorizations/{id}/payments/{charge}/refunds/{refund}": {
+      "get": {
+        "operationId": "PersonalProjectReadRefund",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectRefundStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "refund",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires a current Owner session, qualifying property authority and consent."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/payables": {
+      "get": {
+        "operationId": "BusinessProjectListPayables",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPayables"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/preview": {
+      "post": {
+        "operationId": "BusinessProjectPreviewCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/BusinessProjectChargePreview"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/Proposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/authorize": {
+      "post": {
+        "operationId": "BusinessProjectAuthorizeCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectCharge"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/BusinessAuthorization"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication. Supply the existing company approval for the exact preview digest and charge."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}": {
+      "get": {
+        "operationId": "BusinessProjectReadCharge",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectChargeStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/checkout": {
+      "post": {
+        "operationId": "BusinessProjectStartCheckout",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectCheckout"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/allocate": {
+      "post": {
+        "operationId": "BusinessProjectAllocateVerifiedPayment",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPaymentReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/external": {
+      "post": {
+        "operationId": "BusinessProjectRecordExternalPayment",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalProjectPayment"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-project-payment.schema.json#/$defs/ExternalReference"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/release": {
+      "post": {
+        "operationId": "BusinessProjectReleaseAcceptedEarnings",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectPaymentReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property. Writes require fresh source authentication."
+      }
+    },
+    "/api/v1/property-operations/business/project-authorizations/{id}/payments/{charge}/refunds/{refund}": {
+      "get": {
+        "operationId": "BusinessProjectReadRefund",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ProjectRefundStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Canonical-Property-ID": {
+                "description": "Verified canonical property ID",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project, approval, charge or payment state changed"
+          },
+          "422": {
+            "description": "A required command field or authority reference is invalid"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The original source-qualified project authorization ID."
+          },
+          {
+            "name": "charge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "refund",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Requires an active company membership and finance and project permissions on the exact property."
+      }
     }
   },
   "components": {
@@ -2569,6 +4265,414 @@
           "counts_by_state"
         ],
         "additionalProperties": false
+      },
+      "ProjectPayable": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "line_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payee_workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payee_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category_key": {
+            "type": "string"
+          },
+          "evidence_digest": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string"
+          },
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receipt_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "line_id",
+          "request_id",
+          "reference_id",
+          "payee_workspace_id",
+          "payee_account_id",
+          "category_key",
+          "evidence_digest",
+          "amount_minor",
+          "currency"
+        ]
+      },
+      "ProjectCharge": {
+        "type": "object",
+        "properties": {
+          "charge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_domain": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contract_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sponsor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_payer_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approval_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "payer_wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payable": {
+            "$ref": "#/components/schemas/ProjectPayable"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fee_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tax_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "charge_id",
+          "source_domain",
+          "project_id",
+          "property_id",
+          "grant_id",
+          "contract_id",
+          "sponsor_id",
+          "approved_payer_account_id",
+          "approval_id",
+          "payer_wallet_id",
+          "payable",
+          "phase",
+          "mode",
+          "amount_minor",
+          "fee_minor",
+          "tax_minor",
+          "digest"
+        ],
+        "description": "Source IDs remain in the body. The canonical property ID is a separate response header."
+      },
+      "ProjectPayables": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProjectPayable"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PersonalProjectChargePreview": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "$ref": "#/components/schemas/ProjectCharge"
+          },
+          "approval_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "charge",
+          "approval_digest"
+        ]
+      },
+      "BusinessProjectChargePreview": {
+        "type": "object",
+        "properties": {
+          "charge": {
+            "$ref": "#/components/schemas/ProjectCharge"
+          },
+          "approval_digest": {
+            "type": "string"
+          },
+          "approval_action": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "object",
+            "description": "Use this exact operation in the company's existing approval flow."
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "charge",
+          "approval_digest",
+          "approval_action",
+          "operation",
+          "amount_minor",
+          "currency"
+        ]
+      },
+      "ProjectChargeStatus": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "charge": {
+                "$ref": "#/components/schemas/ProjectCharge"
+              },
+              "state": {
+                "const": "AUTHORIZED"
+              }
+            },
+            "required": [
+              "charge",
+              "state"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "charge": {
+                "$ref": "#/components/schemas/ProjectCharge"
+              },
+              "payment": {
+                "$ref": "#/components/schemas/ProjectPaymentReceipt"
+              }
+            },
+            "required": [
+              "charge",
+              "payment"
+            ]
+          }
+        ]
+      },
+      "ProjectCheckout": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string"
+          },
+          "checkout_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent_id",
+          "wallet_id",
+          "state",
+          "amount_minor",
+          "currency"
+        ]
+      },
+      "ProjectPaymentReceipt": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "collection_state": {
+            "type": "string"
+          },
+          "settlement_state": {
+            "type": "string"
+          },
+          "funding_confirmed": {
+            "type": "boolean"
+          },
+          "remedy_review_required": {
+            "type": "boolean"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reversed_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refund_pending_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "allocation": {
+            "type": "object"
+          },
+          "external": {}
+        },
+        "required": [
+          "intent_id",
+          "collection_state",
+          "settlement_state",
+          "funding_confirmed",
+          "remedy_review_required",
+          "refunded_minor",
+          "reversed_minor",
+          "refund_pending_minor"
+        ]
+      },
+      "ExternalProjectPayment": {
+        "type": "object",
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quote_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "digest": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "settled_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "quote_id",
+          "provider_account_id",
+          "digest",
+          "state",
+          "settled_at",
+          "amount_minor",
+          "currency"
+        ]
+      },
+      "ProjectRefundStatus": {
+        "type": "object",
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "case_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/ProjectPaymentReceipt"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refund_id",
+          "case_id",
+          "state",
+          "receipt",
+          "amount_minor",
+          "currency"
+        ]
       }
     }
   }
