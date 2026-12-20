@@ -77,13 +77,15 @@ func verifyCompanyExpiry(t *testing.T, b *bizEnv) {
 		org.ID != b.owner.org || org.Representative != b.owner.account || org.State != "ACTIVE" {
 		t.Fatal("missing independent source cases")
 	}
-	// The retained service has no legal representative assertion provider.
-	// Company KYB cannot transfer control to a valid invited employee.
-	b.must(b.owner, "POST", "/organisation/representative", map[string]any{
+	// Company KYB is not the independent identity proof of this successor.
+	denied := b.must(b.owner, "POST", "/organisation/representative", map[string]any{
 		"account_id": b.approver.account, "verification_id": kyb.ID, "version": org.Version, "reason": "Check signed successor authority",
-	}, 503)
+	}, 403)
+	if !strings.Contains(string(denied.body), "PERMISSION_DENIED") {
+		t.Fatal("expected representative authority denial")
+	}
 	if current := profile(); current.Representative != org.Representative || current.Version != org.Version {
-		t.Fatal("unavailable authority changed the representative")
+		t.Fatal("rejected successor evidence changed the representative")
 	}
 
 	expireCompanyCase(t, p, title.ID, "PROPERTY_AUTHORITY", "PROPERTY", b.property)

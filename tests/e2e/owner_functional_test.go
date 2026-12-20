@@ -181,6 +181,23 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 	if consolidatePropertyOperations() {
 		t.Run("co_owner_consent_blocks_title_transfer", func(t *testing.T) {
 			p.verifyTitleConsent(t, tok, prop.ID)
+			if verifiedAlias.access != "" {
+				// Changing co-owners invalidated the original title case. Its
+				// replacement must be explicitly adopted for this same grant.
+				const prefix = "/api/v1/property-operations"
+				alias := prefix + "/personal/properties/" + verifiedAlias.property.String()
+				mustStatus(t, p.asUser(verifiedAlias.access, "GET", alias, nil, ""), 404)
+				path := prefix + "/workspaces/" + verifiedAlias.workspace.String() + "/properties/import-origin"
+				input := map[string]any{"origin": "OWNER", "source_property_id": prop.ID}
+				refreshed := dataOf[struct {
+					ID    ids.ID
+					State string
+				}](t, mustStatus(t, p.asUser(verifiedAlias.access, "POST", path, input, ids.New().String()), 200))
+				if refreshed.ID != verifiedAlias.property || refreshed.State != "VERIFIED" {
+					t.Fatal("title renewal changed the canonical property or lost authority")
+				}
+				mustStatus(t, p.asUser(verifiedAlias.access, "GET", alias, nil, ""), 200)
+			}
 		})
 		t.Run("source_account_restriction_revokes_personal_workspace", func(t *testing.T) {
 			previous := p.t
@@ -195,8 +212,8 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 }
 
 type personalAlias struct {
-	access, title string
-	property      ids.ID
+	access, title       string
+	property, workspace ids.ID
 }
 
 // verifyPersonalWorkspace adopts the verified identity and deed from the
@@ -328,7 +345,7 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 	p.checkPropertyGatewayBoundary(t,
 		"/api/v1/owner/properties/"+sourceID.String(), prefix+"/personal/properties/"+item.ID.String(),
 		tok, session.Access, scope.Access, session.Account, ws.ID)
-	return personalAlias{access: scope.Access, title: original.Title, property: item.ID}
+	return personalAlias{access: scope.Access, title: original.Title, property: item.ID, workspace: ws.ID}
 }
 
 func (p *platformEnv) verifyTitleConsent(t *testing.T, ownerToken string, property ids.ID) {
