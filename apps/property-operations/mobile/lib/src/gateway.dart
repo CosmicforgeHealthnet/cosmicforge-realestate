@@ -47,7 +47,7 @@ String _idempotencyKey() {
 
 /// Only the configured gateway can receive credentials. Never follow a
 /// redirect or forward a workspace, account or service header from the UI.
-class Gateway implements PortalApi, EnrollmentApi {
+class Gateway implements PortalApi, EnrollmentApi, BusinessStaffApi {
   Gateway(String origin) : _client = _configure(origin);
 
   static Dio? _configure(String origin) {
@@ -94,6 +94,7 @@ class Gateway implements PortalApi, EnrollmentApi {
     String? after,
     int? offset,
     String? canonicalProperty,
+    int? requiredStatus,
     Problem? authError,
   }) async {
     final client = _client;
@@ -121,6 +122,7 @@ class Gateway implements PortalApi, EnrollmentApi {
         final data = response.data;
         final err = data is _Json ? data['error'] : null;
         final code = err is _Json ? err['code'] : null;
+        if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
         if (code == 'STEP_UP_REQUIRED') throw Problem.stepUp;
         if (code == 'SESSION_REVOKED' ||
             code == 'ACCOUNT_SUSPENDED' ||
@@ -137,6 +139,9 @@ class Gateway implements PortalApi, EnrollmentApi {
         }
         if (status == 400 || status == 422) throw authError ?? Problem.invalid;
         throw Problem.unavailable;
+      }
+      if (requiredStatus != null && status != requiredStatus) {
+        throw Problem.contract;
       }
       final data = _object(_object(response.data)['data']);
       if (canonicalProperty != null) {
@@ -193,7 +198,11 @@ class Gateway implements PortalApi, EnrollmentApi {
       ]);
     }
     if (data['mfa_required'] != false) throw Problem.contract;
-    return OriginProof(origin, _text(_object(data['tokens']), 'access_token'));
+    return OriginProof(
+      origin,
+      _text(_object(data['tokens']), 'access_token'),
+      setupOffered: true,
+    );
   }
 
   Future<SignIn> _ownerSignIn(_Json data) async {
@@ -264,6 +273,98 @@ class Gateway implements PortalApi, EnrollmentApi {
       if (items.length < 50) return options.values.toList(growable: false);
     }
     throw Problem.contract;
+  }
+
+  void _requireBusiness(OriginProof proof) {
+    if (proof.origin != Origin.business ||
+        proof.organisationId != null ||
+        proof.accessToken.isEmpty) {
+      throw Problem.denied;
+    }
+  }
+
+  @override
+  Future<void> acceptStaffInvite(
+    StaffInvite invitation, {
+    OriginProof? existing,
+  }) async {
+    if (existing != null) _requireBusiness(existing);
+    if (!invitation.valid(existing: existing != null)) throw Problem.invalid;
+    final result = await _request(
+      '/api/v1/business/staff/invitations/accept',
+      requiredStatus: 200,
+      bearer: existing?.accessToken,
+      body: {
+        'invitation_token': invitation.token,
+        if (existing == null) ...{
+          'password': invitation.password,
+          'display_name': invitation.name!.trim(),
+        },
+      },
+      authError: Problem.invitation,
+    );
+    _id(result, 'account_id');
+    _id(result, 'staff_id');
+    _id(result, 'organisation_id');
+    if (result['status'] != 'ACTIVE' || result['login_required'] != true) {
+      throw Problem.contract;
+    }
+  }
+
+  @override
+  Future<AuthenticatorSetup> startAuthenticator(
+    OriginProof proof,
+    String password,
+  ) async {
+    _requireBusiness(proof);
+    if (!proof.setupOffered || password.isEmpty) throw Problem.invalid;
+    final result = await _request(
+      '/api/v1/business/auth/mfa/enrol',
+      requiredStatus: 201,
+      bearer: proof.accessToken,
+      body: {'kind': 'TOTP', 'password': password},
+      authError: Problem.credentials,
+    );
+    _id(result, 'method_id');
+    final expires = DateTime.tryParse(_text(result, 'expires_at'));
+    final secret = _text(result, 'secret');
+    if (result['kind'] != 'TOTP' ||
+        expires == null ||
+        !expires.isUtc ||
+        !expires.isAfter(DateTime.now()) ||
+        !RegExp(r'^[A-Z2-7]{32}$').hasMatch(secret)) {
+      throw Problem.contract;
+    }
+    return AuthenticatorSetup(secret, expires);
+  }
+
+  @override
+  Future<List<String>> confirmAuthenticator(
+    OriginProof proof,
+    String code,
+  ) async {
+    _requireBusiness(proof);
+    if (!proof.setupOffered || !RegExp(r'^\d{6}$').hasMatch(code)) {
+      throw Problem.invalid;
+    }
+    final result = await _request(
+      '/api/v1/business/auth/mfa/confirm',
+      requiredStatus: 200,
+      bearer: proof.accessToken,
+      body: {'code': code},
+      authError: Problem.challenge,
+    );
+    final codes = result['recovery_codes'];
+    if (codes is! List ||
+        codes.length != 8 ||
+        codes.toSet().length != codes.length ||
+        codes.any(
+          (v) =>
+              v is! String || !RegExp(r'^[a-z2-7]{5}-[a-z2-7]{5}$').hasMatch(v),
+        )) {
+      throw Problem.contract;
+    }
+    return List<String>.unmodifiable(codes);
   }
 
   @override

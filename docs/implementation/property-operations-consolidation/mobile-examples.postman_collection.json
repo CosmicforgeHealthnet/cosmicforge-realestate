@@ -427,6 +427,154 @@
             "followRedirects": false
           },
           "response": []
+        },
+        {
+          "name": "Accept invitation and activate a provisional staff sign-in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/v1/business/staff/invitations/accept",
+            "description": "Only for an invited provisional account. Choose a new password. A fresh sign-in is required afterward.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"invitation_token\":\"{{invitation_token}}\",\"display_name\":\"{{display_name}}\",\"password\":\"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Accept invitation as an existing Business user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{origin_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/v1/business/staff/invitations/accept",
+            "description": "Use the invited Business account after any required login challenge, before selecting an organisation. A new login is required afterward.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"invitation_token\":\"{{invitation_token}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Enroll a first Business authenticator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{origin_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/v1/business/auth/mfa/enrol",
+            "description": "Use the Business password-only sign-in. Protect the setup key. Do not store it in collection variables or examples.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"kind\":\"TOTP\",\"password\":\"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm first Business authenticator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{origin_access}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/v1/business/auth/mfa/confirm",
+            "description": "Use the six-digit authenticator code. Save the recovery codes privately. This action ends other Business sessions.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "response": []
         }
       ]
     },
@@ -1005,6 +1153,11 @@
     },
     {
       "key": "source_property_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invitation_token",
       "value": "",
       "type": "string"
     }

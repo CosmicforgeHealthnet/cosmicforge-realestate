@@ -8,6 +8,7 @@ import 'models.dart';
 import 'session_controller.dart';
 import 'sign_in.dart';
 import 'workspaces.dart';
+import 'staff_entry.dart';
 
 class PropertyApp extends StatefulWidget {
   const PropertyApp({
@@ -52,7 +53,10 @@ class _PropertyAppState extends State<PropertyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive && session.current != null ||
+    if (state == AppLifecycleState.inactive &&
+            (session.current != null ||
+                session.settingUp ||
+                session.enrollment == Enrollment.invitation) ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       if (!covered) {
@@ -88,7 +92,12 @@ class _PropertyAppState extends State<PropertyApp> with WidgetsBindingObserver {
       builder: (context, _) {
         if (covered) return const Scaffold();
         final signedIn = session.signedIn;
-        final content = session.enrollment == null
+        final content =
+            session.enrollment == Enrollment.invitation && session.supportsStaff
+            ? InvitationPanel(session: session)
+            : session.settingUp
+            ? AuthenticatorPanel(session: session)
+            : session.enrollment == null
             ? switch (session.screen) {
                 PortalScreen.signIn ||
                 PortalScreen.secondarySignIn => SignInPanel(session: session),
@@ -111,8 +120,15 @@ class _PropertyAppState extends State<PropertyApp> with WidgetsBindingObserver {
               );
         final inner = session.current != null && session.area != Area.dashboard;
         return PopScope(
-          canPop: !inner && session.enrollment == null && !session.attaching,
+          canPop:
+              !inner &&
+              session.enrollment == null &&
+              !session.attaching &&
+              !session.settingUp,
           onPopInvokedWithResult: (popped, result) {
+            if (!popped && session.settingUp && session.recovery.isEmpty) {
+              session.finishSetup();
+            }
             if (!popped && session.attaching) unawaited(session.cancelAttach());
             if (!popped && inner) unawaited(session.open(Area.dashboard));
             if (!popped && session.enrollment != null) session.configure(null);

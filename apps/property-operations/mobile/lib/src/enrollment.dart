@@ -66,7 +66,7 @@ class _EnrollmentPanelState extends State<EnrollmentPanel> {
           Enrollment.personal =>
             'Personal verification and property authority are checked separately.',
           Enrollment.organisation =>
-            'Business registration and representative authority need independent verification.',
+            'The service checks organisation verification and your active role. Staff can join an existing workspace. Only a verified representative can open the first one.',
           Enrollment.invitation =>
             'Use your existing sign-in. Your organisation determines your role and permissions.',
         }),

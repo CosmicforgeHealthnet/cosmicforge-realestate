@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
+import 'support/staff_api.dart';
 
 void size(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
@@ -197,6 +198,90 @@ void main() {
       expect(find.text(office), findsNothing);
       await choose(tester, find.text('Import an existing property'));
       expect(find.text(office), findsNothing);
+    },
+  );
+  testWidgets(
+    'invitation entry clears credentials and requires a new Business sign-in',
+    (tester) async {
+      size(tester);
+      final api = StaffApi();
+      await tester.pumpWidget(PropertyApp(api: api));
+      await choose(tester, find.text('Accept an invitation'));
+      await tester.enterText(find.byType(TextField).first, invitationCode);
+      await tester.enterText(find.byType(TextField).at(1), 'Staff');
+      await tester.enterText(find.byType(TextField).last, 'synthetic');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      await choose(tester, find.byType(Checkbox));
+      await choose(tester, find.text('Accept staff invitation'));
+      expect(api.accepted, 1);
+      expect(api.exchanges, 0);
+      expect(find.text('Invitation accepted'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await choose(tester, find.text('Back to sign in'));
+      expect(find.text('Choose a workspace'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Business membership picker accepts an existing invitation without password replacement',
+    (tester) async {
+      size(tester);
+      final api = StaffApi();
+      await tester.pumpWidget(PropertyApp(api: api));
+      await choose(tester, find.byType(DropdownButtonFormField<Origin>));
+      await choose(tester, find.text(Origin.business.label).last);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'staff@fixture.invalid',
+      );
+      await tester.enterText(find.byType(TextField).last, 'synthetic');
+      await choose(tester, find.text('Continue'));
+      expect(find.text('Set up two-step sign-in'), findsOneWidget);
+      await choose(tester, find.text('Accept an invitation'));
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.enterText(find.byType(TextField), invitationCode);
+      await choose(tester, find.byType(Checkbox));
+      await choose(tester, find.text('Accept staff invitation'));
+      expect(api.existingLogin, isTrue);
+      expect(api.exchanges, 0);
+      expect(find.text('Invitation accepted'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'first authenticator enrollment clears setup and recovery material before returning to login',
+    (tester) async {
+      size(tester);
+      final api = StaffApi();
+      await tester.pumpWidget(PropertyApp(api: api));
+      await choose(tester, find.byType(DropdownButtonFormField<Origin>));
+      await choose(tester, find.text(Origin.business.label).last);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'staff@fixture.invalid',
+      );
+      await tester.enterText(find.byType(TextField).last, 'synthetic');
+      await choose(tester, find.text('Continue'));
+      await choose(tester, find.text('Set up two-step sign-in'));
+      await tester.enterText(find.byType(TextField), 'sample-password');
+      await choose(tester, find.text('Get setup key'));
+      expect(find.text('SYNTHETIC'), findsOneWidget);
+      expect(find.text('sample-password'), findsNothing);
+      await tester.enterText(find.byType(TextField), '000001');
+      await choose(tester, find.text('Confirm code'));
+      expect(find.text('SYNTHETIC'), findsNothing);
+      expect(find.text('unused'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      await choose(tester, find.byType(Checkbox));
+      await choose(tester, find.text('Sign in again'));
+      expect(find.text('unused'), findsNothing);
+      expect(api.exchanges, 0);
+      expect(find.text('Sign in'), findsOneWidget);
     },
   );
 }

@@ -567,4 +567,147 @@ void main() {
       await expectLater(api.account(session), throwsA(Problem.revoked));
     },
   );
+  const invite = 'cfbi_0123456789012345678901234567890123456789012';
+  const accepted = {
+    'staff_id': sessionId,
+    'organisation_id': office,
+    'account_id': account,
+    'status': 'ACTIVE',
+    'login_required': true,
+  };
+  test(
+    'Business staff activation and existing account acceptance use separate credentials',
+    () async {
+      reply(accepted);
+      await api.acceptStaffInvite(
+        const StaffInvite.provisional(invite, 'Alex', secret),
+      );
+      expect(
+        calls.single.path,
+        'POST /api/v1/business/staff/invitations/accept',
+      );
+      expect(calls.single.auth, isNull);
+      expect(calls.single.body, {
+        'invitation_token': invite,
+        'password': secret,
+        'display_name': 'Alex',
+      });
+      reply(accepted);
+      final existing = OriginProof(Origin.business, 'original');
+      await api.acceptStaffInvite(
+        const StaffInvite.existing(invite),
+        existing: existing,
+      );
+      expect(calls.last.path, calls.first.path);
+      expect(calls.last.auth, 'Bearer original');
+      expect(calls.last.body, {'invitation_token': invite});
+      await expectLater(
+        api.acceptStaffInvite(
+          const StaffInvite.existing(invite),
+          existing: OriginProof(Origin.owner, 'bad'),
+        ),
+        throwsA(Problem.denied),
+      );
+      await expectLater(
+        api.acceptStaffInvite(
+          const StaffInvite.provisional(invite, 'Alex', secret),
+          existing: existing,
+        ),
+        throwsA(Problem.invalid),
+      );
+      await expectLater(
+        api.acceptStaffInvite(
+          const StaffInvite.existing(
+            'https://invalid/#invitation_token=$invite',
+          ),
+          existing: existing,
+        ),
+        throwsA(Problem.invalid),
+      );
+      expect(calls, hasLength(2));
+    },
+  );
+  test(
+    'staff acceptance never assumes access on revoked, expired or malformed receipts',
+    () async {
+      const attempt = StaffInvite.provisional(invite, 'Alex', secret);
+      for (final invalid in [
+        {...accepted, 'staff_id': 'staff'},
+        {...accepted, 'login_required': false},
+        {...accepted, 'status': 'INVITED'},
+      ]) {
+        reply(invalid);
+        await expectLater(
+          api.acceptStaffInvite(attempt),
+          throwsA(Problem.contract),
+        );
+      }
+      reply(accepted, 202);
+      await expectLater(
+        api.acceptStaffInvite(attempt),
+        throwsA(Problem.contract),
+      );
+      reply({'code': 'INVITATION_UNAVAILABLE'}, 409);
+      await expectLater(
+        api.acceptStaffInvite(attempt),
+        throwsA(Problem.invitation),
+      );
+      reply({'code': 'AUTHENTICATION_REQUIRED'}, 401);
+      await expectLater(
+        api.acceptStaffInvite(attempt),
+        throwsA(Problem.invitation),
+      );
+    },
+  );
+  test(
+    'authenticator setup uses only an unscoped password-authenticated Business session',
+    () async {
+      final source = OriginProof(Origin.business, 'auth', setupOffered: true);
+      final method = {
+        'kind': 'TOTP',
+        'method_id': office,
+        'secret': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
+        'expires_at': expiry,
+      };
+      reply(method, 201);
+      final pending = await api.startAuthenticator(source, secret);
+      expect(pending.toString(), isNot(contains(pending.secret)));
+      expect(calls.first.auth, 'Bearer auth');
+      expect(calls.first.path, 'POST /api/v1/business/auth/mfa/enrol');
+      expect(calls.first.body, {'kind': 'TOTP', 'password': secret});
+      final codes = List.generate(
+        8,
+        (i) => 'abcde-abcd${String.fromCharCode(97 + i)}',
+      );
+      reply({'recovery_codes': codes});
+      expect(await api.confirmAuthenticator(source, '000123'), codes);
+      expect(calls.last.path, 'POST /api/v1/business/auth/mfa/confirm');
+      expect(calls.last.auth, 'Bearer auth');
+      expect(calls.last.body, {'code': '000123'});
+      reply({
+        'recovery_codes': [...codes.take(7), codes.first],
+      });
+      await expectLater(
+        api.confirmAuthenticator(source, '123456'),
+        throwsA(Problem.contract),
+      );
+      reply({...method, 'kind': 'EMAIL'}, 201);
+      await expectLater(
+        api.startAuthenticator(source, secret),
+        throwsA(Problem.contract),
+      );
+      await expectLater(
+        api.startAuthenticator(OriginProof(Origin.owner, 'auth'), secret),
+        throwsA(Problem.denied),
+      );
+      await expectLater(
+        api.startAuthenticator(
+          OriginProof(Origin.business, 'scoped', organisationId: office),
+          secret,
+        ),
+        throwsA(Problem.denied),
+      );
+      expect(calls, hasLength(4));
+    },
+  );
 }

@@ -79,6 +79,20 @@ class SessionController extends ChangeNotifier {
   bool get signedIn => _session != null;
   bool get attaching => _attaching;
   bool get linked => _linked;
+  bool get supportsStaff => _api is BusinessStaffApi;
+  bool get existingStaffLogin => _businessProof != null;
+  bool get canSetup =>
+      supportsStaff &&
+      !signedIn &&
+      !_attaching &&
+      _businessProof?.setupOffered == true;
+  bool _settingUp = false;
+  bool get settingUp => _settingUp;
+  AuthenticatorSetup? _setup;
+  AuthenticatorSetup? get setup => _setup;
+  List<String> _recovery = const [];
+  List<String> get recovery => _recovery;
+
   bool get canAttach => _bound.length == 1;
   Origin? get primary => _primary;
   Origin? get secondaryOrigin => !_attaching
@@ -105,6 +119,9 @@ class SessionController extends ChangeNotifier {
 
   void _clearAttach() {
     _businessProof = null;
+    _settingUp = false;
+    _setup = null;
+    _recovery = const [];
     _organisations = const [];
     _secondary = null;
     _attaching = false;
@@ -159,17 +176,31 @@ class SessionController extends ChangeNotifier {
     Enrollment.organisation => _bound.contains(Origin.business),
     _ => true,
   };
-  bool supports(Enrollment kind) =>
-      hasProof(kind) &&
-      _api is EnrollmentApi &&
-      (_api as EnrollmentApi).available.contains(kind);
+  bool supports(Enrollment kind) => kind == Enrollment.invitation
+      ? supportsStaff
+      : hasProof(kind) &&
+            _api is EnrollmentApi &&
+            (_api as EnrollmentApi).available.contains(kind);
 
   void configure(Enrollment? choice) {
     if (_busy ||
+        _settingUp ||
         _attaching ||
-        _businessProof != null ||
         _current != null ||
         _challenge != null) {
+      return;
+    }
+    if (choice == Enrollment.invitation ||
+        choice == null && _enroll == Enrollment.invitation) {
+      if (!supportsStaff && !signedIn) return;
+      _problem = null;
+      _enroll = choice;
+      _receipt = null;
+      _destination = null;
+      _emit();
+      return;
+    }
+    if (_businessProof != null || _enroll == Enrollment.invitation) {
       return;
     }
     if (choice != null &&
@@ -179,6 +210,86 @@ class SessionController extends ChangeNotifier {
     _problem = null;
     _enroll = choice;
     _receipt = null;
+    _emit();
+  }
+
+  Future<void> acceptInvitation(
+    StaffInvite invitation, {
+    required bool confirmed,
+  }) async {
+    if (!confirmed ||
+        !supportsStaff ||
+        signedIn ||
+        _attaching ||
+        _settingUp ||
+        _enroll != Enrollment.invitation ||
+        _receipt != null) {
+      return;
+    }
+    final proof = _businessProof;
+    await _run((epoch) async {
+      if (!invitation.valid(existing: proof != null)) throw Problem.invalid;
+      await (_api as BusinessStaffApi).acceptStaffInvite(
+        invitation,
+        existing: proof,
+      );
+      _guard(epoch);
+      // The origin requires a fresh login. Keep no credential, token, IDs or
+      // inferred grants from an accepted invitation, even for an existing user.
+      _reset(null);
+      _enroll = Enrollment.invitation;
+      _receipt = const EnrollmentReceipt('ACTIVE');
+      _emit();
+    });
+  }
+
+  void beginSetup() {
+    if (!canSetup || _busy || _enroll != null || _settingUp) return;
+    _settingUp = true;
+    _problem = null;
+    _emit();
+  }
+
+  Future<void> requestSetup(String password) async {
+    if (!canSetup || !_settingUp || _setup != null || recovery.isNotEmpty) {
+      return;
+    }
+    await _run((epoch) async {
+      final result = await (_api as BusinessStaffApi).startAuthenticator(
+        _businessProof!,
+        password,
+      );
+      _guard(epoch);
+      if (!result.expiresAt.isAfter(_clock())) throw Problem.expired;
+      _setup = result;
+    });
+  }
+
+  Future<void> confirmSetup(String code) async {
+    if (!canSetup || !_settingUp || _setup == null || recovery.isNotEmpty) {
+      return;
+    }
+    await _run((epoch) async {
+      if (!_setup!.expiresAt.isAfter(_clock())) throw Problem.expired;
+      final codes = await (_api as BusinessStaffApi).confirmAuthenticator(
+        _businessProof!,
+        code,
+      );
+      _guard(epoch);
+      if (codes.isEmpty) throw Problem.contract;
+      _setup = null;
+      _recovery = List.unmodifiable(codes);
+    });
+  }
+
+  void finishSetup() {
+    if (!_settingUp || _busy) return;
+    if (_setup != null || recovery.isNotEmpty) {
+      _reset(null);
+    } else {
+      _settingUp = false;
+      _problem = null;
+    }
     _emit();
   }
 
@@ -203,7 +314,10 @@ class SessionController extends ChangeNotifier {
       _guard(epoch);
       if (result.kind !=
               (personal ? WorkspaceKind.individual : WorkspaceKind.business) ||
-          !result.active) {
+          !result.active ||
+          (personal
+              ? result.role != 'OWNER'
+              : !{'STAFF', 'REPRESENTATIVE'}.contains(result.role))) {
         throw Problem.contract;
       }
       _workspaces = const [];
@@ -212,7 +326,12 @@ class SessionController extends ChangeNotifier {
       await _list(epoch);
       _guard(epoch);
       if (!_workspaces.any(
-        (w) => w.id == result.id && w.active && w.kind == result.kind,
+        (w) =>
+            w.id == result.id &&
+            w.active &&
+            w.kind == result.kind &&
+            w.role == result.role &&
+            w.membershipVersion == result.membershipVersion,
       )) {
         throw Problem.denied;
       }
@@ -387,14 +506,19 @@ class SessionController extends ChangeNotifier {
 
   Future<void> reloadOrganisations() async {
     final proof = _businessProof;
-    if (proof == null) return;
+    if (_settingUp || _enroll != null || proof == null) return;
     _organisations = const [];
     await _run((epoch) => _loadOrganisations(epoch, proof));
   }
 
   Future<void> selectOrganisation(String id) async {
     final proof = _businessProof;
-    if (proof == null || !_organisations.any((o) => o.id == id)) return;
+    if (_settingUp ||
+        _enroll != null ||
+        proof == null ||
+        !_organisations.any((o) => o.id == id)) {
+      return;
+    }
     await _run((epoch) async {
       final scoped = await _api.selectOrganisation(proof, id);
       _guard(epoch);
@@ -612,6 +736,9 @@ class SessionController extends ChangeNotifier {
     final origin = active.kind == WorkspaceKind.individual
         ? Origin.owner
         : Origin.business;
+    if (active.role != (origin == Origin.owner ? 'OWNER' : 'REPRESENTATIVE')) {
+      return null;
+    }
     return _bound.contains(origin) ? origin : null;
   }
 
@@ -724,7 +851,11 @@ class SessionController extends ChangeNotifier {
 
   /// Hide active data immediately when a device leaves the foreground.
   void suspend() {
-    if (_busy || _challenge != null || _attaching || _businessProof != null) {
+    if (_busy ||
+        _challenge != null ||
+        _attaching ||
+        _businessProof != null ||
+        _enroll == Enrollment.invitation) {
       _reset(Problem.expired);
     } else if (_session != null) {
       _epoch++;

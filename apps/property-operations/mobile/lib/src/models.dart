@@ -105,7 +105,13 @@ sealed class SignIn {}
 
 /// A short-lived origin session. Never use as a canonical bearer.
 class OriginProof extends SignIn {
-  OriginProof(this.origin, this.accessToken, {this.organisationId});
+  OriginProof(
+    this.origin,
+    this.accessToken, {
+    this.organisationId,
+    this.setupOffered = false,
+  });
+  final bool setupOffered;
   final String? organisationId;
   final Origin origin;
   final String accessToken;
@@ -171,6 +177,42 @@ class Registration {
   String toString() => 'Registration(redacted)';
 }
 
+class StaffInvite {
+  const StaffInvite.provisional(this.token, this.name, this.password);
+  const StaffInvite.existing(this.token) : name = null, password = null;
+  final String token;
+  final String? name, password;
+
+  bool valid({required bool existing}) =>
+      RegExp(r'^cfbi_[A-Za-z0-9_-]{43}$').hasMatch(token) &&
+      (existing
+          ? name == null && password == null
+          : name?.trim().isNotEmpty == true && password?.isNotEmpty == true);
+
+  @override
+  String toString() => 'StaffInvite(redacted)';
+}
+
+class AuthenticatorSetup {
+  const AuthenticatorSetup(this.secret, this.expiresAt);
+  final String secret;
+  final DateTime expiresAt;
+  @override
+  String toString() => 'AuthenticatorSetup(redacted)';
+}
+
+abstract interface class BusinessStaffApi {
+  Future<void> acceptStaffInvite(
+    StaffInvite invitation, {
+    OriginProof? existing,
+  });
+  Future<AuthenticatorSetup> startAuthenticator(
+    OriginProof proof,
+    String password,
+  );
+  Future<List<String>> confirmAuthenticator(OriginProof proof, String code);
+}
+
 abstract interface class EnrollmentApi {
   Set<Enrollment> get available;
   Future<EnrollmentReceipt> register(Registration input);
@@ -189,6 +231,9 @@ enum Problem implements Exception {
   unavailable('This service is temporarily unavailable. Try again later.'),
   contract('The gateway returned an unexpected response. Sign in again.'),
   limited('Too many attempts. Wait before trying again.'),
+  invitation(
+    'This invitation is unavailable. Check the code and account, or ask your organisation to reissue it.',
+  ),
   pending('This action is not connected in this build.'),
   linking(
     'Verify your account and set up two-step sign-in with your original service. '

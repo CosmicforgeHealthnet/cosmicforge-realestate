@@ -22,7 +22,7 @@ Workspace workspace(String id, {String status = 'ACTIVE', int revision = 1}) =>
 
 /// Adversarial inputs for state-machine and widget tests only.
 class FakeApi implements PortalApi, EnrollmentApi {
-  DateTime now = DateTime.utc(2027);
+  DateTime now = DateTime.now().toUtc();
   int rotations = 0, lists = 0, reads = 0, switches = 0;
   bool challenge = false, failedLogout = false;
   Problem? readFailure, rotationFailure, listFailure, switchFailure;

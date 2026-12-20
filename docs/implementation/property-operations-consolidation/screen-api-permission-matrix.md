@@ -27,7 +27,10 @@ The selected source governs the credential exchange. The selected workspace gove
 | Sign out | `POST P/auth/logout` | Current canonical bearer. Clear local state first. Only 204 confirms revocation. Failed confirmation is disclosed. |
 | Add an existing verified workspace | `POST P/workspaces/import-origin` | Send `origin` for a source bound to this session. A returned workspace must appear in a fresh membership list before it can be selected. Source identity, KYB and legal authority remain server decisions. |
 | Import a property | `POST P/workspaces/{id}/properties/import-origin` | Send `origin` and a supplied `source_property_id` after explicit confirmation. Re-read the scoped grant list and matching canonical property before display. |
-| Accept invitation | No write in this build | Show requirements only. Self-declared authority, invite text or a menu choice cannot provision scope. |
+| Accept as new staff | `POST B/staff/invitations/accept` | Signed gateway with no user bearer. Enter `invitation_token`, `password` and `display_name` for a provisional account. Only an explicit confirmation submits. |
+| Accept with a Business account | `POST B/staff/invitations/accept` | After the source login challenge, before organisation selection. Send the original Business bearer and only `invitation_token`. Both flows require HTTP 200, active status, valid source IDs and `login_required: true`. No automatic exchange. |
+| Set up Business MFA | `POST B/auth/mfa/enrol` then `POST B/auth/mfa/confirm` | Original Business password-only session. Enroll `TOTP` with the current password. Check method ID, expiry and secret before display. Confirm a six-digit code. Show the issued one-time recovery codes, then start fresh sign-in. |
+| Join an existing Business workspace | `POST P/workspaces/import-origin` then `GET P/workspaces` | After fresh Business proof, organisation selection and canonical exchange, the service checks KYB, membership, dates and role. Staff cannot establish the first workspace or import a property. A changed role or membership revision stops the flow. |
 
 The network adapter is [gateway.dart](../../../apps/property-operations/mobile/lib/src/gateway.dart). [session_controller.dart](../../../apps/property-operations/mobile/lib/src/session_controller.dart) applies lifecycle, replay and navigation guards. [property_list.go](../../../services/property-operations-service/internal/authority/property_list.go) checks scope and grants together. A 401 on a read can rotate once. A denied resource clears the workspace. A revoked session, unsafe rotation or inconsistent response clears authentication. Service outages retain a retry control. Further rules appear in the [device map](device-account-mapping.md).
 
@@ -37,9 +40,9 @@ The network adapter is [gateway.dart](../../../apps/property-operations/mobile/l
 
 | Label | Count | Interpretation |
 |---|---:|---|
-| `ORIGIN_CLIENT` | 11 | Owner and Business account operations called through their existing public paths |
+| `ORIGIN_CLIENT` | 14 | Owner and Business account operations called through their existing public paths |
 | `CANONICAL_DETAIL` | 2 | One detail read per origin, called through the matching canonical feature alias |
-| `REFERENCE_ONLY` | 1,499 | Handoff and workflow coverage awaiting interactive integration |
+| `REFERENCE_ONLY` | 1,496 | Handoff and workflow coverage awaiting interactive integration |
 
 Canonical account, membership and basic property reads are independent of this legacy index. A legacy security label is a review pointer. The source handler still enforces the current resource relationship, role, step-up, approval, grant scope and segregation of duties. Routes with no declared bearer do not automatically become anonymous actions. Finance, reports, staff administration, partner credentials and write operations have no generic mobile dispatcher.
 

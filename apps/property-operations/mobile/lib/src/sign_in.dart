@@ -154,6 +154,13 @@ class _SignInPanelState extends State<SignInPanel> {
               session.attaching ? 'Cancel link' : 'Create an account',
             ),
           ),
+          if (!session.attaching && session.supportsStaff)
+            TextButton(
+              onPressed: session.busy
+                  ? null
+                  : () => session.configure(Enrollment.invitation),
+              child: const Text('Accept an invitation'),
+            ),
           const SizedBox(height: 22),
           Text(
             'An invitation does not give access until the organisation approves your membership.',
@@ -328,6 +335,18 @@ class OrganisationPicker extends StatelessWidget {
         'Verify one current Business membership before continuing to Property Operations.',
       ),
       const SizedBox(height: 20),
+      if (!session.attaching && session.supportsStaff)
+        OutlinedButton(
+          onPressed: session.busy
+              ? null
+              : () => session.configure(Enrollment.invitation),
+          child: const Text('Accept an invitation'),
+        ),
+      if (session.canSetup)
+        OutlinedButton(
+          onPressed: session.busy ? null : session.beginSetup,
+          child: const Text('Set up two-step sign-in'),
+        ),
       if (!session.busy && session.organisations.isEmpty)
         const Text('No active organisation is available.'),
       for (final org in session.organisations)

@@ -6,7 +6,7 @@ The [Flutter application](../../../apps/property-operations/mobile) provides one
 
 ## Local client checks
 
-On 20 December 2026, the app passed static analysis and all 41 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
+On 20 December 2026, the app passed static analysis and all 52 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
 
 ```powershell
 flutter --no-version-check analyze --no-pub
@@ -15,11 +15,13 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 
 | Suite | Passing tests | Test boundary |
 |---|---:|---|
-| [App](../../../apps/property-operations/mobile/test/app_test.dart) | 6 | Phone-size widgets, simulated memberships, recovery, consent, cancellation and the original Owner review |
-| [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 14 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
-| [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 21 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
+| [App](../../../apps/property-operations/mobile/test/app_test.dart) | 9 | Phone-size widgets, simulated memberships, recovery, consent, cancellation and the original Owner review |
+| [Gateway](../../../apps/property-operations/mobile/test/gateway_test.dart) | 17 | Real HTTP client with scripted loopback replies, including both source credential formats and revoked or misbound responses |
+| [Session controller](../../../apps/property-operations/mobile/test/session_controller_test.dart) | 26 | In-memory API substitute, state transitions, conflicts, revocation, expired tokens and isolation |
 
-The signed Business and Owner rehearsals below run separately. The count of 41 excludes these process checks.
+The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The signed gateway rehearsals below do not issue a real staff invitation or certify the new staff-facing screens against a delivery provider.
+
+The signed Business and Owner rehearsals below run separately. The count of 52 excludes these process checks.
 
 ## Signed gateway rehearsal
 
@@ -47,23 +49,24 @@ python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py
 
 - [Screen, API and permission matrix](screen-api-permission-matrix.md) covers the request sequence, response fields and access conditions. Its [operation index](screen-api-permission-index.csv) includes all 430 Owner and 1,082 Business public operations in the pinned source inventory.
 - [Device and account migration](device-account-mapping.md) describes the two sign-in proofs, workspace isolation and behavior after conflicting or expired authority.
-- [Postman examples](mobile-examples.postman_collection.json) contain individual public requests for disposable local fixtures. All variables start empty. They supplement the [repository collection](../../../postman/CosmicForge_RealEstate.postman_collection.json).
+- [Postman examples](mobile-examples.postman_collection.json) contain 31 individual public requests for disposable local fixtures. All variables start empty. They supplement the [repository collection](../../../postman/CosmicForge_RealEstate.postman_collection.json).
 - [Original Owner web and mobile screen coverage](../../../apps/individual-owner/docs/SCREEN_COVERAGE.csv), [Owner API mapping](../../../apps/individual-owner/docs/API_MAPPING.md) and [implementation report](../../../apps/individual-owner/docs/IMPLEMENTATION_REPORT.md) retain their original scope. The existing web reference and mock workflows remain unchanged.
 - [Run the targets and checks](../../../apps/property-operations/mobile/README.md).
 
 ## Review sequence
 
 1. Start the regular build with no configured endpoint. Entering credentials should surface the configuration message. No sign-in method silently selects the other account source.
-2. With a disposable source fixture, choose Individual Owner or Business Operations. A challenge must be completed before exchange. The unchecked account-creation option allows first-time creation only after source verification. Complete two-step enrollment with the original service first. The app handles login challenges and Owner email confirmation. It does not enroll authenticators. A pending email or draft organisation is displayed separately from workspace authorization.
+2. With a disposable source fixture, choose Individual Owner or Business Operations. A challenge must be completed before exchange. The unchecked account-creation option allows first-time creation only after source verification. The app handles login challenges, Owner email confirmation and first-time Business authenticator setup. Enroll an Owner authenticator with the original service. A pending email or draft organisation is displayed separately from workspace authorization.
 3. Choose a listed workspace. On an individual membership, open Properties and filter by ID or status. Open one record to request fresh canonical state. The separate detail action requests only the corresponding personal or business feature. Compare the canonical revision to the source revision without treating them as one counter.
 4. Switch to a business membership. The previous record list, text query, detail selection, drafts and upload references disappear. Organisation displays the current role and membership revision. It cannot change staffing permissions.
 5. On the picker, choose **Link my other sign-in**. Complete the other sign-in and review the unchecked consent. Cancel once, then use an authorized fixture to confirm. Only a confirmed response starts a new membership read. An empty list is a valid result.
-6. In a separate debug run, open the original Owner review target, visit Properties, open a fictional record, go back and search for Insurance. The review entry is visibly marked DEMO. Its fixture IDs never enter the gateway client.
+6. For a new Business staff account, choose **Accept an invitation** from sign-in. Existing members sign in to Business first and choose the same action before selecting an organisation. Explicit acceptance requires a new Business sign-in. If the account needs an authenticator, review the setup warning, confirm the authenticator code and securely record the recovery codes. Select the invited organisation after fresh authentication, then choose **Business workspace** to request admission. Verify a staff account cannot import property or open the first workspace.
+7. In a separate debug run, open the original Owner review target, visit Properties, open a fictional record, go back and search for Insurance. The review entry is visibly marked DEMO. Its fixture IDs never enter the gateway client.
 
 ## Remaining design and product decisions
 
 The shared theme reuses the Owner typography, light and dark palettes and components. Approve visual hierarchy for mixed portfolios, long names, verification states, consent, denied actions, empty workspaces and partial connectivity. Check actual device text scale, screen-reader focus, app-switcher privacy and launcher branding before release.
 
-Verified workspace import requires a proof bound to this session. Invitation acceptance remains an informational screen until its canonical write contract is connected. It cannot submit data or display success. The operation index records intended destinations for future work. Finance, reports, staff administration, maintenance, hospitality, evidence upload and other indexed business workflows still need scoped interactive clients. Existing fictional Owner workflows remain available for design review only.
+Verified workspace import requires a proof bound to this session. Business staff acceptance uses the original invitation endpoint. The app accepts the code beginning with `cfbi_` only. It never follows an invitation link, exchanges the acceptance receipt or grants a role locally. The operation index records intended destinations for future work. Finance, reports, staff administration, maintenance, hospitality, evidence upload and other indexed business workflows still need scoped interactive clients. Existing fictional Owner workflows remain available for design review only.
 
 No native push transport, external sign-on, verification provider, payment rail, document upload or production entitlement has been activated. The authenticated push stream is injectable. Real device registration, message authenticity and revocation delivery still need platform integration. Property Manager remains independently authenticated through a verified mandate. No new PM sign-in or cross-domain role is implied by these screens.

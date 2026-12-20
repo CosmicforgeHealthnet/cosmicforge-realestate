@@ -83,6 +83,7 @@ ADAPTER = {
     'owner/me/email/verification', 'owner/me/email/verification/confirm',
     'business/auth/login', 'business/auth/register', 'business/auth/mfa/verify',
     'business/auth/organisation', 'business/memberships',
+    'business/staff/invitations/accept', 'business/auth/mfa/enrol', 'business/auth/mfa/confirm',
 }
 
 

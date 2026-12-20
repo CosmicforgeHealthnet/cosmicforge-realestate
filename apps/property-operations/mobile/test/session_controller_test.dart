@@ -3,6 +3,7 @@ import 'package:cosmicforge_property_operations/src/models.dart';
 import 'package:cosmicforge_property_operations/src/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/fake_api.dart';
+import 'support/staff_api.dart';
 
 void main() {
   late SessionController app;
@@ -416,5 +417,141 @@ void main() {
     expect(api.propertyImports, 1);
     expect(api.rotations, 0);
     expect(app.screen, PortalScreen.signIn);
+  });
+  group('Invited Business staff', () {
+    late StaffApi staff;
+    late SessionController client;
+    Future<void> login() =>
+        client.signIn(Origin.business, 'staff@fixture.invalid', 'synthetic');
+    const provisional = StaffInvite.provisional(
+      invitationCode,
+      'Staff',
+      'password',
+    );
+    const existing = StaffInvite.existing(invitationCode);
+    setUp(() {
+      staff = StaffApi();
+      client = SessionController(staff, clock: () => staff.now);
+      addTearDown(client.dispose);
+    });
+    test(
+      'new staff accept once then sign in again without automatic grants',
+      () async {
+        client.configure(Enrollment.invitation);
+        await client.acceptInvitation(provisional, confirmed: false);
+        await client.acceptInvitation(existing, confirmed: true);
+        expect(staff.accepted, 0);
+        await client.acceptInvitation(provisional, confirmed: true);
+        await client.acceptInvitation(provisional, confirmed: true);
+        expect(staff.accepted, 1);
+        expect(staff.existingLogin, isFalse);
+        expect(client.receipt?.status, 'ACTIVE');
+        expect(client.signedIn, isFalse);
+        expect(client.organisations, isEmpty);
+        expect(staff.exchanges, 0);
+        expect(staff.imports, 0);
+      },
+    );
+    test(
+      'existing staff need original login and fresh MFA before manual workspace adoption',
+      () async {
+        staff.challenge = true;
+        await login();
+        client.configure(Enrollment.invitation);
+        expect(client.enrollment, isNull);
+        await client.verify('TOTP', '000001');
+        client.configure(Enrollment.invitation);
+        await client.acceptInvitation(provisional, confirmed: true);
+        expect(staff.accepted, 0);
+        await client.acceptInvitation(existing, confirmed: true);
+        expect(staff.existingLogin, isTrue);
+        expect(client.existingStaffLogin, isFalse);
+        expect(client.organisations, isEmpty);
+        expect(staff.exchanges, 0);
+        client.configure(null);
+        await login();
+        await client.verify('TOTP', '000001');
+        await client.selectOrganisation(office);
+        client.configure(Enrollment.organisation);
+        await client.enroll();
+        expect(staff.imports, 1);
+        expect(client.current, isNull);
+        await client.select(business);
+        expect(client.current?.role, 'STAFF');
+        await client.open(Area.properties);
+        expect(client.propertyOrigin, isNull);
+        await client.importProperty(office, confirmed: true);
+        expect(staff.propertyImports, 0);
+      },
+    );
+    test(
+      'a rejected or delayed invitation has no effect after revocation',
+      () async {
+        client.configure(Enrollment.invitation);
+        staff.invitationFailure = Problem.invitation;
+        await client.acceptInvitation(provisional, confirmed: true);
+        expect(client.receipt, isNull);
+        expect(client.problem, Problem.invitation);
+        staff.invitationFailure = null;
+        staff.pending = Completer<void>();
+        final action = client.acceptInvitation(provisional, confirmed: true);
+        client.revoke();
+        staff.pending!.complete();
+        await action;
+        expect(client.receipt, isNull);
+        expect(client.enrollment, isNull);
+        expect(staff.exchanges, 0);
+      },
+    );
+    test(
+      'admission refresh cannot silently promote staff to representative',
+      () async {
+        await login();
+        await client.selectOrganisation(office);
+        client.configure(Enrollment.organisation);
+        staff.listed = [
+          const Workspace(
+            id: business,
+            title: 'Office',
+            kind: WorkspaceKind.business,
+            status: 'ACTIVE',
+            role: 'REPRESENTATIVE',
+            verification: 'VERIFIED',
+            membershipVersion: 1,
+          ),
+        ];
+        await client.enroll();
+        expect(client.problem, Problem.denied);
+        expect(client.workspaces, isEmpty);
+        expect(staff.switches, 0);
+      },
+    );
+    test(
+      'authenticator setup blocks selection, requires confirmation, clears on background and re-login',
+      () async {
+        await login();
+        client.beginSetup();
+        await client.requestSetup('password');
+        expect(client.setup, isNotNull);
+        await client.selectOrganisation(office);
+        expect(staff.exchanges, 0);
+        await client.confirmSetup('wrong');
+        expect(client.problem, Problem.challenge);
+        expect(client.setup, isNotNull);
+        client.suspend();
+        expect(client.setup, isNull);
+        expect(client.existingStaffLogin, isFalse);
+        await login();
+        client.beginSetup();
+        await client.requestSetup('password');
+        await client.confirmSetup('000001');
+        expect(client.recovery, isNotEmpty);
+        expect(client.setup, isNull);
+        client.finishSetup();
+        expect(client.recovery, isEmpty);
+        expect(client.screen, PortalScreen.signIn);
+        expect(staff.exchanges, 0);
+      },
+    );
   });
 }
