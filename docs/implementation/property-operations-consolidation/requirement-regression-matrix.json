@@ -3817,10 +3817,33 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "archive_tests": {
+          "TestBankingAndTaxProfile": [
+            "services/individual-owner-service/tests/integration/property2_test.go"
+          ],
+          "TestPayoutAccountsWithPaymentContract": [
+            "services/individual-owner-service/tests/integration/property2_test.go"
+          ]
+        },
         "suite_files": [
           "services/individual-owner-service/tests/integration/property_test.go",
           "services/property-operations-service/origins/owner/tests/integration/property_test.go"
         ],
+        "suite_resolution": {
+          "historical_locator": "property_test",
+          "verified_archive": "services/individual-owner-service/tests/integration/property2_test.go",
+          "scope": "Tax profile, unavailable Payment and a Payment contract double for payout cooling-off."
+        },
+        "overlay_declarations": {
+          "TestBankingAndTaxProfile": {
+            "archive": "services/individual-owner-service/tests/integration/property2_test.go",
+            "package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration"
+          },
+          "TestPayoutAccountsWithPaymentContract": {
+            "archive": "services/individual-owner-service/tests/integration/property2_test.go",
+            "package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration"
+          }
+        },
         "source_owners": [
           "individual-owner-service"
         ],
@@ -7231,6 +7254,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L46",
+          "boundary": "Release evidence requires the final SHA and staging deployment."
+        },
         "source_owners": [
           "business-operations-service"
         ],
@@ -7289,6 +7316,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L48",
+          "boundary": "Production activation depends on external providers."
+        },
         "source_owners": [
           "business-operations-service"
         ],
@@ -7317,6 +7348,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L49",
+          "boundary": "A competitive superiority claim requires measured live outcomes."
+        },
         "source_owners": [
           "business-operations-service"
         ],
@@ -7345,6 +7380,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L50",
+          "boundary": "Research bibliography. The baseline identifies no executable behavior."
+        },
         "source_owners": [
           "business-operations-service"
         ],
@@ -10700,6 +10739,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L140",
+          "boundary": "Repository closure leaves staging deployment evidence separate."
+        },
         "source_owners": [
           "business-operations-service"
         ],
@@ -17356,15 +17399,42 @@
       "migration_transform": null,
       "authorization": null,
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestCrossServiceTenantIsolationAndConcurrentInventory",
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
+      ],
+      "negative_tests": [
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
+      ],
+      "evidence": [
+        {
+          "journey": "POJ-34",
+          "test": "TestCrossServiceTenantIsolationAndConcurrentInventory",
+          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
+          "result": "Related journey check only. Source group remains separately assessable."
+        },
+        {
+          "journey": "POJ-22",
+          "test": "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
+          "artifact": "requirement-regression-matrix.json#/journeys/21/evidence",
+          "result": "Related journey check only. Source group remains separately assessable."
+        }
+      ],
       "source_trace": {
+        "named_tests": {
+          "TestAdminFinancialPolicyAuthoringAcrossServices": "tests/e2e/financial_policy_admin_test.go",
+          "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go",
+          "TestCrossServiceTenantIsolationAndConcurrentInventory": "tests/e2e/cross_isolation_test.go",
+          "TestOwnerConsumedFamiliesLiveAcrossRealProducers": "tests/e2e/owner_integration_test.go"
+        },
         "source_owners": [
           "tests/e2e"
         ],
         "generated": {
-          "target_module": "e3f9c85c60a4e4c08e348dd71e3aecab0c7b0958af6daf2939c6329befdaa0a8"
+          "target_module": "e3f9c85c60a4e4c08e348dd71e3aecab0c7b0958af6daf2939c6329befdaa0a8",
+          "positive_tests": "bc6631fd1c3af49dc38e8b9adaa98c39259bfb636b3d902eb48292d37ef73070",
+          "negative_tests": "f7f589627af5997b8476afa2a82823d60d9e95ab0c4db658de6627e029c24008",
+          "evidence": "f20a51d73e5d016255c78834308e47ea21663b8673690a12f50ad54a56f81621"
         }
       }
     },
@@ -17523,6 +17593,10 @@
       "negative_tests": [],
       "evidence": [],
       "source_trace": {
+        "scope_note": {
+          "reference": "docs/implementation/property-manager-requirements-matrix.json#L2581",
+          "boundary": "The original workflow and image evidence concerns 6f8115a only. The final SHA needs independent evidence."
+        },
         "source_owners": [
           "ci"
         ],

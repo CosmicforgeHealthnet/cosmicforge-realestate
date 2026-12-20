@@ -12,6 +12,16 @@ PM_SERVICE = "services/property-manager-service"
 OWNER_MAP = Path("docs/product/individual-owner/IMPLEMENTATION_COVERAGE.md")
 BUSINESS_MAP = Path("docs/implementation/real-estate-final-specification-closure-matrix.md")
 
+# These are historical scope limits, separate from current execution status.
+SCOPE_NOTES = {
+    "BO-SEC-24": "Release evidence requires the final SHA and staging deployment.",
+    "BO-SEC-26": "Production activation depends on external providers.",
+    "BO-SEC-27": "A competitive superiority claim requires measured live outcomes.",
+    "BO-APPENDIX-A": "Research bibliography. The baseline identifies no executable behavior.",
+    "BO-ANNEX-J": "Repository closure leaves staging deployment evidence separate.",
+    "PM-AB-01": "The original workflow and image evidence concerns 6f8115a only. The final SHA needs independent evidence.",
+}
+
 # Reviewed test selections supplement literal names in the historical registers.
 # These name an affected invariant only, never a pass or full-section coverage.
 CANDIDATES = {
@@ -140,6 +150,10 @@ def sources(row, origin, detail, reviews, pm):
     if origin == "pm":
         item = pm[row["id"][3:]]
         table, api, security, tests = (item[field] for field in ("table", "api", "security", "named_test"))
+        if row["id"] == "PM-REG-01":
+            # The named_test field says only "tests/e2e (all)". Four exact
+            # symbols appear in this one row's requirement text.
+            tests += " " + item["behavior"]
         impacts = [item[x] for x in ("dependency", "event") if item[x]]
     for path, number, line in reviews.get(row["id"], ()):
         links.append(f"{path.as_posix()}#L{number}")
@@ -358,6 +372,22 @@ def enrich(root, reports, matrix, read, pm_path):
             entities = sorted({relation_map[o][token] for o in origins for token in re.findall(r"\b\w+\b", table)
                                if token in relation_map[o]})
             trace = test_refs(row["id"], tests, index, files, modules)
+            if row["id"] == "IO-V5-03":
+                # The historical coverage locator still points at property_test.
+                # Verify the exact declarations in property2_test.go.
+                suite = ARCHIVES["owner"] + "/tests/integration/property2_test.go"
+                for name in ("TestBankingAndTaxProfile", "TestPayoutAccountsWithPaymentContract"):
+                    if (suite, name) not in overlay or "build_constraint" in overlay[suite, name]:
+                        raise ValueError(f"Review historical banking test mapping for {name}")
+                    trace["archive_tests"][name] = [suite]
+                trace["suite_resolution"] = {
+                    "historical_locator": "property_test", "verified_archive": suite,
+                    "scope": "Tax profile, unavailable Payment and a Payment contract double for payout cooling-off.",
+                }
+            if row["id"] in SCOPE_NOTES:
+                ref = row["source"]
+                trace["scope_note"] = {"reference": links[0] if links else f"{ref['path']}#L{ref['line']}",
+                                       "boundary": SCOPE_NOTES[row["id"]]}
             trace["overlay_declarations"] = {
                 name: overlay[paths[0], name] for name, paths in trace["archive_tests"].items()
                 if len(paths) == 1 and (paths[0], name) in overlay
