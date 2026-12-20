@@ -49,6 +49,13 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/verification.go":
+                # Both reads in SyncMyVerification must see the command transaction.
+                # A pool read after reconciliation returns the previous decision.
+                read = b"s.q.GetVerificationLink(ctx, s.Pool, verificationID)"
+                if expected.count(read) != 2:
+                    raise SystemExit("Review the Owner verification projection reads")
+                expected = expected.replace(read, read.replace(b"s.Pool", b"s.dbq(ctx)"))
             current = normalize((HERE / path).read_bytes())
             if path not in COMPOSITION and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")

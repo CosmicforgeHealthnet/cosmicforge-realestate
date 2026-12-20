@@ -68,4 +68,12 @@ Pass `--multiple-companies` to extend this rehearsal with a second representativ
 
 The only injected decision is a temporary verified status on the matching Business verification case. Both Business and Property Operations still require the signed Verification API. The fixture does not test external delivery, evidence review or approval by a real verification provider.
 
+## Optional linked-account rehearsal
+
+```sh
+python -B -X utf8 scripts/operations/property_operations/linked_mobile_fixture.py --pg-bin "<PostgreSQL 18 bin directory>"
+```
+
+This separate target registers an Owner and a Business representative. It uses a local SMTP recipient, a submitted identity fixture and two temporary verification decisions. The Flutter test exercises fresh login, consent, proof replay denial, explicit personal and Business workspace adoption, role-specific switching, refresh and logout. It checks that both origins use a single account without automatic property authority.
+
 See the [handoff](../../../docs/implementation/property-operations-consolidation/frontend-handoff.md) and [request map](../../../docs/implementation/property-operations-consolidation/screen-api-permission-matrix.md) for role, origin, verification and error handling details.

@@ -21,7 +21,7 @@ CANONICAL = '/api/v1/property-operations'
 
 
 @contextlib.contextmanager
-def verification(db, business_public):
+def verification(db, business_public, *, owner_public=None):
     """Serve the real signed case API. No provider workers or evidence uploads."""
     service = fixture.ROOT / 'services/verification-service'
     folder = db.base / 'verification'
@@ -44,6 +44,8 @@ def verification(db, business_public):
     private, public = fixture.signing_pair()
     trusted = [{'service': fixture.BUSINESS, 'keys': [business_public]},
                {'service': 'verification-service', 'keys': [public]}]
+    if owner_public is not None:
+        trusted.append({'service': fixture.OWNER, 'keys': [owner_public]})
     env = fixture.os_defaults() | {
         'APP_ENV': 'test', 'GOMAXPROCS': '1', 'GOMEMLIMIT': '220MiB', 'DB_MAX_CONNS': '3',
         'DATABASE_URL': f"postgres://po_mobile_verify@127.0.0.1:{db.env['PGPORT']}/{VERIFICATION_DB}?sslmode=disable",

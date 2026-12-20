@@ -21,7 +21,7 @@ flutter --no-version-check test --no-pub --concurrency=1 --reporter=expanded
 
 The 11 staff-entry tests use synthetic sessions and loopback HTTP responses. They check separate invitation requests for new and existing members, rejected and stale receipts, fresh authentication, authenticator setup, one-time code handling, membership changes and refusal of representative-only property import. The separate signed journeys below exercise the Flutter API client with real invitations. They include both provisional account activation and acceptance by the same employee after the account became active.
 
-The signed Business, Owner and invited staff rehearsals below run separately. The count of 52 excludes these process checks.
+The signed Business, Owner, invited staff and linked-account rehearsals below run separately. The count of 52 excludes these process checks.
 
 ## Signed gateway rehearsal
 
@@ -68,6 +68,18 @@ python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py
 - The [branch checks](../../../apps/property-operations/mobile/tool/staff_scope_checks.dart) called the original Business routes with the second company’s bearer. The assigned `hierarchy:read` branch was the only listed branch. Its detail returned 200, a sibling returned 403, a branch in the first company returned 404 and creating a branch returned 403. These are signed authorization tests. Branch administration has no interactive mobile screen.
 - Each company had its own selected Business session and canonical exchange for the same account. Each listed only its own workspace. In both directions an attempt to switch using the other company’s workspace returned 404. Reading the other company’s property list returned 403. The account held only `STAFF` memberships.
 - The first representative’s suspension blocked that session immediately. The second remained usable until logout, then lost access to both properties and the workspace list.
+
+**One account with personal and business workspaces passed on 20 December 2026.** The [linked runner](../../../scripts/operations/property_operations/linked_mobile_fixture.py) reuses the same private Gateway, Notification and Verification services.
+
+```powershell
+python -B -X utf8 scripts/operations/property_operations/linked_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
+```
+
+The [Flutter test](../../../apps/property-operations/mobile/tool/local_linked_test.dart) authenticated two independently registered source accounts with fresh MFA. The canonical account had no workspaces. Owner import failed while identity verification was pending. The first signed Owner sync returned HTTP 200 and `VERIFIED`. The consolidated Owner handler now reads the updated projection through the command’s existing transaction. An explicit import established an individual workspace with role `OWNER`.
+
+The Business workspace remained inaccessible before linking. Linking without consent failed. A confirmed link recorded both identities, rejected reuse of the same proof and left the workspace list unchanged. Only a separate Business import established the second workspace with role `REPRESENTATIVE`. Repeating both imports returned the same workspace IDs. The test switched between roles, rotated the session and confirmed logout denied both scoped bearers. Database counts showed one account, two linked origins, two recorded decisions, two legal parties, two memberships and zero property grants.
+
+The fixture supplies a previously submitted identity case and matching pending Owner record in place of document submission. The original Business API creates its own KYB case. Both temporary decisions are synthetic. Owner, Business and Property Operations read the decisions through signed APIs. No account, password, MFA, workspace, role or grant was created by direct database writes. The check covers adoption after verification. Real document review, external delivery and provider approval remain outside this run.
 
 ## What to open
 

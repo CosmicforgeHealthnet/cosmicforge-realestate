@@ -489,8 +489,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 244
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations mobile and canonical workspace authority",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -499,15 +499,21 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
-        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "verified Owner and Business link one account without implied grants"
       ],
       "negative_tests": [
-        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
+        "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
+        "verified Owner and Business link one account without implied grants"
       ],
       "evidence": [
         {
           "artifact": "core-test-rehearsal.md",
-          "result": "Signed exchange and PostgreSQL import selected distinct personal and corporate workspaces on one explicitly linked canonical account. Owner-only, unscoped Business and revoked Business proofs denied company access. The mobile real-process dual-workspace journey remains open."
+          "result": "Signed exchange and PostgreSQL import selected distinct personal and corporate workspaces on one explicitly linked canonical account. Owner-only, unscoped Business and revoked Business proofs denied company access."
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The real signed Flutter test linked both verified origins to one canonical account, rejected missing consent and replay, adopted two independently verified legal parties and memberships with zero implied property grants, kept repeated adoption stable, switched and rotated scopes, and rejected both old workspace bearers after logout. Evidence uses synthetic legal decisions and a seeded previously submitted Owner identity case. Raw log SHA-256 90f0245c60fae879b4e14eae1fbbe84d0ae576dca77a92de8e2b0e3f9b618b70."
         }
       ]
     },
@@ -536,6 +542,10 @@
         {
           "result": "Fresh verified origin link, conflict quarantine, token replay and source session revocation passed in PostgreSQL. Separate real recovery and operator review coverage remains open.",
           "artifact": "identity-linking-and-authz-model.md"
+        },
+        {
+          "artifact": "frontend-handoff.md",
+          "result": "The signed dual-workspace fixture denied a replayed origin proof, rotated the scoped bearer and denied both prior workspace bearers after logout. Operator conflict resolution stays open."
         }
       ]
     },
@@ -1145,7 +1155,7 @@
         "line": 267
       },
       "status": "IN_PROGRESS",
-      "target_module": null,
+      "target_module": "Media & Document",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1156,13 +1166,19 @@
         "TestPropertyOriginMediaIsolation",
         "TestCaseEvidenceAccess",
         "TestAccessPolicyChange",
-        "TestPublicUploadViaGateway"
+        "TestPublicUploadViaGateway",
+        "TestSignedUploadScanAndDownload",
+        "TestDeletionAndRetention"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCaseEvidenceAccess",
+        "TestAccessPolicyChange",
+        "TestPropertyOriginMediaIsolation"
+      ],
       "evidence": [
         {
           "artifact": "payment-and-verification.md",
-          "result": "Media checks covered signed source grants, ownership, public upload and rejected cross-origin evidence. Full legal holds and history remain separately tracked."
+          "result": "Seven PostgreSQL-backed Media integrations passed with signed source grants, bounded download expiry, revoked access, public upload, case isolation, and independent legal holds and audit history. A combined owning-process rehearsal remains open."
         }
       ]
     },

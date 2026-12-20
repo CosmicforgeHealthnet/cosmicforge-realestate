@@ -388,7 +388,7 @@ func (s *Service) SyncMyVerification(ctx context.Context, subj authz.Subject, ve
 	if _, err := s.authorize(ctx, subj, authz.ActIdentityVerify, ids.Nil); err != nil {
 		return VerificationLinkView{}, err
 	}
-	l, err := s.q.GetVerificationLink(ctx, s.Pool, verificationID)
+	l, err := s.q.GetVerificationLink(ctx, s.dbq(ctx), verificationID)
 	if isNoRows(err) || (err == nil && l.AccountID != accountOf(subj) && l.SubjectID != accountOf(subj)) {
 		return VerificationLinkView{}, notFound("verification")
 	}
@@ -403,7 +403,7 @@ func (s *Service) SyncMyVerification(ctx context.Context, subj authz.Subject, ve
 	if err := s.SyncVerification(ctx, verificationID); err != nil {
 		return VerificationLinkView{}, err
 	}
-	l, err = s.q.GetVerificationLink(ctx, s.Pool, verificationID)
+	l, err = s.q.GetVerificationLink(ctx, s.dbq(ctx), verificationID)
 	return linkView(l), err
 }
 
