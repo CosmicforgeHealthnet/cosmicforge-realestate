@@ -58,7 +58,13 @@ func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, ca
 	}
 	propertyID, listingID := p.primaryListing(tok, category, kind, transaction, details, pricing, photos, deed)
 	p.secureOwnerFixture(tok)
+	return p.acceptOwnerAssignment(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit)
+}
 
+// A fresh manager can receive a separate mandate on the same real listing.
+func (p *platformEnv) acceptOwnerAssignment(t *testing.T, m managedListing, mgrID ids.ID, capabilities []string, spendLimit int64) managedListing {
+	t.Helper()
+	tok, mgrTok, propertyID := m.tok, m.mgrTok, m.propertyID
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
 		"manager_ref_id": mgrID, "manager_display_name": "E2E Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "NONE",
 		"capabilities": capabilities}, ids.New().String()), 201)
@@ -77,7 +83,8 @@ func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, ca
 		m := dataMap(t, p.asUser(mgrTok, "GET", "/api/v1/property-manager/owner-mandates/"+mid, nil, ""), 200)["mandate"].(map[string]any)
 		return m["owner_status"] == "ACTIVE"
 	}, "ACTIVE never projected to the manager")
-	return managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID, assignmentID: assignmentID, mandateID: mid}
+	m.assignmentID, m.mandateID = assignmentID, mid
+	return m
 }
 
 // managerStepUp confirms the manager's session with a fresh emailed step-up

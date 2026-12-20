@@ -231,6 +231,7 @@ jobs:
           cases='TestComponentDirectories|TestCrossPlatformBootsEveryOwningService|TestCrossServiceCertificationFlows|TestPMJ10BusinessMaintenanceArtisanRealProcess'
           cases="$cases|TestOwnerAccountJourneyThroughGateway|TestOwnerConsumesRealProducerEvents|TestOwnerFunctionalJourneyWithRealServices|TestOwnerRealProcessTracingAndReadinessRecovery"
           cases="$cases|TestPMJ20DelegatedCommandsAndRevocationRealProcess|TestPMJ11LandFitOutProfessionalRealProcess|TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess"
+          cases="$cases|TestOwnerShortletPaymentRefundRealProcess|TestPMJ22EventResilienceAndWorkerRestartRealProcess"
           timeout=30m
           if [[ "$PROCESS_SUITE" == provider ]]; then
             cases='TestVendorArtisanPublicRouteCompatibility|TestCombinedCheckoutRealProcess'

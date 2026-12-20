@@ -67,7 +67,7 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 	return startOwnerPlatformWithRefunds(t, overrides, withProducers, withDomains, withPayment, false)
 }
 
-func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, maintenanceRefund bool) *platformEnv {
+func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, originalRefund bool) *platformEnv {
 	t.Helper()
 	consolidated := consolidatePropertyOperations()
 	withProducers = withProducers || withDomains || withPayment || consolidated
@@ -108,7 +108,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
 			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms"}
 		for k, v := range overrides {
-			m[k] = v
+			if k != pmCanonicalFixture {
+				m[k] = v
+			}
 		}
 		return m
 	}
@@ -238,9 +240,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 		var verificationPayment []string
 		if withPayment {
 			p.paystack, p.providerAccount = newPaystackDouble(t), ids.New()
-			providerConfig := fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)
-			if maintenanceRefund {
-				providerConfig = originalInstrumentRefundConfig(p.paystack, providerConfig, "test-only-maintenance")
+			providerConfig := fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["MANAGER_FEE","RENT","MAINTENANCE","SHORT_LET"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)
+			if originalRefund {
+				providerConfig = originalInstrumentRefundConfig(p.paystack, providerConfig, "test-only-owner")
 			}
 			launch(platform.PaymentService, "PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
 				"PAYMENT_PROVIDER_CONFIG", providerConfig)
@@ -272,6 +274,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 				// delegated commands go to the real owner service.
 				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 					"INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService], "PM_SWEEP_INTERVAL", "1s")
+				if consolidated && overrides[pmCanonicalFixture] == "1" {
+					extra = append(extra, "PROPERTY_OPERATIONS_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
+				}
 				if v := p.internal[platform.VerificationService]; v != "" {
 					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}

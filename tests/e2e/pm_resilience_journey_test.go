@@ -14,6 +14,9 @@ import (
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
+// This option is consumed only by the owner test harness, never by a service.
+const pmCanonicalFixture = "CF_E2E_PM_CANONICAL_OWNER"
+
 // TestPMJ22EventResilienceAndWorkerRestartRealProcess certifies J22 for the
 // Owner -> property-manager event path with real processes and one JetStream
 // broker: a duplicate redelivery of the owner's assignment event has one
@@ -25,7 +28,7 @@ import (
 // settled once after recovery; an owner change committed while the broker is
 // down reaches PM after the broker returns.
 func TestPMJ22EventResilienceAndWorkerRestartRealProcess(t *testing.T) {
-	p := startOwnerPlatformWith(t, nil, true, true)
+	p := startOwnerPlatformWith(t, map[string]string{pmCanonicalFixture: "1"}, true, true)
 	m := p.managedListing(t, "j22", []string{"property.view", "maintenance.request"})
 	ctx := context.Background()
 	const consumer = "property-manager-service-owner-mandates"
@@ -121,7 +124,7 @@ func TestPMJ22EventResilienceAndWorkerRestartRealProcess(t *testing.T) {
 	// Source outage: the owner API is down when the manager commands; PM
 	// records an unknown outcome (never a guessed one) and, once the owner is
 	// back, reads it back by command id and settles it exactly once.
-	ownerAPI := string(platform.IndividualOwnerService) + " api"
+	ownerAPI := string(processService(platform.IndividualOwnerService)) + " api"
 	p.killProcess(ownerAPI)
 	pending := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "Leaking kitchen tap", "description": "Reported during the owner outage", "category": "PLUMBING", "priority": "LOW"}, "")
 	if pending["state"] != "UNKNOWN_PENDING_READBACK" || pending["reason_code"] != "SOURCE_UNAVAILABLE" {
@@ -172,4 +175,7 @@ func TestPMJ22EventResilienceAndWorkerRestartRealProcess(t *testing.T) {
 	if r := p.pmCommand(t, m, "MAINTENANCE_CREATE", map[string]any{"title": "After revocation", "description": "x", "category": "PLUMBING", "priority": "LOW"}, ""); r["local_denial"] != true {
 		t.Fatalf("a revoked mandate acted: %v", r)
 	}
+	// An expiration also emits manager.assignment.revoked.v1. Keep the
+	// original single-revocation assertion above independent of this case.
+	p.expireAcceptedCommand(t, m)
 }

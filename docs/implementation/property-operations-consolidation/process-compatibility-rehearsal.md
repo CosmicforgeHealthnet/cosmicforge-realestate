@@ -68,3 +68,13 @@ The Owner functional process rerun passed in 128.101 seconds including builds. R
 Two test-signed Marketplace customers then raced the original Owner shortlet booking for the same dates. One reservation succeeded and one received the availability conflict. Only the original winning customer could cancel, after which the calendar reopened. This process case uses off-platform collection and checks the captured source price. The platform Payment and refund lifecycle remains tracked separately.
 
 Exact subtests are `TestOwnerFunctionalJourneyWithRealServices/co_owner_consent_blocks_title_transfer` and `TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation`. Raw log SHA-256 `4e4b74816b6d7e598bd7ace6407f3e6a6485e2cd7ed6b603a627a70bdd72dbfc`.
+
+## Owner platform booking, listing moderation and expired mandates
+
+The three process tests below passed in 172.968 seconds including builds. Raw log SHA-256 `b03aea9e941c9d7035ba8336f57a54c9a41fc5a24234a7fa9bf4c279f5c97132`.
+
+| Process check | Result |
+| --- | --- |
+| `TestOwnerShortletPaymentRefundRealProcess` | Actual Owner, Gateway, Marketplace and Payment processes kept the accepted price and guest wallet bound to the booking. Two charge notifications did not create a second intent or allocation. The stay stayed pending after collection and confirmed after verified funding. A signed cancellation freed the stay and turnover dates. The Payment process enforced the original test refund instrument, then the original booking read back exactly one refund for the same payer and charge. The payment rail, quote and administrative authorities were fixture inputs. |
+| `TestPMJ22EventResilienceAndWorkerRestartRealProcess` | The Property Manager and Property Operations processes verified duplicate event delivery, restart recovery, revocation and an accepted command whose source outcome was unknown. The fixture changed only the exact disposable assignment's deadline. Property Operations denied the accepted command after expiry while the Manager's projection still read ACTIVE. A single bound denial stayed readable on replay, and the original work count remained unchanged. |
+| `TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release` | A test-signed Admin paused the exact Owner listing, blocked republication, removed the pause and read back the resumed publication. The unrelated property state remained active. An unknown listing and a Marketplace caller were denied. The test exercised the real Gateway and consolidated Owner endpoint. |

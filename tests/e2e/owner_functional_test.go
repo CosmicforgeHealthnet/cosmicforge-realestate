@@ -127,6 +127,11 @@ func TestOwnerFunctionalJourneyWithRealServices(t *testing.T) {
 		}
 		return true
 	}, "marketplace never got read access to the published listing's photos")
+	if consolidatePropertyOperations() {
+		t.Run("scoped_admin_listing_pause_and_release", func(t *testing.T) {
+			p.verifyListingModeration(t, tok, prop.ID, l.ID)
+		})
+	}
 	// Extend the existing real-service harness rather than creating a second
 	// platform suite. Future source actors remain explicitly signed simulators.
 	if !consolidatePropertyOperations() {

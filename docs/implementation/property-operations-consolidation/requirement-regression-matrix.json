@@ -756,8 +756,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 251
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Operations Owner shortlet and Payment",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -770,12 +770,14 @@
         "TestShortletPlatformPaymentRefundsAndHoldExpiry",
         "TestShortletPropertyClockAndAccessWindow",
         "TestShortletExternalCalendarSync",
-        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation"
+        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation",
+        "TestOwnerShortletPaymentRefundRealProcess"
       ],
       "negative_tests": [
         "TestShortletBookingRaceApprovalStayAndDamageClaim",
         "TestShortletPlatformPaymentRefundsAndHoldExpiry",
-        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation"
+        "TestOwnerFunctionalJourneyWithRealServices/14_4_shortlet_hold_stay_access_turnover_completion/concurrent_reservation_and_guest_cancellation",
+        "TestOwnerShortletPaymentRefundRealProcess"
       ],
       "evidence": [
         {
@@ -788,7 +790,11 @@
         },
         {
           "artifact": "process-compatibility-rehearsal.md",
-          "result": "Two signed Marketplace guests raced the real Owner booking process. One held the dates, the other received the availability conflict. Only the winning guest could cancel and the dates reopened. This process case used off-platform collection. Real Owner-to-Payment collection and refund verification remains open."
+          "result": "Two signed Marketplace guests raced the real Owner booking process. One held the dates, the other received the availability conflict. Only the winning guest could cancel and the dates reopened. This process case used off-platform collection."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "Real Owner and Payment processes verified the accepted booking price, original guest wallet, duplicate charge notification, pending-to-funded confirmation, cancellation, calendar recovery and one original-instrument refund. The other process case proved concurrent availability and out-of-scope cancellation denial. Raw log SHA-256 b03aea9e941c9d7035ba8336f57a54c9a41fc5a24234a7fa9bf4c279f5c97132."
         }
       ]
     },
@@ -1003,8 +1009,8 @@
         "path": "docs/implementation/property-operations-consolidation/master-plan.md",
         "line": 259
       },
-      "status": "IN_PROGRESS",
-      "target_module": null,
+      "status": "DONE",
+      "target_module": "Property Manager and Property Operations delegated command authorization",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
@@ -1013,9 +1019,12 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
-        "TestPMJ20DelegatedCommandsAndRevocationRealProcess"
+        "TestPMJ20DelegatedCommandsAndRevocationRealProcess",
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPMJ22EventResilienceAndWorkerRestartRealProcess"
+      ],
       "evidence": [
         {
           "result": "The Manager process confirmed signed recovery after a lost response and one original-instrument refund. Full source revocation and expiry process coverage remains open.",
@@ -1028,6 +1037,10 @@
         {
           "artifact": "process-compatibility-rehearsal.md",
           "result": "The real personal mandate test confirmed the original Owner command, forbidden availability action and denied maintenance after revocation. The independent corporate and restart replay runs provide complementary evidence."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real Manager issued a command during the source outage. After the exact mandate expired, canonical source authorization denied the accepted command while PM still projected ACTIVE. One exact source denial survived replay and no maintenance write occurred. Original broker recovery and revocation also passed. Raw log SHA-256 b03aea9e941c9d7035ba8336f57a54c9a41fc5a24234a7fa9bf4c279f5c97132."
         }
       ]
     },
@@ -1239,10 +1252,12 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestCrossServiceCertificationFlows",
-        "TestAdminBusinessCaseIsolation"
+        "TestAdminBusinessCaseIsolation",
+        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release"
       ],
       "negative_tests": [
-        "TestAdminBusinessCaseIsolation"
+        "TestAdminBusinessCaseIsolation",
+        "TestOwnerFunctionalJourneyWithRealServices/scoped_admin_listing_pause_and_release"
       ],
       "evidence": [
         {
@@ -1252,6 +1267,10 @@
         {
           "artifact": "payment-and-verification.md",
           "result": "Business case intake, receipt readback, duplicate replay, appeal and withdrawal had exact signed organisation checks. Four Admin focused integrations passed, including original maker-checker enforcement, Property Manager enforcement and scoped Property Match. A historic case without an organisation binding requires separate review before Business readback."
+        },
+        {
+          "artifact": "process-compatibility-rehearsal.md",
+          "result": "The real consolidated Owner source limited Admin moderation to the exact listing, rejected a Marketplace principal and an unknown listing, blocked owner publication while paused and resumed only after signed release. The other tasks still need a canonical workspace enforcement and appeal rehearsal. Raw log SHA-256 b03aea9e941c9d7035ba8336f57a54c9a41fc5a24234a7fa9bf4c279f5c97132."
         }
       ]
     },
