@@ -70,7 +70,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 7)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 8)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -173,7 +173,11 @@ func serveOrigin(h http.Handler, w http.ResponseWriter, r *http.Request) {
 }
 
 func ConfigureWorker(rt *domainkit.Runtime) (domainkit.App, error) {
-	return bindOrigins(rt, domainkit.App{}, true)
+	var a domainkit.App
+	if err := followPassports(rt, &a); err != nil {
+		return a, err
+	}
+	return bindOrigins(rt, a, true)
 }
 
 func checkSchema(pool *pgxpool.Pool, minimum int64) func(context.Context) error {

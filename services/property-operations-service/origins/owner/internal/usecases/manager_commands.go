@@ -201,6 +201,11 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 	if commandDigest(in.Action, in.AssignmentID, in.Payload) != in.Digest {
 		return CommandReceipt{}, apperrors.InvalidRequest("The command digest does not match its action, assignment and payload.")
 	}
+	if in.Action == "LISTING_PUBLISH" {
+		if err := s.refreshDelegatedProof(ctx, manager, in); err != nil {
+			return CommandReceipt{}, err
+		}
+	}
 	var out CommandReceipt
 	decision := s.InTx(ctx, func(ctx context.Context) error {
 		tx := mustTx(ctx)

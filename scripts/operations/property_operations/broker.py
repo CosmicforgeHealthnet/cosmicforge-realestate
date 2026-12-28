@@ -31,8 +31,7 @@ def configuration(folder, port, monitor):
         name = f"{PREFIX}_{users_stream}".upper()
         publish = ["$JS.API.INFO", "$JS.API.STREAM.INFO.>", "$JS.API.STREAM.NAMES",
                    "$JS.API.STREAM.CREATE." + name, "$JS.API.STREAM.UPDATE." + name]
-        if user != "canonical":
-            publish.extend(["$JS.API.CONSUMER.>", "$JS.ACK.>"])
+        publish.extend(["$JS.API.CONSUMER.>", "$JS.ACK.>"])
         publish.extend(PREFIX + "." + s for s in subjects)
         accounts.append({"user": user, "password": password, "permissions": {
             "publish": publish, "subscribe": ["_INBOX.>"]}})

@@ -11,6 +11,7 @@ UUID = {"type": "string", "format": "uuid"}
 ORIGIN = {"type": "string", "enum": ["OWNER", "BUSINESS"]}
 PREFIX = "/api/v1/property-operations"
 ROUTES = ROOT / "services/property-operations-service/internal/legacyview/routes.tsv"
+PASSPORT_SCHEMA = "../../schemas/property-operations-passport.schema.json"
 PROJECT_SCHEMA = "../../schemas/property-operations-project-payment.schema.json"
 
 
@@ -165,6 +166,75 @@ def project_payment_paths():
     return paths
 
 
+
+def passport_schemas():
+    text = {"type": "string"}
+    when = {"type": "string", "format": "date-time"}
+    maybe = {"type": ["string", "null"], "format": "date-time"}
+    version = {"type": "integer", "minimum": 1}
+    origin = {"enum": ["individual-owner", "business-operations"]}
+    return {
+        "PassportComponent": obj({
+            "id": UUID, "version": version, "source": text, "property_ref": UUID, "report_id": UUID,
+            "revision": {"type": "integer"}, "kind": text, "title": text, "public_summary": text,
+            "visibility": {"enum": ["OWNER", "BUYER", "PUBLIC"]}, "manifest_digest": text, "state": text,
+            "standing": text, "issuer": text, "disciplines": {"type": ["array", "null"], "items": text},
+            "signed_at": maybe, "valid_until": maybe, "consented": {"type": "boolean"}, "updated_at": when,
+            "verified": {"type": "boolean", "description": "A current signed record the holder accepted; no guarantee of title."},
+        }),
+        "PropertyPassport": obj({
+            "source": origin, "property_id": UUID, "audience": text, "synced_at": maybe, "notice": text,
+            "sections": {"description": "Facts of the property's own service that this audience may see."},
+            "components": {"type": "array", "items": ref("PassportComponent")},
+        }),
+        "PassportComponents": obj({"items": {"type": "array", "items": ref("PassportComponent")}}, ["items"]),
+        "PassportGrant": obj({
+            "id": UUID, "source": origin, "property_id": UUID, "grantee_domain": text, "grantee_id": UUID,
+            "purpose": text, "expires_at": when, "ended_at": maybe, "end_reason": text, "created_at": when,
+        }),
+        "PassportGrants": obj({"items": {"type": "array", "items": ref("PassportGrant")}}, ["items"]),
+        "PassportReport": {"type": "object", "description": "The signed report as Professional Services shares it with the holder."},
+    }
+
+
+def passport_paths():
+    commands = (
+        ("get", "", "ReadPassport", 200, "PropertyPassport", None),
+        ("get", "/offers", "ListPassportOffers", 200, "PassportComponents", None),
+        ("post", "/components/{component_id}/decide", "DecidePassportComponent", 200, "PassportComponent", "Decision"),
+        ("get", "/components/{component_id}/report", "ReadPassportReport", 200, "PassportReport", None),
+        ("get", "/grants", "ListPassportGrants", 200, "PassportGrants", None),
+        ("post", "/grants", "SharePassport", 201, "PassportGrant", "Grant"),
+        ("post", "/grants/{grant_id}/revoke", "EndPassportGrant", 200, "PassportGrant", "Empty"),
+    )
+    paths = {}
+    for scope in ("Personal", "Business"):
+        for method, suffix, name, status, result, body in commands:
+            path = "/" + scope.lower() + "/properties/{property_id}/passport" + suffix
+            parameters = [{"name": field, "in": "path", "required": True, "schema": UUID}
+                          for field in ("property_id", "component_id", "grant_id") if "{" + field + "}" in path]
+            if method == "post":
+                parameters.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}})
+            spec = operation(scope + name, ref(result), {"$ref": PASSPORT_SCHEMA + "#/$defs/" + body} if body else None, parameters=parameters)
+            if body == "Empty":
+                spec["requestBody"]["required"] = False
+            spec["description"] = ("Requires a current Owner session and authority over the property." if scope == "Personal" else
+                                   "Requires an active company membership with permission on the exact property.")
+            if method == "post" and body != "Empty":
+                spec["description"] += " Requires a fresh second factor."
+            spec["responses"][str(status)] = spec["responses"].pop("200")
+            spec["responses"]["409"] = {"description": "The record or the grant changed"}
+            paths.setdefault(path, {})[method] = spec
+    bound = set()
+    for row in ROUTES.read_text(encoding="utf-8").splitlines():
+        method, path, _, caller = row.split("\t")
+        if "/passport" in path and caller == "api-gateway":
+            bound.add((method.lower(), path))
+    if {(method, PREFIX + path) for path, methods in paths.items() for method in methods} != bound:
+        raise SystemExit("Canonical passport routes differ from the Gateway bindings")
+    return paths
+
+
 def build():
     text = {"type": "string"}
     datetime = {"type": "string", "format": "date-time"}
@@ -280,6 +350,8 @@ def build():
             headers={"X-Canonical-Property-ID": {"description": "Verified canonical property ID", "schema": UUID}})}
     paths.update(project_payment_paths())
     schemas.update(project_payment_schemas())
+    paths.update(passport_paths())
+    schemas.update(passport_schemas())
     return {
         "openapi": "3.1.0",
         "info": {"title": "CosmicForge Property Operations API", "version": "1.1.0",

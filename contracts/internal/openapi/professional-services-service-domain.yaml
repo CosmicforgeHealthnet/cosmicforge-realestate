@@ -17977,6 +17977,199 @@
         }
       }
     },
+    "/internal/v1/professionals/timeline": {
+      "get": {
+        "summary": "Follow all your professional work for a property or project",
+        "tags": [
+          "Client timeline"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_timeline",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "conversion": {
+                          "type": "string"
+                        },
+                        "decisions": {
+                          "type": "string"
+                        },
+                        "mandates": {
+                          "items": {
+                            "properties": {
+                              "ends_on": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "practice": {
+                                "type": "string"
+                              },
+                              "project_ref": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "service": {
+                                "type": "string"
+                              },
+                              "starts_on": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "money": {
+                          "items": {
+                            "properties": {
+                              "approved_minor": {
+                                "type": "integer"
+                              },
+                              "awaiting_approval_minor": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "disputed_minor": {
+                                "type": "integer"
+                              },
+                              "paid_minor": {
+                                "type": "integer"
+                              },
+                              "refunded_minor": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "more": {
+                          "type": "boolean"
+                        },
+                        "steps": {
+                          "items": {
+                            "properties": {
+                              "action": {
+                                "type": "string"
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "remote": {
+                                "type": "boolean"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "timezone": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "property_ref",
+            "in": "query",
+            "required": false,
+            "description": "Only this property, as your service knows it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project_ref",
+            "in": "query",
+            "required": false,
+            "description": "Only this project.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/{id}/credential": {
       "get": {
         "summary": "Credential readback (business-operations-service, admin-service, property-manager-service, individual-owner-service).",

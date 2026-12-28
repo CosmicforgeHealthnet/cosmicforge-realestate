@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Property passport command bodies",
+  "$comment": "All path identifiers are UUIDv7. The holder decides about records that professionals offer; a request never supplies a standing, a verification result or an expiry of evidence.",
+  "x-owner-operations": [
+    "GET /api/v1/owner/properties/{property_id}/passport",
+    "GET /api/v1/owner/properties/{property_id}/passport/offers",
+    "POST /api/v1/owner/properties/{property_id}/passport/components/{component_id}/decide",
+    "GET /api/v1/owner/properties/{property_id}/passport/components/{component_id}/report",
+    "GET /api/v1/owner/properties/{property_id}/passport/grants",
+    "POST /api/v1/owner/properties/{property_id}/passport/grants",
+    "POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke"
+  ],
+  "x-business-operations": [
+    "GET /api/v1/business/properties/{property_id}/passport",
+    "GET /api/v1/business/properties/{property_id}/passport/offers",
+    "POST /api/v1/business/properties/{property_id}/passport/components/{component_id}/decide",
+    "GET /api/v1/business/properties/{property_id}/passport/components/{component_id}/report",
+    "GET /api/v1/business/properties/{property_id}/passport/grants",
+    "POST /api/v1/business/properties/{property_id}/passport/grants",
+    "POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke"
+  ],
+  "$defs": {
+    "ID": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "enum": [
+            "ACCEPT",
+            "REJECT",
+            "REVOKE"
+          ]
+        },
+        "visibility": {
+          "enum": [
+            "OWNER",
+            "BUYER",
+            "PUBLIC"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "version",
+        "action",
+        "reason"
+      ]
+    },
+    "Grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grantee_domain": {
+          "enum": [
+            "marketplace",
+            "professional-services",
+            "property-manager"
+          ]
+        },
+        "grantee_id": {
+          "$ref": "#/$defs/ID"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "At most 90 days ahead."
+        }
+      },
+      "required": [
+        "grantee_domain",
+        "grantee_id",
+        "purpose",
+        "expires_at"
+      ]
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false
+    }
+  }
+}

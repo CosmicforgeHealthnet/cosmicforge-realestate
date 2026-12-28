@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/approvals"
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/events"
@@ -453,7 +454,17 @@ func (h *Handler) listingReadiness(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	score, issues, e := h.listingQuality(r.Context(), h.Auth.Service.Pool, l, v)
-	reply(w, r, 200, map[string]any{"listing_id": l.ID, "version": l.Version, "listing_version_id": v.ID, "score": score, "issues": issues, "content_ready": len(issues) == 0, "live_commercial_eligibility_checked": false}, e)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	category, e := h.listingCategory(r.Context(), h.Auth.Service.Pool, l)
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
+	proof, e := passport.Check(r.Context(), h.Auth.Service.Pool, businessPassport(l.PropertyID), category, l.State == "PUBLISHED", h.Auth.Service.Now())
+	reply(w, r, 200, map[string]any{"proof_problems": append([]passport.Problem{}, proof.Problems...), "listing_id": l.ID, "version": l.Version, "listing_version_id": v.ID, "score": score, "issues": issues, "content_ready": len(issues) == 0, "live_commercial_eligibility_checked": false}, e)
 }
 func (h *Handler) listingSubmit(w http.ResponseWriter, r *http.Request) {
 	var in CommercialStateChange
@@ -565,6 +576,14 @@ func (h *Handler) listingPublish(w http.ResponseWriter, r *http.Request) {
 		}
 		metadata[link] = m
 	}
+	category, e := h.listingCategory(r.Context(), h.Auth.Service.Pool, l)
+	if e == nil {
+		e = passport.Refresh(r.Context(), h.Auth.Service.Pool, h.Projects, businessPassport(l.PropertyID), category, h.Auth.Service.Now())
+	}
+	if e != nil {
+		reply(w, r, 0, nil, e)
+		return
+	}
 	h.execute(w, r, "commercial:listing:publish:"+l.ID.String(), in, "publication:write", "PROPERTY", l.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {
 		t, target, e := h.authorize(ctx, tx, "publication:write", "PROPERTY", l.PropertyID, true)
 		if e != nil {
@@ -625,6 +644,9 @@ func (h *Handler) listingPublish(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(issues) > 0 {
 			return 0, nil, apperrors.Conflict("CONTENT_NOT_READY", "Current content-quality requirements must be satisfied.")
+		}
+		if e = h.requireProof(ctx, tx, current, category); e != nil {
+			return 0, nil, e
 		}
 		for link, m := range metadata {
 			var mediaID, nodeID ids.ID
@@ -713,40 +735,46 @@ func (h *Handler) stopListing(ctx context.Context, tx pgx.Tx, property, listing 
 		if l.Version != in.Version || l.State == "ARCHIVED" {
 			return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "Listing version changed.")
 		}
-		v, e := latestListingVersion(ctx, tx, t.Organisation, l.ID)
-		if e != nil {
-			return 0, nil, e
-		}
-		refs, e := commercialJSONRows(ctx, tx, `SELECT to_jsonb(p) FROM listing_publication p WHERE organisation_id=$1 AND listing_id=$2 ORDER BY connection_id`, t.Organisation, l.ID)
-		if e != nil {
-			return 0, nil, e
-		}
-		l.Version++
-		l.State = state
-		results := []any{}
-		for _, raw := range refs {
-			var ref struct {
-				ConnectionID ids.ID `json:"connection_id"`
-			}
-			if e = json.Unmarshal(raw, &ref); e != nil {
-				return 0, nil, e
-			}
-			c, e := h.loadChannelConnection(ctx, tx, t.Organisation, ref.ConnectionID)
-			if e != nil {
-				return 0, nil, e
-			}
-			result, e := h.queueListingPublication(ctx, tx, t, l, v, c, state, map[string]any{"reason": in.Reason})
-			if e != nil {
-				return 0, nil, e
-			}
-			results = append(results, result)
-		}
-		if _, e = tx.Exec(ctx, `UPDATE listings SET state=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, t.Organisation, l.ID, state); e != nil {
-			return 0, nil, e
-		}
-		e = h.commercialCommit(ctx, tx, t, l.PropertyID, l.ID, "listing", "LISTING_STOP_REQUESTED", "", l.Version, map[string]any{"desired_state": state, "reason": in.Reason})
-		return 202, map[string]any{"listing": l, "publications": results, "provider_state": "PENDING_ACKNOWLEDGEMENT"}, e
+		return h.stopListingAs(ctx, tx, t, t, l, in.Reason, state)
 	}
+}
+
+// stopListingAs queues the stop on every channel. sync names the account the
+// channel job runs for; by names who decided, nobody for the system itself.
+func (h *Handler) stopListingAs(ctx context.Context, tx pgx.Tx, sync, by tenant, l CommercialListing, reason, state string) (int, any, error) {
+	v, e := latestListingVersion(ctx, tx, sync.Organisation, l.ID)
+	if e != nil {
+		return 0, nil, e
+	}
+	refs, e := commercialJSONRows(ctx, tx, `SELECT to_jsonb(p) FROM listing_publication p WHERE organisation_id=$1 AND listing_id=$2 ORDER BY connection_id`, sync.Organisation, l.ID)
+	if e != nil {
+		return 0, nil, e
+	}
+	l.Version++
+	l.State = state
+	results := []any{}
+	for _, raw := range refs {
+		var ref struct {
+			ConnectionID ids.ID `json:"connection_id"`
+		}
+		if e = json.Unmarshal(raw, &ref); e != nil {
+			return 0, nil, e
+		}
+		c, e := h.loadChannelConnection(ctx, tx, sync.Organisation, ref.ConnectionID)
+		if e != nil {
+			return 0, nil, e
+		}
+		result, e := h.queueListingPublication(ctx, tx, sync, l, v, c, state, map[string]any{"reason": reason})
+		if e != nil {
+			return 0, nil, e
+		}
+		results = append(results, result)
+	}
+	if _, e = tx.Exec(ctx, `UPDATE listings SET state=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, sync.Organisation, l.ID, state); e != nil {
+		return 0, nil, e
+	}
+	e = h.commercialCommit(ctx, tx, by, l.PropertyID, l.ID, "listing", "LISTING_STOP_REQUESTED", "", l.Version, map[string]any{"desired_state": state, "reason": reason})
+	return 202, map[string]any{"listing": l, "publications": results, "provider_state": "PENDING_ACKNOWLEDGEMENT"}, e
 }
 func (h *Handler) listingPublication(w http.ResponseWriter, r *http.Request) {
 	t, l, e := h.listingTarget(r, "channels:read", false)

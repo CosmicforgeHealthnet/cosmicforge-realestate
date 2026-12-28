@@ -97,6 +97,25 @@ def helper_source(text, names, tests=()):
     return "package integration\n\n" + body + "\n"
 
 
+# The passport routes are a separately pinned extension of the original contract.
+PASSPORT_CONTRACT = r'''	read("contracts/schemas/property-operations-passport.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"GET /api/v1/business/properties/{property_id}/passport",
+		"GET /api/v1/business/properties/{property_id}/passport/offers",
+		"POST /api/v1/business/properties/{property_id}/passport/components/{component_id}/decide",
+		"GET /api/v1/business/properties/{property_id}/passport/components/{component_id}/report",
+		"GET /api/v1/business/properties/{property_id}/passport/grants",
+		"POST /api/v1/business/properties/{property_id}/passport/grants",
+		"POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke",
+	}) {
+		t.Fatal("Business property passport contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
+'''
+
+
 def adapt(origin, filename, text, helpers):
     text = text.replace(PREFIX + ORIGINS[origin] + "/", HOST + "origins/" + origin + "/")
     # An empty list selects only the named journey. None keeps a full file.
@@ -114,6 +133,8 @@ def adapt(origin, filename, text, helpers):
         if filename == "contracts_test.go":
             text = text.replace("\tsort.Strings(registered)", '\t// Each extension has its own pinned, checked contract. The complete\n\t// legacy inventory must still match both original handoff files.\n\tcandidate := map[string]int{}\n\tfor _, pair := range []struct{ file, operation, cited string }{\n\t\t{"company-review", "lifecycle/reviews", "lifecycle"},\n\t\t{"representative-verification", "representative-verification", "representative"},\n\t} {\n\t\tvar spec struct {\n\t\t\tOperation string `json:"x-operation"`\n\t\t\tCited     string `json:"x-cited-operation"`\n\t\t}\n\t\tread("contracts/schemas/property-operations-"+pair.file+".schema.json", &spec)\n\t\tconst prefix = "POST /api/v1/business/organisation/"\n\t\tif spec.Operation != prefix+pair.operation || spec.Cited != prefix+pair.cited {\n\t\t\tt.Fatal("candidate operation drift", pair.file)\n\t\t}\n\t\tcandidate[spec.Operation] = 0\n\t}\n\tlegacy := []string{}\n\tfor _, name := range registered {\n\t\tif _, ok := candidate[name]; ok {\n\t\t\tcandidate[name]++\n\t\t} else {\n\t\t\tlegacy = append(legacy, name)\n\t\t}\n\t}\n\tfor path, count := range candidate {\n\t\tif count != 1 {\n\t\t\tt.Fatalf("registered %d routes for %s", count, path)\n\t\t}\n\t}\n\tregistered = legacy\n' + "\tsort.Strings(registered)", 1)
             text = text.replace("\tlegacy := []string{}", "\tvar payments struct {\n\t\tOperations []string `json:\"x-business-operations\"`\n\t}\n\tread(\"contracts/schemas/property-operations-project-payment.schema.json\", &payments)\n\tif !reflect.DeepEqual(payments.Operations, []string{\n\t\t\"GET /api/v1/business/project-authorizations/{id}/payments/payables\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/preview\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/authorize\",\n\t\t\"GET /api/v1/business/project-authorizations/{id}/payments/{charge}\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/checkout\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/allocate\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/external\",\n\t\t\"POST /api/v1/business/project-authorizations/{id}/payments/{charge}/release\",\n\t\t\"GET /api/v1/business/project-authorizations/{id}/payments/{charge}/refunds/{refund}\",\n\t\t\"GET /internal/v1/business-supply/project-authorizations/{id}/charges/{charge}\",\n\t}) {\n\t\tt.Fatal(\"Business project payment contract drift\")\n\t}\n\tfor _, op := range payments.Operations {\n\t\tcandidate[op] = 0\n\t}\n" + "\tlegacy := []string{}", 1)
+        if filename == "contracts_test.go":
+            text = text.replace("\tlegacy := []string{}", PASSPORT_CONTRACT + "\tlegacy := []string{}", 1)
         # Extend only the complete project fixture, preserving both original paths.
         if filename == "project_authority_test.go":
             text = text.replace("func exerciseBusinessProject(t *testing.T, complete bool) {",
@@ -160,8 +181,8 @@ def verify(origin, seed=False):
         if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
-        "owner": {"payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go"},
-        "business": {"approval_notification_test.go", "company_review_test.go", "project_milestone_test.go", "representative_test.go"},
+        "owner": {"payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go"},
+        "business": {"approval_notification_test.go", "company_review_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")

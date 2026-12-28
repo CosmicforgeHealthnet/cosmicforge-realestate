@@ -349,6 +349,10 @@ GET	/api/v1/property-operations/business/properties/{id}/facilities	GET_api_v1_b
 GET	/api/v1/property-operations/business/properties/{id}/room-types	GET_api_v1_business_properties_id_room_types	api-gateway
 GET	/api/v1/property-operations/business/properties/{id}/rooms	GET_api_v1_business_properties_id_rooms	api-gateway
 GET	/api/v1/property-operations/business/properties/{id}/units	GET_api_v1_business_properties_id_units	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport	readPropertyPassport	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport/components/{component_id}/report	readPassportReport	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport/grants	listPassportGrants	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport/offers	listPassportOffers	api-gateway
 GET	/api/v1/property-operations/business/protection-cases	GET_api_v1_business_protection_cases	api-gateway
 GET	/api/v1/property-operations/business/protection-cases/{id}	GET_api_v1_business_protection_cases_id	api-gateway
 GET	/api/v1/property-operations/business/provider-assignments/{id}/asset-service	GET_api_v1_business_provider_assignments_id_asset_service	api-gateway
@@ -620,6 +624,10 @@ GET	/api/v1/property-operations/personal/properties/{property_id}/observations	l
 GET	/api/v1/property-operations/personal/properties/{property_id}/ownership	getOwnership	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer	getOwnershipTransfer	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/parcels	listParcels	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport	readPropertyPassport	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport/components/{component_id}/report	readPassportReport	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport/grants	listPassportGrants	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport/offers	listPassportOffers	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/preventive-schedules	listPreventiveSchedules	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/screening-policies	listScreeningPolicies	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/service-charge-budgets	listServiceChargeBudgets	api-gateway
@@ -1171,6 +1179,9 @@ POST	/api/v1/property-operations/business/properties/{id}/facilities	POST_api_v1
 POST	/api/v1/property-operations/business/properties/{id}/room-types	POST_api_v1_business_properties_id_room_types	api-gateway
 POST	/api/v1/property-operations/business/properties/{id}/rooms	POST_api_v1_business_properties_id_rooms	api-gateway
 POST	/api/v1/property-operations/business/properties/{id}/units	POST_api_v1_business_properties_id_units	api-gateway
+POST	/api/v1/property-operations/business/properties/{property_id}/passport/components/{component_id}/decide	decidePassportComponent	api-gateway
+POST	/api/v1/property-operations/business/properties/{property_id}/passport/grants	sharePassport	api-gateway
+POST	/api/v1/property-operations/business/properties/{property_id}/passport/grants/{grant_id}/revoke	unsharePassport	api-gateway
 POST	/api/v1/property-operations/business/protection-cases	POST_api_v1_business_protection_cases	api-gateway
 POST	/api/v1/property-operations/business/protection-cases/{id}/transitions	POST_api_v1_business_protection_cases_id_transitions	api-gateway
 POST	/api/v1/property-operations/business/provider-assignments/{id}/checkout	POST_api_v1_business_provider_assignments_id_checkout	api-gateway
@@ -1504,6 +1515,9 @@ POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-tra
 POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer/cancel	cancelOwnershipTransfer	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer/submit	submitOwnershipTransfer	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/parcels	createParcel	api-gateway
+POST	/api/v1/property-operations/personal/properties/{property_id}/passport/components/{component_id}/decide	decidePassportComponent	api-gateway
+POST	/api/v1/property-operations/personal/properties/{property_id}/passport/grants	sharePassport	api-gateway
+POST	/api/v1/property-operations/personal/properties/{property_id}/passport/grants/{grant_id}/revoke	unsharePassport	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/preventive-schedules	createPreventiveSchedule	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/screening-policies	createScreeningPolicy	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/service-charge-budgets	createServiceChargeBudget	api-gateway

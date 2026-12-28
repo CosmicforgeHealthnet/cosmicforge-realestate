@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 OLD = "services/business-operations-service"
 NEW = "services/property-operations-service/origins/business"
 PREFIX = b'github.com/CosmicforgeHealthnet/cosmicforge-realestate/'
+PASSPORT = runpy.run_path(str(HERE.parent / "passport_hooks.py"))["apply"]
 COMPOSITION = {"internal/app/app.go", "internal/config/config.go", "internal/config/database.go"}
 
 
@@ -135,6 +136,7 @@ def adapt(name, data):
         if data.count(old) != 1:
             raise ValueError("review origin integration hook: " + name)
         data = data.replace(old, new)
+    data = PASSPORT("business", name, data)
     if name == "internal/integrations/cfmeet/client_test.go":
         # The module moved down two directories. Keep the same pinned fixture.
         old = b'filepath.Join("..", "..", "..", "..", "..", "contracts",'

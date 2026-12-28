@@ -20,9 +20,9 @@
       "media-document-service": 2,
       "notification-service": 17,
       "payment-service": 15,
-      "professional-services-service": 9,
+      "professional-services-service": 18,
       "property-manager-service": 25,
-      "property-operations-service": 7,
+      "property-operations-service": 8,
       "vendor-artisan-service": 209,
       "verification-service": 5
     }
@@ -1695,6 +1695,42 @@
       {
         "file": "00009_project_defects.sql",
         "sha256_lf": "f996aaf1ba54e1693e009621d81ed50253f5da5a13755666efb90aeedd80cd01"
+      },
+      {
+        "file": "00010_identity_workspaces.sql",
+        "sha256_lf": "d64c447e036968eae536f579442a7fc6da5c5179b3291dd20216e68dae9205bb"
+      },
+      {
+        "file": "00011_directory_engagements.sql",
+        "sha256_lf": "ae4270a32dc582eaec074b3a75683a45866594898c148f4b3c699ddaff861b5a"
+      },
+      {
+        "file": "00012_evidence_reports.sql",
+        "sha256_lf": "d7143887e8892f95cff0effeb37e6fbee5b499d6e926bf7f6e36efa95e938952"
+      },
+      {
+        "file": "00013_casework.sql",
+        "sha256_lf": "6965df6f72db9845d4914e18df660ea4b9b1911d744829c030dc315c726acac1"
+      },
+      {
+        "file": "00014_practice_finance.sql",
+        "sha256_lf": "4b792ddaa7c6f3b61d3855679085ecd2d45c61c646a54afe752ff770533f280d"
+      },
+      {
+        "file": "00015_projects_tenders.sql",
+        "sha256_lf": "f40837a20dd3e14290d1e63ace139d86836997736aa7e8c7cd3cf335f74361e4"
+      },
+      {
+        "file": "00016_quality_contact.sql",
+        "sha256_lf": "bbb9d5f744533cd374f0fe76e6922292b3af7aa496fae669177e76968877abd7"
+      },
+      {
+        "file": "00017_continuity.sql",
+        "sha256_lf": "4bfd85c246bb6916a4702cbad4c321a6b104f60dd7efa676e381cfa5d1a0b12f"
+      },
+      {
+        "file": "00018_passport.sql",
+        "sha256_lf": "e8e310502176a63dc234229cce81f1281eb05a8e03b42e1e6db11bc6d8357235"
       }
     ],
     "property-manager-service": [
@@ -1827,6 +1863,10 @@
       {
         "file": "00007_project_charges.sql",
         "sha256_lf": "1111666ad7fd47292cb024133c26898afc073041e6ccb58e846cea703ac4b636"
+      },
+      {
+        "file": "00008_property_passport.sql",
+        "sha256_lf": "967fa8a8cd93fc9b86092f99ded9f11362e87af6f0a43a39aac0e1e9fbd9a816"
       }
     ],
     "vendor-artisan-service": [

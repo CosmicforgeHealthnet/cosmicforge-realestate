@@ -28,6 +28,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/quality"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/tenders"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/timeline"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
@@ -94,7 +95,7 @@ func build(a *accounts.Module, loader *config.Loader) modules {
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes(), m.continuity.Routes(), m.passport.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes(), m.continuity.Routes(), m.passport.Routes(), timeline.Routes())
 }
 
 // Routes declares every module route for the contract inventory.

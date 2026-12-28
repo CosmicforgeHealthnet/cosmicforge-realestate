@@ -21,7 +21,8 @@ COMPOSITION = {
     "internal/usecases/login.go",
 }
 ADDITIONS = {"owner.go", "tests/propertyfixture/view.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
-             "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go"}
+             "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go",
+             "internal/http/routes_passport.go", "internal/usecases/passport.go"}
 
 
 def normalize(data):
@@ -34,6 +35,7 @@ def main():
         cwd=REPO,
     )
     covered = set()
+    passport = runpy.run_path(str(HERE.parent / "passport_hooks.py"))["apply"]
     with tarfile.open(fileobj=io.BytesIO(archive)) as files:
         for record in files:
             if not record.isfile() or not record.name.endswith((".go", ".sql")):
@@ -136,6 +138,7 @@ def main():
                 if expected.count(read) != 2:
                     raise SystemExit("Review the Owner verification projection reads")
                 expected = expected.replace(read, read.replace(b"s.Pool", b"s.dbq(ctx)"))
+            expected = passport("owner", path, expected)
             current = normalize((HERE / path).read_bytes())
             if path not in COMPOSITION and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")

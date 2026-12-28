@@ -7,7 +7,12 @@
         "$JS.API.INFO",
         "$JS.API.STREAM.CREATE.REALESTATE_PROPERTY_OPERATIONS",
         "$JS.API.STREAM.UPDATE.REALESTATE_PROPERTY_OPERATIONS",
-        "$JS.API.STREAM.INFO.REALESTATE_PROPERTY_OPERATIONS"
+        "$JS.API.STREAM.INFO.REALESTATE_PROPERTY_OPERATIONS",
+        "$JS.API.CONSUMER.CREATE.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport",
+        "$JS.API.CONSUMER.INFO.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport",
+        "$JS.API.CONSUMER.MSG.NEXT.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport",
+        "$JS.API.CONSUMER.CREATE.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport.>",
+        "$JS.ACK.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport.>"
       ],
       "subscribe": [
         "_INBOX.property-operations-service-worker.>"
@@ -32,10 +37,10 @@
       "property-operations-service": "NATS_PROPERTY_OPERATIONS_PASSWORD",
       "verification-service": "NATS_VERIFICATION_PASSWORD"
     },
-    "retain_existing_acl_sha256": "df3f41721cc8c16c2a69a235a1181d255ca1c9131dc9f2ce5c5f2b4ee4df42ce"
+    "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
   },
   "activated": false,
-  "current_compose_sha256": "a26f3b79b9c765db5bfa1ff494a47148769666df8e4df1ab048e9b1d33c6c91e",
+  "current_compose_sha256": "258b3cd1b9ebad9143f329958256e63a56bcaa39a3ebe0f4d7ae8e292e8a7417",
   "current_env_template_sha256": "e65879d1f0add06cb0fb6301141fcc5135d226a68ed0dbfdca237470dab83bb3",
   "evidence_plan": {
     "mixed_release_allowed": false,
@@ -248,6 +253,7 @@
           "APP_ENV": "staging",
           "DATABASE_URL_FILE": "/run/secrets/property-operations/api-database-url",
           "HTTP_ADDR": ":8080",
+          "PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
           "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
         },
         "healthcheck": {
@@ -333,6 +339,7 @@
           "HTTP_ADDR": ":8081",
           "NATS_SUBJECT_PREFIX": "realestate",
           "NATS_URL_FILE": "/run/secrets/property-operations/canonical-nats-url",
+          "PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
           "PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE": "/run/secrets/property-operations/business-nats-url",
           "PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE": "/run/secrets/property-operations/owner-nats-url",
           "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
@@ -398,7 +405,7 @@
   "pending_template_files": [
     {
       "path": "infrastructure/docker/service-env/property-operations-api.env.example",
-      "sha256": "4d2c01371bdb40ed06b7146af8ee302031cd86742260743d1ede41888ced8429"
+      "sha256": "4cc735f7bcf1091b70f36808082c7198fb0d8ff24ef52785398c57f0a9de8e54"
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-migrate.env.example",
@@ -406,7 +413,7 @@
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-worker.env.example",
-      "sha256": "fc79bb9f338532c139754e4db8fe7d9232db1f390980647d48d9dc8e1f9dda63"
+      "sha256": "9c6abf40f60c785ea596ff5951fef48e9f0986cf41b81154c5be277633fb9c85"
     },
     {
       "path": "infrastructure/docker/staging/property-operations.pending.yml",

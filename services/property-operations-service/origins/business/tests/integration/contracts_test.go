@@ -149,6 +149,21 @@ func TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman(t *testing.T) {
 	for _, op := range payments.Operations {
 		candidate[op] = 0
 	}
+	read("contracts/schemas/property-operations-passport.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"GET /api/v1/business/properties/{property_id}/passport",
+		"GET /api/v1/business/properties/{property_id}/passport/offers",
+		"POST /api/v1/business/properties/{property_id}/passport/components/{component_id}/decide",
+		"GET /api/v1/business/properties/{property_id}/passport/components/{component_id}/report",
+		"GET /api/v1/business/properties/{property_id}/passport/grants",
+		"POST /api/v1/business/properties/{property_id}/passport/grants",
+		"POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke",
+	}) {
+		t.Fatal("Business property passport contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
 	legacy := []string{}
 	for _, name := range registered {
 		if _, ok := candidate[name]; ok {

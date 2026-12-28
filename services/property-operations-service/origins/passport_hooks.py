@@ -1,0 +1,189 @@
+"""Reviewed changes that connect the origins to the property passport.
+
+Both port checks apply these exact replacements to the pinned source, so any
+other change to an origin file still fails. Policy, standing and grants are
+in internal/passport; the origins only ask for a decision (PS-25).
+"""
+
+HOOKS = {
+    "business": {
+        "internal/http/commercial_content.go": [
+            (b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/approvals"\n',
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"\n'
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/approvals"\n'),
+            (b'\treply(w, r, 200, map[string]any{"listing_id": l.ID, "version": l.Version, "listing_version_id": v.ID, "score": score, "issues": issues, "content_ready": len(issues) == 0, "live_commercial_eligibility_checked": false}, e)\n',
+             b'\tif e != nil {\n'
+             b'\t\treply(w, r, 0, nil, e)\n'
+             b'\t\treturn\n'
+             b'\t}\n'
+             b'\tcategory, e := h.listingCategory(r.Context(), h.Auth.Service.Pool, l)\n'
+             b'\tif e != nil {\n'
+             b'\t\treply(w, r, 0, nil, e)\n'
+             b'\t\treturn\n'
+             b'\t}\n'
+             b'\tproof, e := passport.Check(r.Context(), h.Auth.Service.Pool, businessPassport(l.PropertyID), category, l.State == "PUBLISHED", h.Auth.Service.Now())\n'
+             b'\treply(w, r, 200, map[string]any{"proof_problems": append([]passport.Problem{}, proof.Problems...), "listing_id": l.ID, "version": l.Version, "listing_version_id": v.ID, "score": score, "issues": issues, "content_ready": len(issues) == 0, "live_commercial_eligibility_checked": false}, e)\n'),
+            (b'\th.execute(w, r, "commercial:listing:publish:"+l.ID.String(), in, "publication:write", "PROPERTY", l.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {\n',
+             b'\tcategory, e := h.listingCategory(r.Context(), h.Auth.Service.Pool, l)\n'
+             b'\tif e == nil {\n'
+             b'\t\te = passport.Refresh(r.Context(), h.Auth.Service.Pool, h.Projects, businessPassport(l.PropertyID), category, h.Auth.Service.Now())\n'
+             b'\t}\n'
+             b'\tif e != nil {\n'
+             b'\t\treply(w, r, 0, nil, e)\n'
+             b'\t\treturn\n'
+             b'\t}\n'
+             b'\th.execute(w, r, "commercial:listing:publish:"+l.ID.String(), in, "publication:write", "PROPERTY", l.PropertyID, true, func(ctx context.Context, tx pgx.Tx) (int, any, error) {\n'),
+            (b'\t\t\treturn 0, nil, apperrors.Conflict("CONTENT_NOT_READY", "Current content-quality requirements must be satisfied.")\n',
+             b'\t\t\treturn 0, nil, apperrors.Conflict("CONTENT_NOT_READY", "Current content-quality requirements must be satisfied.")\n'
+             b'\t\t}\n'
+             b'\t\tif e = h.requireProof(ctx, tx, current, category); e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'),
+            (b'\t\tv, e := latestListingVersion(ctx, tx, t.Organisation, l.ID)\n'
+             b'\t\tif e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\trefs, e := commercialJSONRows(ctx, tx, `SELECT to_jsonb(p) FROM listing_publication p WHERE organisation_id=$1 AND listing_id=$2 ORDER BY connection_id`, t.Organisation, l.ID)\n'
+             b'\t\tif e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\tl.Version++\n'
+             b'\t\tl.State = state\n'
+             b'\t\tresults := []any{}\n'
+             b'\t\tfor _, raw := range refs {\n'
+             b'\t\t\tvar ref struct {\n'
+             b'\t\t\t\tConnectionID ids.ID `json:"connection_id"`\n'
+             b'\t\t\t}\n'
+             b'\t\t\tif e = json.Unmarshal(raw, &ref); e != nil {\n'
+             b'\t\t\t\treturn 0, nil, e\n'
+             b'\t\t\t}\n'
+             b'\t\t\tc, e := h.loadChannelConnection(ctx, tx, t.Organisation, ref.ConnectionID)\n'
+             b'\t\t\tif e != nil {\n'
+             b'\t\t\t\treturn 0, nil, e\n'
+             b'\t\t\t}\n'
+             b'\t\t\tresult, e := h.queueListingPublication(ctx, tx, t, l, v, c, state, map[string]any{"reason": in.Reason})\n'
+             b'\t\t\tif e != nil {\n'
+             b'\t\t\t\treturn 0, nil, e\n'
+             b'\t\t\t}\n'
+             b'\t\t\tresults = append(results, result)\n'
+             b'\t\t}\n'
+             b'\t\tif _, e = tx.Exec(ctx, `UPDATE listings SET state=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, t.Organisation, l.ID, state); e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\te = h.commercialCommit(ctx, tx, t, l.PropertyID, l.ID, "listing", "LISTING_STOP_REQUESTED", "", l.Version, map[string]any{"desired_state": state, "reason": in.Reason})\n'
+             b'\t\treturn 202, map[string]any{"listing": l, "publications": results, "provider_state": "PENDING_ACKNOWLEDGEMENT"}, e\n'
+             b'\t}\n',
+             b'\t\treturn h.stopListingAs(ctx, tx, t, t, l, in.Reason, state)\n'
+             b'\t}\n'
+             b'}\n'
+             b'\n'
+             b'// stopListingAs queues the stop on every channel. sync names the account the\n'
+             b'// channel job runs for; by names who decided, nobody for the system itself.\n'
+             b'func (h *Handler) stopListingAs(ctx context.Context, tx pgx.Tx, sync, by tenant, l CommercialListing, reason, state string) (int, any, error) {\n'
+             b'\tv, e := latestListingVersion(ctx, tx, sync.Organisation, l.ID)\n'
+             b'\tif e != nil {\n'
+             b'\t\treturn 0, nil, e\n'
+             b'\t}\n'
+             b'\trefs, e := commercialJSONRows(ctx, tx, `SELECT to_jsonb(p) FROM listing_publication p WHERE organisation_id=$1 AND listing_id=$2 ORDER BY connection_id`, sync.Organisation, l.ID)\n'
+             b'\tif e != nil {\n'
+             b'\t\treturn 0, nil, e\n'
+             b'\t}\n'
+             b'\tl.Version++\n'
+             b'\tl.State = state\n'
+             b'\tresults := []any{}\n'
+             b'\tfor _, raw := range refs {\n'
+             b'\t\tvar ref struct {\n'
+             b'\t\t\tConnectionID ids.ID `json:"connection_id"`\n'
+             b'\t\t}\n'
+             b'\t\tif e = json.Unmarshal(raw, &ref); e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\tc, e := h.loadChannelConnection(ctx, tx, sync.Organisation, ref.ConnectionID)\n'
+             b'\t\tif e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\tresult, e := h.queueListingPublication(ctx, tx, sync, l, v, c, state, map[string]any{"reason": reason})\n'
+             b'\t\tif e != nil {\n'
+             b'\t\t\treturn 0, nil, e\n'
+             b'\t\t}\n'
+             b'\t\tresults = append(results, result)\n'
+             b'\t}\n'
+             b'\tif _, e = tx.Exec(ctx, `UPDATE listings SET state=$3,version=version+1,updated_at=now() WHERE organisation_id=$1 AND id=$2`, sync.Organisation, l.ID, state); e != nil {\n'
+             b'\t\treturn 0, nil, e\n'
+             b'\t}\n'
+             b'\te = h.commercialCommit(ctx, tx, by, l.PropertyID, l.ID, "listing", "LISTING_STOP_REQUESTED", "", l.Version, map[string]any{"desired_state": state, "reason": reason})\n'
+             b'\treturn 202, map[string]any{"listing": l, "publications": results, "provider_state": "PENDING_ACKNOWLEDGEMENT"}, e\n'),
+        ],
+        "internal/http/organisation.go": [
+            (b'\t\th.registerHierarchy(r)\n',
+             b'\t\th.registerPassport(r)\n'
+             b'\t\th.registerHierarchy(r)\n'),
+        ],
+        "internal/workers/runtime.go": [
+            (b'\t\t\t\t\t{"rms", r.Inventory.ProcessRMSMaintenance},\n',
+             b'\t\t\t\t\t{"commercial-proof", r.Inventory.ProcessListingProof},\n'
+             b'\t\t\t\t\t{"rms", r.Inventory.ProcessRMSMaintenance},\n'),
+        ],
+    },
+    "owner": {
+        "internal/http/routes_listing.go": [
+            (b'\t\tCommand("POST", "/listings/{listing_id}/publish", "publishListing", tagListings, "Publish (or resume) a listing", http.StatusOK,\n'
+             b'\t\t\tfunc(c *Call, _ *Empty) (usecases.ListingView, error) {\n',
+             b'\t\tCommandPre("POST", "/listings/{listing_id}/publish", "publishListing", tagListings, "Publish (or resume) a listing", http.StatusOK,\n'
+             b'\t\t\tfunc(c *Call, _ *Empty) (struct{}, error) {\n'
+             b'\t\t\t\treturn struct{}{}, c.S.RefreshListingProof(c.Ctx, c.Subj, lid(c))\n'
+             b'\t\t\t},\n'
+             b'\t\t\tfunc(c *Call, _ *Empty, _ struct{}) (usecases.ListingView, error) {\n'),
+        ],
+        "internal/http/routes_property.go": [
+            (b'\t\tsupplyRoutes(), projectRoutes(), projectPaymentRoutes(), maintenanceRoutes(), professionalRoutes(), providerInternalRoutes(), oversightRoutes(), oversightAdminRoutes(), partnerRoutes(), accessRoutes(),\n',
+             b'\t\tsupplyRoutes(), projectRoutes(), projectPaymentRoutes(), passportRoutes(), maintenanceRoutes(), professionalRoutes(), providerInternalRoutes(), oversightRoutes(), oversightAdminRoutes(), partnerRoutes(), accessRoutes(),\n'),
+        ],
+        "internal/usecases/catalog.go": [
+            (b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n',
+             b'\t\t{Name: "listing-proof", Run: func(ctx context.Context) error { return s.RunListingProof(ctx, cfg.Batch) }},\n'
+             b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n'),
+        ],
+        "internal/usecases/listing.go": [
+            (b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n',
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"\n'
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n'),
+            (b'\t\treturn nil, err\n'
+             b'\t}\n'
+             b'\treturn out, nil\n',
+             b'\t\treturn nil, err\n'
+             b'\t}\n'
+             b'\tproof, err := passport.Check(ctx, q, ownerPassport(l.PropertyID), l.TransactionType, l.Status == "PUBLISHED", s.now())\n'
+             b'\tif err != nil {\n'
+             b'\t\treturn nil, err\n'
+             b'\t}\n'
+             b'\tfor _, p := range proof.Problems {\n'
+             b'\t\tadd(p.Code, p.Message)\n'
+             b'\t}\n'
+             b'\treturn out, nil\n'),
+            (b'\t\t\treturn notPublishable(problems)\n'
+             b'\t\t}\n',
+             b'\t\t\treturn notPublishable(problems)\n'
+             b'\t\t}\n'
+             b'\t\tif err := s.recordProof(ctx, l, false); err != nil {\n'
+             b'\t\t\treturn err\n'
+             b'\t\t}\n'),
+        ],
+        "internal/usecases/manager_commands.go": [
+            (b'\t\treturn CommandReceipt{}, apperrors.InvalidRequest("The command digest does not match its action, assignment and payload.")\n',
+             b'\t\treturn CommandReceipt{}, apperrors.InvalidRequest("The command digest does not match its action, assignment and payload.")\n'
+             b'\t}\n'
+             b'\tif in.Action == "LISTING_PUBLISH" {\n'
+             b'\t\tif err := s.refreshDelegatedProof(ctx, manager, in); err != nil {\n'
+             b'\t\t\treturn CommandReceipt{}, err\n'
+             b'\t\t}\n'),
+        ],
+    },
+}
+
+
+def apply(origin, name, data):
+    for old, new in HOOKS[origin].get(name, []):
+        if data.count(old) != 1:
+            raise ValueError("review the property passport hook: " + name)
+        data = data.replace(old, new)
+    return data

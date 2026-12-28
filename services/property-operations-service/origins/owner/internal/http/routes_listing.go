@@ -282,8 +282,11 @@ func listingRoutes() []Route {
 			func(c *Call, _ *Empty) (usecases.PreviewView, error) {
 				return c.S.PreviewListing(c.Ctx, c.Subj, lid(c))
 			}),
-		Command("POST", "/listings/{listing_id}/publish", "publishListing", tagListings, "Publish (or resume) a listing", http.StatusOK,
-			func(c *Call, _ *Empty) (usecases.ListingView, error) {
+		CommandPre("POST", "/listings/{listing_id}/publish", "publishListing", tagListings, "Publish (or resume) a listing", http.StatusOK,
+			func(c *Call, _ *Empty) (struct{}, error) {
+				return struct{}{}, c.S.RefreshListingProof(c.Ctx, c.Subj, lid(c))
+			},
+			func(c *Call, _ *Empty, _ struct{}) (usecases.ListingView, error) {
 				return c.S.PublishListing(c.Ctx, c.Subj, lid(c))
 			}).
 			Describe("Validates property status, verified ownership authority, identity verification (policy), co-owner consent (LISTING_PUBLISH), "+

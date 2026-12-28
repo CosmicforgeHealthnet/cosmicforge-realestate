@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -45,7 +47,19 @@ func Configure(rt *domainkit.Runtime) (domainkit.App, error) {
 			}
 		}
 	}
-	return bindOrigins(rt, build(rt, source), false)
+	a := build(rt, source)
+	if a.Raw != nil {
+		client, err := professionals(rt)
+		if err != nil {
+			return domainkit.App{}, err
+		}
+		canonical := a.Raw
+		a.Raw = func(r chi.Router) {
+			canonical(r)
+			mountPassports(r, rt, client)
+		}
+	}
+	return bindOrigins(rt, a, false)
 }
 
 type originProofRequest struct {

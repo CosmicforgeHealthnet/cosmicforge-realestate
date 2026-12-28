@@ -39,8 +39,27 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 	}) {
 		t.Fatal("Owner project payment contract drift")
 	}
+	var passports struct {
+		Operations []string `json:"x-owner-operations"`
+	}
+	if raw, err = os.ReadFile(filepath.Join(root, "contracts/schemas/property-operations-passport.schema.json")); err != nil {
+		t.Fatal(err)
+	}
+	if json.Unmarshal(raw, &passports) != nil || !reflect.DeepEqual(passports.Operations, []string{
+		"GET /api/v1/owner/properties/{property_id}/passport",
+		"GET /api/v1/owner/properties/{property_id}/passport/offers",
+		"POST /api/v1/owner/properties/{property_id}/passport/components/{component_id}/decide",
+		"GET /api/v1/owner/properties/{property_id}/passport/components/{component_id}/report",
+		"GET /api/v1/owner/properties/{property_id}/passport/grants",
+		"POST /api/v1/owner/properties/{property_id}/passport/grants",
+		"POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke",
+	}) {
+		t.Fatal("Owner property passport contract drift")
+	}
+	// Ending somebody's access never waits for a second factor.
+	withoutStepUp := "POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke"
 	remaining := map[string]bool{}
-	for _, op := range spec.Operations {
+	for _, op := range append(spec.Operations, passports.Operations...) {
 		remaining[op] = true
 	}
 	vars := map[string]bool{}
@@ -70,14 +89,17 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 				continue
 			}
 			delete(remaining, op)
-			if rt.Method == "POST" && !rt.StepUp {
+			if rt.Method == "POST" && !rt.StepUp && op != withoutStepUp {
 				t.Fatal("step-up missing", op)
 			}
 			methods := paths[rt.FullPath()].(map[string]any)
-			if len(methods) != 1 || methods[strings.ToLower(rt.Method)] == nil || before["paths"].(map[string]any)[rt.FullPath()] != nil {
+			if methods[strings.ToLower(rt.Method)] == nil || before["paths"].(map[string]any)[rt.FullPath()] != nil {
 				t.Fatal("candidate path collision", op)
 			}
-			delete(paths, rt.FullPath())
+			delete(methods, strings.ToLower(rt.Method))
+			if len(methods) == 0 {
+				delete(paths, rt.FullPath())
+			}
 			operation(rt, components)
 			b, err := rawJSON(postmanItem(rt, vars))
 			if err != nil {
@@ -92,7 +114,7 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 		}
 		if surface == PublicSpec {
 			if !reflect.DeepEqual(before, after) {
-				t.Fatal("Owner public operations outside project payments changed")
+				t.Fatal("Owner public operations outside the listed additions changed")
 			}
 		} else {
 			normalized, err := yaml.Marshal(after)
@@ -103,9 +125,9 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 		}
 	}
 	if len(remaining) != 0 {
-		t.Fatal("missing Owner project payment operations", remaining)
+		t.Fatal("missing added Owner operations", remaining)
 	}
-	// The existing collection may grow only by the two payment folders and
+	// The existing collection may grow only by the listed folders and
 	// previously unseen variables referenced by these exact examples.
 	var want collection
 	if err := json.Unmarshal(collectionBytes, &want); err != nil {
@@ -116,10 +138,10 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 		if err := json.Unmarshal(item, &top); err != nil || top.Name != OwnerFolder {
 			continue
 		}
-		for _, tag := range []string{"Project payments", "_Project payments"} {
+		for _, tag := range []string{"Project payments", "_Project payments", "Property passport"} {
 			b, err := rawJSON(folder{Name: tag, Description: marker, Item: folders[tag]})
 			if err != nil || len(folders[tag]) == 0 {
-				t.Fatal("missing project examples", tag)
+				t.Fatal("missing examples", tag)
 			}
 			top.Item = append(top.Item, b)
 		}
@@ -147,6 +169,6 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 		t.Fatal(err)
 	}
 	if !bytes.Equal(expected.Bytes(), files[Collection]) {
-		t.Fatal("Owner handoff changed outside project payments")
+		t.Fatal("Owner handoff changed outside the listed additions")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/integrations/media"
@@ -514,6 +515,13 @@ func (s *Service) readiness(ctx context.Context, l db.Listing) ([]Problem, error
 	} else if !isNoRows(err) {
 		return nil, err
 	}
+	proof, err := passport.Check(ctx, q, ownerPassport(l.PropertyID), l.TransactionType, l.Status == "PUBLISHED", s.now())
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range proof.Problems {
+		add(p.Code, p.Message)
+	}
 	return out, nil
 }
 
@@ -735,6 +743,9 @@ func (s *Service) PublishListing(ctx context.Context, subj authz.Subject, id ids
 		}
 		if len(problems) > 0 {
 			return notPublishable(problems)
+		}
+		if err := s.recordProof(ctx, l, false); err != nil {
+			return err
 		}
 		resumed := l.Status == "PAUSED"
 		if l.Status == "DRAFT" {

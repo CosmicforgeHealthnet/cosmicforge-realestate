@@ -69,7 +69,7 @@ func TestDispatchInventory(t *testing.T) {
 			public++
 		}
 	}
-	if public != 1445+18 || internal != 153+2 || denied != 67 {
+	if public != 1445+18+14 || internal != 153+2 || denied != 67 {
 		t.Fatalf("review route inventory: %d public, %d internal, %d excluded", public, internal, denied)
 	}
 }

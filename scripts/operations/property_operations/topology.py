@@ -94,7 +94,10 @@ def acl_plan():
             "publish": ["realestate.property_operations.>", "$JS.API.INFO",
                         "$JS.API.STREAM.CREATE.REALESTATE_PROPERTY_OPERATIONS",
                         "$JS.API.STREAM.UPDATE.REALESTATE_PROPERTY_OPERATIONS",
-                        "$JS.API.STREAM.INFO.REALESTATE_PROPERTY_OPERATIONS"]},
+                        "$JS.API.STREAM.INFO.REALESTATE_PROPERTY_OPERATIONS"] + [
+                            f"$JS.{verb}.REALESTATE_PROFESSIONAL.property-operations-service--professional-passport{rest}"
+                            for verb, rest in (("API.CONSUMER.CREATE", ""), ("API.CONSUMER.INFO", ""),
+                                               ("API.CONSUMER.MSG.NEXT", ""), ("API.CONSUMER.CREATE", ".>"), ("ACK", ".>"))]},
     }
 
 

@@ -33229,6 +33229,156 @@
   },
   {
    "method": "GET",
+   "path": "/commissions/timeline",
+   "audience": "actor",
+   "tag": "Client timeline",
+   "summary": "Follow all your professional work for a property or project (as a commissioning firm)",
+   "permission": "institution.manage",
+   "query": [
+    {
+     "name": "property_ref",
+     "description": "Only this property, as your service knows it."
+    },
+    {
+     "name": "project_ref",
+     "description": "Only this project."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "conversion": {
+      "type": "string"
+     },
+     "decisions": {
+      "type": "string"
+     },
+     "mandates": {
+      "items": {
+       "properties": {
+        "ends_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "practice": {
+         "type": "string"
+        },
+        "project_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "property_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "money": {
+      "items": {
+       "properties": {
+        "approved_minor": {
+         "type": "integer"
+        },
+        "awaiting_approval_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "disputed_minor": {
+         "type": "integer"
+        },
+        "paid_minor": {
+         "type": "integer"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "steps": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "remote": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/complaints",
    "audience": "actor",
    "tag": "Reputation and complaints",
@@ -72579,6 +72729,162 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/timeline",
+   "audience": "internal",
+   "tag": "Client timeline",
+   "summary": "Follow all your professional work for a property or project",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "query": [
+    {
+     "name": "property_ref",
+     "description": "Only this property, as your service knows it."
+    },
+    {
+     "name": "project_ref",
+     "description": "Only this project."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "conversion": {
+      "type": "string"
+     },
+     "decisions": {
+      "type": "string"
+     },
+     "mandates": {
+      "items": {
+       "properties": {
+        "ends_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "practice": {
+         "type": "string"
+        },
+        "project_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "property_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "money": {
+      "items": {
+       "properties": {
+        "approved_minor": {
+         "type": "integer"
+        },
+        "awaiting_approval_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "disputed_minor": {
+         "type": "integer"
+        },
+        "paid_minor": {
+         "type": "integer"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "steps": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "remote": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/{id}/eligibility",
    "audience": "internal",
    "tag": "Oversight",
@@ -80127,6 +80433,168 @@
      "workspace_id": {
       "format": "uuid",
       "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/timeline/read",
+   "audience": "public",
+   "tag": "Client timeline",
+   "summary": "Follow all your professional work for a property or project (private link)",
+   "query": [
+    {
+     "name": "property_ref",
+     "description": "Only this property, as your service knows it."
+    },
+    {
+     "name": "project_ref",
+     "description": "Only this project."
+    }
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "conversion": {
+      "type": "string"
+     },
+     "decisions": {
+      "type": "string"
+     },
+     "mandates": {
+      "items": {
+       "properties": {
+        "ends_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "practice": {
+         "type": "string"
+        },
+        "project_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "property_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "money": {
+      "items": {
+       "properties": {
+        "approved_minor": {
+         "type": "integer"
+        },
+        "awaiting_approval_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "disputed_minor": {
+         "type": "integer"
+        },
+        "paid_minor": {
+         "type": "integer"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "more": {
+      "type": "boolean"
+     },
+     "steps": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "remote": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
      }
     },
     "type": "object"

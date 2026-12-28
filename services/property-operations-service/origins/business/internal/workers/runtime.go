@@ -279,6 +279,7 @@ func (r *Runtime) Run(ctx context.Context) error {
 					{"reservation", r.Inventory.ProcessReservationMaintenance},
 					{"reservation-waitlist-automation", r.Inventory.ProcessWaitlistAutomation},
 					{"commercial", r.Inventory.ProcessCommercialMaintenance},
+					{"commercial-proof", r.Inventory.ProcessListingProof},
 					{"rms", r.Inventory.ProcessRMSMaintenance},
 					{"hospitality", r.Inventory.ProcessHospitalityMaintenance},
 					{"hospitality-room-safety", r.Inventory.ProcessPMSRooms},

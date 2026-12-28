@@ -24,6 +24,7 @@ type fixture struct {
 	rt      *domainkit.Runtime
 	gateway *serviceauth.Signer
 	foreign *serviceauth.Signer
+	signers map[platform.Service]*serviceauth.Signer
 	server  *httptest.Server
 }
 
@@ -32,7 +33,7 @@ func newFixture(t *testing.T, setup ...func(*domainkit.Runtime) domainkit.App) *
 	db := testkit.NewDatabase(t, migrations.FS)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, service := range []platform.Service{platform.APIGateway, platform.PropertyManagerService, platform.PropertyOperationsService} {
+	for _, service := range []platform.Service{platform.APIGateway, platform.PropertyManagerService, platform.PropertyOperationsService, platform.MarketplaceService, platform.AdminService} {
 		key := testkit.SigningKey(t, string(service)+"-service")
 		if err := registry.Add(service, key.KID, key.PublicKey()); err != nil {
 			t.Fatal(err)
@@ -64,7 +65,7 @@ func newFixture(t *testing.T, setup ...func(*domainkit.Runtime) domainkit.App) *
 	}
 	srv := httptest.NewServer(rt.Handler(build(rt)))
 	t.Cleanup(srv.Close)
-	return &fixture{t: t, rt: rt, gateway: signers[platform.APIGateway], foreign: signers[platform.PropertyManagerService], server: srv}
+	return &fixture{t: t, rt: rt, gateway: signers[platform.APIGateway], foreign: signers[platform.PropertyManagerService], server: srv, signers: signers}
 }
 
 func (f *fixture) exec(sql string, args ...any) {

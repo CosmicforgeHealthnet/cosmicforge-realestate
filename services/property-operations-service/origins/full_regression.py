@@ -36,13 +36,16 @@ def replace(text, old, new, occurrences=1):
 OWNER_CONTRACT = r'''	var spec struct {
 		Operations []string `json:"x-owner-operations"`
 	}
-	data, err := os.ReadFile("../../../../../../contracts/schemas/property-operations-project-payment.schema.json")
-	if err != nil || json.Unmarshal(data, &spec) != nil || len(spec.Operations) != 10 {
-		t.Fatal("invalid Owner project payment inventory")
-	}
 	candidate := map[string]int{}
-	for _, name := range spec.Operations {
-		candidate[name] = 0
+	for file, count := range map[string]int{"project-payment": 10, "passport": 7} {
+		spec.Operations = nil
+		data, err := os.ReadFile("../../../../../../contracts/schemas/property-operations-" + file + ".schema.json")
+		if err != nil || json.Unmarshal(data, &spec) != nil || len(spec.Operations) != count {
+			t.Fatal("invalid Owner extension inventory", file)
+		}
+		for _, name := range spec.Operations {
+			candidate[name] = 0
+		}
 	}
 	var legacy []testkit.Route
 	for _, r := range routes {

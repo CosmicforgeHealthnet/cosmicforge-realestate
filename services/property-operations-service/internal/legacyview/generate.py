@@ -52,6 +52,16 @@ PROJECT_PAYMENTS = (
     ('GET', '/{charge}/refunds/{refund}', 'readProjectChargeRefund'),
 )
 
+PASSPORT = (
+    ('GET', '', 'readPropertyPassport'),
+    ('GET', '/offers', 'listPassportOffers'),
+    ('POST', '/components/{component_id}/decide', 'decidePassportComponent'),
+    ('GET', '/components/{component_id}/report', 'readPassportReport'),
+    ('GET', '/grants', 'listPassportGrants'),
+    ('POST', '/grants', 'sharePassport'),
+    ('POST', '/grants/{grant_id}/revoke', 'unsharePassport'),
+)
+
 
 def generate():
     ledger = json.loads(INVENTORY.read_text(encoding='utf-8'))
@@ -98,12 +108,16 @@ def generate():
             (method, '/api/v1/' + resource + '/payments' + path, name, 'api-gateway')
             for method, path, name in PROJECT_PAYMENTS
         ]
+        additions += [
+            (method, f'/api/v1/property-operations/{origin}/properties/{{property_id}}/passport' + path, name, 'api-gateway')
+            for method, path, name in PASSPORT
+        ]
         additions.append(('GET', '/internal/v1/' + resource + '/charges/{charge}',
                           'readAuthorizedProjectCharge', 'artisan-service,payment-service'))
         for method, path, name, caller in additions:
             key = (method, re.sub(r'\{[^}]+\}', '{}', path))
             if key in seen:
-                raise ValueError(f'Duplicate project payment mapping {method} {path}')
+                raise ValueError(f'Duplicate added mapping {method} {path}')
             seen.add(key)
             rows.append('\t'.join((method, path, name, caller)))
     return ('\n'.join(sorted(rows)) + '\n').encode()
