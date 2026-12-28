@@ -89,6 +89,8 @@ func (m *Module) Routes() []core.Route {
 		core.PostX("/payouts", "payout.manage", "Ask to withdraw released earnings", func(c *core.C, in PayoutInput) (line, error) { return m.available(c, in.ChargeID, in.AmountMinor) }, m.requestPayout, core.StepUp(), core.Status(201)),
 		core.Post("/payouts/{id}/decide", "finance.approve", "Approve or reject a payout another person asked for", m.decidePayout, core.StepUp()),
 		core.PostX("/payouts/{id}/submit", "payout.manage", "Send an approved payout to Payment with its withdrawal approval", m.send, m.sentPayout, core.StepUp()),
+		core.Get("/professionals/payouts", "", "Approved payouts that wait for a withdrawal approval", waiting, core.From(platform.AdminService), core.Paging()),
+		core.Post("/professionals/payouts/{id}/approval", "", "Record the withdrawal approval that Payment holds, or refuse the payout", approval, core.From(platform.AdminService)),
 		core.Get("/professionals/payouts/{id}", "", "The approved payout, for Payment's withdrawal approval", m.dossier, core.From(platform.AdminService)),
 		core.PostX("/professionals/charges/{id}/refunds", "", "Tell a professional about a refund; its facts are read from Payment", m.checkRefund, m.saveRefund, core.From(platform.AdminService, platform.PaymentService)),
 	), core.Tagged("Clients of professionals", slices.Concat(

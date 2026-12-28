@@ -61268,12 +61268,10 @@
     "properties": {
      "approval_id": {
       "format": "uuid",
+      "nullable": true,
       "type": "string"
      }
     },
-    "required": [
-     "approval_id"
-    ],
     "type": "object"
    },
    "response": {
@@ -81828,6 +81826,115 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/payouts",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "Approved payouts that wait for a withdrawal approval",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approval_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "payout_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "provider_state": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "requested_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/payouts/{id}",
    "audience": "internal",
    "tag": "Invoices and payments",
@@ -81931,6 +82038,117 @@
      },
      "work_mandate_ref": {
       "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/payouts/{id}/approval",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "Record the withdrawal approval that Payment holds, or refuse the payout",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "approval_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 4000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "approval_id",
+     "approve",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approval_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_state": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "requested_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
      },
      "workspace_id": {
       "format": "uuid",

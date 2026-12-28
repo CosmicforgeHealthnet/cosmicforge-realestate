@@ -169,6 +169,19 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Get("/cases/{id}", s.getCase)
 				r.Post("/cases/{id}/notes", s.addNote)
 				r.Get("/restrictions", s.listRestrictions)
+				r.Get("/professional-services/credential-conflicts", s.readProfessionals)
+				r.Get("/professional-services/institutions", s.readProfessionals)
+				r.Get("/professional-services/learning/courses", s.readProfessionals)
+				r.Get("/professional-services/learning/cpd-claims", s.readProfessionals)
+				r.Get("/professional-services/quality/challenges", s.readProfessionals)
+				r.Get("/professional-services/quality/complaints", s.readProfessionals)
+				r.Get("/professional-services/quality/protected-reports", s.readProfessionals)
+				r.Get("/professional-services/quality/protected-reports/{id}", s.readProfessionals)
+				r.Get("/professional-services/operations", s.readProfessionals)
+				r.Get("/professional-services/operations/stuck", s.readProfessionals)
+				r.Get("/professional-services/analytics", s.readProfessionals)
+				r.Get("/professional-services/payouts", s.readProfessionals)
+				r.Get("/professional-services/payouts/{id}", s.readProfessionals)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer))
@@ -180,6 +193,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/vendor-artisan/categories/{id}/submit", s.transitionProviderPolicy("SUBMITTED"))
 				r.Post("/cases/{id}/propose", s.propose)
 				r.Post("/restrictions", s.proposeRestriction)
+				r.Post("/professional-services/payouts/{id}/review", s.openPayoutCase)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleSupervisor))
@@ -198,6 +212,20 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/restrictions/{id}/reject", s.rejectRestriction)
 				r.Post("/restrictions/{id}/lift", s.liftRestriction)
 				r.Post("/accounts/{id}/roles", s.grantRoles)
+				r.Post("/professional-services/credential-conflicts/{id}/resolve", s.decideProfessionals)
+				r.Post("/professional-services/institutions/{id}/decision", s.decideProfessionals)
+				r.Post("/professional-services/learning/courses/{id}/accreditation", s.decideProfessionals)
+				r.Post("/professional-services/learning/cpd-claims/{id}/decide", s.decideProfessionals)
+				r.Post("/professional-services/learning/cpd-rules", s.decideProfessionals)
+				r.Post("/professional-services/quality/decisions", s.decideProfessionals)
+				r.Post("/professional-services/restrictions", s.decideProfessionals)
+				r.Post("/professional-services/restrictions/lift", s.decideProfessionals)
+				r.Post("/professional-services/integrity-decisions", s.decideProfessionals)
+				r.Post("/professional-services/holds", s.decideProfessionals)
+				r.Post("/professional-services/holds/{id}/release", s.decideProfessionals)
+				r.Post("/professional-services/operations/retry", s.decideProfessionals)
+				r.Post("/professional-services/catalogue/services", s.decideProfessionals)
+				r.Post("/professional-services/charges/{id}/refunds", s.decideProfessionals)
 			})
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleFinancePolicyAuthor, RoleFinancePolicyApprover))
@@ -205,6 +233,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Get("/financial-policies", s.listFinancialPolicies)
 				r.Get("/financial-policies/effective", s.effectiveFinancialPolicy)
 				r.Get("/financial-policies/{id}", s.getFinancialPolicy)
+				r.Get("/professional-services/commercial/plans", s.readProfessionals)
+				r.Get("/professional-services/commercial/gates", s.readProfessionals)
 				r.Get("/financial-policies/{id}/revenue", s.policyRevenue)
 				r.Get("/financial-policies/{id}/preview", s.previewFinancialPolicy)
 				r.Get("/financial-policies/{id}/history", s.financialPolicyHistory)
@@ -213,6 +243,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleFinancePolicyAuthor))
 				r.Post("/financial-policies", s.createFinancialPolicy)
+				r.Post("/professional-services/commercial/plans", s.decideProfessionals)
 				r.Put("/financial-policies/{id}", s.editFinancialPolicy)
 				r.Post("/financial-policies/{id}/submit", s.submitFinancialPolicy)
 				r.Post("/financial-policies/{id}/revocation", s.requestRevocation)
@@ -223,6 +254,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/financial-policies/{id}/reject", s.rejectFinancialPolicy)
 				r.Post("/financial-policies/{id}/revocation/approve", s.approveRevocation)
 				r.Post("/financial-policies/{id}/revocation/reject", s.rejectRevocation)
+				r.Post("/professional-services/commercial/plans/{id}/switch", s.decideProfessionals)
+				r.Post("/professional-services/commercial/gates", s.decideProfessionals)
 			})
 		},
 		InternalCallers: standardCaseCallers,
@@ -530,6 +563,9 @@ func (s *svc) decide(w http.ResponseWriter, r *http.Request) {
 		}
 		outcome := *c.ProposedOutcome
 		if handled, err := s.enforcePM(ctx, c, outcome, strings.TrimSpace(in.Rationale), step, me); handled || err != nil {
+			return err
+		}
+		if handled, err := s.enforceProfessionals(ctx, c, outcome, strings.TrimSpace(in.Rationale), step, me); handled || err != nil {
 			return err
 		}
 		switch c.Kind {

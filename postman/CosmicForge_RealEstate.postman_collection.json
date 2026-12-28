@@ -808313,6 +808313,1317 @@
               }
             }
           }
+        },
+        {
+          "name": "GET /professional-services/credential-conflicts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/credential-conflicts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "credential-conflicts"
+              ]
+            },
+            "description": "Open licence conflicts found by migration or verification."
+          }
+        },
+        {
+          "name": "GET /professional-services/institutions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/institutions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "institutions"
+              ]
+            },
+            "description": "Institutions for the administrator."
+          }
+        },
+        {
+          "name": "GET /professional-services/learning/courses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/learning/courses",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "learning",
+                "courses"
+              ]
+            },
+            "description": "Courses that claim CPD credit."
+          }
+        },
+        {
+          "name": "GET /professional-services/learning/cpd-claims",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/learning/cpd-claims",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "learning",
+                "cpd-claims"
+              ]
+            },
+            "description": "Claims to decide."
+          }
+        },
+        {
+          "name": "GET /professional-services/quality/challenges",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/quality/challenges",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "quality",
+                "challenges"
+              ]
+            },
+            "description": "Challenges to decide."
+          }
+        },
+        {
+          "name": "GET /professional-services/quality/complaints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/quality/complaints",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "quality",
+                "complaints"
+              ]
+            },
+            "description": "Escalated and decided complaints."
+          }
+        },
+        {
+          "name": "GET /professional-services/quality/protected-reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/quality/protected-reports",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "quality",
+                "protected-reports"
+              ]
+            },
+            "description": "Protected reports."
+          }
+        },
+        {
+          "name": "GET /professional-services/quality/protected-reports/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/quality/protected-reports/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "quality",
+                "protected-reports",
+                "{{id}}"
+              ]
+            },
+            "description": "One protected report with its messages."
+          }
+        },
+        {
+          "name": "GET /professional-services/operations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/operations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "operations"
+              ]
+            },
+            "description": "Queues, background tasks and missing connections."
+          }
+        },
+        {
+          "name": "GET /professional-services/operations/stuck",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/operations/stuck",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "operations",
+                "stuck"
+              ]
+            },
+            "description": "Events and notices that are no longer tried."
+          }
+        },
+        {
+          "name": "GET /professional-services/analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/analytics",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "analytics"
+              ]
+            },
+            "description": "Counts for administrators; small groups are not shown."
+          }
+        },
+        {
+          "name": "GET /professional-services/payouts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/payouts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "payouts"
+              ]
+            },
+            "description": "Approved payouts that wait for a withdrawal approval."
+          }
+        },
+        {
+          "name": "GET /professional-services/payouts/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/payouts/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "payouts",
+                "{{id}}"
+              ]
+            },
+            "description": "The approved payout, for Payment's withdrawal approval."
+          }
+        },
+        {
+          "name": "POST /professional-services/payouts/{id}/review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/payouts/{{id}}/review",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "payouts",
+                "{{id}}",
+                "review"
+              ]
+            },
+            "description": "Reviewer opens the withdrawal approval case of a payout that the practice approved."
+          }
+        },
+        {
+          "name": "POST /professional-services/credential-conflicts/{id}/resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/credential-conflicts/{{id}}/resolve",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "credential-conflicts",
+                "{{id}}",
+                "resolve"
+              ]
+            },
+            "description": "Record the evidenced decision on a licence conflict. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"\",\n  \"decision_reference\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/institutions/{id}/decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/institutions/{{id}}/decision",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "institutions",
+                "{{id}}",
+                "decision"
+              ]
+            },
+            "description": "Admit, reject or suspend an institution. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision_reference\": \"\",\n  \"max_open\": 1,\n  \"max_rows\": 1,\n  \"outcome\": \"\",\n  \"reason\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/learning/courses/{id}/accreditation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/learning/courses/{{id}}/accreditation",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "learning",
+                "courses",
+                "{{id}}",
+                "accreditation"
+              ]
+            },
+            "description": "Decide whether a course may give CPD credit. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approve\": true,\n  \"decision_reference\": \"\",\n  \"reason\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/learning/cpd-claims/{id}/decide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/learning/cpd-claims/{{id}}/decide",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "learning",
+                "cpd-claims",
+                "{{id}}",
+                "decide"
+              ]
+            },
+            "description": "Decide a claim on its proof. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision_reference\": \"\",\n  \"outcome\": \"\",\n  \"reason\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/learning/cpd-rules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/learning/cpd-rules",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "learning",
+                "cpd-rules"
+              ]
+            },
+            "description": "Record a documented CPD rule or its next revision. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"\",\n  \"code\": \"\",\n  \"effective_on\": \"\",\n  \"period_months\": 1,\n  \"profession\": \"\",\n  \"reference\": \"\",\n  \"region\": \"\",\n  \"required_tenths\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/quality/decisions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/quality/decisions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "quality",
+                "decisions"
+              ]
+            },
+            "description": "Decide one exact version of a challenge, complaint or protected report. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision_reference\": \"\",\n  \"message\": \"\",\n  \"outcome\": \"\",\n  \"reason\": \"\",\n  \"regulator\": \"\",\n  \"regulator_reference\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"subject_type\": \"\",\n  \"subject_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/restrictions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/restrictions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "restrictions"
+              ]
+            },
+            "description": "Apply a decided restriction to an account, credential, firm or listing. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision_reference\": \"\",\n  \"decision_version\": 1,\n  \"effect\": \"\",\n  \"expires_at\": \"\",\n  \"reason\": \"\",\n  \"reason_code\": \"\",\n  \"scope\": \"\",\n  \"target_id\": \"{{target_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/restrictions/lift",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/restrictions/lift",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "restrictions",
+                "lift"
+              ]
+            },
+            "description": "Lift a restriction by a later decision. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision_reference\": \"\",\n  \"lifted_reference\": \"\",\n  \"target_id\": \"{{target_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/integrity-decisions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/integrity-decisions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "integrity-decisions"
+              ]
+            },
+            "description": "Lock or restore a file or report by decision. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"\",\n  \"decision_reference\": \"\",\n  \"decision_version\": 1,\n  \"reason\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"subject_type\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/holds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/holds",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "holds"
+              ]
+            },
+            "description": "Place a hold by decision. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"reason\": \"\",\n  \"reference\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/holds/{id}/release",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/holds/{{id}}/release",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "holds",
+                "{{id}}",
+                "release"
+              ]
+            },
+            "description": "Release a hold by decision. A fresh X-MFA-Code is required."
+          }
+        },
+        {
+          "name": "POST /professional-services/operations/retry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/operations/retry",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "operations",
+                "retry"
+              ]
+            },
+            "description": "Try a stuck item again, or read money from Payment again. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{id}}\",\n  \"queue\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/catalogue/services",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/catalogue/services",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "catalogue",
+                "services"
+              ]
+            },
+            "description": "Publish a new version of a service type. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true,\n  \"case_kind\": \"\",\n  \"changed_by\": \"\",\n  \"code\": \"\",\n  \"effective_from\": \"\",\n  \"independent\": true,\n  \"jurisdictions\": [],\n  \"name\": \"\",\n  \"professions\": [],\n  \"reason\": \"\",\n  \"regulated\": true,\n  \"requires_insurance\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/charges/{id}/refunds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/charges/{{id}}/refunds",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "charges",
+                "{{id}}",
+                "refunds"
+              ]
+            },
+            "description": "Tell a professional about a refund; its facts are read from Payment. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refund_id\": \"{{refund_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/commercial/plans",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/commercial/plans",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "commercial",
+                "plans"
+              ]
+            },
+            "description": "Every plan revision."
+          }
+        },
+        {
+          "name": "GET /professional-services/commercial/gates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/commercial/gates",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "commercial",
+                "gates"
+              ]
+            },
+            "description": "Limited features."
+          }
+        },
+        {
+          "name": "POST /professional-services/commercial/plans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/commercial/plans",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "commercial",
+                "plans"
+              ]
+            },
+            "description": "Publish a plan or its next revision; it starts disabled. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"audience\": \"\",\n  \"code\": \"\",\n  \"country\": \"\",\n  \"currency\": \"\",\n  \"description\": \"\",\n  \"effective_on\": \"\",\n  \"grace_days\": 1,\n  \"limits\": \"\",\n  \"months\": 1,\n  \"moves_existing_on\": \"\",\n  \"name\": \"\",\n  \"price_minor\": 1,\n  \"reference\": \"\",\n  \"tax_note\": \"\",\n  \"trial_days\": 1,\n  \"workspace_id\": \"{{workspace_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/commercial/plans/{id}/switch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/commercial/plans/{{id}}/switch",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "commercial",
+                "plans",
+                "{{id}}",
+                "switch"
+              ]
+            },
+            "description": "Put a plan on sale or take it off. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true,\n  \"reference\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/commercial/gates",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/professional-services/commercial/gates",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "professional-services",
+                "commercial",
+                "gates"
+              ]
+            },
+            "description": "Limit a feature without a plan, or free it. A fresh X-MFA-Code is required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feature\": \"\",\n  \"free_limit\": 1,\n  \"gated\": true,\n  \"reference\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },

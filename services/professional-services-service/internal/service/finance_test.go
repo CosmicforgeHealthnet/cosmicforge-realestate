@@ -268,8 +268,15 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	if pack["branch_project_ref"] != "professional-charge:"+first["id"].(string) || pack["work_mandate_ref"] != mandate {
 		t.Fatalf("package %v", pack)
 	}
+	law.refused(409, "WITHDRAWAL_APPROVAL_PENDING", "POST", "/payouts/"+out["id"].(string)+"/submit", obj{})
 	approval := map[string]any{"approval_id": ids.New()}
-	sent := law.ok("POST", "/payouts/"+out["id"].(string)+"/submit", approval)
+	verdict := obj{"approval_id": approval["approval_id"], "approve": true, "reason": "The facts match Payment"}
+	if n := len(w.admin(ids.New(), "GET", "/professionals/payouts", nil).Data()["items"].([]any)); n != 1 {
+		t.Fatalf("%d payouts wait for approval", n)
+	}
+	want(t, w.Service(platform.AdminService, ids.Nil, "POST", "/professionals/payouts/"+out["id"].(string)+"/approval", "ap-1", verdict), 403, "ADMIN_ACTOR_REQUIRED")
+	want(t, w.admin(ids.New(), "POST", "/professionals/payouts/"+out["id"].(string)+"/approval", verdict), 200, "")
+	sent := law.ok("POST", "/payouts/"+out["id"].(string)+"/submit", obj{})
 	law.refused(409, "PAYOUT_NOT_READY", "POST", "/payouts/"+out["id"].(string)+"/submit", approval)
 	if sent["state"] != "SUBMITTED" || pay.withdrawals != 1 {
 		t.Fatalf("payout %v, %d withdrawals", sent, pay.withdrawals)

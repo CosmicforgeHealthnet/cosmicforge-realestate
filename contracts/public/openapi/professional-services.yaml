@@ -98128,12 +98128,10 @@
                 "properties": {
                   "approval_id": {
                     "format": "uuid",
+                    "nullable": true,
                     "type": "string"
                   }
                 },
-                "required": [
-                  "approval_id"
-                ],
                 "type": "object"
               }
             }

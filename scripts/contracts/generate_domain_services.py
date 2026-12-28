@@ -1377,6 +1377,26 @@ SERVICES = {
         },
     },
 }
+
+
+# Admin's window on Professional Services passes bodies through, so their
+# schemas are read from that service's own generated registry.
+def professional_admin_routes():
+    registry = {(o["method"], o["path"]): o for o in json.loads((ROOT / "contracts/registry/professional-services.json").read_text())["operations"] if o["audience"] == "internal"}
+    source = (ROOT / "services/admin-service/internal/usecases/admin.go").read_text()
+    out = []
+    for method, path, handler in re.findall(r'r\.(Get|Post)\("/professional-services(/[^"]+)", s\.(\w+)\)', source):
+        if handler == "openPayoutCase":
+            out.append(("POST", "/professional-services" + path, "actor", "Reviewer opens the withdrawal approval case of a payout that the practice approved.", None, 201))
+            continue
+        op = registry[(method.upper(), "/professionals" + path)]
+        body = op.get("request")
+        note = " A fresh X-MFA-Code is required." if handler == "decideProfessionals" else ""
+        out.append((method.upper(), "/professional-services" + path, "actor", op["summary"] + "." + note, dict(body["properties"]) if body else None, 200))
+    return out
+
+
+SERVICES["admin"]["routes"] += professional_admin_routes()
 EVENT_DIRS = {"marketplace": "marketplace", "artisan": "artisans", "professional-services": "professionals", "admin": "admin"}
 AREAS = {"marketplace": "marketplace", "artisan": "artisan", "professional-services": "professional", "admin": "admin"}
 # Service-specific subject families beyond <area>.> (shared/go/domainkit ExtraSubjects).

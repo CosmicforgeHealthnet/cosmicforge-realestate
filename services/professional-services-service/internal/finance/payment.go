@@ -775,9 +775,48 @@ func (m *Module) dossier(c *core.C) (Package, error) {
 	return k, nil
 }
 
-// SubmitInput carries Payment's withdrawal approval.
-type SubmitInput struct {
+// waiting lists approved payouts that need Payment's withdrawal approval.
+func waiting(c *core.C) (core.Page[Payout], error) {
+	return core.List[Payout](c, "payouts", `state='APPROVED' AND approval_id IS NULL`)
+}
+
+// Approval is an administrator's decision on a withdrawal. Payment holds
+// the approval itself; this only names it.
+type Approval struct {
 	ApprovalID ids.ID `json:"approval_id" schema:"required"`
+	Approve    *bool  `json:"approve" schema:"required"`
+	Reason     string `json:"reason" schema:"required,min=5,max=4000"`
+}
+
+func approval(c *core.C, in Approval) (Payout, error) {
+	if c.P.Delegated.ActorID.IsZero() {
+		return Payout{}, core.Denied("ADMIN_ACTOR_REQUIRED", "A named administrator decides this.")
+	}
+	w, err := core.One[Payout](c, "payout", `payouts WHERE id=$1 FOR UPDATE`, c.ID("id"))
+	if err != nil || w.ApprovalID != nil && *w.ApprovalID == in.ApprovalID {
+		return w, err
+	}
+	if w.State != "APPROVED" || w.ApprovalID != nil {
+		return w, core.Refuse("PAYOUT_NOT_READY", "This payout does not wait for a withdrawal approval.")
+	}
+	title := "Your payout can be sent"
+	if *in.Approve {
+		w, err = core.Update[Payout](c, "payouts", w.ID, w.Version, core.Set{"approval_id": in.ApprovalID})
+	} else {
+		title = "Your payout was not approved"
+		w, err = core.Transition[Payout](c, "payouts", w.Base, "REJECTED", core.Set{"reason": in.Reason})
+	}
+	if err != nil {
+		return w, err
+	}
+	c.Audit("payout.withdrawal_decided", "payout", w.ID, map[string]any{"approve": *in.Approve, "approval_id": in.ApprovalID})
+	return w, c.Notify(core.Notice{Kind: "FINANCE", Account: w.RequestedBy, Workspace: w.WorkspaceID, Title: title, Message: "Open the app for details.", LinkType: "payout", Link: w.ID, Dedupe: "payout:" + w.ID.String() + ":approval"})
+}
+
+// SubmitInput names Payment's withdrawal approval; without one, the approval
+// that the administrator recorded is used.
+type SubmitInput struct {
+	ApprovalID *ids.ID `json:"approval_id"`
 }
 
 type sent struct {
@@ -792,8 +831,14 @@ func (m *Module) send(c *core.C, in SubmitInput) (sent, error) {
 	if err != nil {
 		return sent{}, err
 	}
-	if w.State != "APPROVED" && w.State != "UNKNOWN" || w.ApprovalID != nil && *w.ApprovalID != in.ApprovalID {
+	if in.ApprovalID == nil {
+		in.ApprovalID = w.ApprovalID
+	}
+	if w.State != "APPROVED" && w.State != "UNKNOWN" || w.ApprovalID != nil && *w.ApprovalID != *in.ApprovalID {
 		return sent{}, core.Refuse("PAYOUT_NOT_READY", "This payout is not waiting to be sent.")
+	}
+	if in.ApprovalID == nil {
+		return sent{}, core.Refuse("WITHDRAWAL_APPROVAL_PENDING", "The platform has not approved this withdrawal yet.")
 	}
 	if w.PayoutID == nil {
 		if _, err = m.available(c, w.ChargeID, w.AmountMinor); err != nil && w.State == "APPROVED" {
@@ -833,7 +878,10 @@ func (m *Module) sentPayout(c *core.C, in SubmitInput, s sent) (Payout, error) {
 	if err != nil {
 		return w, err
 	}
-	set := core.Set{"approval_id": in.ApprovalID}
+	set := core.Set{}
+	if in.ApprovalID != nil {
+		set["approval_id"] = *in.ApprovalID
+	}
 	if !s.payout.IsZero() {
 		set["payout_id"] = s.payout
 	}
