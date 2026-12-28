@@ -1897,7 +1897,7 @@ def example(s):
 def merge_registry(domain, reg, public, internal, folder):
     error = public["components"]["schemas"]["Error"]
     internal["components"].setdefault("schemas", {})["Error"] = error
-    public["components"]["securitySchemes"]["institutionKey"] = {"type": "http", "scheme": "bearer", "bearerFormat": "cfps_<client>.<secret>"}
+    public["components"]["securitySchemes"]["institutionKey"] = {"type": "apiKey", "in": "header", "name": "X-Institution-Key"}
     groups = {}
     for op in reg["operations"]:
         doc, prefix = (internal, "/internal/v1") if op["audience"] == "internal" else (public, "/api/v1/" + domain)
@@ -1907,8 +1907,10 @@ def merge_registry(domain, reg, public, internal, folder):
             continue
         var = re.sub(r"\{(\w+)\}", r"{{\1}}", op["path"])
         headers = [{"key": "Content-Type", "value": "application/json"}]
-        if op["audience"] != "public":
-            headers.append({"key": "Authorization", "value": "Bearer {{" + ("institution_api_key" if op["audience"] == "client" else domain.replace("-", "_") + "_access_token") + "}}"})
+        if op["audience"] == "client":
+            headers.append({"key": "X-Institution-Key", "value": "{{institution_api_key}}"})
+        elif op["audience"] != "public":
+            headers.append({"key": "Authorization", "value": "Bearer {{" + domain.replace("-", "_") + "_access_token}}"})
         if op.get("idempotency_key"):
             headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
         req = {"method": op["method"], "header": headers, "url": {"raw": "{{gateway_url}}/api/v1/" + domain + var, "host": ["{{gateway_url}}"], "path": ["api", "v1", domain] + [p for p in var.split("/") if p]}, "description": op["summary"]}

@@ -44,7 +44,7 @@ type Route struct {
 	Status                                           int
 	Callers                                          []platform.Service
 	Query                                            []Param
-	StepUp, MFA, NoKey                               bool
+	StepUp, MFA, NoKey, Import                       bool
 	In, Out                                          reflect.Type
 	handler                                          func(*Env, Route) http.HandlerFunc
 }
@@ -77,6 +77,12 @@ func From(callers ...platform.Service) Option {
 
 // NoKey exempts a mutating route from the Idempotency-Key (sign-in flows).
 func NoKey() Option { return func(r *Route) { r.NoKey = true } }
+
+// MaxImport bounds the body of an import; other routes take domainkit.MaxBody.
+const MaxImport = 1 << 20
+
+// Import lets the route take a large body.
+func Import() Option { return func(r *Route) { r.Import = true } }
 
 // Q documents a query parameter.
 func Q(name, description string) Option {
@@ -245,7 +251,11 @@ func Mount(e *Env, r chi.Router, routes []Route, audiences ...string) {
 	for _, rt := range routes {
 		for _, a := range audiences {
 			if rt.Audience == a {
-				r.Method(rt.Method, rt.Path, rt.handler(e, rt))
+				var h http.Handler = rt.handler(e, rt)
+				if !rt.Import {
+					h = httpx.MaxBody(domainkit.MaxBody)(h)
+				}
+				r.Method(rt.Method, rt.Path, h)
 			}
 		}
 	}

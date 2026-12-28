@@ -574,7 +574,12 @@ func (m *Module) tell(c *core.C, x Charge, title, key string) error {
 // answer records consent to one amount. It moves no money: the client still
 // pays in their own service.
 func (m *Module) answer(c *core.C, p engagements.Party, in Answer) (Charge, error) {
-	x, _, err := party(c, p, c.ID("id"))
+	return m.Answer(c, p, c.ID("id"), in)
+}
+
+// Answer records a client's decision about one exact charge.
+func (m *Module) Answer(c *core.C, p engagements.Party, id ids.ID, in Answer) (Charge, error) {
+	x, _, err := party(c, p, id)
 	if err != nil {
 		return x, err
 	}

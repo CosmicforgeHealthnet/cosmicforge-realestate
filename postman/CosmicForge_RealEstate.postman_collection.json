@@ -791768,6 +791768,1684 @@
           ]
         },
         {
+          "name": "Institutions",
+          "item": [
+            {
+              "name": "POST /batch-rows/{id}/assign",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/batch-rows/{{id}}/assign",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "batch-rows",
+                    "{{id}}",
+                    "assign"
+                  ]
+                },
+                "description": "Choose the professional within the same rules",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"agreement_id\": \"{{id}}\",\n  \"lead_id\": \"{{id}}\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /batch-rows/{id}/retry",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/batch-rows/{{id}}/retry",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "batch-rows",
+                    "{{id}}",
+                    "retry"
+                  ]
+                },
+                "description": "Queue an assignment again",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /batches/{id}/adopt",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/batches/{{id}}/adopt",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "batches",
+                    "{{id}}",
+                    "adopt"
+                  ]
+                },
+                "description": "Answer for a batch whose credential was revoked",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /batches/{id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/batches/{{id}}/approve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "batches",
+                    "{{id}}",
+                    "approve"
+                  ]
+                },
+                "description": "Start one exact batch; a second person does this",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /batches/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/batches/{{id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "batches",
+                    "{{id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Stop what has not been assigned",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /institution",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution"
+                  ]
+                },
+                "description": "The organisation's institutional access"
+              }
+            },
+            {
+              "name": "POST /institution",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution"
+                  ]
+                },
+                "description": "Ask for institutional access for a verified organisation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"LENDER\",\n  \"purpose\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /institution/api-clients",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/api-clients",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "api-clients"
+                  ]
+                },
+                "description": "API credentials without their secrets"
+              }
+            },
+            {
+              "name": "POST /institution/api-clients",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/api-clients",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "api-clients"
+                  ]
+                },
+                "description": "Create an API credential; its secret is shown once",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"days\": 1,\n  \"name\": \"\",\n  \"per_day\": 1,\n  \"per_minute\": 1,\n  \"portfolio_ids\": [],\n  \"scopes\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /institution/api-clients/{id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/api-clients/{{id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "api-clients",
+                    "{{id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "End a credential now and hold its batches",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /institution/api-clients/{id}/rotate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/api-clients/{{id}}/rotate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "api-clients",
+                    "{{id}}",
+                    "rotate"
+                  ]
+                },
+                "description": "Replace a secret; the old one works for one more day"
+              }
+            },
+            {
+              "name": "POST /institution/webhook-deliveries/{id}/replay",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhook-deliveries/{{id}}/replay",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhook-deliveries",
+                    "{{id}}",
+                    "replay"
+                  ]
+                },
+                "description": "Send a finished callback again"
+              }
+            },
+            {
+              "name": "GET /institution/webhooks",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks"
+                  ]
+                },
+                "description": "Callback addresses"
+              }
+            },
+            {
+              "name": "POST /institution/webhooks",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks"
+                  ]
+                },
+                "description": "Add a callback address; its signing secret is shown once",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kinds\": [],\n  \"portfolio_ids\": [],\n  \"url\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /institution/webhooks/{id}/deliveries",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks/{{id}}/deliveries",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks",
+                    "{{id}}",
+                    "deliveries"
+                  ]
+                },
+                "description": "Callbacks and their attempts"
+              }
+            },
+            {
+              "name": "POST /institution/webhooks/{id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks/{{id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks",
+                    "{{id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Stop a callback address",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /institution/webhooks/{id}/rotate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks/{{id}}/rotate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks",
+                    "{{id}}",
+                    "rotate"
+                  ]
+                },
+                "description": "Replace the signing secret; both sign for one more day"
+              }
+            },
+            {
+              "name": "POST /institution/webhooks/{id}/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/institution/webhooks/{{id}}/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "institution",
+                    "webhooks",
+                    "{{id}}",
+                    "verify"
+                  ]
+                },
+                "description": "Ask the address to return a challenge"
+              }
+            },
+            {
+              "name": "GET /portfolio-exports/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolio-exports/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolio-exports",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One signed export"
+              }
+            },
+            {
+              "name": "POST /portfolio-exports/{id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolio-exports/{{id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolio-exports",
+                    "{{id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Stop an export from being read",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolio-statements/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolio-statements/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolio-statements",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One statement with a reference for each assignment"
+              }
+            },
+            {
+              "name": "POST /portfolio-statements/{id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolio-statements/{{id}}/approve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolio-statements",
+                    "{{id}}",
+                    "approve"
+                  ]
+                },
+                "description": "Approve every charge of one exact statement; each is paid on its own",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios"
+                  ]
+                },
+                "description": "Portfolios the caller may see"
+              }
+            },
+            {
+              "name": "POST /portfolios",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios"
+                  ]
+                },
+                "description": "Open a portfolio with a budget",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"budget_minor\": 1,\n  \"currency\": \"\",\n  \"name\": \"\",\n  \"sla_days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Progress, deadlines, evidence and practices of a portfolio"
+              }
+            },
+            {
+              "name": "PUT /portfolios/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a portfolio's budget or service level",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"budget_minor\": 1,\n  \"currency\": \"\",\n  \"name\": \"\",\n  \"sla_days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}/access",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/access",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "access"
+                  ]
+                },
+                "description": "People on a portfolio"
+              }
+            },
+            {
+              "name": "POST /portfolios/{id}/access",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/access",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "access"
+                  ]
+                },
+                "description": "Give or remove a person's place on a portfolio",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}/batches",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/batches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "batches"
+                  ]
+                },
+                "description": "Batches of a portfolio"
+              }
+            },
+            {
+              "name": "POST /portfolios/{id}/batches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/batches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "batches"
+                  ]
+                },
+                "description": "Check and import up to 1,000 assignments; dry_run stores nothing",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batch_key\": \"\",\n  \"name\": \"\",\n  \"rows\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /portfolios/{id}/close",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/close",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "close"
+                  ]
+                },
+                "description": "Close a portfolio without open work",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}/exports",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/exports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "exports"
+                  ]
+                },
+                "description": "Exports of a portfolio"
+              }
+            },
+            {
+              "name": "POST /portfolios/{id}/exports",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/exports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "exports"
+                  ]
+                },
+                "description": "Sign a list of delivered reports",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}/rows",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/rows",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "rows"
+                  ]
+                },
+                "description": "Assignments of a portfolio"
+              }
+            },
+            {
+              "name": "GET /portfolios/{id}/statements",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/statements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "statements"
+                  ]
+                },
+                "description": "Statements of a portfolio"
+              }
+            },
+            {
+              "name": "POST /portfolios/{id}/statements",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/portfolios/{{id}}/statements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "portfolios",
+                    "{{id}}",
+                    "statements"
+                  ]
+                },
+                "description": "Gather the new charges of a portfolio"
+              }
+            },
+            {
+              "name": "GET /standing-agreements",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/standing-agreements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "standing-agreements"
+                  ]
+                },
+                "description": "Agreements of the workspace, on either side"
+              }
+            },
+            {
+              "name": "POST /standing-agreements",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/standing-agreements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "standing-agreements"
+                  ]
+                },
+                "description": "Propose prices and terms to a practice",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currency\": \"\",\n  \"ends_on\": \"\",\n  \"max_open\": 1,\n  \"offering_id\": \"{{id}}\",\n  \"prices\": [],\n  \"reliance\": \"\",\n  \"starts_on\": \"\",\n  \"terms\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /standing-agreements/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/standing-agreements/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "standing-agreements",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One agreement"
+              }
+            },
+            {
+              "name": "POST /standing-agreements/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/standing-agreements/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "standing-agreements",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Sign or decline the exact terms for the practice",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accept\": false,\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /standing-agreements/{id}/end",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/standing-agreements/{{id}}/end",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "standing-agreements",
+                    "{{id}}",
+                    "end"
+                  ]
+                },
+                "description": "End an agreement; signed mandates go on",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /partner/v1/batches/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Institution-Key",
+                    "value": "{{institution_api_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/partner/v1/batches/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "partner",
+                    "v1",
+                    "batches",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One batch and its invalid rows"
+              }
+            },
+            {
+              "name": "GET /partner/v1/exports/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Institution-Key",
+                    "value": "{{institution_api_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/partner/v1/exports/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "partner",
+                    "v1",
+                    "exports",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One signed export"
+              }
+            },
+            {
+              "name": "POST /partner/v1/portfolios/{id}/batches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Institution-Key",
+                    "value": "{{institution_api_key}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/partner/v1/portfolios/{{id}}/batches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "partner",
+                    "v1",
+                    "portfolios",
+                    "{{id}}",
+                    "batches"
+                  ]
+                },
+                "description": "Send a batch; people of the institution approve it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batch_key\": \"\",\n  \"name\": \"\",\n  \"rows\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /partner/v1/portfolios/{id}/rows",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Institution-Key",
+                    "value": "{{institution_api_key}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/partner/v1/portfolios/{{id}}/rows",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "partner",
+                    "v1",
+                    "portfolios",
+                    "{{id}}",
+                    "rows"
+                  ]
+                },
+                "description": "Progress of assignments, without people or prices"
+              }
+            }
+          ]
+        },
+        {
           "name": "Invoices and payments",
           "item": [
             {
@@ -793746,6 +795424,50 @@
                   ]
                 },
                 "description": "Remove a professional; their access ends at once"
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/refuse",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/refuse",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "refuse"
+                  ]
+                },
+                "description": "Refuse a mandate that nobody has signed",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {

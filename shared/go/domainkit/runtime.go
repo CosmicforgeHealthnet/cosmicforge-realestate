@@ -36,8 +36,13 @@ import (
 // MaxBody bounds command bodies on every domain route.
 const MaxBody = 256 << 10
 
+func (rt *Runtime) bodyLimit() int64 { return max(MaxBody, rt.BodyLimit) }
+
 // Runtime holds the wired platform components of one domain service.
 type Runtime struct {
+	// BodyLimit raises MaxBody for a service that itself bounds the routes
+	// that do not need more.
+	BodyLimit int64
 	Cfg      *Config
 	Log      *slog.Logger
 	Pool     *pgxpool.Pool
@@ -138,7 +143,7 @@ func (rt *Runtime) ActorRoutes(r chi.Router, mount func(r chi.Router)) {
 func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddleware func(http.Handler) http.Handler, accountView http.HandlerFunc, mount func(chi.Router)) {
 	r.Route("/api/v1/"+string(rt.Cfg.Domain), func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization),
-			serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(MaxBody))
+			serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(rt.bodyLimit()))
 		if rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
 			r.Post("/auth/register", rt.Accounts.register)
 			r.Post("/auth/login", rt.Accounts.login)
@@ -169,7 +174,7 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 func (rt *Runtime) InternalRoutes(r chi.Router, callers []platform.Service, mount func(r chi.Router)) {
 	r.Route("/internal/v1", func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderAuthorization),
-			serviceauth.RequireCaller(callers...), httpx.MaxBody(MaxBody))
+			serviceauth.RequireCaller(callers...), httpx.MaxBody(rt.bodyLimit()))
 		r.Group(mount)
 	})
 }

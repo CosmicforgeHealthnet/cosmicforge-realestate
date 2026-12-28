@@ -163,6 +163,9 @@ func (c *C) DB() Querier {
 // ID returns a validated path identifier.
 func (c *C) ID(name string) ids.ID { return c.path[name] }
 
+// Scope is the permission that the current route declares.
+func (c *C) Scope() string { return c.route.Permission }
+
 // Query returns a query parameter.
 func (c *C) Query(name string) string { return c.R.URL.Query().Get(name) }
 
@@ -222,6 +225,9 @@ func (e *Env) begin(r *http.Request, route Route) (*C, error) {
 // recheck re-reads authority inside the command transaction, so a
 // membership or session revoked while the request was in flight is denied.
 func (c *C) recheck() error {
+	if c.route.Audience == Client {
+		return c.E.ClientAuth(c)
+	}
 	if c.route.Audience != Actor {
 		return nil
 	}

@@ -198,6 +198,7 @@ func (m *Module) Routes() []core.Route {
 			return m.view(c, v)
 		}),
 		core.Post("/mandates/{id}/accept", "mandate.accept", "Accept the exact terms the client agreed to", m.sign, core.StepUp()),
+		core.Post("/mandates/{id}/refuse", "mandate.accept", "Refuse a mandate that nobody has signed", m.refuse),
 		core.Post("/mandates/from-source", "mandate.accept", "Work on an accepted Owner or Business appointment here", m.bind, core.Status(201)),
 		core.Post("/mandates/{id}/members", "engagement.manage", "Add a professional, change their part or name another lead", m.addMember),
 		core.Delete("/mandates/{id}/members/{account_id}", "engagement.manage", "Remove a professional; their access ends at once", m.removeMember),

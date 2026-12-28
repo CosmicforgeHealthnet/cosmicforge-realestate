@@ -2403,6 +2403,718 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/batch-rows/{id}/assign",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Choose the professional within the same rules",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "agreement_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lead_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "agreement_id",
+     "lead_id",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "agreement_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "assigned_by": {
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "batch_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "data": {
+      "properties": {
+       "authority_reference": {
+        "type": "string"
+       },
+       "deadline": {
+        "type": "string"
+       },
+       "external_ref": {
+        "type": "string"
+       },
+       "jurisdiction": {
+        "type": "string"
+       },
+       "party_role": {
+        "type": "string"
+       },
+       "property_label": {
+        "type": "string"
+       },
+       "property_ref": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "repeat": {
+        "type": "boolean"
+       },
+       "row_key": {
+        "type": "string"
+       },
+       "scope": {
+        "type": "string"
+       },
+       "service": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "deadline": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "done_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "errors": {
+      "items": {
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "field": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "external_ref": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lead_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refused": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "region": {
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "row_key": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/batch-rows/{id}/retry",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Queue an assignment again",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "agreement_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "assigned_by": {
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "batch_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "data": {
+      "properties": {
+       "authority_reference": {
+        "type": "string"
+       },
+       "deadline": {
+        "type": "string"
+       },
+       "external_ref": {
+        "type": "string"
+       },
+       "jurisdiction": {
+        "type": "string"
+       },
+       "party_role": {
+        "type": "string"
+       },
+       "property_label": {
+        "type": "string"
+       },
+       "property_ref": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "repeat": {
+        "type": "boolean"
+       },
+       "row_key": {
+        "type": "string"
+       },
+       "scope": {
+        "type": "string"
+       },
+       "service": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "deadline": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "done_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "errors": {
+      "items": {
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "field": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "external_ref": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lead_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refused": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "region": {
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "row_key": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/batches/{id}/adopt",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Answer for a batch whose credential was revoked",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accept_partial": {
+      "type": "boolean"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "batch_key": {
+      "type": "string"
+     },
+     "client_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "estimate_minor": {
+      "type": "integer"
+     },
+     "finished_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "held": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows_invalid": {
+      "type": "integer"
+     },
+     "rows_total": {
+      "type": "integer"
+     },
+     "rows_valid": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/batches/{id}/approve",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Start one exact batch; a second person does this",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "accept_partial": {
+      "type": "boolean"
+     },
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     }
+    },
+    "required": [
+     "digest"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accept_partial": {
+      "type": "boolean"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "batch_key": {
+      "type": "string"
+     },
+     "client_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "estimate_minor": {
+      "type": "integer"
+     },
+     "finished_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "held": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows_invalid": {
+      "type": "integer"
+     },
+     "rows_total": {
+      "type": "integer"
+     },
+     "rows_valid": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/batches/{id}/cancel",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Stop what has not been assigned",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accept_partial": {
+      "type": "boolean"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "batch_key": {
+      "type": "string"
+     },
+     "client_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "estimate_minor": {
+      "type": "integer"
+     },
+     "finished_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "held": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows_invalid": {
+      "type": "integer"
+     },
+     "rows_total": {
+      "type": "integer"
+     },
+     "rows_valid": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/bid-invitations",
    "audience": "actor",
@@ -42930,6 +43642,1146 @@
   },
   {
    "method": "GET",
+   "path": "/institution",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "The organisation's institutional access",
+   "status": 200,
+   "response": {
+    "properties": {
+     "applied_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "max_rows": {
+      "type": "integer"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Ask for institutional access for a verified organisation",
+   "permission": "institution.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "LENDER",
+       "INSURER",
+       "INVESTOR",
+       "PROPERTY_FIRM",
+       "DEVELOPER",
+       "GOVERNMENT",
+       "CONSTRUCTION"
+      ],
+      "type": "string"
+     },
+     "purpose": {
+      "maxLength": 2000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "purpose"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "applied_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "max_rows": {
+      "type": "integer"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/institution/api-clients",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "API credentials without their secrets",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "last_used_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "per_day": {
+         "type": "integer"
+        },
+        "per_minute": {
+         "type": "integer"
+        },
+        "portfolio_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "previous_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "scopes": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/api-clients",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Create an API credential; its secret is shown once",
+   "permission": "institution.manage",
+   "step_up": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "days": {
+      "maximum": 365,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "per_day": {
+      "maximum": 10000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "per_minute": {
+      "maximum": 6000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "scopes": {
+      "items": {
+       "enum": [
+        "batch.submit",
+        "portfolio.read",
+        "export.read"
+       ],
+       "type": "string"
+      },
+      "maxItems": 3,
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "portfolio_ids",
+     "scopes",
+     "per_minute",
+     "per_day",
+     "days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key": {
+      "type": "string"
+     },
+     "last_used_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "per_day": {
+      "type": "integer"
+     },
+     "per_minute": {
+      "type": "integer"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/api-clients/{id}/revoke",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "End a credential now and hold its batches",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "last_used_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "per_day": {
+      "type": "integer"
+     },
+     "per_minute": {
+      "type": "integer"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/api-clients/{id}/rotate",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Replace a secret; the old one works for one more day",
+   "permission": "institution.manage",
+   "step_up": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key": {
+      "type": "string"
+     },
+     "last_used_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "per_day": {
+      "type": "integer"
+     },
+     "per_minute": {
+      "type": "integer"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/webhook-deliveries/{id}/replay",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Send a finished callback again",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "attempts": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "delivered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "event_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "last_error": {
+      "type": "string"
+     },
+     "last_status": {
+      "type": "integer"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "payload": {
+      "type": "string"
+     },
+     "replay_of": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "webhook_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/institution/webhooks",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Callback addresses",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kinds": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "portfolio_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "previous_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "secret_revision": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "url": {
+         "type": "string"
+        },
+        "verified_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/webhooks",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Add a callback address; its signing secret is shown once",
+   "permission": "institution.manage",
+   "step_up": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "kinds": {
+      "items": {
+       "enum": [
+        "row.assigned",
+        "row.accepted",
+        "row.delivered",
+        "row.completed",
+        "row.ended",
+        "row.unallocated",
+        "batch.finished"
+       ],
+       "type": "string"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "url": {
+      "maxLength": 500,
+      "minLength": 12,
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "portfolio_ids",
+     "kinds"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "secret": {
+      "type": "string"
+     },
+     "secret_revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/institution/webhooks/{id}/deliveries",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Callbacks and their attempts",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "attempts": {
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "delivered_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "event_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "last_error": {
+         "type": "string"
+        },
+        "last_status": {
+         "type": "integer"
+        },
+        "next_attempt_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "payload": {
+         "type": "string"
+        },
+        "replay_of": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "webhook_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/webhooks/{id}/revoke",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Stop a callback address",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "secret_revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/webhooks/{id}/rotate",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Replace the signing secret; both sign for one more day",
+   "permission": "institution.manage",
+   "step_up": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "secret": {
+      "type": "string"
+     },
+     "secret_revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/institution/webhooks/{id}/verify",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Ask the address to return a challenge",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "portfolio_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "previous_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "secret_revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/invitations",
    "audience": "actor",
    "tag": "Workspaces and firms",
@@ -54995,6 +56847,191 @@
   },
   {
    "method": "POST",
+   "path": "/mandates/{id}/refuse",
+   "audience": "actor",
+   "tag": "Mandates",
+   "summary": "Refuse a mandate that nobody has signed",
+   "permission": "mandate.accept",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_accepted_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_accepted_by": {
+      "type": "string"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "completed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "end_reason": {
+      "type": "string"
+     },
+     "ended_by": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "expense_cap_minor": {
+      "type": "integer"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "independent": {
+      "type": "boolean"
+     },
+     "joint_group": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "lead_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "origin_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "origin_type": {
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "project_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "property_label": {
+      "type": "string"
+     },
+     "property_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_accepted_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_accepted_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_credential_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_credential_version": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "quote_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "request_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "sale_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "source_fee": {
+      "type": "boolean"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms": {
+      "type": "object"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/mandates/{id}/reports",
    "audience": "actor",
    "tag": "Reports",
@@ -57923,6 +59960,1900 @@
       "type": "string"
      },
      "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolio-exports/{id}",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "One signed export",
+   "status": 200,
+   "response": {
+    "properties": {
+     "algorithm": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "integer"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolio-exports/{id}/revoke",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Stop an export from being read",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolio-statements/{id}",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "One statement with a reference for each assignment",
+   "status": 200,
+   "response": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "number": {
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "number": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolio-statements/{id}/approve",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Approve every charge of one exact statement; each is paid on its own",
+   "permission": "finance.approve",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     }
+    },
+    "required": [
+     "digest"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "number": {
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "number": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Portfolios the caller may see",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "budget_minor": {
+         "type": "integer"
+        },
+        "committed_minor": {
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "sla_days": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Open a portfolio with a budget",
+   "permission": "institution.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "budget_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "sla_days": {
+      "maximum": 365,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "currency",
+     "budget_minor",
+     "sla_days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "budget_minor": {
+      "type": "integer"
+     },
+     "committed_minor": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sla_days": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Progress, deadlines, evidence and practices of a portfolio",
+   "status": 200,
+   "response": {
+    "properties": {
+     "delivered": {
+      "type": "integer"
+     },
+     "delivered_on_time": {
+      "type": "integer"
+     },
+     "due_soon": {
+      "type": "integer"
+     },
+     "evidence_accepted": {
+      "type": "integer"
+     },
+     "evidence_required": {
+      "type": "integer"
+     },
+     "overdue": {
+      "type": "integer"
+     },
+     "portfolio": {
+      "properties": {
+       "budget_minor": {
+        "type": "integer"
+       },
+       "committed_minor": {
+        "type": "integer"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "created_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "sla_days": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "unit_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "providers": {
+      "items": {
+       "properties": {
+        "assigned": {
+         "type": "integer"
+        },
+        "delivered": {
+         "type": "integer"
+        },
+        "late": {
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        },
+        "provider_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "refused": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "properties": {
+        "count": {
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/portfolios/{id}",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Change a portfolio's budget or service level",
+   "permission": "institution.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "budget_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "sla_days": {
+      "maximum": 365,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "currency",
+     "budget_minor",
+     "sla_days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "budget_minor": {
+      "type": "integer"
+     },
+     "committed_minor": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sla_days": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}/access",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "People on a portfolio",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "granted_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios/{id}/access",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Give or remove a person's place on a portfolio",
+   "permission": "institution.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "VIEWER",
+       "REQUESTER",
+       "APPROVER"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "account_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "granted_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}/batches",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Batches of a portfolio",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accept_partial": {
+         "type": "boolean"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "batch_key": {
+         "type": "string"
+        },
+        "client_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "estimate_minor": {
+         "type": "integer"
+        },
+        "finished_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "held": {
+         "type": "boolean"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "rows_invalid": {
+         "type": "integer"
+        },
+        "rows_total": {
+         "type": "integer"
+        },
+        "rows_valid": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios/{id}/batches",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Check and import up to 1,000 assignments; dry_run stores nothing",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "batch_key": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "properties": {
+        "authority_reference": {
+         "type": "string"
+        },
+        "deadline": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "jurisdiction": {
+         "type": "string"
+        },
+        "party_role": {
+         "type": "string"
+        },
+        "property_label": {
+         "type": "string"
+        },
+        "property_ref": {
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "repeat": {
+         "type": "boolean"
+        },
+        "row_key": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "maxItems": 1000,
+      "type": "array"
+     }
+    },
+    "required": [
+     "batch_key",
+     "name",
+     "rows"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "batch": {
+      "properties": {
+       "accept_partial": {
+        "type": "boolean"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "batch_key": {
+        "type": "string"
+       },
+       "client_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "created_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "estimate_minor": {
+        "type": "integer"
+       },
+       "finished_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "held": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "portfolio_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "rows_invalid": {
+        "type": "integer"
+       },
+       "rows_total": {
+        "type": "integer"
+       },
+       "rows_valid": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "existing": {
+      "type": "boolean"
+     },
+     "invalid": {
+      "items": {
+       "properties": {
+        "agreement_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "assigned_by": {
+         "type": "string"
+        },
+        "attempts": {
+         "type": "integer"
+        },
+        "batch_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "data": {
+         "properties": {
+          "authority_reference": {
+           "type": "string"
+          },
+          "deadline": {
+           "type": "string"
+          },
+          "external_ref": {
+           "type": "string"
+          },
+          "jurisdiction": {
+           "type": "string"
+          },
+          "party_role": {
+           "type": "string"
+          },
+          "property_label": {
+           "type": "string"
+          },
+          "property_ref": {
+           "type": "string"
+          },
+          "purpose": {
+           "type": "string"
+          },
+          "repeat": {
+           "type": "boolean"
+          },
+          "row_key": {
+           "type": "string"
+          },
+          "scope": {
+           "type": "string"
+          },
+          "service": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "deadline": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "done_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "errors": {
+         "items": {
+          "properties": {
+           "code": {
+            "type": "string"
+           },
+           "field": {
+            "type": "string"
+           },
+           "message": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "lead_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line": {
+         "type": "integer"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "next_attempt_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "provider_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refused": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "region": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios/{id}/close",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Close a portfolio without open work",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "budget_minor": {
+      "type": "integer"
+     },
+     "committed_minor": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "sla_days": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}/exports",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Exports of a portfolio",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "rows": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios/{id}/exports",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Sign a list of delivered reports",
+   "permission": "export.create",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "days": {
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "algorithm": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "integer"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}/rows",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Assignments of a portfolio",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state"
+    },
+    {
+     "name": "batch_id",
+     "description": "Only this batch"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "agreement_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "assigned_by": {
+         "type": "string"
+        },
+        "attempts": {
+         "type": "integer"
+        },
+        "batch_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "data": {
+         "properties": {
+          "authority_reference": {
+           "type": "string"
+          },
+          "deadline": {
+           "type": "string"
+          },
+          "external_ref": {
+           "type": "string"
+          },
+          "jurisdiction": {
+           "type": "string"
+          },
+          "party_role": {
+           "type": "string"
+          },
+          "property_label": {
+           "type": "string"
+          },
+          "property_ref": {
+           "type": "string"
+          },
+          "purpose": {
+           "type": "string"
+          },
+          "repeat": {
+           "type": "boolean"
+          },
+          "row_key": {
+           "type": "string"
+          },
+          "scope": {
+           "type": "string"
+          },
+          "service": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "deadline": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "done_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "errors": {
+         "items": {
+          "properties": {
+           "code": {
+            "type": "string"
+           },
+           "field": {
+            "type": "string"
+           },
+           "message": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "lead_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line": {
+         "type": "integer"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "next_attempt_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "provider_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refused": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "region": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/portfolios/{id}/statements",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Statements of a portfolio",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "lines": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "type": "integer"
+           },
+           "charge_id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "digest": {
+            "type": "string"
+           },
+           "external_ref": {
+            "type": "string"
+           },
+           "invoice_id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "mandate_id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "number": {
+            "type": "string"
+           },
+           "row_key": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "number": {
+         "type": "string"
+        },
+        "portfolio_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "total_minor": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/portfolios/{id}/statements",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Gather the new charges of a portfolio",
+   "idempotency_key": true,
+   "status": 201,
+   "response": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "number": {
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "number": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -63986,6 +67917,806 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/standing-agreements",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Agreements of the workspace, on either side",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "ends_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "max_open": {
+         "type": "integer"
+        },
+        "prices": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "days": {
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer"
+           },
+           "deliverables": {
+            "items": {
+             "maxLength": 200,
+             "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+           },
+           "expenses_minor": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "regions": {
+            "items": {
+             "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+             "type": "string"
+            },
+            "maxItems": 60,
+            "type": "array"
+           },
+           "service": {
+            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+            "type": "string"
+           }
+          },
+          "required": [
+           "service",
+           "regions",
+           "amount_minor",
+           "days",
+           "deliverables"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "proposed_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "provider_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "reliance": {
+         "type": "string"
+        },
+        "signed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "signed_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "terms": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/standing-agreements",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Propose prices and terms to a practice",
+   "permission": "institution.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "ends_on": {
+      "type": "string"
+     },
+     "max_open": {
+      "maximum": 100000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "offering_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "prices": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "days": {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "deliverables": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "expenses_minor": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "regions": {
+         "items": {
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+          "type": "string"
+         },
+         "maxItems": 60,
+         "type": "array"
+        },
+        "service": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "service",
+        "regions",
+        "amount_minor",
+        "days",
+        "deliverables"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "reliance": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "starts_on": {
+      "type": "string"
+     },
+     "terms": {
+      "maxLength": 10000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "offering_id",
+     "title",
+     "currency",
+     "prices",
+     "reliance",
+     "terms",
+     "max_open",
+     "starts_on",
+     "ends_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "prices": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "days": {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "deliverables": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "expenses_minor": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "regions": {
+         "items": {
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+          "type": "string"
+         },
+         "maxItems": 60,
+         "type": "array"
+        },
+        "service": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "service",
+        "regions",
+        "amount_minor",
+        "days",
+        "deliverables"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "proposed_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reliance": {
+      "type": "string"
+     },
+     "signed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "signed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/standing-agreements/{id}",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "One agreement",
+   "status": 200,
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "prices": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "days": {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "deliverables": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "expenses_minor": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "regions": {
+         "items": {
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+          "type": "string"
+         },
+         "maxItems": 60,
+         "type": "array"
+        },
+        "service": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "service",
+        "regions",
+        "amount_minor",
+        "days",
+        "deliverables"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "proposed_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reliance": {
+      "type": "string"
+     },
+     "signed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "signed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/standing-agreements/{id}/answer",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "Sign or decline the exact terms for the practice",
+   "permission": "mandate.accept",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "accept": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "digest",
+     "accept"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "prices": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "days": {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "deliverables": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "expenses_minor": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "regions": {
+         "items": {
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+          "type": "string"
+         },
+         "maxItems": 60,
+         "type": "array"
+        },
+        "service": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "service",
+        "regions",
+        "amount_minor",
+        "days",
+        "deliverables"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "proposed_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reliance": {
+      "type": "string"
+     },
+     "signed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "signed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/standing-agreements/{id}/end",
+   "audience": "actor",
+   "tag": "Institutions",
+   "summary": "End an agreement; signed mandates go on",
+   "permission": "mandate.accept",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "prices": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "days": {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "deliverables": {
+         "items": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "maxItems": 30,
+         "type": "array"
+        },
+        "expenses_minor": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "regions": {
+         "items": {
+          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+          "type": "string"
+         },
+         "maxItems": 60,
+         "type": "array"
+        },
+        "service": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "service",
+        "regions",
+        "amount_minor",
+        "days",
+        "deliverables"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "proposed_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reliance": {
+      "type": "string"
+     },
+     "signed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "signed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/sync/status",
    "audience": "actor",
@@ -66502,6 +71233,367 @@
        "type": "string"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/partner/v1/batches/{id}",
+   "audience": "client",
+   "tag": "Institutions",
+   "summary": "One batch and its invalid rows",
+   "permission": "portfolio.read",
+   "status": 200,
+   "response": {
+    "properties": {
+     "batch_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "batch_key": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "existing": {
+      "type": "boolean"
+     },
+     "held": {
+      "type": "boolean"
+     },
+     "invalid": {
+      "items": {
+       "properties": {
+        "errors": {
+         "items": {
+          "properties": {
+           "code": {
+            "type": "string"
+           },
+           "field": {
+            "type": "string"
+           },
+           "message": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "line": {
+         "type": "integer"
+        },
+        "row_key": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "rows_invalid": {
+      "type": "integer"
+     },
+     "rows_total": {
+      "type": "integer"
+     },
+     "rows_valid": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/partner/v1/exports/{id}",
+   "audience": "client",
+   "tag": "Institutions",
+   "summary": "One signed export",
+   "permission": "export.read",
+   "status": 200,
+   "response": {
+    "properties": {
+     "algorithm": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "portfolio_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "integer"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/partner/v1/portfolios/{id}/batches",
+   "audience": "client",
+   "tag": "Institutions",
+   "summary": "Send a batch; people of the institution approve it",
+   "permission": "batch.submit",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "batch_key": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "dry_run": {
+      "type": "boolean"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "properties": {
+        "authority_reference": {
+         "type": "string"
+        },
+        "deadline": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "jurisdiction": {
+         "type": "string"
+        },
+        "party_role": {
+         "type": "string"
+        },
+        "property_label": {
+         "type": "string"
+        },
+        "property_ref": {
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "repeat": {
+         "type": "boolean"
+        },
+        "row_key": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "maxItems": 1000,
+      "type": "array"
+     }
+    },
+    "required": [
+     "batch_key",
+     "name",
+     "rows"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "batch_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "batch_key": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "existing": {
+      "type": "boolean"
+     },
+     "held": {
+      "type": "boolean"
+     },
+     "invalid": {
+      "items": {
+       "properties": {
+        "errors": {
+         "items": {
+          "properties": {
+           "code": {
+            "type": "string"
+           },
+           "field": {
+            "type": "string"
+           },
+           "message": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "line": {
+         "type": "integer"
+        },
+        "row_key": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "rows_invalid": {
+      "type": "integer"
+     },
+     "rows_total": {
+      "type": "integer"
+     },
+     "rows_valid": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/partner/v1/portfolios/{id}/rows",
+   "audience": "client",
+   "tag": "Institutions",
+   "summary": "Progress of assignments, without people or prices",
+   "permission": "portfolio.read",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state"
+    },
+    {
+     "name": "batch_id",
+     "description": "Only this batch"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "batch_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "done_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "region": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "row_key": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
      }
     },
     "type": "object"
@@ -69112,6 +74204,198 @@
       "type": "string"
      },
      "released_by": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/institutions",
+   "audience": "internal",
+   "tag": "Institutions",
+   "summary": "Institutions for the administrator",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "applied_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "max_open": {
+         "type": "integer"
+        },
+        "max_rows": {
+         "type": "integer"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/institutions/{id}/decision",
+   "audience": "internal",
+   "tag": "Institutions",
+   "summary": "Admit, reject or suspend an institution",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision_reference": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "max_open": {
+      "maximum": 100000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "max_rows": {
+      "maximum": 1000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "outcome": {
+      "enum": [
+       "APPROVED",
+       "REJECTED",
+       "SUSPENDED"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "outcome",
+     "reason",
+     "decision_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "applied_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "max_open": {
+      "type": "integer"
+     },
+     "max_rows": {
+      "type": "integer"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "reason": {
       "type": "string"
      },
      "state": {
@@ -90469,6 +95753,8 @@
   "accounting_exports": "READY\u003eACCEPTED,READY\u003eFAILED,FAILED\u003eACCEPTED",
   "approvals": "PENDING\u003eAPPROVED,PENDING\u003eDECLINED,PENDING\u003eSTALE,APPROVED\u003eSTALE",
   "assistants": "INVITED\u003eACTIVE,INVITED\u003eDECLINED,INVITED\u003eENDED,INVITED\u003eEXPIRED,ACTIVE\u003eENDED,ACTIVE\u003eEXPIRED",
+  "batch_rows": "VALID\u003eQUEUED,VALID\u003eCANCELLED,QUEUED\u003eASSIGNED,QUEUED\u003eUNALLOCATED,QUEUED\u003eCANCELLED,UNALLOCATED\u003eQUEUED,UNALLOCATED\u003eASSIGNED,UNALLOCATED\u003eCANCELLED,ASSIGNED\u003eACCEPTED,ASSIGNED\u003eQUEUED,ACCEPTED\u003eDELIVERED,ACCEPTED\u003eCOMPLETED,ACCEPTED\u003eENDED,DELIVERED\u003eCOMPLETED,DELIVERED\u003eENDED,ENDED\u003eQUEUED,ENDED\u003eCANCELLED",
+  "batches": "DRAFT\u003eRUNNING,DRAFT\u003eCANCELLED,RUNNING\u003eFINISHED,RUNNING\u003eCANCELLED,FINISHED\u003eRUNNING",
   "bid_partners": "INVITED\u003eACCEPTED,INVITED\u003eDECLINED,INVITED\u003eREMOVED,ACCEPTED\u003eREMOVED,ACCEPTED\u003eDECLINED",
   "bids": "DRAFT\u003eSUBMITTED,DRAFT\u003eWITHDRAWN,SUBMITTED\u003eDRAFT,SUBMITTED\u003eWITHDRAWN,WITHDRAWN\u003eDRAFT,SUBMITTED\u003eINADMISSIBLE,SUBMITTED\u003eREJECTED,SUBMITTED\u003eAWARDED",
   "bookings": "PROPOSED\u003eCONFIRMED,PROPOSED\u003eCANCELLED,CONFIRMED\u003eIN_PROGRESS,CONFIRMED\u003eCANCELLED,CONFIRMED\u003ePROPOSED,CONFIRMED\u003eNO_SHOW,CONFIRMED\u003eCOMPLETED,IN_PROGRESS\u003eCOMPLETED,IN_PROGRESS\u003eCANCELLED",
@@ -90494,6 +95780,8 @@
   "external_payments": "RECORDED\u003eCONFIRMED,RECORDED\u003eREJECTED",
   "firm_invitations": "INVITED\u003eACCEPTED,INVITED\u003eDECLINED,INVITED\u003eREVOKED,INVITED\u003eEXPIRED",
   "firms": "UNVERIFIED\u003eUNDER_REVIEW,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,VERIFIED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,SUSPENDED\u003eVERIFIED,UNVERIFIED\u003eCLOSED,REJECTED\u003eCLOSED,EXPIRED\u003eCLOSED,VERIFIED\u003eCLOSED",
+  "institution_clients": "ACTIVE\u003eREVOKED",
+  "institutions": "APPLIED\u003eAPPROVED,APPLIED\u003eREJECTED,REJECTED\u003eAPPLIED,APPROVED\u003eSUSPENDED,SUSPENDED\u003eAPPROVED",
   "invoices": "DRAFT\u003eISSUED,DRAFT\u003eVOID,ISSUED\u003eVOID,ISSUED\u003ePARTIALLY_PAID,ISSUED\u003ePAID,ISSUED\u003eCREDITED,PARTIALLY_PAID\u003ePAID,PARTIALLY_PAID\u003eISSUED,PARTIALLY_PAID\u003eCREDITED,PAID\u003ePARTIALLY_PAID,PAID\u003eISSUED,PAID\u003eCREDITED",
   "leads": "NEW\u003eQUALIFIED,NEW\u003ePROPOSED,NEW\u003eLOST,QUALIFIED\u003ePROPOSED,QUALIFIED\u003eLOST,PROPOSED\u003eWON,PROPOSED\u003eLOST,LOST\u003eNEW",
   "leave_requests": "REQUESTED\u003eAPPROVED,REQUESTED\u003eDECLINED,REQUESTED\u003eCANCELLED,APPROVED\u003eCANCELLED",
@@ -90504,7 +95792,10 @@
   "offerings": "DRAFT\u003ePUBLISHED,PUBLISHED\u003ePAUSED,PAUSED\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,PAUSED\u003eWITHDRAWN,DRAFT\u003eWITHDRAWN",
   "passport_components": "PROPOSED\u003eACCEPTED,PROPOSED\u003eREJECTED,PROPOSED\u003eWITHDRAWN,ACCEPTED\u003eREVOKED,ACCEPTED\u003eSUPERSEDED,ACCEPTED\u003eWITHDRAWN",
   "payouts": "REQUESTED\u003eAPPROVED,REQUESTED\u003eREJECTED,APPROVED\u003eREJECTED,APPROVED\u003eSUBMITTED,APPROVED\u003eUNKNOWN,UNKNOWN\u003eSUBMITTED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,SUBMITTED\u003ePAID,SUBMITTED\u003eFAILED,SUBMITTED\u003eUNKNOWN,PAID\u003eFAILED",
+  "portfolio_exports": "READY\u003eREVOKED",
   "portfolio_items": "REQUESTED\u003ePERMITTED,REQUESTED\u003eREFUSED,REQUESTED\u003eWITHDRAWN,PERMITTED\u003eWITHDRAWN",
+  "portfolio_statements": "OPEN\u003eAPPROVED",
+  "portfolios": "ACTIVE\u003eCLOSED",
   "protected_reports": "RECEIVED\u003eUNDER_REVIEW,RECEIVED\u003eCLOSED,UNDER_REVIEW\u003eCLOSED",
   "quotes": "DRAFT\u003eISSUED,DRAFT\u003eWITHDRAWN,ISSUED\u003eACCEPTED,ISSUED\u003eDECLINED,ISSUED\u003eWITHDRAWN,ISSUED\u003eEXPIRED,ISSUED\u003eSUPERSEDED",
   "reports": "DRAFT\u003eREVIEW,DRAFT\u003eWITHDRAWN,REVIEW\u003eDRAFT,REVIEW\u003eFINAL,FINAL\u003eDRAFT,FINAL\u003eSIGNED,SIGNED\u003eSUPERSEDED,SIGNED\u003eWITHDRAWN,SIGNED\u003eQUARANTINED,QUARANTINED\u003eSIGNED,QUARANTINED\u003eWITHDRAWN",
@@ -90512,8 +95803,11 @@
   "reviews": "PUBLISHED\u003eHIDDEN,HIDDEN\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,WITHDRAWN\u003ePUBLISHED",
   "room_questions": "OPEN\u003eANSWERED",
   "service_requests": "OPEN\u003eQUOTED,OPEN\u003eDECLINED,OPEN\u003eREFERRED,OPEN\u003eWITHDRAWN,OPEN\u003eEXPIRED,QUOTED\u003eOPEN,QUOTED\u003eACCEPTED,QUOTED\u003eDECLINED,QUOTED\u003eREFERRED,QUOTED\u003eWITHDRAWN,QUOTED\u003eEXPIRED",
+  "standing_agreements": "PROPOSED\u003eACTIVE,PROPOSED\u003eDECLINED,ACTIVE\u003eENDED,PROPOSED\u003eENDED",
   "tasks": "OPEN\u003eIN_PROGRESS,OPEN\u003eDONE,OPEN\u003eCANCELLED,IN_PROGRESS\u003eOPEN,IN_PROGRESS\u003eDONE,IN_PROGRESS\u003eCANCELLED,DONE\u003eOPEN",
   "tenders": "DRAFT\u003eOPEN,DRAFT\u003eCANCELLED,OPEN\u003eEVALUATION,OPEN\u003ePRICED,OPEN\u003eCANCELLED,EVALUATION\u003ePRICED,EVALUATION\u003eCANCELLED,PRICED\u003eAWARDED,PRICED\u003eCANCELLED",
+  "webhook_deliveries": "PENDING\u003eDELIVERED,PENDING\u003eDEAD,PENDING\u003eCANCELLED",
+  "webhooks": "UNVERIFIED\u003eACTIVE,UNVERIFIED\u003eREVOKED,ACTIVE\u003eREVOKED",
   "work_entries": "DRAFT\u003eSUBMITTED,DRAFT\u003eDELETED,SUBMITTED\u003eAPPROVED,SUBMITTED\u003eREJECTED,SUBMITTED\u003eDRAFT,REJECTED\u003eDRAFT,REJECTED\u003eDELETED,APPROVED\u003eLOCKED,LOCKED\u003eAPPROVED,APPROVED\u003eCORRECTED",
   "workspace_memberships": "ACTIVE\u003eSUSPENDED,SUSPENDED\u003eACTIVE,ACTIVE\u003eREVOKED,SUSPENDED\u003eREVOKED,ACTIVE\u003eLEFT,SUSPENDED\u003eLEFT,REVOKED\u003eACTIVE,LEFT\u003eACTIVE"
  }

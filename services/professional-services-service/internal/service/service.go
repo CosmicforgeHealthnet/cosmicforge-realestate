@@ -21,6 +21,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/directory"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/engagements"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/enterprise"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/evidence"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/firmops"
@@ -62,6 +63,7 @@ type modules struct {
 	continuity  *continuity.Module
 	passport    *passport.Module
 	learning    *learning.Module
+	enterprise  *enterprise.Module
 }
 
 func build(a *accounts.Module, loader *config.Loader) modules {
@@ -98,11 +100,14 @@ func build(a *accounts.Module, loader *config.Loader) modules {
 	if a != nil {
 		a.Blockers = append(a.Blockers, m.learning.Blockers)
 	}
+	m.enterprise = enterprise.New(loader)
+	m.enterprise.Engagements, m.enterprise.Finance = m.engagements, m.finance
+	m.workspaces.Blockers = append(m.workspaces.Blockers, m.enterprise.Blockers)
 	return m
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes(), m.continuity.Routes(), m.passport.Routes(), m.learning.Routes(), timeline.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes(), m.continuity.Routes(), m.passport.Routes(), m.learning.Routes(), m.enterprise.Routes(), timeline.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -140,7 +145,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), system(mods.tenders.Sweep), system(mods.quality.Sweep), system(mods.contact.Sweep), system(mods.continuity.Sweep), system(mods.passport.Sweep), system(mods.learning.Sweep), evidence.SyncHolds(e), e.DeliverNotices, e.ReadDeliveries}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), system(mods.tenders.Sweep), system(mods.quality.Sweep), system(mods.contact.Sweep), system(mods.continuity.Sweep), system(mods.passport.Sweep), system(mods.learning.Sweep), system(mods.enterprise.Sweep), evidence.SyncHolds(e), e.DeliverNotices, e.ReadDeliveries}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {
@@ -152,8 +157,9 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 			if mods.reports.Signer, err = reports.NewSigner(rt.Cfg.Loader.String("PROFESSIONAL_REPORT_SIGNING_KEY_ID", ""), rt.Cfg.Loader.String("PROFESSIONAL_REPORT_SIGNING_KEY", "")); err != nil {
 				return app, err
 			}
-			mods.learning.Signer = mods.reports.Signer
+			mods.learning.Signer, mods.enterprise.Signer = mods.reports.Signer, mods.reports.Signer
 		}
+		e.ClientAuth, rt.BodyLimit = mods.enterprise.Authenticate, core.MaxImport
 		routes := mods.routes()
 		app.ActorMiddleware = m.Guard
 		app.Public = func(r chi.Router) { core.Mount(e, r, routes, core.Public, core.Client) }
@@ -184,6 +190,10 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 				// Codes are hashed with the API's token key, so the API resends them.
 				if _, err := rt.Leased(ctx, "identity", m.Sweep); err != nil && !errors.Is(err, context.Canceled) {
 					rt.Log.Warn("identity sweep failed", "error", err)
+				}
+				// Only the API holds the key that signs callbacks.
+				if _, err := rt.Leased(ctx, "webhooks", system(mods.enterprise.Deliver)); err != nil && !errors.Is(err, context.Canceled) {
+					rt.Log.Warn("webhook delivery failed", "error", err)
 				}
 			}
 		}()
