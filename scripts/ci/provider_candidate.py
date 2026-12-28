@@ -24,7 +24,7 @@ GATEWAY = "api-gateway"
 IMAGES = {GATEWAY, *OWNERS}
 DIGESTS = {name.upper().replace("-", "_") + "_DIGEST" for name in IMAGES}
 MODULES = {"shared/go", "gateway/api-gateway", *("services/" + name for name in OWNERS)}
-SUITES = ("platform", "provider")
+SUITES = ("platform", "professional", "provider")
 CARRIER_PACKAGE = "services/vendor-artisan-service/internal/usecases"
 CARRIER_TEST = "TestCarrierFixtureIsolation"
 LOGS = {f"backend-tests-{index}" for index in range(12)} | {"backend-tests-e2e-" + s for s in SUITES}
@@ -35,6 +35,12 @@ INPUTS = ("docs/architecture/DATABASE_OWNERSHIP.md", ".github/workflows/images.y
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def suite_of(test):
+    if re.match(r"^Test(Vendor|Provider|CombinedCheckout)", test):
+        return "provider"
+    return "professional" if test.startswith("TestProfessional") else "platform"
 
 
 def manifest(text, sha):
@@ -74,12 +80,12 @@ def layout(root):
     for wf, job in (("backend", "lint"), ("security", "govulncheck")):
         checks = matrix(wf, job, "module")
         require(len(checks) == 13 and set(checks) == MODULES | {"tests/e2e"}, "Incomplete module checks")
-    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected both process suites")
+    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected all three process suites")
     processes = yaml.safe_load((root / ".github/workflows/backend.yml").read_text(encoding="utf-8"))["jobs"]["processes"]
     switch = "CF_E2E_PROPERTY_OPERATIONS"
     require(processes.get("env", {}).get(switch) == "1" and all(
         switch not in step.get("env", {}) and switch not in step.get("run", "")
-        for step in processes.get("steps", [])), "Both main process suites must select the consolidated fixture")
+        for step in processes.get("steps", [])), "Every process suite must select the consolidated fixture")
     return {"database_owners": dict(rows), "backend_modules": modules,
             "configuration_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
                                      for name in INPUTS + ("infrastructure/docker/staging/docker-compose.yml",)}}
@@ -210,7 +216,7 @@ class LogAudit:
                             "Incorrect process inventory")
                     inventory.add(name)
             require(inventory and (not self.process or inventory == self.process),
-                    "The two process inventories must agree")
+                    "The process inventories must agree")
             self.process = inventory
 
     def observe(self, path, record):
@@ -262,8 +268,7 @@ class LogAudit:
             require(case in self.starts and case not in self.finishes, "Missing test start or duplicate result")
             self.finishes.add(case)
             if module == "tests/e2e" and "/" not in test:
-                suite = "provider" if re.match(r"^Test(Vendor|Provider|CombinedCheckout)", test) else "platform"
-                require(name == "backend-tests-e2e-" + suite and package == root, "Wrong process suite")
+                require(name == "backend-tests-e2e-" + suite_of(test) and package == root, "Wrong process suite")
                 self.observations.add(test)
         elif action == "output":
             require(case in self.starts and case not in self.finishes, "Unbound test observation")
@@ -284,7 +289,7 @@ def gaps(evidence):
             or set(evidence.get("backend_modules", [])) != MODULES or len(evidence.get("backend_modules", [])) != 12):
         problems.append("exact consolidated ownership, images and test module set")
     if set(evidence.get("passing_logs", [])) != LOGS:
-        problems.append("twelve module and two process logs")
+        problems.append("twelve module and three process logs")
     expected = {f"{name}/test-results.jsonl" for name in LOGS}
     inventories = {f"backend-tests-e2e-{suite}/test-inventory.jsonl" for suite in SUITES}
     for key, names in (("test_logs_sha256", expected), ("test_inventories_sha256", inventories)):

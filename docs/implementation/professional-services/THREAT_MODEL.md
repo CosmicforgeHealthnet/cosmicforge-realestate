@@ -15,6 +15,7 @@ terms, payment instructions, and the reputation of real professionals.
 | Two accounts claim one licence | The later claim is quarantined; an unverified claim cannot block the real holder |
 | Verification answer swapped between subjects | A decision counts only for the exact case, type, subject and reference that was submitted |
 | Other tenants' records | Every query carries the workspace; a foreign id answers "not found" |
+| A client names a property, sale or project of somebody else | The service that owns the record proves the person's right to it before the call, and states only what it proved; Marketplace may not claim an owner's role |
 | Forged caller, actor or audience | Signed service tokens with one audience; actor headers are ignored |
 | Evidence leaks through events, logs or notices | Events carry ids and states; notices never carry evidence, amounts or parties |
 | Duplicate or raced commands | Idempotency keys, row locks, optimistic versions, database state guards |

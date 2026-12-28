@@ -93,7 +93,7 @@ class CandidateEvidenceTest(unittest.TestCase):
         workflow_path = self.root / ".github/workflows/backend.yml"
         source = workflow_path.read_text(encoding="utf-8")
         workflow_path.write_text(source.replace("CF_E2E_PROPERTY_OPERATIONS", "UNRELATED"), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Both main process suites"):
+        with self.assertRaisesRegex(ValueError, "Every process suite"):
             profile.layout(self.root)
         workflow_path.write_text(source, encoding="utf-8")
         write(profile.INPUTS[0], owners.replace("property_operations_db", "individual_owner_db"))
@@ -184,12 +184,12 @@ class CandidateEvidenceTest(unittest.TestCase):
                 records += results(profile.CARRIER_PACKAGE, {profile.CARRIER_TEST})
                 self.vendor = self.root / f"backend-tests-{i}" / "test-results.jsonl"
             write(f"backend-tests-{i}", "test-results.jsonl", records or results(module, {"TestFixture"}))
+        named["tests/e2e"].add("TestProfessionalRemoteOwnerRealProcess")
         for suite in profile.SUITES:
             log = "backend-tests-e2e-" + suite
             write(log, "test-inventory.jsonl", [{"Package":GO+"tests/e2e", "Output":name}
                                                 for name in sorted(named["tests/e2e"])])
-            selected = {name for name in named["tests/e2e"]
-                        if bool(re.match("^Test(Vendor|Provider|CombinedCheckout)", name)) == (suite == "provider")}
+            selected = {name for name in named["tests/e2e"] if profile.suite_of(name) == suite}
             write(log, "test-results.jsonl", results("tests/e2e", selected))
         self.host = self.root / ("backend-tests-" + str(self.modules.index(profile.HOST))) / "test-results.jsonl"
 

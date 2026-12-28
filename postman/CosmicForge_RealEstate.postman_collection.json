@@ -799834,7 +799834,7 @@
                 "description": "Record a payment made outside the platform, with evidence",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"media_id\": \"{{id}}\",\n  \"method\": \"BANK_TRANSFER\",\n  \"paid_on\": \"\",\n  \"reference\": \"\"\n}",
+                  "raw": "{\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"media_id\": \"{{id}}\",\n  \"method\": \"BANK_TRANSFER\",\n  \"paid_on\": \"\",\n  \"reference\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

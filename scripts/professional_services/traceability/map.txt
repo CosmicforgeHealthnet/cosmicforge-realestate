@@ -1,0 +1,279 @@
+# id | contract terms | tests | note
+# Every term must occur in the exported contract (or, for an answer code, in the
+# code) and in the source of at least one named test. Every named test must
+# exist and pass. The status of a line is computed, never written here; the
+# note may start with "BLOCKER:" or "EQUIVALENT:" or "EXTERNAL:".
+V5-01-01 | LAWYER SURVEYOR VALUER INSPECTOR STRUCTURAL_ENGINEER QUANTITY_SURVEYOR ENVIRONMENTAL_ASSESSOR | TestPSVocabulary TestPS01ProfessionEligibilityAndScope TestPS08ParcelSurveyBoundaryAndEvidence TestPS09ValuationTraceabilityAndValidity |
+V5-01-02 | jurisdiction NOT_ELIGIBLE | TestPS01ProfessionEligibilityAndScope TestPS02ExpiryRevocation |
+V5-01-03 | RENTAL SALE COMMERCIAL LAND DEVELOPMENT INSURANCE DISPUTES | TestPSVocabulary |
+V5-01-04 | limitations reliance | TestPS14SignedReportIntegrityAndLifecycle TestPS25PassportAndPublicationTrustGate |
+V5-02-01 | licence_number issuing_body jurisdiction practice_address qualifications specialisations years_experience professional_references PROFESSIONAL_INDEMNITY | TestPSVocabulary TestPS02CredentialAndFirmVerification |
+V5-02-02 | registration_number PARTNER BENEFICIAL_OWNER SIGNATORY ownership_bps | TestPSVocabulary TestPS02CredentialAndFirmVerification TestPS02WorkspacesFirmsAndSuccession TestProfessionalRemoteOwnerRealProcess |
+V5-02-03 | expires_at DISCIPLINARY_STATUS refresh | TestPS02ExpiryRevocation TestPS02CredentialAndFirmVerification TestPS03VerifiedDirectoryAndDiscovery TestPSVocabulary |
+V5-02-04 | beneficiary_ref payees | TestPS16FinancialLifecycleAndIsolation TestProfessionalCustomerJourneyRealProcess |
+V5-03-01 | description service jurisdictions | TestPS03VerifiedDirectoryAndDiscovery |
+V5-03-02 | RESIDENTIAL COMMERCIAL LAND DEVELOPMENT HOSPITALITY DISPUTES VALUATION | TestPSVocabulary |
+V5-03-03 | turnaround_days consultation_modes fee_basis languages accessibility VIDEO | TestPSVocabulary TestPS03VerifiedDirectoryAndDiscovery |
+V5-03-04 | rating complaints completed | TestPS17ReputationComplaintsAndRestriction TestPS14FindingsHistoryAndTrackRecord |
+V5-03-05 | offerings requests replacement | TestPS03VerifiedDirectoryAndDiscovery TestPS17ReputationComplaintsAndRestriction TestProfessionalCustomerJourneyRealProcess TestProfessionalSourcesRealProcess |
+V5-04-01 | scope deliverables property_ref party_role deadline lines | TestPS04QuoteConflictMandateLifecycle TestPS04FeeBasesDeclineAndExpiry TestPSVocabulary |
+V5-04-02 | conflicts statement interests | TestPS04QuoteConflictMandateLifecycle TestPS04IndependenceAcrossWorkspaces |
+V5-04-03 | DECLINED REFERRED OUTSIDE_COMPETENCE messages changes | TestPS04QuoteConflictMandateLifecycle TestPSVocabulary |
+V5-04-04 | FIXED HOURLY MILESTONE expense_cap_minor | TestPS04FeeBasesDeclineAndExpiry |
+V5-04-05 | terms_digest confidential reliance TERMINATED | TestPS04QuoteConflictMandateLifecycle TestPSVocabulary |
+V5-04-06 | joint_group joint_lead | TestPS04QuoteConflictMandateLifecycle TestPS27TenderCompetitionAndConsortium TestPSVocabulary |
+V5-05-01 | PROPERTY OWNERSHIP IDENTITY TITLE SURVEY PLANNING BUILDING AGREEMENT PAYMENT DISPUTE | TestPSVocabulary |
+V5-05-02 | requests questions answer notes assess | TestPS05DataRoomIsolationAndEvidence |
+V5-05-03 | grants expires_at VIEW DOWNLOAD watermark access-history | TestPS05DataRoomIsolationAndEvidence TestPS14FindingsHistoryAndTrackRecord |
+V5-05-04 | sha256 provenance document_date UNAVAILABLE | TestPS05DataRoomIsolationAndEvidence TestPSVocabulary |
+V5-05-05 | notes privileged | TestPS05DataRoomIsolationAndEvidence TestPS19PrivacyDisputeAndFraudControls |
+V5-05-06 | attachments sign | TestPS14SignedReportIntegrityAndLifecycle |
+V5-06-01 | reviews outcome ACCEPTABLE | TestPS06ConveyancingClosingAndNotice |
+V5-06-02 | SELLER BUYER OWNER LANDLORD TENANT DEVELOPER OPERATOR MANAGER SIGNATORY authority_verified | TestPS06ConveyancingClosingAndNotice TestPSVocabulary |
+V5-06-03 | PURCHASE TENANCY COMMERCIAL_LEASE LAND_LEASE MANAGEMENT_MANDATE DEVELOPMENT HOSPITALITY PREPARED REVIEWED | TestPSVocabulary TestPS06ConveyancingClosingAndNotice |
+V5-06-04 | OFFER DUE_DILIGENCE COMPLETION lines | TestPS06ConveyancingClosingAndNotice TestPSVocabulary |
+V5-06-05 | CONSENT STAMP_DUTY REGISTRATION PERFECTION POST_COMPLETION | TestPS06ConveyancingClosingAndNotice TestPSVocabulary |
+V5-06-06 | notices method response DISPUTE | TestPS06ConveyancingClosingAndNotice TestPSVocabulary |
+V5-06-07 | LEGAL_OPINION severity recommendation limitations | TestPS06ConveyancingClosingAndNotice TestPSVocabulary |
+V5-07-01 | CHARTING DEED CERTIFICATE_OF_OCCUPANCY GOVERNOR_CONSENT GAZETTE EXCISION ROOT_ALLOCATION PROBATE CUSTOMARY_GRANT | TestPS07TitleChainEncumbranceAndExpiry TestPSVocabulary |
+V5-07-02 | MORTGAGE CHARGE LIEN CAVEAT LITIGATION ACQUISITION REVOCATION COMPETING_CLAIM | TestPS07TitleChainEncumbranceAndExpiry TestPSVocabulary |
+V5-07-03 | SELLER_IDENTITY OWNER_IDENTITY PROPERTY_DESCRIPTION SIGNATURE | TestPS07TitleChainEncumbranceAndExpiry TestPSVocabulary |
+V5-07-04 | official_reference searched_on result risk INCOMPLETE | TestPS07TitleChainEncumbranceAndExpiry TestPSVocabulary TestPS14FindingsHistoryAndTrackRecord |
+V5-07-05 | search_valid_days | TestPS07TitleChainEncumbranceAndExpiry |
+V5-07-06 | limitations | TestPS07TitleChainEncumbranceAndExpiry |
+V5-08-01 | plan_number parcel_ref block scheme points beacon area_unit | TestPS08ParcelSurveyBoundaryAndEvidence TestPSVocabulary |
+V5-08-02 | DISPUTED_BEACON ACCESS EASEMENT RIGHT_OF_WAY ENCROACHMENT | TestPS08ParcelSurveyBoundaryAndEvidence TestPSVocabulary |
+V5-08-03 | CHARTING ACQUISITION | TestPSVocabulary TestPS07TitleChainEncumbranceAndExpiry |
+V5-08-04 | FIELD accuracy_mm latitude PHOTO | TestPS08ParcelSurveyBoundaryAndEvidence TestPS15CalendarConcurrencyAndVisit TestPSVocabulary |
+V5-08-05 | OVERLAP correction | TestPS08ParcelSurveyBoundaryAndEvidence TestPSVocabulary |
+V5-08-06 | SURVEY_REPORT | TestPS08ParcelSurveyBoundaryAndEvidence |
+V5-09-01 | RENT SALE INSURANCE HOSPITALITY DEVELOPMENT | TestPSVocabulary |
+V5-09-02 | purpose valuation_date basis inspected comparables | TestPS09ValuationTraceabilityAndValidity |
+V5-09-03 | MARKET_RENT MARKET_VALUE REINSTATEMENT_COST COMPARISON INCOME COST RESIDUAL DCF | TestPS09ValuationTraceabilityAndValidity TestPSVocabulary |
+V5-09-04 | occupancy interest TENANTED | TestPS09ValuationTraceabilityAndValidity TestPSVocabulary |
+V5-09-05 | valid_days VALUATION_REPORT | TestPS09ValuationTraceabilityAndValidity |
+V5-09-06 | independent disclosure fee_depends_on_value | TestPS09ValuationTraceabilityAndValidity TestPSVocabulary |
+V5-10-01 | PRE_RENTAL PRE_PURCHASE MOVE_IN MOVE_OUT HANDOVER MAINTENANCE SAFETY INSURANCE | TestPSVocabulary | Snagging is a HANDOVER inspection with defects and a reinspection.
+V5-10-02 | checks room | TestPS10InspectionDefectAndDanger TestPSVocabulary |
+V5-10-03 | code items area | TestPSVocabulary TestPS10InspectionDefectAndDanger | The checklist template names the systems.
+V5-10-04 | PHOTO readings meter severity recommendation latitude | TestPS10InspectionDefectAndDanger TestPS15CalendarConcurrencyAndVisit TestPSVocabulary TestPS14FindingsHistoryAndTrackRecord |
+V5-10-05 | immediate_danger escalations | TestPS10InspectionDefectAndDanger |
+V5-10-06 | priority URGENT referrals | TestPS10InspectionDefectAndDanger |
+V5-10-07 | INSPECTION_REPORT acknowledge REINSPECTION | TestPS10InspectionDefectAndDanger TestPS14SignedReportIntegrityAndLifecycle TestPSVocabulary |
+V5-11-01 | ESTIMATE LIFECYCLE ceiling_minor | TestPS11BOQCostPlanAndVariation TestPSVocabulary TestPS14FindingsHistoryAndTrackRecord |
+V5-11-02 | MATERIAL LABOUR quantity rate_minor contingency_bps tax_bps lead_days | TestPS11BOQCostPlanAndVariation TestPSVocabulary |
+V5-11-03 | tenders bidder variations | TestPS11BOQCostPlanAndVariation |
+V5-11-04 | CERTIFIED COST_CERTIFICATE | TestPS11BOQCostPlanAndVariation TestPSVocabulary |
+V5-11-05 | FINAL_ACCOUNT delay_days cost_to_complete | TestPS11BOQCostPlanAndVariation TestPSVocabulary |
+V5-11-06 | COST_REPORT lines | TestPS11BOQCostPlanAndVariation TestPSVocabulary TestPS14FindingsHistoryAndTrackRecord |
+V5-12-01 | permits SPECIFICATION budget_minor stages | TestPS12ProgressCertificationAndHandover TestPS23PlanningPermitLifecycle TestPSVocabulary TestPS14FindingsHistoryAndTrackRecord |
+V5-12-02 | observations STAGE_CERTIFICATE variance | TestPS12ProgressCertificationAndHandover TestProfessionalRemoteOwnerRealProcess |
+V5-12-03 | releases recommended_minor | TestPS12ProgressCertificationAndHandover |
+V5-12-04 | MONITORING_REPORT quality risks | TestPS12ProgressCertificationAndHandover TestPS24ConstructionProjectIntelligence TestPSVocabulary |
+V5-12-05 | defects REPAIRED handover | TestPS12ProgressCertificationAndHandover TestPS24ConstructionProjectIntelligence TestPS10InspectionDefectAndDanger |
+V5-12-06 | warranties ends_on | TestPS24ConstructionProjectIntelligence TestVendorArtisanPublicRouteCompatibility |
+V5-13-01 | FLOOD DRAINAGE ENVIRONMENTAL STRUCTURAL FIRE ACCESSIBILITY ENERGY PEST | TestPSVocabulary |
+V5-13-02 | WRONG_DISCIPLINE | TestPS13SpecialistAssessmentAndEscalation TestPS01ProfessionEligibilityAndScope  |
+V5-13-03 | measurements severity site_visited immediate_danger | TestPS10InspectionDefectAndDanger TestPS13SpecialistAssessmentAndEscalation |
+V5-13-04 | escalations immediate_danger | TestPS13SpecialistAssessmentAndEscalation TestPS10InspectionDefectAndDanger |
+V5-13-05 | ASSESSMENT_REPORT previous_id | TestPS13SpecialistAssessmentAndEscalation TestPS14WithdrawalReassessmentAndRepresentative |
+V5-14-01 | title purpose scope signers | TestPS14SignedReportIntegrityAndLifecycle |
+V5-14-02 | methodology findings assumptions limitations recommendation evidence_ids | TestPS14SignedReportIntegrityAndLifecycle TestPS14FindingsHistoryAndTrackRecord |
+V5-14-03 | corrections SUPERSEDED WITHDRAWN query | TestPS14SignedReportIntegrityAndLifecycle TestPS14WithdrawalReassessmentAndRepresentative |
+V5-14-04 | revision manifest_digest signature | TestPS14SignedReportIntegrityAndLifecycle TestPS14FindingsHistoryAndTrackRecord |
+V5-14-05 | property_ref origin_type case_id | TestPS14SignedReportIntegrityAndLifecycle TestPS25PassportAndPublicationTrustGate |
+V5-14-06 | exports ORIGINAL REDACTED | TestPS14SignedReportIntegrityAndLifecycle |
+V5-15-01 | CONSULTATION DOCUMENT_REVIEW SITE_VISIT REGISTRY_VISIT CLOSING | TestPSVocabulary TestPS15CalendarConcurrencyAndVisit |
+V5-15-02 | availability directions access_requirements attendee_name confirm | TestPS15CalendarConcurrencyAndVisit TestPSVocabulary |
+V5-15-03 | CHECK_IN CHECK_OUT DELAY NO_ACCESS reschedule | TestPS15CalendarConcurrencyAndVisit TestPSVocabulary |
+V5-15-04 | REMOTE representative_id | TestPS15CalendarConcurrencyAndVisit TestPS18ContextConsentAndNotifications TestPSVocabulary TestPS14WithdrawalReassessmentAndRepresentative |
+V5-15-05 | NOTE tasks | TestPSVocabulary TestPS21FirmCRMERPAndIsolation |
+V5-16-01 | FIXED HOURLY MILESTONE REPORT VISIT EXPENSE | TestPS04FeeBasesDeclineAndExpiry TestPS21FirmCRMERPAndIsolation TestPSVocabulary |
+V5-16-02 | instalments invoices issue RETAINER | TestPS16FinancialLifecycleAndIsolation TestPSVocabulary |
+V5-16-03 | dispute refunds statement credit-notes no-show-fee | TestPS16FinancialLifecycleAndIsolation TestPS15CalendarConcurrencyAndVisit |
+V5-16-04 | taxes statement | TestPS16FinancialLifecycleAndIsolation |
+V5-16-05 | NOT_AGREED CHARGE_NOT_APPROVED | TestPS16FinancialLifecycleAndIsolation TestPS04QuoteConflictMandateLifecycle |
+V5-17-01 | communication timeliness clarity professionalism quality | TestPS17ReputationComplaintsAndRestriction |
+V5-17-02 | reply challenge FACTUALLY_WRONG appeal | TestPS17ReputationComplaintsAndRestriction |
+V5-17-03 | DELAY complaints corrections regulator | TestPS17ReputationComplaintsAndRestriction TestPS14SignedReportIntegrityAndLifecycle |
+V5-17-04 | restrictions lift | TestPS17ReputationComplaintsAndRestriction TestPS02ExpiryRevocation TestPS03VerifiedDirectoryAndDiscovery |
+V5-17-05 | handover | TestPS17ReputationComplaintsAndRestriction |
+V5-18-01 | notices | TestPS18ContextConsentAndNotifications TestProfessionalCustomerJourneyRealProcess |
+V5-18-02 | conversations subject_type REQUEST MANDATE BOOKING COMPLAINT | TestPS18ContextConsentAndNotifications TestPSVocabulary |
+V5-18-03 | photo_media_id preferred_name locale quiet_from screen_reader | TestPS18ContextConsentAndNotifications TestPSVocabulary |
+V5-18-04 | sms_consent whatsapp_consent email push | TestPS18ContextConsentAndNotifications TestPSVocabulary | Delivery by SMS or WhatsApp needs an activated provider.
+V5-18-05 | voice video consent | TestPS18ContextConsentAndNotifications |
+V5-19-01 | PRIVILEGED SEALED | TestPS05DataRoomIsolationAndEvidence TestPS19PrivacyDisputeAndFraudControls TestPSVocabulary |
+V5-19-02 | purpose EVIDENCE_NOT_FOUND | TestPS05DataRoomIsolationAndEvidence |
+V5-19-03 | FORGED IMPERSONATION CONFLICT BRIBERY UNSAFE_PROPERTY | TestPS19PrivacyDisputeAndFraudControls TestPSVocabulary |
+V5-20-01 | ACCESSIBLE plain_summary | TestPS20AccessibleAssistedClosure TestPS14SignedReportIntegrityAndLifecycle |
+V5-20-02 | close handover | TestPS20AccessibleAssistedClosure TestPS17ReputationComplaintsAndRestriction |
+V5-20-03 | succession | TestPS02WorkspacesFirmsAndSuccession TestPS20AccessibleAssistedClosure |
+
+# Purpose areas: one line for each section of the original document.
+V5-P01 | | TestPS01ProfessionEligibilityAndScope TestPSVocabulary |
+V5-P02 | | TestPS02NativeAuthLifecycle TestPS02CredentialAndFirmVerification TestPS02ExpiryRevocation TestProfessionalRemoteOwnerRealProcess |
+V5-P03 | | TestPS03VerifiedDirectoryAndDiscovery TestCustomersReachProfessionals TestProfessionalCustomerJourneyRealProcess |
+V5-P04 | | TestPS04QuoteConflictMandateLifecycle TestPS04FeeBasesDeclineAndExpiry TestProfessionalSourcesRealProcess |
+V5-P05 | | TestPS05DataRoomIsolationAndEvidence TestPS05ClientUploads |
+V5-P06 | | TestPS06ConveyancingClosingAndNotice |
+V5-P07 | | TestPS07TitleChainEncumbranceAndExpiry TestProfessionalRemoteOwnerRealProcess |
+V5-P08 | | TestPS08ParcelSurveyBoundaryAndEvidence |
+V5-P09 | | TestPS09ValuationTraceabilityAndValidity |
+V5-P10 | | TestPS10InspectionDefectAndDanger |
+V5-P11 | | TestPS11BOQCostPlanAndVariation TestIndependentProjectVariation |
+V5-P12 | | TestPS12ProgressCertificationAndHandover TestBusinessProjectCertifiedMilestone |
+V5-P13 | | TestPS13SpecialistAssessmentAndEscalation |
+V5-P14 | | TestPS14SignedReportIntegrityAndLifecycle TestPS14WithdrawalReassessmentAndRepresentative |
+V5-P15 | | TestPS15CalendarConcurrencyAndVisit TestPS15ClockChanges |
+V5-P16 | | TestPS16FinancialLifecycleAndIsolation TestPS16ExternalPaymentConflict TestProfessionalCustomerJourneyRealProcess |
+V5-P17 | | TestPS17ReputationComplaintsAndRestriction |
+V5-P18 | | TestPS18ContextConsentAndNotifications |
+V5-P19 | | TestPS19PrivacyDisputeAndFraudControls TestPS19QuarantineDecisions |
+V5-P20 | | TestPS20AccessibleAssistedClosure |
+
+# The five primary journeys of the original document.
+V5-J01 | | TestPS07TitleChainEncumbranceAndExpiry TestPS06ConveyancingClosingAndNotice TestProfessionalRemoteOwnerRealProcess |
+V5-J02 | | TestPS08ParcelSurveyBoundaryAndEvidence TestPS15CalendarConcurrencyAndVisit |
+V5-J03 | | TestPS10InspectionDefectAndDanger TestProfessionalSourcesRealProcess |
+V5-J04 | | TestPS09ValuationTraceabilityAndValidity TestPS14SignedReportIntegrityAndLifecycle |
+V5-J05 | | TestPS12ProgressCertificationAndHandover TestBusinessProjectCertifiedMilestone TestVendorArtisanPublicRouteCompatibility |
+
+# The five integration rules of the original document.
+V5-I01 | | TestPS02CredentialAndFirmVerification TestPS02ExpiryRevocation TestProfessionalRemoteOwnerRealProcess |
+V5-I02 | | TestOwnerWorksWithProfessionals TestCompanyWorksWithProfessionals TestCustomersReachProfessionals TestProfessionalSourcesRealProcess |
+V5-I03 | | TestPS16FinancialLifecycleAndIsolation TestProfessionalPayers TestProfessionalCustomerJourneyRealProcess |
+V5-I04 | | TestPS18ContextConsentAndNotifications TestProfessionalClientNoticeIssuer |
+V5-I05 | | TestProfessionalServicesOversight TestPS19QuarantineDecisions |
+
+# Security, data, interface and flow rules.
+PS-SEC-01 | | TestPS02NativeAuthLifecycle TestPS02ThrottlingAndEmailChange TestPS01ProfessionEligibilityAndScope |
+PS-SEC-02 | | TestPS02WorkspacesFirmsAndSuccession TestPSSECActorAndServiceBoundary TestProfessionalRemoteOwnerRealProcess |
+PS-SEC-03 | | TestPSSECActorAndServiceBoundary TestPS01ProfessionEligibilityAndScope TestPS05DataRoomIsolationAndEvidence TestPS16FinancialLifecycleAndIsolation |
+PS-SEC-04 | | TestPS02WorkspacesFirmsAndSuccession TestPSSECActorAndServiceBoundary TestPSAPIRoutesAreUnique |
+PS-SEC-05 | | TestPSMigrationPopulatedUpgrade TestPS02NativeAuthLifecycle TestPS02WorkspacesFirmsAndSuccession |
+PS-DATA-01 | | TestPSStateMachinesMatchTriggers TestGuardedUpdatesAdvanceTheVersion TestPSMigrationPopulatedUpgrade |
+PS-DATA-02 | | TestPS05DataRoomIsolationAndEvidence TestPS19PrivacyDisputeAndFraudControls TestPS20AccessibleAssistedClosure |
+PS-API-01 | | TestPSAPIRoutesAreUnique TestPSSECActorAndServiceBoundary TestPS04QuoteConflictMandateLifecycle |
+PS-API-02 | | TestPSAPIRoutesAreUnique TestPS32ScaleRecoveryAndConsistency TestOwnerEngagementsOverRealJetStream TestPS32OperationsShowAndRetry | The contract workflow regenerates every contract and fails on a difference.
+PS-FLOW-01 | | TestPS04QuoteConflictMandateLifecycle TestProfessionalSourcesRealProcess TestProfessionalCustomerJourneyRealProcess TestPS21OffPlatformClient |
+PS-FLOW-02 | | TestPS04QuoteConflictMandateLifecycle TestPS14SignedReportIntegrityAndLifecycle TestPS17ReputationComplaintsAndRestriction |
+PS-FLOW-03 | | TestPS04FeeBasesDeclineAndExpiry TestPS21OffPlatformClient TestPS18ContextConsentAndNotifications |
+
+# Service requirements.
+PS-01 | | TestPS01ProfessionEligibilityAndScope TestPSVocabulary |
+PS-02 | | TestPS02NativeAuthLifecycle TestPS02CredentialAndFirmVerification TestPS02WorkspacesFirmsAndSuccession TestPS02ExpiryRevocation |
+PS-03 | | TestPS03VerifiedDirectoryAndDiscovery TestCustomersReachProfessionals |
+PS-04 | | TestPS04QuoteConflictMandateLifecycle TestPS04IndependenceAcrossWorkspaces TestPS04FeeBasesDeclineAndExpiry |
+PS-05 | | TestPS05DataRoomIsolationAndEvidence TestPS05ClientUploads TestPS05OffPlatformUpload |
+PS-06 | | TestPS06ConveyancingClosingAndNotice |
+PS-07 | | TestPS07TitleChainEncumbranceAndExpiry |
+PS-08 | | TestPS08ParcelSurveyBoundaryAndEvidence |
+PS-09 | | TestPS09ValuationTraceabilityAndValidity |
+PS-10 | | TestPS10InspectionDefectAndDanger |
+PS-11 | | TestPS11BOQCostPlanAndVariation |
+PS-12 | | TestPS12ProgressCertificationAndHandover TestBusinessProjectCertifiedMilestone |
+PS-13 | | TestPS13SpecialistAssessmentAndEscalation TestPS14WithdrawalReassessmentAndRepresentative |
+PS-14 | | TestPS14SignedReportIntegrityAndLifecycle TestPS14WithdrawalReassessmentAndRepresentative TestPS19QuarantineDecisions |
+PS-15 | | TestPS15CalendarConcurrencyAndVisit TestPS15ClockChanges |
+PS-16 | | TestPS16FinancialLifecycleAndIsolation TestPS16ExternalPaymentConflict TestPS16FirmPaysAnotherPractice TestCollectAndAllocateOnce |
+PS-17 | | TestPS17ReputationComplaintsAndRestriction |
+PS-18 | | TestPS18ContextConsentAndNotifications |
+PS-19 | | TestPS19PrivacyDisputeAndFraudControls TestPS19QuarantineDecisions |
+PS-20 | | TestPS20AccessibleAssistedClosure |
+PS-21 | | TestPS21FirmCRMERPAndIsolation TestPS21OffPlatformClient |
+PS-22 | | TestPS22DesignEngineeringRevisionControl TestDrawingContentIsChecked TestResumableDrawing |
+PS-23 | | TestPS23PlanningPermitLifecycle |
+PS-24 | | TestPS24ConstructionProjectIntelligence TestIndependentProjectApproval TestProjectSupply |
+PS-25 | | TestPS25PassportAndPublicationTrustGate TestPS25SharedPassportAndPolicyAuthority TestPS25PublicationProofAndPassportAccess TestPS25CompanyPublicationProof TestCustomersReadPassports |
+PS-26 | | TestPS26AIConsentAndHumanApproval TestPS26OffByDefault TestPS26SearchKeepsToPermittedWork | EXTERNAL: The central AI service and its data approval are outside this repository.
+PS-27 | | TestPS27TenderCompetitionAndConsortium TestPS27FirmIssuerTwoEnvelopesAndSubcontract |
+PS-28 | | TestPS28RemoteAcquisitionToManagement TestProfessionalRemoteOwnerRealProcess |
+PS-29 | | TestPS29EducationCPDAndCredentialBoundary TestPS29PaidTrainingFollowsPayment TestPS29PortfolioNeedsRealWorkAndPermission |
+PS-30 | | TestPS30InstitutionalBatchAndIsolation TestPS30ClientAPIAndWebhooks TestProfessionalRemoteOwnerRealProcess |
+PS-31 | | TestPS31CommercialPolicyEntitlementsAndAnalytics TestPS31AnalyticsKeepFirmsApart |
+PS-32 | | TestPS32ScaleRecoveryAndConsistency TestPS32OperationsShowAndRetry TestPS32AlertRules TestBreakerRestsAndRecovers |
+
+# Integrations.
+PS-INT-00 | | TestPSSECActorAndServiceBoundary TestRejections TestPS32ScaleRecoveryAndConsistency TestProfessionalSourcesRealProcess |
+PS-INT-01 | | TestOwnerWorksWithProfessionals TestCompanyWorksWithProfessionals TestOwnerReportEvidenceScope TestPartnerProfessionalAppointmentFindingCertificationAndGrant TestProfessionalSourcesRealProcess TestProfessionalRemoteOwnerRealProcess |
+PS-INT-02 | | TestManagerWorksWithProfessionalsUnderMandate TestProfessionalRemoteOwnerRealProcess TestPMJ11LandFitOutProfessionalRealProcess |
+PS-INT-03 | | TestProjectSupply TestProjectMaterialCompletion TestConflictProjectAwards TestProjectEquipmentHire TestVendorArtisanPublicRouteCompatibility |
+PS-INT-04 | | TestCustomersReachProfessionals TestProfessionalCustomerJourneyRealProcess |
+PS-INT-05 | | TestProfessionalPayers TestProfessionalCommissionIsPolicyDefined TestPS16FinancialLifecycleAndIsolation TestProfessionalCustomerJourneyRealProcess |
+PS-INT-06 | | TestPS02CredentialAndFirmVerification TestPS02ExpiryRevocation TestProfessionalCustomerJourneyRealProcess TestProfessionalRemoteOwnerRealProcess |
+PS-INT-07 | | TestResumableDrawing TestDrawingContentIsChecked TestPS05DataRoomIsolationAndEvidence TestOwnerReportEvidenceScope |
+PS-INT-08 | | TestProfessionalClientNoticeIssuer TestPS18ContextConsentAndNotifications TestProfessionalCustomerJourneyRealProcess | EXTERNAL: Live channels need activated providers.
+PS-INT-09 | | TestProfessionalServicesOversight TestPS19QuarantineDecisions | EXTERNAL: The Centralized Admin bridge lives in another repository.
+PS-INT-10 | | TestPS18ContextConsentAndNotifications TestCommunicationProxyScope | EXTERNAL: The live CF Meet service is outside this repository.
+PS-INT-11 | | TestPS26AIConsentAndHumanApproval TestPS26OffByDefault | EXTERNAL: The live central AI service is outside this repository.
+PS-INT-12 | | TestProfessionalSessionDelegation TestStagingBrokerPermissions TestProfessionalSourcesRealProcess |
+
+# Migration, documents, certification, release.
+PS-MIG-01 | | TestPSMigrationPopulatedUpgrade TestPSMigrationInterruptionAndRestore TestPSStateMachinesMatchTriggers |
+PS-DOC-01 | | TestPS32AlertRules TestPSAPIRoutesAreUnique | This directory; the generator fails when a named test, term or document is missing.
+PS-CERT-01 | | TestPSAPIRoutesAreUnique | CI: Needs every required workflow green on one exact staging commit.
+PS-REL-01 | | TestPS32OperationsShowAndRetry TestPS26OffByDefault TestPS18ContextConsentAndNotifications TestBreakerRestsAndRecovers |
+PS-REL-02 | | TestPS32AlertRules TestPSMigrationInterruptionAndRestore | The runbook is written; no deployment was made.
+
+# Acceptance journeys.
+PS-J01 | | TestPS02NativeAuthLifecycle TestPS02ThrottlingAndEmailChange |
+PS-J02 | | TestPSMigrationPopulatedUpgrade |
+PS-J03 | | TestPS01ProfessionEligibilityAndScope TestPS02ExpiryRevocation |
+PS-J04 | | TestPS02WorkspacesFirmsAndSuccession |
+PS-J05 | | TestPS02WorkspacesFirmsAndSuccession TestPS02CredentialAndFirmVerification TestProfessionalRemoteOwnerRealProcess |
+PS-J06 | | TestPS02CredentialAndFirmVerification TestPS02ExpiryRevocation TestProfessionalCustomerJourneyRealProcess |
+PS-J07 | | TestPS03VerifiedDirectoryAndDiscovery TestCustomersReachProfessionals TestProfessionalCustomerJourneyRealProcess |
+PS-J08 | | TestPS21OffPlatformClient TestPS05OffPlatformUpload |
+PS-J09 | | TestProfessionalSourcesRealProcess TestOwnerWorksWithProfessionals TestOwnerEngagementProjectionAndProviderUpdates TestOwnerReportEvidenceScope |
+PS-J10 | | TestProfessionalSourcesRealProcess TestCompanyWorksWithProfessionals TestPartnerProfessionalAppointmentFindingCertificationAndGrant |
+PS-J11 | | TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation TestPropertyOperationsWorkspaceAndPropertyAuthority TestProfessionalSessionDelegation TestProfessionalSourcesRealProcess | BLOCKER: The canonical Property Operations session admits only a reviewed list of property reads and project payment grants. Every other operation answers 403 "Canonical access is unavailable for this operation", so professional work is certified on the retained Owner and Business sessions only. That workstream belongs to the Property Operations service.
+PS-J12 | | TestManagerWorksWithProfessionalsUnderMandate TestProfessionalRemoteOwnerRealProcess TestPMJ11LandFitOutProfessionalRealProcess |
+PS-J13 | | TestPS04FeeBasesDeclineAndExpiry TestPS04QuoteConflictMandateLifecycle |
+PS-J14 | | TestPS04QuoteConflictMandateLifecycle TestPS04IndependenceAcrossWorkspaces TestPS27TenderCompetitionAndConsortium |
+PS-J15 | | TestPS05DataRoomIsolationAndEvidence TestPS05ClientUploads TestProfessionalSourcesRealProcess |
+PS-J16 | | TestPS06ConveyancingClosingAndNotice |
+PS-J17 | | TestPSVocabulary TestPS07TitleChainEncumbranceAndExpiry |
+PS-J18 | | TestPSVocabulary TestPS08ParcelSurveyBoundaryAndEvidence |
+PS-J19 | | TestPS09ValuationTraceabilityAndValidity |
+PS-J20 | | TestPS10InspectionDefectAndDanger TestPSVocabulary |
+PS-J21 | | TestPS11BOQCostPlanAndVariation TestPSVocabulary |
+PS-J22 | | TestPS13SpecialistAssessmentAndEscalation TestPS14WithdrawalReassessmentAndRepresentative TestPSVocabulary |
+PS-J23 | | TestPS14SignedReportIntegrityAndLifecycle TestPS19QuarantineDecisions TestProfessionalSourcesRealProcess |
+PS-J24 | | TestPS14SignedReportIntegrityAndLifecycle TestPS14WithdrawalReassessmentAndRepresentative TestPS19PrivacyDisputeAndFraudControls |
+PS-J25 | | TestPS15CalendarConcurrencyAndVisit TestPS15ClockChanges TestPS14WithdrawalReassessmentAndRepresentative |
+PS-J26 | | TestPS21FirmCRMERPAndIsolation |
+PS-J27 | | TestPS22DesignEngineeringRevisionControl TestDrawingContentIsChecked |
+PS-J28 | | TestPS23PlanningPermitLifecycle |
+PS-J29 | | TestPS24ConstructionProjectIntelligence |
+PS-J30 | | TestIndependentProjectApproval TestPrincipalContractorCompany TestBusinessProjectAuthority TestOwnerProjectAuthority | EQUIVALENT: The original construction flow is kept.
+PS-J31 | | TestProjectSupply TestProjectMaterialCompletion TestVendorArtisanPublicRouteCompatibility | EQUIVALENT: The original Vendor project supply flow is kept.
+PS-J32 | | TestRentalReservationContention TestProjectEquipmentHire TestEquipmentRental TestCompanyFieldTeams TestVendorArtisanPublicRouteCompatibility | EQUIVALENT: The original Vendor work and rental flows are kept.
+PS-J33 | | TestIndependentProjectVariation TestProjectVariation TestPS24ConstructionProjectIntelligence |
+PS-J34 | | TestPS12ProgressCertificationAndHandover TestBusinessProjectCertifiedMilestone TestVendorArtisanPublicRouteCompatibility |
+PS-J35 | | TestPS24ConstructionProjectIntelligence TestBusinessProjectHandover TestOwnerProjectHandover TestVendorArtisanPublicRouteCompatibility |
+PS-J36 | | TestPS27TenderCompetitionAndConsortium TestPS27FirmIssuerTwoEnvelopesAndSubcontract TestIndependentProjectApproval |
+PS-J37 | | TestPS27TenderCompetitionAndConsortium TestPS27FirmIssuerTwoEnvelopesAndSubcontract |
+PS-J38 | | TestPS16FinancialLifecycleAndIsolation TestProfessionalCustomerJourneyRealProcess TestPayAndFinishOnce TestCollectAndAllocateOnce |
+PS-J39 | | TestPS16FinancialLifecycleAndIsolation TestProfessionalCustomerJourneyRealProcess TestProfessionalPayers |
+PS-J40 | | TestPS16ExternalPaymentConflict |
+PS-J41 | | TestPS17ReputationComplaintsAndRestriction |
+PS-J42 | | TestPS18ContextConsentAndNotifications TestCommunicationProxyScope TestProfessionalClientNoticeIssuer |
+PS-J43 | | TestPSVocabulary TestPS19PrivacyDisputeAndFraudControls TestPS19QuarantineDecisions TestProfessionalServicesOversight |
+PS-J44 | | TestPS20AccessibleAssistedClosure TestPS05ClientUploads TestResumableDrawing |
+PS-J45 | | TestPS20AccessibleAssistedClosure TestPS02WorkspacesFirmsAndSuccession |
+PS-J46 | | TestPSVocabulary TestPS25PassportAndPublicationTrustGate TestPS25SharedPassportAndPolicyAuthority TestPS25PublicationProofAndPassportAccess TestCustomersReadPassports |
+PS-J47 | | TestPS25PublicationProofAndPassportAccess TestPS25CompanyPublicationProof TestPS25SharedPassportAndPolicyAuthority TestPS25PassportAndPublicationTrustGate |
+PS-J48 | | TestProfessionalRemoteOwnerRealProcess TestPS28RemoteAcquisitionToManagement |
+PS-J49 | | TestPS26AIConsentAndHumanApproval TestPS26OffByDefault TestPS26SearchKeepsToPermittedWork | EXTERNAL: Proven against a labelled local double of the central AI contract.
+PS-J50 | | TestPS29EducationCPDAndCredentialBoundary TestPS29PaidTrainingFollowsPayment |
+PS-J51 | | TestPS30InstitutionalBatchAndIsolation TestPS32ScaleRecoveryAndConsistency |
+PS-J52 | | TestPS30ClientAPIAndWebhooks TestProfessionalRemoteOwnerRealProcess |
+PS-J53 | | TestPS31CommercialPolicyEntitlementsAndAnalytics |
+PS-J54 | | TestPS31CommercialPolicyEntitlementsAndAnalytics TestPS31AnalyticsKeepFirmsApart |
+PS-J55 | | TestPSSECActorAndServiceBoundary TestProfessionalSourcesRealProcess TestProfessionalSessionDelegation TestRejections |
+PS-J56 | | TestPS32ScaleRecoveryAndConsistency TestOwnerEngagementsOverRealJetStream TestProfessionalSourcesRealProcess TestPS32OperationsShowAndRetry |
+PS-J57 | | TestPSMigrationPopulatedUpgrade TestPSMigrationInterruptionAndRestore |
+PS-J58 | | TestPS32ScaleRecoveryAndConsistency TestPS15CalendarConcurrencyAndVisit TestPS27TenderCompetitionAndConsortium TestPS16FinancialLifecycleAndIsolation |
+PS-J59 | | TestCrossPlatformBootsEveryOwningService TestVendorArtisanPublicRouteCompatibility TestProfessionalVerifiedCredentialAppointmentFindingsCertificationAndDocuments | Every original suite also runs in full; see TEST_AND_CERTIFICATION_REPORT.md.
+PS-J60 | | TestStagingBrokerPermissions | CI: Needs every required workflow green on one exact staging commit.

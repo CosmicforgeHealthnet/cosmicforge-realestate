@@ -181,6 +181,8 @@ func TestPSMigrationInterruptionAndRestore(t *testing.T) {
 		}
 		exec(`INSERT INTO professional_profiles(account_id,id,profession,license_number,state,verification_id,verified_at) VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $5='VERIFIED' THEN now() END)`, people[i], ids.New(), []string{"PRINCIPAL_CONTRACTOR", "INSPECTOR", "VALUER"}[i], "LIC-"+people[i].String(), state, verification)
 	}
+	suspended := ids.New()
+	exec(`INSERT INTO domain_accounts(id,email,password_hash,display_name,status) VALUES($1,$2,'hash','Suspended person','SUSPENDED')`, suspended, suspended.String()+"@old.test")
 	appointment, engagement, contract := ids.New(), ids.New(), ids.New()
 	exec(`INSERT INTO appointments(id,business_appointment_id,organisation_id,property_id,professional_account_id,kind,title,state,business_state) VALUES($1,$2,$3,$4,$5,'INSPECTION','Old inspection','IN_PROGRESS','ACCEPTED')`, appointment, ids.New(), ids.New(), ids.New(), people[1])
 	exec(`INSERT INTO findings(id,appointment_id,business_finding_id,kind,title,evidence_refs,created_by) VALUES($1,$2,$3,'DEFECT','Old finding',$4::uuid[],$5)`, ids.New(), appointment, ids.New(), "{"+ids.New().String()+"}", people[1])
@@ -223,6 +225,17 @@ func TestPSMigrationInterruptionAndRestore(t *testing.T) {
 	var elevated, pending int
 	if err = db.QueryRowContext(t.Context(), `SELECT (SELECT count(*) FROM credentials c JOIN professional_profiles p ON p.id=c.id WHERE c.state='VERIFIED' AND p.state<>'VERIFIED')+(SELECT count(*) FROM firms WHERE state='VERIFIED'),(SELECT count(*) FROM outbox_events WHERE published_at IS NULL AND dead_at IS NULL)`).Scan(&elevated, &pending); err != nil || elevated != 0 || pending != 1 {
 		t.Fatalf("%d elevated, %d pending, %v", elevated, pending, err)
+	}
+
+	// A process of the version before still writes its own way for a while:
+	// the new model follows, and trusts it no further than it did before.
+	late := ids.New()
+	exec(`INSERT INTO domain_accounts(id,email,password_hash,display_name) VALUES($1,$2,'hash','Late person')`, late, late.String()+"@old.test")
+	exec(`INSERT INTO professional_profiles(account_id,id,profession,license_number,state) VALUES($1,$2,'LAWYER','LIC-LATE','UNVERIFIED')`, late, ids.New())
+	exec(`UPDATE professional_profiles SET state='PENDING',verification_id=$2,version=version+1 WHERE account_id=$1`, late, ids.New())
+	var mirrored string
+	if err = db.QueryRowContext(t.Context(), `SELECT c.state||' '||(SELECT count(*) FROM workspaces w WHERE w.account_id=c.account_id AND w.kind='PERSONAL')||' '||(SELECT status FROM domain_accounts WHERE id=$2) FROM credentials c WHERE c.account_id=$1`, late, suspended).Scan(&mirrored); err != nil || mirrored != "UNDER_REVIEW 1 SUSPENDED" {
+		t.Fatalf("a write of the version before became %q %v", mirrored, err)
 	}
 
 	// The backup holds all of it, and the restored copy needs no migration.

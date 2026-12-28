@@ -58,6 +58,7 @@
       "backend-tests-8": "services/property-manager-service",
       "backend-tests-9": "services/vendor-artisan-service",
       "backend-tests-e2e-platform": "platform",
+      "backend-tests-e2e-professional": "professional",
       "backend-tests-e2e-provider": "provider"
     },
     "projected_image_sources": [

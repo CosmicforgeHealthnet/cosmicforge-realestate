@@ -355,6 +355,18 @@ func TestPS18ContextConsentAndNotifications(t *testing.T) {
 	}
 	u.refused(404, "", "POST", "/conversations", matter(obj{"messages": true}))
 
+	// An appointment and a complaint have conversations of their own.
+	p, u, m = w.solo("second", "ARCHITECT", "ARCHITECTURAL_DESIGN")
+	visit := p.ok("POST", "/bookings", obj{"mandate_id": m, "kind": "CONSULTATION", "mode": "REMOTE", "title": "First meeting", "local_start": w.RT.Now().Add(48 * time.Hour).UTC().Format("2006-01-02T15:04"), "timezone": "UTC", "minutes": 30})
+	trouble := u.ok("POST", "/mandates/"+m+"/complaints", obj{"kind": "DELAY", "statement": "The first sketch is two weeks late.", "wanted": "A new date"})
+	for kind, id := range map[string]any{"BOOKING": visit["id"], "COMPLAINT": trouble["id"]} {
+		x := obj{"subject_type": kind, "subject_id": id, "messages": true}
+		stranger.refused(404, "", "POST", "/conversations", x)
+		if one, two := p.ok("POST", "/conversations", x), u.ok("POST", "/conversations", x); one["id"] != two["id"] || one["id"] == a["id"] || one["subject_type"] != kind {
+			t.Fatalf("%s conversation %v %v", kind, one, two)
+		}
+	}
+
 	// Preferences are the person's own; safety and licence notices always go.
 	set := obj{"version": 0, "preferred_name": "Ada", "phone": "+2348000000000", "screen_reader": true, "muted": []string{"ENGAGEMENT"}, "push": true, "email": false, "whatsapp_consent": true}
 	p.refused(422, "NOTICE_MANDATORY", "POST", "/me/preferences", obj{"version": 0, "muted": []string{"SAFETY"}, "push": true})

@@ -102,6 +102,16 @@ func TestPS27TenderCompetitionAndConsortium(t *testing.T) {
 	solo.refused(404, "", "POST", "/bid-invitations/"+pt["id"].(string)+"/answer", obj{"version": 1, "approve": true})
 	qs.refused(403, "CONFLICT_BLOCKED", "POST", "/bid-invitations/"+pt["id"].(string)+"/answer", obj{"version": 1, "approve": true, "interests": []obj{{"code": "OWNS_PROPERTY", "detail": "I own the plot"}}})
 	qs.ok("POST", "/bid-invitations/"+pt["id"].(string)+"/answer", obj{"version": 1, "approve": true})
+	// A partner whose licence was taken away stops the whole bid.
+	gone := w.signUp("gone")
+	gone.qualify("QUANTITY_SURVEYOR", "NG")
+	b3 = rival.ok("POST", bid(b3)+"/content", bidBody(rival, 1, "ARCHITECTURAL_DESIGN", 8000000, nil))
+	part["workspace_id"] = gone.workspace("")
+	x := rival.ok("POST", bid(b3)+"/partners", part)
+	gone.ok("POST", "/bid-invitations/"+x["id"].(string)+"/answer", obj{"version": 1, "approve": true})
+	w.exec(`UPDATE credentials SET state='REVOKED',version=version+1 WHERE account_id=$1`, gone.id)
+	rival.stepUp()
+	rival.refused(403, "BIDDER_NOT_ELIGIBLE", "POST", bid(b3)+"/submit", obj{"version": b3["version"]})
 	b1 = arch.ok("POST", bid(b1)+"/submit", obj{"version": 2})
 	arch.refused(409, "BID_SUBMITTED", "POST", bid(b1)+"/content", bidBody(arch, 3, "ARCHITECTURAL_DESIGN", 1, nil))
 	solo.refused(404, "BID_NOT_FOUND", "POST", bid(b1)+"/withdraw", obj{"version": 3})
@@ -119,17 +129,29 @@ func TestPS27TenderCompetitionAndConsortium(t *testing.T) {
 	u.ok("POST", "/tenders/"+id+"/terms", change)
 	b2 = solo.ok("POST", bid(b2)+"/content", bidBody(solo, 1, "ARCHITECTURAL_DESIGN", 4000000, nil))
 	solo.stepUp()
-	b2 = solo.ok("POST", bid(b2)+"/submit", obj{"version": 2})
+	// PS-J58: 25 submissions at once give one sealed bid.
+	sent := counts{}
+	path, won := bid(b2)+"/submit", make(chan map[string]any, 25)
+	together(25, func(int) {
+		r := solo.do("POST", path, obj{"version": 2})
+		if sent.add(r.Status); r.Status == 200 {
+			won <- r.Data()
+		}
+	})
+	if n := w.scan(`SELECT count(*)::text FROM bid_submissions WHERE bid_id=$1`, b2["id"]); n != "1" || sent.of(200) != 1 || sent.of(409) != 24 {
+		t.Fatalf("%s submissions, answers %v", n, sent.m)
+	}
+	b2 = <-won
 	b1 = arch.ok("POST", bid(b1)+"/reopen", obj{"version": b1["version"]})
 	b1 = arch.ok("POST", bid(b1)+"/submit", obj{"version": b1["version"]})
-	b3 = rival.ok("POST", bid(b3)+"/content", bidBody(rival, 1, "ARCHITECTURAL_DESIGN", 1000000, nil))
+	b3 = rival.ok("POST", bid(b3)+"/content", bidBody(rival, 2, "ARCHITECTURAL_DESIGN", 1000000, nil))
 	w.now += 49 * time.Hour
 	for _, p := range []*person{arch, qs, solo, rival} {
 		w.session(p)
 	}
 	arch.use(b1["workspace_id"].(string))
 	rival.stepUp()
-	rival.refused(409, "TENDER_CLOSED", "POST", bid(b3)+"/submit", obj{"version": 2})
+	rival.refused(409, "TENDER_CLOSED", "POST", bid(b3)+"/submit", obj{"version": 3})
 	arch.refused(409, "TENDER_CLOSED", "POST", bid(b1)+"/withdraw", obj{"version": b1["version"]})
 	u.ok("POST", "/tenders/"+id+"/open", nil)
 

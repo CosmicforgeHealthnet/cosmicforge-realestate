@@ -1,0 +1,104 @@
+# Prometheus alert rules for professional-services-service. Thresholds are
+# starting points for staging; the operator sets the final values and routes.
+# What to do: docs/implementation/professional-services/RELEASE_RUNBOOK.md
+groups:
+  - name: professional-services
+    rules:
+      - alert: ProfessionalServicesOperationalDataUnavailable
+        expr: 'ps_operational_observation_available == 0 or absent(ps_operational_observation_available)'
+        for: 5m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "The service cannot read its own operational data."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesoperationaldataunavailable
+      - alert: ProfessionalServicesEventsDead
+        expr: 'ps_operational_observation{family="events",kind="outbox",state="DEAD"} > 0'
+        for: 1m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "Events could not be published and need an operator."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalserviceseventsdead
+      - alert: ProfessionalServicesEventsLate
+        expr: 'ps_operational_observation{family="events",kind="outbox_oldest_seconds"} > 300'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Events wait longer than five minutes for the broker."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalserviceseventslate
+      - alert: ProfessionalServicesNoticesFailed
+        expr: 'ps_operational_observation{family="delivery",kind="notices",state="FAILED"} > 0'
+        for: 15m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Notices were refused by Notification."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesnoticesfailed
+      - alert: ProfessionalServicesNoticesLate
+        expr: 'ps_operational_observation{family="delivery",kind="notices_oldest_seconds"} > 900'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Notices wait longer than 15 minutes."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesnoticeslate
+      - alert: ProfessionalServicesWebhooksDead
+        expr: 'ps_operational_observation{family="delivery",kind="webhooks",state="DEAD"} > 0'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "An institution's system no longer accepts deliveries."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalserviceswebhooksdead
+      - alert: ProfessionalServicesBatchesLate
+        expr: 'ps_operational_observation{family="queue",kind="batch_rows_oldest_seconds"} > 900'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Institution batch rows wait longer than 15 minutes."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesbatcheslate
+      - alert: ProfessionalServicesPaymentOutcomeUnknown
+        expr: 'ps_operational_observation{family="money",kind="charges",state="UNKNOWN"} > 0'
+        for: 30m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "A charge has had no known outcome for 30 minutes."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicespaymentoutcomeunknown
+      - alert: ProfessionalServicesPaymentReadbackLate
+        expr: 'ps_operational_observation{family="money",kind="charges_oldest_check_seconds"} > 1800'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Open charges are not being read back from Payment."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicespaymentreadbacklate
+      - alert: ProfessionalServicesExpiredCredentialStillVerified
+        expr: 'ps_operational_observation{family="trust",kind="credentials_past_expiry"} > 0'
+        for: 15m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "The expiry task has not closed an expired licence. Use is refused by date in any case."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesexpiredcredentialstillverified
+      - alert: ProfessionalServicesEvidenceRefusals
+        expr: 'ps_operational_observation{family="security",kind="evidence_refused_24_hours"} > 100'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Many attempts to open evidence were refused."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesevidencerefusals
+      - alert: ProfessionalServicesTaskFailing
+        expr: 'ps_operational_observation{family="tasks",kind="failing"} > 0'
+        for: 5m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "A background task failed three times in a row."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicestaskfailing
+      - alert: ProfessionalServicesTaskStopped
+        expr: 'ps_operational_observation{family="tasks",kind="oldest_run_seconds"} > 900'
+        for: 5m
+        labels: {severity: critical, service: professional-services-service}
+        annotations:
+          summary: "A background task has not run for 15 minutes."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicestaskstopped
+      - alert: ProfessionalServicesDatabaseLocks
+        expr: 'ps_operational_observation{family="db",kind="lock_waiters"} > 10'
+        for: 5m
+        labels: {severity: warning, service: professional-services-service}
+        annotations:
+          summary: "Database sessions are waiting for locks."
+          runbook: docs/implementation/professional-services/RELEASE_RUNBOOK.md#professionalservicesdatabaselocks

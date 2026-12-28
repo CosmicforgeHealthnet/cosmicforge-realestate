@@ -499,6 +499,8 @@ type External struct {
 
 // ExternalInput is evidence of an external payment of the whole charge.
 type ExternalInput struct {
+	Amount    int64     `json:"amount_minor" schema:"required,min=1"`
+	Currency  string    `json:"currency" schema:"required,format=currency"`
 	Method    string    `json:"method" schema:"required,enum=BANK_TRANSFER|CASH|CHEQUE|CARD_TERMINAL|OTHER"`
 	Reference string    `json:"reference" schema:"required,min=3,max=120"`
 	PaidOn    core.Date `json:"paid_on" schema:"required,format=date"`
@@ -515,6 +517,9 @@ func (m *Module) recordExternal(c *core.C, in ExternalInput, f core.File) (Exter
 	}
 	if on := core.Day(in.PaidOn); on.After(c.Now()) {
 		return External{}, core.Bad("IN_THE_FUTURE", "The payment date is in the future.")
+	}
+	if in.Amount != x.AmountMinor || in.Currency != x.Currency {
+		return External{}, core.Bad("AMOUNT_MISMATCH", "The evidence must show %d %s, the whole charge. Issue a credit note or agree a change first.", x.AmountMinor, x.Currency)
 	}
 	k, err := core.Insert(c, "external_payments", External{Base: c.New("RECORDED"), ChargeID: x.ID, AmountMinor: x.AmountMinor, Currency: x.Currency, Method: in.Method, Reference: in.Reference, PaidOn: *core.Day(in.PaidOn), MediaID: in.MediaID, SHA256: f.SHA256, RecordedBy: c.P.Account})
 	if err != nil {
@@ -544,7 +549,7 @@ func (m *Module) decideExternal(c *core.C, k External, approve bool, reason, by 
 	}
 	c.Audit("external_payment."+strings.ToLower(to), "charge", x.ID, map[string]any{"external_payment_id": k.ID, "by": by})
 	if !approve {
-		return k, nil
+		return k, c.Notify(core.Notice{Kind: "FINANCE", Account: k.RecordedBy, Workspace: k.WorkspaceID, Title: "A payment you recorded was rejected", Message: "Open the app to see the reason.", LinkType: "invoice", Link: x.InvoiceID, Dedupe: "external:" + k.ID.String() + ":rejected"})
 	}
 	if x, err = core.Transition[Charge](c, "charges", x.Base, "PAID_EXTERNAL", nil); err != nil {
 		return k, err
@@ -562,6 +567,13 @@ func (m *Module) checkExternal(c *core.C, in firmops.Decision) (External, error)
 	}
 	if err = errors.Join(firmops.Other(c, k.RecordedBy), core.Expect(k.Version, in.Version)); err != nil {
 		return k, err
+	}
+	// Where the client said that they did not pay, only the client can take
+	// that back: a colleague's yes would settle a conflict of facts.
+	if *in.Approve {
+		if refused, err := c.Exists(`external_payments WHERE charge_id=$1 AND state='REJECTED' AND strpos(decided_by,':')>0`, k.ChargeID); err != nil || refused {
+			return k, errors.Join(err, core.Refuse("CLIENT_CONFIRMS", "The client rejected such a payment before. Only the client can confirm this one."))
+		}
 	}
 	return m.decideExternal(c, k, *in.Approve, in.Reason, c.P.Account.String())
 }

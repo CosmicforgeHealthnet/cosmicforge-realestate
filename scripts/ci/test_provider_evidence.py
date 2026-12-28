@@ -25,7 +25,8 @@ class ReviewEvidenceTest(unittest.TestCase):
                     "legacy_document_sha256": "c77223aa0d0a40d66142d17a012ef8cf1861ff977ade28458f1b4dc340a67ebc",
                     "test_totals": {"pass": 1},
                     "passing_logs": [f"backend-tests-{x}" for x in range(13)] +
-                    ["backend-tests-e2e-provider", "backend-tests-e2e-platform"],
+                    ["backend-tests-e2e-provider", "backend-tests-e2e-professional",
+                     "backend-tests-e2e-platform"],
                     "verified_load_scenarios": ["crew", "rental", "role_pause", "stock"],
                     "outboxes": [{"service": s, "pending": 0, "dead": 0} for s in services]}
         check = MODULE["review_gaps"]

@@ -1,0 +1,47 @@
+# Load and security report
+
+An engineering measurement on one shared container (4 cores, 15 GB), with PostgreSQL,
+the service and the load on the same machine. It is not a forecast and not a service
+level.
+
+## Load
+
+`TestPS32ScaleRecoveryAndConsistency` builds a practice with 10,000 assignments and
+100,000 evidence and report records, and runs the profile of the specification. The
+numbers below were measured at commit `8417f3e`; the test repeats them and fails above
+its limits.
+
+| Measurement | Result | Aim in the specification |
+|---|---|---|
+| 100 readers, 1,920 requests | p50 18 ms, p95 33 ms, p99 66 ms, about 4,500 a second | p95 below 500 ms |
+| Lists of the large practice | p95 61 ms | p95 below 500 ms |
+| 25 writers | p50 44 ms, p95 62 ms, p99 66 ms | p95 below 1.5 s |
+| Portfolio batch of 1,000 rows | accepted in 65 ms; two workers assigned all rows in 8.7 s | no row lost or doubled |
+| Memory | heap 16 MiB before, 9 MiB after; 8 database connections | no growth |
+
+The same test starts two workers, stops one in the middle of its work, repeats
+commands and counts the effects: no double booking, award, signature, charge or
+assignment, and no read of another practice's records.
+
+**Not measured:** several machines, a network between service and database, real files,
+a week of growth, and live providers.
+
+## Security
+
+| Check | Result |
+|---|---|
+| Wrong issuer, audience, caller, actor or workspace | Refused; `TestPSSECActorAndServiceBoundary` and the gateway tests |
+| Property, sale and project named by a client | Proved at the owner of the record. An earlier version forwarded them unproved; found by the PS-J48 journey and repaired in `0e4cc0f` |
+| Records of another firm, client, institution or bidder | "Not found" in every area's test |
+| Signed bytes | The database refuses to change them; the export verifies without the service |
+| Callback addresses | Private, local and redirected addresses are refused; certificates are checked |
+| Instructions hidden in documents | They reach no tool and change no record; `TestPS26AIConsentAndHumanApproval` |
+| Uploaded content | Type is checked by content, not by name; `TestDrawingContentIsChecked` |
+| Secrets in logs, events and notices | None; scanned by gitleaks with the rules of the repository |
+
+The threat model is in `THREAT_MODEL.md`.
+
+**Residual risks.** Access tokens are bearer tokens for 15 minutes, checked against
+the session on each request here. A person who may open a file can still photograph
+it; a watermark and the access history show who did. No outside penetration test was
+made.

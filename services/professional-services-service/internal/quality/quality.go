@@ -481,7 +481,7 @@ type Report struct {
 
 // ReportInput needs no name, account or proof.
 type ReportInput struct {
-	Kind        string  `json:"kind" schema:"required,enum=FORGED_DOCUMENT|IMPERSONATION|BRIBERY|UNSAFE_PROPERTY|MONEY_LAUNDERING|HARASSMENT|OTHER"`
+	Kind        string  `json:"kind" schema:"required,enum=FORGED_DOCUMENT|IMPERSONATION|BRIBERY|UNSAFE_PROPERTY|CONFLICT_OF_INTEREST|MONEY_LAUNDERING|HARASSMENT|OTHER"`
 	Subject     string  `json:"subject" schema:"required,min=3,max=300"`
 	WorkspaceID *ids.ID `json:"workspace_id"`
 	ReportID    *ids.ID `json:"report_id"`

@@ -188,7 +188,7 @@ def review_gaps(evidence):
     if any(o["pending"] or o["dead"] for o in outboxes):
         gaps.append("unresolved outbox deliveries")
     expected_logs = {f"backend-tests-{index}" for index in range(12 if consolidated else 13)}
-    expected_logs.update(("backend-tests-e2e-platform", "backend-tests-e2e-provider"))
+    expected_logs.update(("backend-tests-e2e-platform", "backend-tests-e2e-professional", "backend-tests-e2e-provider"))
     gaps.extend("missing passing results from " + name for name in
                 sorted(expected_logs - set(evidence.get("passing_logs", []))))
     if evidence.get("nonpassing_cases", 0):

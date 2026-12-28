@@ -49,6 +49,8 @@ jobs:
         run: python scripts/contracts/generate_domain_services.py --check
       - name: Client side of Professional Services
         run: python scripts/professional_services/client_operations.py --check
+      - name: Professional Services requirements, tests and documents agree
+        run: python scripts/professional_services/documents.py --check
       - name: Property Manager requirements matrix is rendered from its JSON source
         run: python scripts/contracts/render_pm_requirements_matrix.py --check
       - name: Property Manager catalogue (spec 19-23) matches the contracts, migrations and workers

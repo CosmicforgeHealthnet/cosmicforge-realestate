@@ -13,7 +13,7 @@ def records(path):
 
 
 def verify(suite, pattern, inventory, results):
-    if suite not in ("platform", "provider", "candidate"):
+    if suite not in ("platform", "provider", "professional", "candidate"):
         raise ValueError("Unknown process suite")
     names = set(pattern.split("|")) if suite == "candidate" else None
     selector = re.compile(pattern)
@@ -21,7 +21,7 @@ def verify(suite, pattern, inventory, results):
     for entry in inventory:
         name = entry.get("Output", "").strip()
         if re.fullmatch(r"(?:Test|Fuzz|Example)\w*", name):
-            selected = name in names if names is not None else bool(selector.match(name)) == (suite == "provider")
+            selected = name in names if names is not None else bool(selector.match(name)) == (suite != "platform")
             if selected:
                 expected.add((entry["Package"], name))
     if not expected:

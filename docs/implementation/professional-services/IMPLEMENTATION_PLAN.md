@@ -3,24 +3,27 @@
 One service, one database, one release. New code lives in packages beside the
 original `internal/usecases`, which keeps every baseline route.
 
-| Workstream | Content | Status |
-|---|---|---|
-| PS-W00 | Audit, plan, threat model | IN_PROGRESS |
-| PS-W01 | Accounts, workspaces, firms, credentials, restrictions | IN_PROGRESS |
-| PS-W02 | Directory, clients, requests, quotes, conflicts, mandates, calendar | NOT_STARTED |
-| PS-W03 | Data room, reports, signatures | NOT_STARTED |
-| PS-W04 | Legal, title, survey, valuation | NOT_STARTED |
-| PS-W05 | Inspection, quantity surveying, construction, assessments | NOT_STARTED |
-| PS-W06 | Firm operations, time, expenses, continuity | NOT_STARTED |
-| PS-W07 | Design, engineering, planning | NOT_STARTED |
-| PS-W08 | Project workbench, tenders | NOT_STARTED |
-| PS-W09 | Finance, subscriptions | NOT_STARTED |
-| PS-W10 | Reviews, complaints, communication | NOT_STARTED |
-| PS-W11 | Property passport, remote lifecycle | NOT_STARTED |
-| PS-W12 | Learning, institutions | NOT_STARTED |
-| PS-W13 | AI assistance | NOT_STARTED |
-| PS-W14 | Counterpart services | IN_PROGRESS |
-| PS-W15 | Scale, recovery, certification | NOT_STARTED |
+Built means that the code is there. Whether a requirement is proved is decided per
+line in `REQUIREMENTS_TRACEABILITY.md`, from recorded test results.
+
+| Workstream | Content | State | Evidence |
+|---|---|---|---|
+| PS-W00 | Audit, plan, threat model | Built | `BASELINE_AUDIT.md`, `REQUIREMENTS_TRACEABILITY.json` |
+| PS-W01 | Accounts, workspaces, firms, credentials, restrictions | Built | PS-J01 to J06 |
+| PS-W02 | Directory, clients, requests, quotes, conflicts, mandates, calendar | Built | PS-J07 to J10, J13, J14, J25 |
+| PS-W03 | Data room, reports, signatures | Built | PS-J15, J23, J24 |
+| PS-W04 | Legal, title, survey, valuation | Built | PS-J16 to J19 |
+| PS-W05 | Inspection, quantity surveying, construction, assessments | Built | PS-J20 to J22, J30 to J35 |
+| PS-W06 | Firm operations, time, expenses, continuity | Built | PS-J08, J26, J44, J45 |
+| PS-W07 | Design, engineering, planning | Built | PS-J27, J28 |
+| PS-W08 | Project workbench, tenders | Built | PS-J29, J36, J37 |
+| PS-W09 | Finance, subscriptions | Built | PS-J38 to J40, J53, J54 |
+| PS-W10 | Reviews, complaints, communication | Built | PS-J41 to J43 |
+| PS-W11 | Property passport, remote lifecycle | Built | PS-J46 to J48 |
+| PS-W12 | Learning, institutions | Built | PS-J50 to J52 |
+| PS-W13 | AI assistance | Built | PS-J49 |
+| PS-W14 | Counterpart services | Built; PS-J11 blocked in Property Operations | PS-J09 to J12, J55, J56 |
+| PS-W15 | Scale, recovery, certification | Built; waits for the staging workflows | PS-J56 to J60 |
 
 ## Decisions
 

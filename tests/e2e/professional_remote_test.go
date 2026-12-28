@@ -1,6 +1,10 @@
 package e2e
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -184,7 +188,48 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	manager.refused(404, "", "GET", "/reports/"+idIn(report), nil)
 	old := &member{p: p, token: seller.mgrTok, base: "/api/v1/property-manager/professional-services/OWNER/" + seller.mandateID}
 	old.refused(403, "", "GET", "/requests/"+visit, nil)
+	p.partnerSystem(lead)
 	p.delivered(t)
+}
+
+// partnerSystem is PS-J52 through the gateway: a verified firm that Admin
+// admitted as an institution lets its own system send work, within one
+// portfolio, until the credential is revoked.
+func (p *crossEnv) partnerSystem(head *expert) {
+	t := p.t
+	t.Helper()
+	head.stepUp()
+	a := head.ok("POST", "/institution", fields{"kind": "DEVELOPER", "purpose": "Inspections of the homes we design"})
+	open := fields{"name": "Homes", "currency": "NGN", "budget_minor": 100000000, "sla_days": 30}
+	head.refused(403, "INSTITUTION_NOT_APPROVED", "POST", "/portfolios", open)
+	mustStatus(t, p.signedCall(platform.AdminService, platform.ProfessionalServicesService, serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}, "POST", "/internal/v1/professionals/institutions/"+idIn(a)+"/decision",
+		fields{"version": a["version"], "outcome": "APPROVED", "reason": "Company and purpose were checked", "decision_reference": "ADM-1"}, ids.New().String()), 200)
+	folder := idIn(head.ok("POST", "/portfolios", open))
+	client := head.ok("POST", "/institution/api-clients", fields{"name": "Site office", "portfolio_ids": []string{folder}, "scopes": []string{"batch.submit", "portfolio.read"}, "per_minute": 30, "per_day": 1000, "days": 9})
+	send := func(key string) response {
+		raw, _ := json.Marshal(fields{"batch_key": "SITE-1", "name": "Site", "rows": []fields{{"row_key": "A", "service": "BUILDING_INSPECTION", "jurisdiction": "NG-LA", "property_label": "House A", "purpose": "Handover check", "scope": "Structure and visible defects.", "party_role": "DEVELOPER", "authority_reference": "Site 12"}}})
+		req, _ := http.NewRequest("POST", p.gateway+"/api/v1/professional-services/partner/v1/portfolios/"+folder+"/batches", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Idempotency-Key", ids.New().String())
+		req.Header.Set("X-Institution-Key", key)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, _ := io.ReadAll(res.Body)
+		return response{status: res.StatusCode, body: body}
+	}
+	key, _ := client["key"].(string)
+	mustStatus(t, send(""), 401)
+	mustStatus(t, send(key+"x"), 401)
+	first, again := p.checked(send(key), 200), p.checked(send(key), 200)
+	if first["batch_id"] == nil || again["batch_id"] != first["batch_id"] || again["existing"] != true {
+		t.Fatalf("one batch became %v and %v", first, again)
+	}
+	head.stepUp()
+	head.ok("POST", "/institution/api-clients/"+idIn(client)+"/revoke", fields{"reason": "The system was replaced"})
+	mustStatus(t, send(key), 401)
 }
 
 // changesHands moves a property to its new owner through the source's own

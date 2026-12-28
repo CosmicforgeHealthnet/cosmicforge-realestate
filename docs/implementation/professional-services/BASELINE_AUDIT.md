@@ -63,7 +63,8 @@ Run on a clean clone of the reference commit with real PostgreSQL and Redis.
 | Suite | Result |
 |---|---|
 | professional-services-service, shared/go, api-gateway, verification, notification, payment, marketplace, property-manager, admin, media-document, vendor-artisan | pass |
-| property-operations `full_regression.py`, `tests/e2e` | running when this audit was written; the result is recorded in `TEST_AND_CERTIFICATION_REPORT.md` |
+| property-operations `full_regression.py` | pass |
+| `tests/e2e`, all in one run | 81 passed, none failed. The 60 minute limit cut off `TestProviderPrivacyClosureRealProcess`, and the tests after it did not run. The workflow runs this suite in parts, so this is not a defect |
 
 Tests that pass show that the current behaviour is stable. They do not show
 that any requirement of the specification is met.

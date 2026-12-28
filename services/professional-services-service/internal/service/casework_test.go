@@ -579,6 +579,13 @@ func TestPS23PlanningPermitLifecycle(t *testing.T) {
 	w.now += 31 * 24 * time.Hour
 	w.session(p)
 	p.lacks(k, "PERMIT_EXPIRED")
+	// A renewal is a new decision of the authority, with its own document.
+	renewed := obj{"status": "GRANTED", "scope": "Two-storey house", "official_reference": "BP-77/R1", "issued_on": w.day(0), "expires_on": w.day(365)}
+	v := w.version("case_entries", e["id"])
+	p.record(k, "submissions", obj{"kind": "APPLICATION", "official_reference": "APP-1/R", "on_date": w.day(0), "official_fee_minor": 5000, "currency": "NGN", "detail": "Renewal requested"}, ev(receipt))
+	p.refused(422, "OFFICIAL_EVIDENCE_REQUIRED", "PUT", path, obj{"version": v, "data": renewed})
+	p.ok("PUT", path, obj{"version": v, "data": renewed, "evidence_ids": []string{p.file(m, "PLANNING", nil)}})
+	p.clean(k)
 	// The professional may hold a permit file of one mandate only.
 	stranger, _, _ := w.solo("other", "ARCHITECT", "PLANNING_PERMITS")
 	stranger.refused(404, "CASE_NOT_FOUND", "GET", "/cases/"+k, nil)

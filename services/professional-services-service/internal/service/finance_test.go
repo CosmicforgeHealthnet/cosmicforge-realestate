@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -222,6 +223,12 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	if terms["charge_id"] != first["id"] || terms["amount_minor"].(float64) != 1000000 || again["expires_at"] != terms["expires_at"] || len(pay.authorities) != 1 {
 		t.Fatalf("terms %v %v", terms, again)
 	}
+	// PS-J58: 25 retries at once still mean one authority and one charge.
+	many := counts{}
+	together(25, func(int) { many.add(buyer.do("POST", path+"/payment-terms", nil).Status) })
+	if n := w.scan(`SELECT count(*)::text FROM charges WHERE id=$1 AND state='COLLECTING'`, first["id"]); n != "1" || many.of(200) != 25 || len(pay.authorities) != 1 {
+		t.Fatalf("%s charges, %d authorities, answers %v", n, len(pay.authorities), many.m)
+	}
 	w.session(law)
 	intent, allocation := pay.pays(first["id"].(string), 1000000, 950000)
 	report := func(outcome string, alloc any) map[string]any {
@@ -263,7 +270,9 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 
 	// Paid elsewhere: evidence, then the client's own confirmation.
 	p2 := "/charges/" + second["id"].(string)
-	ext := map[string]any{"method": "BANK_TRANSFER", "reference": "TRF-77", "paid_on": soon(w, 0), "media_id": ids.New()}
+	ext := map[string]any{"amount_minor": 3999999, "currency": "NGN", "method": "BANK_TRANSFER", "reference": "TRF-77", "paid_on": soon(w, 0), "media_id": ids.New()}
+	law.refused(422, "AMOUNT_MISMATCH", "POST", p2+"/external-payments", ext)
+	ext["amount_minor"] = 4000000
 	k := law.ok("POST", p2+"/external-payments", ext)
 	law.refused(403, "CLIENT_CONFIRMS", "POST", "/external-payments/"+k["id"].(string)+"/decide", map[string]any{"version": 1, "approve": true})
 	stranger.refused(404, "EXTERNAL_PAYMENT_NOT_FOUND", "POST", "/external-payments/"+k["id"].(string)+"/confirm", map[string]any{"version": 1, "approve": true})
@@ -415,6 +424,20 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 	path := "/charges/" + first["id"].(string)
 	buyer.ok("POST", path+"/answer", approve(first, true))
 
+	// What is due soon is a projection, never income; a won lead counts once.
+	won := lead.ok("POST", "/leads", obj{"title": "Second title search", "source": "REFERRAL"})
+	stage := "/leads/" + won["id"].(string) + "/state"
+	lead.refused(409, "INVALID_STATE_TRANSITION", "POST", stage, obj{"state": "WON"}) // nothing was proposed
+	lead.ok("POST", stage, obj{"state": "PROPOSED"})
+	lead.ok("POST", stage, obj{"state": "WON"})
+	figures := func(from, to int) map[string]any {
+		return lead.ok("GET", "/analytics/practice?from="+w.day(from)+"&to="+w.day(to), nil)
+	}
+	if v := figures(-30, 1); v["leads_opened"] != 1.0 || v["leads_won"] != 1.0 || v["money"].([]any)[0].(map[string]any)["expected_soon_minor"] != 490000.0 || v["money"].([]any)[0].(map[string]any)["collected_minor"] != 0.0 {
+		t.Fatalf("projection %v", v)
+	}
+	mate.refused(403, "", "GET", "/analytics/practice?from="+w.day(-30)+"&to="+w.day(1), nil)
+
 	// Earnings of the firm go to the firm's wallet; payouts need two people.
 	lead.payee(map[string]any{"beneficiary_ref": "RCP_9", "country": "NG"})
 	buyer.ok("POST", path+"/payment-terms", nil)
@@ -446,6 +469,22 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 	m := f["money"].([]any)[0].(map[string]any)
 	if m["invoiced_minor"].(float64) != 490000 || m["collected_minor"].(float64) != 490000 || len(f["people"].([]any)) != 4 {
 		t.Fatalf("figures %v", f)
+	}
+	if m["expected_soon_minor"] != 0.0 {
+		t.Fatalf("paid money is still expected: %v", m)
+	}
+	// Utilisation: a corrected entry counts once, and five days of leave
+	// take five days off the 40 weekly hours.
+	usage := func(from, to int) string {
+		for _, x := range figures(from, to)["people"].([]any) {
+			if x := x.(map[string]any); x["account_id"] == mate.id.String() {
+				return fmt.Sprint(x["capacity_minutes"], x["worked_minutes"], x["billable_minutes"], x["open_tasks"], x["active_mandates"])
+			}
+		}
+		return ""
+	}
+	if a, b := usage(-6, 0), usage(18, 24); a != "2400 60 60 1 1" || b != "686 0 0 1 1" {
+		t.Fatalf("utilisation %q, during leave %q", a, b)
 	}
 	span := map[string]any{"from": w.day(-1), "to": w.day(1)}
 	lead.refused(422, "ACCOUNT_CODE_MISSING", "POST", "/accounting/exports", span)

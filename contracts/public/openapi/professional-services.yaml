@@ -34305,6 +34305,14 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "amount_minor": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
                   "media_id": {
                     "format": "uuid",
                     "type": "string"
@@ -34330,6 +34338,8 @@
                   }
                 },
                 "required": [
+                  "amount_minor",
+                  "currency",
                   "method",
                   "reference",
                   "paid_on",
@@ -105137,6 +105147,7 @@
                       "IMPERSONATION",
                       "BRIBERY",
                       "UNSAFE_PROPERTY",
+                      "CONFLICT_OF_INTEREST",
                       "MONEY_LAUNDERING",
                       "HARASSMENT",
                       "OTHER"
