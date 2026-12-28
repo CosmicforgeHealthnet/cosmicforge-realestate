@@ -114,6 +114,9 @@ func (c *C) Notify(n Notice) error {
 			return err
 		}
 	}
+	if n.Account.IsZero() && n.Domain == platform.DomainProfessionalServices {
+		n.Account = n.Recipient // a client who is a professional too
+	}
 	if !n.Account.IsZero() {
 		account, recipient, domain = &n.Account, n.Account, platform.DomainProfessionalServices
 		if n.Email == "" {

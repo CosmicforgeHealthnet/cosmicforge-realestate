@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -71,6 +72,18 @@ func FromService(c *core.C) (Party, error) {
 		}
 	}
 	return Party{}, apperrors.PermissionDenied("The calling service must delegate its own user.")
+}
+
+// CommissionPermission lets a firm act as the client of another practice.
+const CommissionPermission = "institution.manage"
+
+// FromFirm is a verified firm that commissions work from other practices.
+// Its records belong to the firm, like those of any other organisation.
+func FromFirm(c *core.C) (Party, error) {
+	if c.P.Kind != "FIRM" {
+		return Party{}, core.Denied("FIRM_REQUIRED", "Switch to the firm that commissions the work.")
+	}
+	return Party{Domain: platform.DomainProfessionalServices, ID: c.P.Account, Org: c.P.Workspace}, workspaces.Verified(c)
 }
 
 // Token is the private access link of an off-platform client. It travels in
@@ -295,6 +308,9 @@ func PlatformClient(c *core.C, workspace ids.ID, p Party, name string) (ids.ID, 
 			return ids.Nil, core.Missing("service")
 		}
 		return p.Client, nil
+	}
+	if p.Domain == platform.DomainProfessionalServices && p.Org == workspace {
+		return ids.Nil, core.Refuse("SELF_DEALING", "A practice cannot be its own client.")
 	}
 	var id ids.ID
 	var org *ids.ID

@@ -94,13 +94,13 @@ func danger(_ *core.C, _ Case, v *Defect) error {
 func shared(m *Module) []core.Route {
 	return slices.Concat(
 		kindOf[Issue]{kase: "LEGAL|TITLE|MONITORING", path: "issues", kind: "ISSUE", summary: "an issue or risk", severity: bySeverity}.routes(m),
-		kindOf[Defect]{kase: "INSPECTION|MONITORING", path: "defects", kind: "DEFECT", summary: "a defect", severity: func(v Defect) string { return v.Severity }, check: danger, added: defect}.routes(m),
+		kindOf[Defect]{kase: "INSPECTION|MONITORING|PROJECT", path: "defects", kind: "DEFECT", summary: "a defect", severity: func(v Defect) string { return v.Severity }, check: danger, added: defect}.routes(m),
 		referral().routes(m),
 	)
 }
 
 func referral() kindOf[Referral] {
-	return kindOf[Referral]{kase: "INSPECTION|MONITORING|ASSESSMENT", path: "referrals", kind: "REFERRAL", summary: "a referral to someone who can act", check: func(c *core.C, k Case, v *Referral) error {
+	return kindOf[Referral]{kase: "INSPECTION|MONITORING|ASSESSMENT|PROJECT", path: "referrals", kind: "REFERRAL", summary: "a referral to someone who can act", check: func(c *core.C, k Case, v *Referral) error {
 		if ok, err := c.Exists(`case_entries WHERE id=$1 AND case_id=$2 AND kind IN ('DEFECT','HAZARD')`, v.EntryID, k.ID); err != nil || !ok {
 			if err != nil {
 				return err

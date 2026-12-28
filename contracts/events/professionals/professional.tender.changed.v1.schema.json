@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.tender.changed.v1.schema.json",
+  "title": "professional.tender.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.tender.changed.v1. Aggregate: tender.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.tender.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "tender"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "awarded_bid": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "party_domain": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "party_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "party_org": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "tender_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "party_domain",
+        "party_id",
+        "revision",
+        "state",
+        "tender_id"
+      ]
+    }
+  }
+}

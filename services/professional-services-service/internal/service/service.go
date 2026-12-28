@@ -23,6 +23,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/finance"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/firmops"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/reports"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/tenders"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -48,6 +49,7 @@ type modules struct {
 	casework    *casework.Module
 	firmops     *firmops.Module
 	finance     *finance.Module
+	tenders     *tenders.Module
 }
 
 func build(a *accounts.Module) modules {
@@ -62,6 +64,7 @@ func build(a *accounts.Module) modules {
 	m.evidence, m.reports = &evidence.Module{}, &reports.Module{}
 	m.casework = &casework.Module{}
 	m.reports.Snapshot = m.casework.Snapshot
+	m.tenders = &tenders.Module{Engagements: m.engagements}
 	m.firmops, m.finance = &firmops.Module{Calendar: m.calendar}, &finance.Module{}
 	m.workspaces.Removed = append(m.workspaces.Removed, m.firmops.MemberRemoved)
 	m.workspaces.Blockers = append(m.workspaces.Blockers, m.finance.Blockers)
@@ -74,7 +77,7 @@ func build(a *accounts.Module) modules {
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -112,7 +115,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), evidence.SyncHolds(e), e.DeliverNotices}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), system(mods.tenders.Sweep), evidence.SyncHolds(e), e.DeliverNotices}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {

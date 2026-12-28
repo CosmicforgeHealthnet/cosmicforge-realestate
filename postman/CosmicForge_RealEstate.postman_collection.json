@@ -784169,6 +784169,1291 @@
           "name": "Clients of professionals",
           "item": [
             {
+              "name": "POST /commissions/approvals/{id}/decide",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/approvals/{{id}}/decide",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "approvals",
+                    "{{id}}",
+                    "decide"
+                  ]
+                },
+                "description": "Approve or decline one exact request; this does not authorise a payment (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approve\": false,\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/bookings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/bookings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "bookings"
+                  ]
+                },
+                "description": "My appointments with professionals (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/bookings/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/bookings/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "bookings",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Confirm or cancel a time, and permit entry for a visit (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"CONFIRMED\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/charges/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/charges/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "charges",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Approve or decline one exact charge; approval pays nothing (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approve\": false,\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/charges/{id}/dispute",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/charges/{{id}}/dispute",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "charges",
+                    "{{id}}",
+                    "dispute"
+                  ]
+                },
+                "description": "Dispute a charge, or withdraw the dispute (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"open\": false,\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/escalations/{id}/acknowledge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/escalations/{{id}}/acknowledge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "escalations",
+                    "{{id}}",
+                    "acknowledge"
+                  ]
+                },
+                "description": "Confirm that I read a safety warning (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/evidence/{id}/file",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/evidence/{{id}}/file",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "evidence",
+                    "{{id}}",
+                    "file"
+                  ]
+                },
+                "description": "Provide a requested document from my own files (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"media_id\": \"{{id}}\",\n  \"provenance\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/external-payments/{id}/confirm",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/external-payments/{{id}}/confirm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "external-payments",
+                    "{{id}}",
+                    "confirm"
+                  ]
+                },
+                "description": "Confirm or reject a payment recorded as made elsewhere (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approve\": false,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/invoices/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/invoices/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "invoices",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One issued invoice with its charges (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates"
+                  ]
+                },
+                "description": "List my mandates (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One mandate with its team and changes (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}/approvals",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/approvals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "approvals"
+                  ]
+                },
+                "description": "What I am asked to approve (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/changes/{change_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/changes/{{change_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "changes",
+                    "{{change_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Accept or decline one exact change (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accept\": false,\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}/escalations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/escalations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "escalations"
+                  ]
+                },
+                "description": "Safety warnings about my property (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}/evidence",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "evidence"
+                  ]
+                },
+                "description": "Documents shared with me or requested from me (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}/invoices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/invoices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "invoices"
+                  ]
+                },
+                "description": "Issued invoices of a mandate (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/mandates/{id}/questions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Questions in the data room (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/questions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Ask the professional (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"question\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/questions/{question_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/questions/{{question_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "questions",
+                    "{{question_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Answer the professional (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"answer\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/terminate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/terminate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "terminate"
+                  ]
+                },
+                "description": "End a mandate (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/quotes/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/quotes/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "quotes",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept one exact quote; this does not authorise a payment (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"capacity\": \"\",\n  \"digest\": \"\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/quotes/{id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/quotes/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "quotes",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline a quote (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/reports",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/reports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "reports"
+                  ]
+                },
+                "description": "Reports delivered to me (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/reports/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/reports/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "reports",
+                    "{{id}}"
+                  ]
+                },
+                "description": "A delivered report with its proof; the reading is recorded (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/reports/{id}/acknowledge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/reports/{{id}}/acknowledge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "reports",
+                    "{{id}}",
+                    "acknowledge"
+                  ]
+                },
+                "description": "Confirm receipt of exact bytes (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"manifest_digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/reports/{id}/query",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/reports/{{id}}/query",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "reports",
+                    "{{id}}",
+                    "query"
+                  ]
+                },
+                "description": "Ask for a clarification or correction (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notes\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests"
+                  ]
+                },
+                "description": "List my requests (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests"
+                  ]
+                },
+                "description": "Ask a listed professional or firm for a quote (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currency\": \"\",\n  \"jurisdiction\": \"\",\n  \"offering_id\": \"{{id}}\",\n  \"origin_id\": \"{{id}}\",\n  \"origin_type\": \"\",\n  \"party_role\": \"BUYER\",\n  \"purpose\": \"\",\n  \"requester_name\": \"\",\n  \"scope\": \"\",\n  \"service\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/requests/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One request with its issued quotes (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/requests/{id}/conflict",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests/{{id}}/conflict",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests",
+                    "{{id}}",
+                    "conflict"
+                  ]
+                },
+                "description": "The conflict disclosure of a request (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/requests/{id}/conflict/waive",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests/{{id}}/conflict/waive",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests",
+                    "{{id}}",
+                    "conflict",
+                    "waive"
+                  ]
+                },
+                "description": "Consent to a disclosed conflict that may be waived (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/requests/{id}/messages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Ask or answer a clarification (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/requests/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/requests/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "requests",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a request (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/approvals/{id}/decide",
               "request": {
                 "method": "POST",
@@ -785507,6 +786792,1091 @@
                     }
                   }
                 }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Construction projects",
+          "item": [
+            {
+              "name": "POST /cases/{id}/acceptances",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/acceptances",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "acceptances"
+                  ]
+                },
+                "description": "Record independent acceptance of an activity",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"activity_code\": \"\",\n    \"report_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/acceptances/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/acceptances/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "acceptances",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change independent acceptance of an activity",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"activity_code\": \"\",\n    \"report_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/activities",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/activities",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "activities"
+                  ]
+                },
+                "description": "Record an activity of the program",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"level\": \"PHASE\",\n    \"name\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/activities/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/activities/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "activities",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change an activity of the program",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"level\": \"PHASE\",\n    \"name\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/change-orders",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/change-orders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "change-orders"
+                  ]
+                },
+                "description": "Record a change order; it takes effect when the client approves it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/change-orders/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/change-orders/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "change-orders",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a change order; it takes effect when the client approves it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/diary",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/diary",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "diary"
+                  ]
+                },
+                "description": "Record a site diary day",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"on_date\": \"\",\n    \"work\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/diary/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/diary/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "diary",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a site diary day",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"on_date\": \"\",\n    \"work\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/incidents",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/incidents",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "incidents"
+                  ]
+                },
+                "description": "Record a safety incident or near miss",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"happened_on\": \"\",\n    \"kind\": \"NEAR_MISS\",\n    \"required_action\": \"\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/incidents/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/incidents/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "incidents",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a safety incident or near miss",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"happened_on\": \"\",\n    \"kind\": \"NEAR_MISS\",\n    \"required_action\": \"\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/progress",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/progress",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "progress"
+                  ]
+                },
+                "description": "Record measured progress of an activity",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"on_date\": \"\",\n    \"spent_source\": \"\",\n    \"started_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/progress/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/progress/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "progress",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change measured progress of an activity",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"on_date\": \"\",\n    \"spent_source\": \"\",\n    \"started_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/project",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/project",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "project"
+                  ]
+                },
+                "description": "Change the project case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"currency\": \"\",\n    \"ends_on\": \"\",\n    \"starts_on\": \"\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/project/baseline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/project/baseline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "project",
+                    "baseline"
+                  ]
+                },
+                "description": "Ask the client to approve this exact program"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/project/handover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/project/handover",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "project",
+                    "handover"
+                  ]
+                },
+                "description": "Offer the finished project to the client"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/questions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Record a request for information or a submittal",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"RFI\",\n    \"text\": \"\",\n    \"to\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/questions/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/questions/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "questions",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a request for information or a submittal",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"RFI\",\n    \"text\": \"\",\n    \"to\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/risks",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/risks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "risks"
+                  ]
+                },
+                "description": "Record a risk",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"impact\": 1,\n    \"likelihood\": 1,\n    \"response\": \"\",\n    \"responsible\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/risks/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/risks/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "risks",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a risk",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"impact\": 1,\n    \"likelihood\": 1,\n    \"response\": \"\",\n    \"responsible\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/supplies",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/supplies",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "supplies"
+                  ]
+                },
+                "description": "Record a material, crew or equipment need and its fulfilment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"activity_code\": \"\",\n    \"item\": \"\",\n    \"planned\": \"\",\n    \"required_by\": \"\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/supplies/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/supplies/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "supplies",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a material, crew or equipment need and its fulfilment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"activity_code\": \"\",\n    \"item\": \"\",\n    \"planned\": \"\",\n    \"required_by\": \"\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/warranties",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/warranties",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "warranties"
+                  ]
+                },
+                "description": "Record a warranty or defect-liability period",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"ends_on\": \"\",\n    \"item\": \"\",\n    \"provider\": \"\",\n    \"starts_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/warranties/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/warranties/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "warranties",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a warranty or defect-liability period",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"ends_on\": \"\",\n    \"item\": \"\",\n    \"provider\": \"\",\n    \"starts_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/project",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/project",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "project"
+                  ]
+                },
+                "description": "Open a project case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"currency\": \"\",\n    \"ends_on\": \"\",\n    \"starts_on\": \"\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/projects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "projects"
+                  ]
+                },
+                "description": "Construction and monitoring projects with their current figures"
               }
             }
           ]
@@ -794119,6 +796489,1115 @@
                   ]
                 },
                 "description": "Cases of a mandate"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tender issuers",
+          "item": [
+            {
+              "name": "POST /commissions/bids/{id}/score",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/bids/{{id}}/score",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "bids",
+                    "{{id}}",
+                    "score"
+                  ]
+                },
+                "description": "Score one exact bid (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\",\n  \"scores\": [],\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/tenders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders"
+                  ]
+                },
+                "description": "My tenders (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders"
+                  ]
+                },
+                "description": "Draft a tender (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"authority_reference\": \"\",\n  \"closes_at\": \"2030-01-01T09:00:00Z\",\n  \"confidentiality\": \"\",\n  \"criteria\": [],\n  \"currency\": \"\",\n  \"deliverables\": [],\n  \"issuer_name\": \"\",\n  \"jurisdiction\": \"\",\n  \"party_role\": \"BUYER\",\n  \"scope\": \"\",\n  \"services\": [],\n  \"title\": \"\",\n  \"visibility\": \"PUBLIC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/tenders/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One of my tenders; bids stay sealed until the deadline (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/award",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/award",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "award"
+                  ]
+                },
+                "description": "Award to one exact bid; the contract and any payment are decided separately (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bid_id\": \"{{id}}\",\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/tenders/{id}/bids",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/bids",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "bids"
+                  ]
+                },
+                "description": "Opened bids in order of merit (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel a tender with a reason (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/open",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/open",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "open"
+                  ]
+                },
+                "description": "Open the bids after the deadline (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/prices",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/prices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "prices"
+                  ]
+                },
+                "description": "Open the price envelopes after every bid was scored (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Open a tender for bids (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/repeat",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/repeat",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "repeat"
+                  ]
+                },
+                "description": "Draft the same tender again (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/reply",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/reply",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "reply"
+                  ]
+                },
+                "description": "Answer a question for all bidders, or an appeal for its author (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\",\n  \"message_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/tenders/{id}/terms",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/tenders/{{id}}/terms",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "tenders",
+                    "{{id}}",
+                    "terms"
+                  ]
+                },
+                "description": "Change a draft, or amend an open tender for all bidders (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"authority_reference\": \"\",\n  \"closes_at\": \"2030-01-01T09:00:00Z\",\n  \"confidentiality\": \"\",\n  \"criteria\": [],\n  \"currency\": \"\",\n  \"deliverables\": [],\n  \"issuer_name\": \"\",\n  \"jurisdiction\": \"\",\n  \"party_role\": \"BUYER\",\n  \"scope\": \"\",\n  \"services\": [],\n  \"title\": \"\",\n  \"visibility\": \"PUBLIC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tenders",
+          "item": [
+            {
+              "name": "GET /bid-invitations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bid-invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bid-invitations"
+                  ]
+                },
+                "description": "Bids I am asked to join"
+              }
+            },
+            {
+              "name": "POST /bid-invitations/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bid-invitations/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bid-invitations",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Join or leave a bid with my exact part",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approve\": false,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bids/{id}/content",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/content",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "content"
+                  ]
+                },
+                "description": "Write my bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount_minor\": 1,\n  \"arrangement\": \"JOINT\",\n  \"lead_id\": \"{{id}}\",\n  \"proposal\": {\n    \"approach\": \"\",\n    \"program_days\": 1\n  },\n  \"service\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bids/{id}/partners",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/partners",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "partners"
+                  ]
+                },
+                "description": "Ask another practice to join my bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"responsibility\": \"\",\n  \"service\": \"\",\n  \"share_minor\": 1,\n  \"workspace_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bids/{id}/partners/{partner_id}/remove",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/partners/{{partner_id}}/remove",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "partners",
+                    "{{partner_id}}",
+                    "remove"
+                  ]
+                },
+                "description": "Remove a partner"
+              }
+            },
+            {
+              "name": "POST /bids/{id}/reopen",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/reopen",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "reopen"
+                  ]
+                },
+                "description": "Take a submitted bid back before the deadline",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bids/{id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Seal and submit my bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bids/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bids/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bids",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw my bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /tenders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders"
+                  ]
+                },
+                "description": "Open, invited and own tenders"
+              }
+            },
+            {
+              "name": "GET /tenders/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One tender with my own bid"
+              }
+            },
+            {
+              "name": "POST /tenders/{id}/appeals",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}/appeals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}",
+                    "appeals"
+                  ]
+                },
+                "description": "Appeal a decision about my bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /tenders/{id}/documents/{media_id}/download",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}/documents/{{media_id}}/download",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}",
+                    "documents",
+                    "{{media_id}}",
+                    "download"
+                  ]
+                },
+                "description": "Download a tender document as a registered bidder",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"purpose\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /tenders/{id}/messages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Answers, amendments and my own questions"
+              }
+            },
+            {
+              "name": "POST /tenders/{id}/questions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Ask the issuer; the answer goes to every bidder",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /tenders/{id}/register",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/tenders/{{id}}/register",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "tenders",
+                    "{{id}}",
+                    "register"
+                  ]
+                },
+                "description": "Accept the confidentiality terms and start a bid",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"service\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]

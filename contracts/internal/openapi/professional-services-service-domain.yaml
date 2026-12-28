@@ -222,6 +222,180 @@
         }
       }
     },
+    "/internal/v1/professionals/bids/{id}/score": {
+      "post": {
+        "summary": "Score one exact bid",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_bids_id_score",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "bid_digest": {
+                          "type": "string"
+                        },
+                        "bid_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "evaluator": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "scores": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "points": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "rationale": {
+                                "maxLength": 2000,
+                                "minLength": 5,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "rationale"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "tender_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "conflict_of_interest": {
+                    "type": "boolean"
+                  },
+                  "digest": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "scores": {
+                    "items": {
+                      "properties": {
+                        "code": {
+                          "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                          "type": "string"
+                        },
+                        "points": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "rationale": {
+                          "maxLength": 2000,
+                          "minLength": 5,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "rationale"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "digest",
+                  "statement",
+                  "scores"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/bookings": {
       "get": {
         "summary": "My appointments with professionals",
@@ -6613,6 +6787,14 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "agreed_expense_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "agreed_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "answer_reason": {
                           "type": "string"
                         },
@@ -7665,6 +7847,14 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "agreed_expense_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "agreed_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
                               "answer_reason": {
                                 "type": "string"
                               },
@@ -7863,6 +8053,14 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "agreed_expense_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "agreed_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "answer_reason": {
                           "type": "string"
                         },
@@ -8169,6 +8367,14 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "agreed_expense_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "agreed_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "answer_reason": {
                           "type": "string"
                         },
@@ -9012,6 +9218,14 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "agreed_expense_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "agreed_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "answer_reason": {
                           "type": "string"
                         },
@@ -9533,6 +9747,4081 @@
                     "data"
                   ]
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/tenders": {
+      "get": {
+        "summary": "My tenders",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_tenders",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "authority_reference": {
+                                "maxLength": 200,
+                                "minLength": 3,
+                                "type": "string"
+                              },
+                              "awarded_bid": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "awarded_by": {
+                                "type": "string"
+                              },
+                              "budget_minor": {
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "closes_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "confidentiality": {
+                                "maxLength": 3000,
+                                "minLength": 10,
+                                "type": "string"
+                              },
+                              "conflict_policy": {
+                                "maxLength": 2000,
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "criteria": {
+                                "items": {
+                                  "properties": {
+                                    "code": {
+                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "maxLength": 200,
+                                      "minLength": 2,
+                                      "type": "string"
+                                    },
+                                    "price": {
+                                      "type": "boolean"
+                                    },
+                                    "weight_bps": {
+                                      "maximum": 10000,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "label",
+                                    "weight_bps"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 20,
+                                "type": "array"
+                              },
+                              "currency": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              },
+                              "deliverables": {
+                                "items": {
+                                  "maxLength": 300,
+                                  "type": "string"
+                                },
+                                "maxItems": 50,
+                                "type": "array"
+                              },
+                              "documents": {
+                                "items": {
+                                  "properties": {
+                                    "label": {
+                                      "maxLength": 200,
+                                      "minLength": 2,
+                                      "type": "string"
+                                    },
+                                    "media_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "sha256": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "media_id",
+                                    "label"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 50,
+                                "type": "array"
+                              },
+                              "end_reason": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issuer_name": {
+                                "type": "string"
+                              },
+                              "jurisdiction": {
+                                "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                                "type": "string"
+                              },
+                              "minimum_score": {
+                                "maximum": 100,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "opened_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "party_domain": {
+                                "type": "string"
+                              },
+                              "party_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "party_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "party_role": {
+                                "enum": [
+                                  "BUYER",
+                                  "SELLER",
+                                  "OWNER",
+                                  "TENANT",
+                                  "LANDLORD",
+                                  "DEVELOPER",
+                                  "LENDER",
+                                  "INSURER",
+                                  "MANAGER",
+                                  "CONTRACTOR",
+                                  "OTHER"
+                                ],
+                                "type": "string"
+                              },
+                              "previous_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "priced_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "project_ref": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "property_label": {
+                                "maxLength": 200,
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "requirements": {
+                                "maxLength": 5000,
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              },
+                              "scope": {
+                                "maxLength": 10000,
+                                "minLength": 20,
+                                "type": "string"
+                              },
+                              "services": {
+                                "items": {
+                                  "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                  "type": "string"
+                                },
+                                "maxItems": 10,
+                                "type": "array"
+                              },
+                              "show_budget": {
+                                "type": "boolean"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "subcontracting": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "maxLength": 200,
+                                "minLength": 5,
+                                "type": "string"
+                              },
+                              "two_envelope": {
+                                "type": "boolean"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "enum": [
+                                  "PUBLIC",
+                                  "INVITED"
+                                ],
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "services",
+                              "jurisdiction",
+                              "scope",
+                              "deliverables",
+                              "confidentiality",
+                              "visibility",
+                              "party_role",
+                              "authority_reference",
+                              "currency",
+                              "criteria",
+                              "closes_at"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft a tender",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "authority_reference": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "budget_minor": {
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "closes_at": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "confidentiality": {
+                    "maxLength": 3000,
+                    "minLength": 10,
+                    "type": "string"
+                  },
+                  "conflict_policy": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "criteria": {
+                    "items": {
+                      "properties": {
+                        "code": {
+                          "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                          "type": "string"
+                        },
+                        "label": {
+                          "maxLength": 200,
+                          "minLength": 2,
+                          "type": "string"
+                        },
+                        "price": {
+                          "type": "boolean"
+                        },
+                        "weight_bps": {
+                          "maximum": 10000,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "label",
+                        "weight_bps"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "deliverables": {
+                    "items": {
+                      "maxLength": 300,
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "documents": {
+                    "items": {
+                      "properties": {
+                        "label": {
+                          "maxLength": 200,
+                          "minLength": 2,
+                          "type": "string"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "media_id",
+                        "label"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "invite": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "issuer_name": {
+                    "maxLength": 150,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "jurisdiction": {
+                    "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                    "type": "string"
+                  },
+                  "minimum_score": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "party_role": {
+                    "enum": [
+                      "BUYER",
+                      "SELLER",
+                      "OWNER",
+                      "TENANT",
+                      "LANDLORD",
+                      "DEVELOPER",
+                      "LENDER",
+                      "INSURER",
+                      "MANAGER",
+                      "CONTRACTOR",
+                      "OTHER"
+                    ],
+                    "type": "string"
+                  },
+                  "project_ref": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "property_label": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "property_ref": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "requirements": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "scope": {
+                    "maxLength": 10000,
+                    "minLength": 20,
+                    "type": "string"
+                  },
+                  "services": {
+                    "items": {
+                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                  },
+                  "show_budget": {
+                    "type": "boolean"
+                  },
+                  "subcontracting": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "maxLength": 200,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "two_envelope": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "visibility": {
+                    "enum": [
+                      "PUBLIC",
+                      "INVITED"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "services",
+                  "jurisdiction",
+                  "scope",
+                  "deliverables",
+                  "confidentiality",
+                  "visibility",
+                  "party_role",
+                  "authority_reference",
+                  "currency",
+                  "criteria",
+                  "closes_at",
+                  "issuer_name"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}": {
+      "get": {
+        "summary": "One of my tenders; bids stay sealed until the deadline",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_tenders_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "invited": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "public": {
+                                "type": "boolean"
+                              },
+                              "reply_to": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "tender_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "registered_bids": {
+                          "type": "integer"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/award": {
+      "post": {
+        "summary": "Award to one exact bid; the contract and any payment are decided separately",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_award",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "bid_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "digest": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 2000,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "bid_id",
+                  "digest",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/bids": {
+      "get": {
+        "summary": "Opened bids in order of merit",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_tenders_id_bids",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "arrangement": {
+                                "type": "string"
+                              },
+                              "bidder": {
+                                "type": "string"
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "expense_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "interests": {},
+                              "note": {
+                                "type": "string"
+                              },
+                              "partners": {
+                                "items": {
+                                  "properties": {
+                                    "account_id": {
+                                      "format": "uuid",
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "answered_at": {
+                                      "format": "date-time",
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "bid_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "created_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "interests": {},
+                                    "responsibility": {
+                                      "type": "string"
+                                    },
+                                    "service": {
+                                      "type": "string"
+                                    },
+                                    "share_minor": {
+                                      "type": "integer"
+                                    },
+                                    "state": {
+                                      "type": "string"
+                                    },
+                                    "updated_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "type": "integer"
+                                    },
+                                    "workspace_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "price_score": {
+                                "type": "string"
+                              },
+                              "proposal": {},
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "scores": {
+                                "items": {
+                                  "properties": {
+                                    "bid_digest": {
+                                      "type": "string"
+                                    },
+                                    "bid_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "created_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "evaluator": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "scores": {
+                                      "items": {
+                                        "properties": {
+                                          "code": {
+                                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                            "type": "string"
+                                          },
+                                          "points": {
+                                            "maximum": 100,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          },
+                                          "rationale": {
+                                            "maxLength": 2000,
+                                            "minLength": 5,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "code",
+                                          "rationale"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "statement": {
+                                      "type": "string"
+                                    },
+                                    "tender_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "service": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "submitted_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "technical_score": {
+                                "type": "string"
+                              },
+                              "total_score": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "method": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/cancel": {
+      "post": {
+        "summary": "Cancel a tender with a reason",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_cancel",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/open": {
+      "post": {
+        "summary": "Open the bids after the deadline",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_open",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/prices": {
+      "post": {
+        "summary": "Open the price envelopes after every bid was scored",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_prices",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/publish": {
+      "post": {
+        "summary": "Open a tender for bids",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_publish",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/repeat": {
+      "post": {
+        "summary": "Draft the same tender again",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_repeat",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/reply": {
+      "post": {
+        "summary": "Answer a question for all bidders, or an appeal for its author",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_reply",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "public": {
+                          "type": "boolean"
+                        },
+                        "reply_to": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "tender_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "body": {
+                    "maxLength": 3000,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "message_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body",
+                  "message_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/tenders/{id}/terms": {
+      "post": {
+        "summary": "Change a draft, or amend an open tender for all bidders",
+        "tags": [
+          "Tender issuers"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_tenders_id_terms",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority_reference": {
+                          "maxLength": 200,
+                          "minLength": 3,
+                          "type": "string"
+                        },
+                        "awarded_bid": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "awarded_by": {
+                          "type": "string"
+                        },
+                        "budget_minor": {
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "closes_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "confidentiality": {
+                          "maxLength": 3000,
+                          "minLength": 10,
+                          "type": "string"
+                        },
+                        "conflict_policy": {
+                          "maxLength": 2000,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "criteria": {
+                          "items": {
+                            "properties": {
+                              "code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "price": {
+                                "type": "boolean"
+                              },
+                              "weight_bps": {
+                                "maximum": 10000,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "label",
+                              "weight_bps"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        },
+                        "currency": {
+                          "pattern": "^[A-Z]{3}$",
+                          "type": "string"
+                        },
+                        "deliverables": {
+                          "items": {
+                            "maxLength": 300,
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "documents": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "maxLength": 200,
+                                "minLength": 2,
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "media_id",
+                              "label"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 50,
+                          "type": "array"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer_name": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                          "type": "string"
+                        },
+                        "minimum_score": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "opened_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_role": {
+                          "enum": [
+                            "BUYER",
+                            "SELLER",
+                            "OWNER",
+                            "TENANT",
+                            "LANDLORD",
+                            "DEVELOPER",
+                            "LENDER",
+                            "INSURER",
+                            "MANAGER",
+                            "CONTRACTOR",
+                            "OTHER"
+                          ],
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "priced_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "project_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_label": {
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "published_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "requirements": {
+                          "maxLength": 5000,
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "scope": {
+                          "maxLength": 10000,
+                          "minLength": 20,
+                          "type": "string"
+                        },
+                        "services": {
+                          "items": {
+                            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "type": "array"
+                        },
+                        "show_budget": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subcontracting": {
+                          "type": "boolean"
+                        },
+                        "title": {
+                          "maxLength": 200,
+                          "minLength": 5,
+                          "type": "string"
+                        },
+                        "two_envelope": {
+                          "type": "boolean"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "enum": [
+                            "PUBLIC",
+                            "INVITED"
+                          ],
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "services",
+                        "jurisdiction",
+                        "scope",
+                        "deliverables",
+                        "confidentiality",
+                        "visibility",
+                        "party_role",
+                        "authority_reference",
+                        "currency",
+                        "criteria",
+                        "closes_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "authority_reference": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "budget_minor": {
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "closes_at": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "confidentiality": {
+                    "maxLength": 3000,
+                    "minLength": 10,
+                    "type": "string"
+                  },
+                  "conflict_policy": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "criteria": {
+                    "items": {
+                      "properties": {
+                        "code": {
+                          "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                          "type": "string"
+                        },
+                        "label": {
+                          "maxLength": 200,
+                          "minLength": 2,
+                          "type": "string"
+                        },
+                        "price": {
+                          "type": "boolean"
+                        },
+                        "weight_bps": {
+                          "maximum": 10000,
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "label",
+                        "weight_bps"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "deliverables": {
+                    "items": {
+                      "maxLength": 300,
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "documents": {
+                    "items": {
+                      "properties": {
+                        "label": {
+                          "maxLength": 200,
+                          "minLength": 2,
+                          "type": "string"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "media_id",
+                        "label"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "invite": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "issuer_name": {
+                    "maxLength": 150,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "jurisdiction": {
+                    "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                    "type": "string"
+                  },
+                  "minimum_score": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "party_role": {
+                    "enum": [
+                      "BUYER",
+                      "SELLER",
+                      "OWNER",
+                      "TENANT",
+                      "LANDLORD",
+                      "DEVELOPER",
+                      "LENDER",
+                      "INSURER",
+                      "MANAGER",
+                      "CONTRACTOR",
+                      "OTHER"
+                    ],
+                    "type": "string"
+                  },
+                  "project_ref": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "property_label": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "property_ref": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "requirements": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "scope": {
+                    "maxLength": 10000,
+                    "minLength": 20,
+                    "type": "string"
+                  },
+                  "services": {
+                    "items": {
+                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                  },
+                  "show_budget": {
+                    "type": "boolean"
+                  },
+                  "subcontracting": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "maxLength": 200,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "two_envelope": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "visibility": {
+                    "enum": [
+                      "PUBLIC",
+                      "INVITED"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "services",
+                  "jurisdiction",
+                  "scope",
+                  "deliverables",
+                  "confidentiality",
+                  "visibility",
+                  "party_role",
+                  "authority_reference",
+                  "currency",
+                  "criteria",
+                  "closes_at",
+                  "issuer_name"
+                ],
+                "type": "object"
               }
             }
           }

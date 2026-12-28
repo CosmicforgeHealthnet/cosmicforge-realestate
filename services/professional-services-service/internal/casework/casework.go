@@ -442,6 +442,13 @@ func load(c *core.C, k Case) (File, error) {
 	for _, e := range old {
 		f.stale[e.ID.String()] = true
 	}
+	if k.Kind == "PROJECT" {
+		built, err := c.Exists(`case_entries e JOIN mandates a ON a.id=e.mandate_id JOIN mandates b ON b.id=$1 WHERE e.kind='DRAWING' AND e.state='APPROVED' AND e.data->>'release'='AS_BUILT' AND (a.id=b.id OR a.party_id=b.party_id AND a.party_domain=b.party_domain AND (a.project_ref=b.project_ref OR a.property_ref=b.property_ref))`, k.MandateID)
+		if err != nil {
+			return f, err
+		}
+		f.stale["AS_BUILT"] = !built
+	}
 	if k.TemplateID != nil {
 		t, err := core.One[Template](c, "template", `case_templates WHERE id=$1`, k.TemplateID)
 		if err != nil {
@@ -883,7 +890,7 @@ func (m *Module) Routes() []core.Route {
 			return core.List[Approval](c, "approvals", "mandate_id=$1", c.ID("id"))
 		}, core.Paging()),
 	)
-	for _, k := range []string{"LEGAL", "TITLE", "SURVEY", "VALUATION", "INSPECTION", "COST", "MONITORING", "ASSESSMENT", "DESIGN", "PLANNING"} {
+	for _, k := range []string{"LEGAL", "TITLE", "SURVEY", "VALUATION", "INSPECTION", "COST", "MONITORING", "ASSESSMENT", "DESIGN", "PLANNING", "PROJECT"} {
 		d := disciplines[k]
 		common = append(common, core.Tagged(d.tag, d.routes(m)...)...)
 	}

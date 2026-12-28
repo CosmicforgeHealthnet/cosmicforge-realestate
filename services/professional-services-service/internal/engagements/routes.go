@@ -37,9 +37,9 @@ type WithToken[T any] struct {
 	Input T `json:"input"`
 }
 
-// Both declares one client command twice: for the services whose users are
-// clients, and for off-platform clients with a private access link. The two
-// differ only in how the client is proven.
+// Both declares one client command for the services whose users are clients,
+// for off-platform clients with a private access link, and for firms that
+// commission other practices. They differ only in how the client is proven.
 func Both[In, Out any](path, summary string, fn func(*core.C, Party, In) (Out, error), opts ...core.Option) []core.Route {
 	return BothX(path, summary, nil, func(c *core.C, p Party, in In, _ core.None) (Out, error) { return fn(c, p, in) }, opts...)
 }
@@ -53,7 +53,21 @@ func BothX[In, X, Out any](path, summary string, pre func(*core.C, Party, In) (X
 		}
 		return x, err
 	}
+	firm := core.PostX("/commissions"+path, CommissionPermission, summary+" (as a commissioning firm)", func(c *core.C, in In) (x X, err error) {
+		p, err := FromFirm(c)
+		if err == nil {
+			x, err = run(c, p, in)
+		}
+		return x, err
+	}, func(c *core.C, in In, x X) (out Out, err error) {
+		p, err := FromFirm(c)
+		if err == nil {
+			out, err = fn(c, p, in, x)
+		}
+		return out, err
+	}, opts...)
 	return []core.Route{
+		firm,
 		core.PostX("/professionals"+path, "", summary, func(c *core.C, in In) (x X, err error) {
 			p, err := FromService(c)
 			if err == nil {
@@ -90,6 +104,14 @@ func BothX[In, X, Out any](path, summary string, pre func(*core.C, Party, In) (X
 // Reads declares a client read; an off-platform client posts the token.
 func Reads[Out any](path, summary string, fn func(*core.C, Party) (Out, error), opts ...core.Option) []core.Route {
 	return []core.Route{
+		core.Get("/commissions"+path, CommissionPermission, summary+" (as a commissioning firm)", func(c *core.C) (Out, error) {
+			p, err := FromFirm(c)
+			if err != nil {
+				var zero Out
+				return zero, err
+			}
+			return fn(c, p)
+		}, opts...),
 		core.Get("/professionals"+path, "", summary, func(c *core.C) (Out, error) {
 			p, err := FromService(c)
 			if err != nil {
@@ -178,7 +200,20 @@ func (m *Module) Routes() []core.Route {
 		core.Post("/mandates/{id}/resume", "engagement.manage", "Resume a paused mandate once authority is current", m.resume),
 		core.Post("/mandates/{id}/end", "mandate.accept", "Complete or terminate a mandate", m.end),
 	), core.Tagged("Clients of professionals",
-		core.Post("/professionals/requests", "", "Ask a listed professional or firm for a quote", m.invite, Sources, core.Status(201)),
+		core.Post("/professionals/requests", "", "Ask a listed professional or firm for a quote", func(c *core.C, in Invitation) (Request, error) {
+			p, err := FromService(c)
+			if err != nil {
+				return Request{}, err
+			}
+			return m.invite(c, p, in)
+		}, Sources, core.Status(201)),
+		core.Post("/commissions/requests", CommissionPermission, "Ask a listed professional or firm for a quote (as a commissioning firm)", func(c *core.C, in Invitation) (Request, error) {
+			p, err := FromFirm(c)
+			if err != nil {
+				return Request{}, err
+			}
+			return m.invite(c, p, in)
+		}, core.Status(201)),
 	))
 	client := slices.Concat(
 		Reads("/requests", "List my requests", func(c *core.C, p Party) (core.Page[Request], error) {

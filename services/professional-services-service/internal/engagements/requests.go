@@ -43,6 +43,8 @@ type Request struct {
 	Confidential       bool       `json:"confidential"`
 	JointGroup         *ids.ID    `json:"joint_group"`
 	JointLead          bool       `json:"joint_lead"`
+	AgreedMinor        *int64     `json:"agreed_minor"` // fixed by an award
+	AgreedExpenseMinor *int64     `json:"agreed_expense_minor"`
 	AnswerReason       string     `json:"answer_reason"`
 	ExpiresAt          time.Time  `json:"expires_at"`
 }
@@ -94,11 +96,7 @@ func (w Work) request(b core.Base) Request {
 }
 
 // invite accepts a request from a source service for a listed offering.
-func (m *Module) invite(c *core.C, in Invitation) (Request, error) {
-	p, err := FromService(c)
-	if err != nil {
-		return Request{}, err
-	}
+func (m *Module) invite(c *core.C, p Party, in Invitation) (Request, error) {
 	card, err := directory.Published(c, in.OfferingID, in.Jurisdiction)
 	if err != nil {
 		return Request{}, err
@@ -116,6 +114,33 @@ func (m *Module) invite(c *core.C, in Invitation) (Request, error) {
 	}
 	if n := len(card.Practitioners); n == 1 {
 		r.AssigneeID = &card.Practitioners[0].AccountID
+	}
+	return m.open(c, r)
+}
+
+// Award opens the request that turns a won bid into a mandate. The quote must
+// repeat the awarded price; conflict check and acceptance stay as usual.
+type Award struct {
+	Work
+	Party     Party
+	Name      string
+	Workspace ids.ID
+	Lead      ids.ID
+	Origin    ids.ID
+	Amount    int64
+	Expenses  int64
+}
+
+// FromAward opens the request of an award.
+func (m *Module) FromAward(c *core.C, a Award) (Request, error) {
+	r := a.request(core.Base{ID: ids.New(), WorkspaceID: a.Workspace, State: "OPEN"})
+	var err error
+	if r.ClientID, err = PlatformClient(c, a.Workspace, a.Party, a.Name); err != nil {
+		return r, err
+	}
+	r.OriginType, r.OriginID, r.AssigneeID, r.PartyDomain, r.PartyID, r.AgreedMinor, r.AgreedExpenseMinor = "TENDER_AWARD", a.Origin, &a.Lead, string(a.Party.Domain), &a.Party.ID, &a.Amount, &a.Expenses
+	if !a.Party.Org.IsZero() {
+		r.PartyOrg = &a.Party.Org
 	}
 	return m.open(c, r)
 }
@@ -603,6 +628,9 @@ func (m *Module) draftQuote(c *core.C, in QuoteInput) (Quote, error) {
 		if q.AmountMinor += l.AmountMinor; q.AmountMinor > 1<<52 {
 			return q, core.Bad("AMOUNT_TOO_LARGE", "The quote is too large.")
 		}
+	}
+	if r.AgreedMinor != nil && (q.AmountMinor != *r.AgreedMinor || q.ExpenseCapMinor > *r.AgreedExpenseMinor) {
+		return q, core.Refuse("AWARD_TERMS", "The quote must repeat the awarded price and expenses. Change them later with the client's agreement.")
 	}
 	if q.EndsOn, err = time.Parse(time.DateOnly, in.EndsOn); err != nil || q.EndsOn.Before(c.Now().Truncate(24*time.Hour)) {
 		return q, core.Bad("INVALID_DATES", "The end date must be today or later.")

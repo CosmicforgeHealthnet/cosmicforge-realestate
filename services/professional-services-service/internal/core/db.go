@@ -253,6 +253,15 @@ func (c *C) Exists(rest string, args ...any) (bool, error) {
 	return ok, err
 }
 
+// Code is the machine-readable code of a refusal, or empty for a failure.
+func Code(err error) string {
+	var app *apperrors.Error
+	if errors.As(err, &app) && app.Status < 500 {
+		return app.Code
+	}
+	return ""
+}
+
 // dbError maps constraint violations to client errors; the database is the
 // last guard, not the first message.
 func dbError(err error) error {

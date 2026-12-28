@@ -46,7 +46,7 @@ type Route struct {
 	Query                                            []Param
 	StepUp, MFA, NoKey                               bool
 	In, Out                                          reflect.Type
-	handler                                          func(*Env) http.HandlerFunc
+	handler                                          func(*Env, Route) http.HandlerFunc
 }
 
 // Mutating reports whether the route changes state.
@@ -100,7 +100,7 @@ type None struct{}
 func Get[Out any](path, permission, summary string, fn func(*C) (Out, error), opts ...Option) Route {
 	r := build(http.MethodGet, path, permission, summary, http.StatusOK, opts)
 	r.Out = typeOf[Out]()
-	r.handler = func(e *Env) http.HandlerFunc {
+	r.handler = func(e *Env, r Route) http.HandlerFunc {
 		return func(w http.ResponseWriter, req *http.Request) {
 			c, err := e.begin(req, r)
 			if err == nil {
@@ -146,7 +146,7 @@ func Command[In, X, Out any](method, path, permission, summary string, pre func(
 	}
 	r.Out = typeOf[Out]()
 	scope := r.Audience + ":" + method + " " + path
-	r.handler = func(e *Env) http.HandlerFunc {
+	r.handler = func(e *Env, r Route) http.HandlerFunc {
 		return func(w http.ResponseWriter, req *http.Request) {
 			c, err := e.begin(req, r)
 			if err != nil {
@@ -203,7 +203,7 @@ func Plain[In, Out any](method, path, permission, summary string, fn func(*C, In
 		r.In = typeOf[In]()
 	}
 	r.Out = typeOf[Out]()
-	r.handler = func(e *Env) http.HandlerFunc {
+	r.handler = func(e *Env, r Route) http.HandlerFunc {
 		return func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Cache-Control", "private, no-store")
 			c, err := e.begin(req, r)
@@ -245,7 +245,7 @@ func Mount(e *Env, r chi.Router, routes []Route, audiences ...string) {
 	for _, rt := range routes {
 		for _, a := range audiences {
 			if rt.Audience == a {
-				r.Method(rt.Method, rt.Path, rt.handler(e))
+				r.Method(rt.Method, rt.Path, rt.handler(e, rt))
 			}
 		}
 	}

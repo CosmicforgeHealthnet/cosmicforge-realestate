@@ -174,6 +174,11 @@ type Reason struct {
 	Reason string `json:"reason" schema:"max=500"`
 }
 
+// Confirm names the version that somebody acted on.
+type Confirm struct {
+	Version int64 `json:"version" schema:"required,min=1"`
+}
+
 // Signature is the provider's agreement to the terms the client accepted.
 type Signature struct {
 	TermsDigest string `json:"terms_digest" schema:"required,min=64,max=64"`
