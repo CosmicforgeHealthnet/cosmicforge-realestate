@@ -927,6 +927,12 @@
       "format": "uuid",
       "type": "string"
      },
+     "phone": {
+      "type": "string"
+     },
+     "phone_confirmed": {
+      "type": "boolean"
+     },
      "roles": {
       "items": {
        "type": "string"
@@ -2805,6 +2811,102 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/auth/contact",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Send a code to a new email address or phone number",
+   "step_up": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 24,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "channel": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "resend_after_seconds": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/contact/verify",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Confirm the email address or phone number and end other sessions",
+   "status": 200,
+   "request": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "code": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "challenge_id",
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "phone_confirmed": {
+      "type": "boolean"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/auth/devices",
    "audience": "actor",
@@ -2850,79 +2952,6 @@
    "tag": "Identity",
    "summary": "Revoke a device and its sessions",
    "status": 204
-  },
-  {
-   "method": "POST",
-   "path": "/auth/email/change",
-   "audience": "actor",
-   "tag": "Identity",
-   "summary": "Send a code to a new email address",
-   "step_up": true,
-   "status": 200,
-   "request": {
-    "properties": {
-     "email": {
-      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
-      "type": "string"
-     }
-    },
-    "required": [
-     "email"
-    ],
-    "type": "object"
-   },
-   "response": {
-    "properties": {
-     "message": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
-  },
-  {
-   "method": "POST",
-   "path": "/auth/email/confirm",
-   "audience": "actor",
-   "tag": "Identity",
-   "summary": "Confirm the new email address and end other sessions",
-   "status": 200,
-   "request": {
-    "properties": {
-     "code": {
-      "pattern": "^[0-9]{6}$",
-      "type": "string"
-     }
-    },
-    "required": [
-     "code"
-    ],
-    "type": "object"
-   },
-   "response": {
-    "properties": {
-     "display_name": {
-      "type": "string"
-     },
-     "email": {
-      "type": "string"
-     },
-     "id": {
-      "format": "uuid",
-      "type": "string"
-     },
-     "roles": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array"
-     },
-     "status": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
   },
   {
    "method": "POST",
@@ -3011,27 +3040,6 @@
       "type": "array"
      }
     },
-    "type": "object"
-   }
-  },
-  {
-   "method": "POST",
-   "path": "/auth/password/change",
-   "audience": "actor",
-   "tag": "Identity",
-   "summary": "Change the password and end other sessions",
-   "step_up": true,
-   "status": 204,
-   "request": {
-    "properties": {
-     "new_password": {
-      "maxLength": 256,
-      "type": "string"
-     }
-    },
-    "required": [
-     "new_password"
-    ],
     "type": "object"
    }
   },
@@ -3166,15 +3174,18 @@
    "status": 200,
    "request": {
     "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
      "code": {
       "maxLength": 40,
       "type": "string"
-     },
-     "password": {
-      "maxLength": 256,
-      "type": "string"
      }
     },
+    "required": [
+     "code"
+    ],
     "type": "object"
    },
    "response": {
@@ -3185,6 +3196,33 @@
      "until": {
       "format": "date-time",
       "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/step-up/request",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Send a code for the step-up of an account without a second factor",
+   "status": 202,
+   "response": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "channel": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "resend_after_seconds": {
+      "type": "integer"
      }
     },
     "type": "object"
@@ -59556,6 +59594,12 @@
       },
       "type": "array"
      },
+     "phone": {
+      "type": "string"
+     },
+     "phone_confirmed": {
+      "type": "boolean"
+     },
      "recovery_codes_left": {
       "type": "integer"
      },
@@ -59667,6 +59711,12 @@
      "id": {
       "format": "uuid",
       "type": "string"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "phone_confirmed": {
+      "type": "boolean"
      },
      "roles": {
       "items": {
@@ -90888,102 +90938,36 @@
    "path": "/auth/login",
    "audience": "public",
    "tag": "Identity",
-   "summary": "Sign in with email and password",
-   "status": 200,
+   "summary": "Ask for a sign-in code by email address or confirmed phone number",
+   "status": 202,
    "request": {
     "properties": {
      "email": {
       "maxLength": 254,
       "type": "string"
      },
-     "password": {
-      "maxLength": 256,
+     "phone": {
+      "maxLength": 24,
       "type": "string"
      }
     },
-    "required": [
-     "email",
-     "password"
-    ],
     "type": "object"
    },
    "response": {
     "properties": {
-     "access_token": {
-      "type": "string"
-     },
-     "access_token_expires_at": {
-      "format": "date-time",
-      "nullable": true,
-      "type": "string"
-     },
-     "account_id": {
+     "challenge_id": {
       "format": "uuid",
       "type": "string"
      },
-     "mfa_required": {
-      "type": "boolean"
-     },
-     "mfa_token": {
+     "channel": {
       "type": "string"
      },
-     "refresh_token": {
-      "type": "string"
-     },
-     "refresh_token_expires_at": {
+     "expires_at": {
       "format": "date-time",
-      "nullable": true,
       "type": "string"
      },
-     "session_id": {
-      "format": "uuid",
-      "nullable": true,
-      "type": "string"
-     },
-     "token_type": {
-      "type": "string"
-     },
-     "workspaces": {
-      "items": {
-       "properties": {
-        "expires_at": {
-         "format": "date-time",
-         "nullable": true,
-         "type": "string"
-        },
-        "firm_id": {
-         "format": "uuid",
-         "nullable": true,
-         "type": "string"
-        },
-        "firm_state": {
-         "nullable": true,
-         "type": "string"
-        },
-        "id": {
-         "format": "uuid",
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "membership_id": {
-         "format": "uuid",
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "roles": {
-         "items": {
-          "type": "string"
-         },
-         "type": "array"
-        }
-       },
-       "type": "object"
-      },
-      "type": "array"
+     "resend_after_seconds": {
+      "type": "integer"
      }
     },
     "type": "object"
@@ -91097,65 +91081,105 @@
   },
   {
    "method": "POST",
-   "path": "/auth/password/forgot",
+   "path": "/auth/otp/verify",
    "audience": "public",
    "tag": "Identity",
-   "summary": "Email a password reset code",
+   "summary": "Sign in with the code",
    "status": 200,
    "request": {
     "properties": {
-     "email": {
-      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+     "challenge_id": {
+      "format": "uuid",
       "type": "string"
-     }
-    },
-    "required": [
-     "email"
-    ],
-    "type": "object"
-   },
-   "response": {
-    "properties": {
-     "message": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
-  },
-  {
-   "method": "POST",
-   "path": "/auth/password/reset",
-   "audience": "public",
-   "tag": "Identity",
-   "summary": "Set a new password and end every session",
-   "status": 200,
-   "request": {
-    "properties": {
+     },
      "code": {
       "pattern": "^[0-9]{6}$",
       "type": "string"
-     },
-     "email": {
-      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
-      "type": "string"
-     },
-     "new_password": {
-      "maxLength": 256,
-      "type": "string"
      }
     },
     "required": [
-     "email",
-     "code",
-     "new_password"
+     "challenge_id",
+     "code"
     ],
     "type": "object"
    },
    "response": {
     "properties": {
-     "message": {
+     "access_token": {
       "type": "string"
+     },
+     "access_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mfa_required": {
+      "type": "boolean"
+     },
+     "mfa_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "refresh_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -91267,8 +91291,8 @@
    "path": "/auth/register",
    "audience": "public",
    "tag": "Identity",
-   "summary": "Create a professional account; a code is emailed to confirm it",
-   "status": 201,
+   "summary": "Open a professional account; a code is emailed to confirm the address",
+   "status": 202,
    "request": {
     "properties": {
      "display_name": {
@@ -91284,8 +91308,9 @@
       "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
       "type": "string"
      },
-     "password": {
-      "maxLength": 256,
+     "phone": {
+      "maxLength": 24,
+      "minLength": 8,
       "type": "string"
      },
      "timezone": {
@@ -91295,170 +91320,26 @@
     },
     "required": [
      "email",
-     "password",
+     "phone",
      "display_name"
     ],
     "type": "object"
    },
    "response": {
     "properties": {
-     "display_name": {
-      "type": "string"
-     },
-     "email": {
-      "type": "string"
-     },
-     "id": {
+     "challenge_id": {
       "format": "uuid",
       "type": "string"
      },
-     "roles": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array"
-     },
-     "status": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
-  },
-  {
-   "method": "POST",
-   "path": "/auth/resend-verification",
-   "audience": "public",
-   "tag": "Identity",
-   "summary": "Send another confirmation code",
-   "status": 200,
-   "request": {
-    "properties": {
-     "email": {
-      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
-      "type": "string"
-     }
-    },
-    "required": [
-     "email"
-    ],
-    "type": "object"
-   },
-   "response": {
-    "properties": {
-     "message": {
-      "type": "string"
-     }
-    },
-    "type": "object"
-   }
-  },
-  {
-   "method": "POST",
-   "path": "/auth/verify-email",
-   "audience": "public",
-   "tag": "Identity",
-   "summary": "Confirm the email address and sign in",
-   "status": 200,
-   "request": {
-    "properties": {
-     "code": {
-      "pattern": "^[0-9]{6}$",
+     "channel": {
       "type": "string"
      },
-     "email": {
-      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
-      "type": "string"
-     },
-     "password": {
-      "maxLength": 256,
-      "type": "string"
-     }
-    },
-    "required": [
-     "email",
-     "password",
-     "code"
-    ],
-    "type": "object"
-   },
-   "response": {
-    "properties": {
-     "access_token": {
-      "type": "string"
-     },
-     "access_token_expires_at": {
+     "expires_at": {
       "format": "date-time",
-      "nullable": true,
       "type": "string"
      },
-     "account_id": {
-      "format": "uuid",
-      "type": "string"
-     },
-     "mfa_required": {
-      "type": "boolean"
-     },
-     "mfa_token": {
-      "type": "string"
-     },
-     "refresh_token": {
-      "type": "string"
-     },
-     "refresh_token_expires_at": {
-      "format": "date-time",
-      "nullable": true,
-      "type": "string"
-     },
-     "session_id": {
-      "format": "uuid",
-      "nullable": true,
-      "type": "string"
-     },
-     "token_type": {
-      "type": "string"
-     },
-     "workspaces": {
-      "items": {
-       "properties": {
-        "expires_at": {
-         "format": "date-time",
-         "nullable": true,
-         "type": "string"
-        },
-        "firm_id": {
-         "format": "uuid",
-         "nullable": true,
-         "type": "string"
-        },
-        "firm_state": {
-         "nullable": true,
-         "type": "string"
-        },
-        "id": {
-         "format": "uuid",
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "membership_id": {
-         "format": "uuid",
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "roles": {
-         "items": {
-          "type": "string"
-         },
-         "type": "array"
-        }
-       },
-       "type": "object"
-      },
-      "type": "array"
+     "resend_after_seconds": {
+      "type": "integer"
      }
     },
     "type": "object"

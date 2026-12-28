@@ -53,8 +53,7 @@ func (j *providerJourney) operatorShift() string {
 	const email = "operator-worker@example.test"
 	j.stepUp()
 	member := j.request(j.owner, "POST", providerPrefix+"/workspaces/"+j.workspace+"/invitations", map[string]any{"email": email, "permissions": []string{"ARTISAN_FIELD"}}, 201)["id"].(string)
-	req := j.request("", "POST", providerPrefix+"/auth/otp/request", map[string]any{"email": email, "purpose": "ACCESS"}, 202)
-	token := j.request("", "POST", providerPrefix+"/auth/otp/verify", map[string]any{"challenge_id": req["challenge_id"], "code": j.capturedCode(email)}, 200)["access_token"].(string)
+	token, _ := j.codeSignUp(providerPrefix, email)
 	j.request(token, "POST", providerPrefix+"/invitations/"+member+"/accept", map[string]int{"version": 1}, 200)
 	doc := func(name, kind string) ids.ID {
 		raw := append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(name+" credential\n"), 50)...)

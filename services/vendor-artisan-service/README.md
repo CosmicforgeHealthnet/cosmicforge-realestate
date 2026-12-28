@@ -11,13 +11,15 @@ The public API uses `/api/v1/vendor-artisan`. The `/api/v1/artisan` routes use t
 
 Configure `NOTIFICATION_SERVICE_URL` and `VENDOR_ARTISAN_OTP_KEY_FILE` on the API and worker to enable email access. The key file contains the same unpadded base64url-encoded secret on both processes. Generate at least 32 random bytes. The worker submits codes to Notification, which owns channel delivery. Enable the gateway session assertion before updating the service API, so user session checks receive the signed session ID.
 
-Email verification creates an identity with no Vendor or Artisan role grants. The onboarding API saves independent role applications on a legal workspace draft. Legacy Artisan accounts can continue using their existing work routes and credentials.
+Email verification creates an identity with no Vendor or Artisan role grants. The onboarding API saves independent role applications on a legal workspace draft. Legacy Artisan accounts can continue using their existing work routes.
 
 Use `POST /api/v1/vendor-artisan/workspaces` to create a separate Business workspace under the same sign-in. Use `POST /api/v1/vendor-artisan/roles/applications` to start the other role on a submitted workspace. Each workspace has separate legal verification. Submitting a new role preserves existing applications.
 
 After submitting a category application, upload its evidence with `purpose=CATEGORY_ELIGIBILITY`, the role and the category key. Category case creation uses the same workspace, role and category. Verification owns the independent evidence decision, which does not grant role or publishing permissions.
 
-At cutover, set `ARTISAN_LEGACY_SELF_REGISTRATION=false` so new accounts enter through email verification. The setting preserves legacy password sign-in and refresh for existing accounts. Existing environments default to the legacy registration behavior until the setting is applied.
+There are no passwords. `POST /auth/register` takes an email address and a phone number, `POST /auth/login` takes either one, and both answer with a one-time code that `POST /auth/otp/verify` exchanges for a session. Accounts from before migration 210 keep their ID, roles, sessions and history and sign in with a code to their email address; their password hashes are deleted. A phone number signs in once `POST /auth/contact` has confirmed it.
+
+Set `ARTISAN_LEGACY_SELF_REGISTRATION=false` so that new accounts hold no provider role until they are approved. When it is unset, new accounts still receive the older Artisan role.
 
 ## Legacy identity check
 

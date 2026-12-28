@@ -260,6 +260,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 			k := newKey(string(d) + "-users-e2e")
 			domainIssuers = append(domainIssuers, issuer(s, k))
 			extra := []string{"USER_TOKEN_KEY_ID", k.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(k.priv)}
+			if s == platform.MarketplaceService || s == platform.AdminService {
+				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService])
+			}
 			if s == platform.ArtisanService {
 				extra = append(extra, "INDIVIDUAL_OWNER_SERVICE_URL", "http://"+reserved[platform.IndividualOwnerService])
 				if consolidated && overrides[artisanCanonicalFixture] == "1" {
@@ -366,80 +369,48 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 func TestOwnerAccountJourneyThroughGateway(t *testing.T) {
 	p := startOwnerPlatform(t)
 	email := "e2e-" + ids.New().String()[24:] + "@example.com"
-	r := send(t, "POST", p.gateway+"/api/v1/owner/auth/register", "", "", map[string]any{
-		"email": email, "password": "correct horse battery", "display_name": "E2E Owner"}, "")
-	if r.status != 201 {
-		t.Fatalf("register: %d %s", r.status, r.body)
-	}
-	var reg struct {
-		Account struct {
-			AccountID ids.ID `json:"account_id"`
-			Status    string `json:"status"`
-		} `json:"account"`
-		Tokens struct {
-			AccessToken  string `json:"access_token"`
-			RefreshToken string `json:"refresh_token"`
-		} `json:"tokens"`
-		EmailVerification struct {
-			DeliveryStatus string `json:"delivery_status"`
-		} `json:"email_verification"`
-	}
-	r.data(t, &reg)
-	// The real notification-service accepted the code (acceptance, not delivery).
-	if reg.Account.Status != "PENDING_VERIFICATION" || reg.EmailVerification.DeliveryStatus != "ACCEPTED" {
-		t.Fatalf("%s", r.body)
-	}
+	access, refresh, account := p.ownerRegister(email, "E2E Owner")
 	// The gateway verifies the owner token via JWKS; the owner service re-verifies.
-	if r := p.asUser(reg.Tokens.AccessToken, "GET", "/api/v1/owner/me", nil, ""); r.status != 200 {
+	if r := p.asUser(access, "GET", "/api/v1/owner/me", nil, ""); r.status != 200 {
 		t.Fatalf("me: %d %s", r.status, r.body)
 	}
 	// A token from an untrusted issuer never reaches the owner service.
 	foreign, _ := auth.NewIssuer(auth.IssuerConfig{Issuer: string(platform.ArtisanService), Key: newKey("ar").signing()})
-	ft, _, _ := foreign.Issue(auth.IssueRequest{Subject: reg.Account.AccountID, SessionID: ids.New()})
+	ft, _, _ := foreign.Issue(auth.IssueRequest{Subject: account, SessionID: ids.New()})
 	if r := p.asUser(ft, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
 		t.Fatalf("foreign token: %d", r.status)
 	}
 	// Internal routes are not reachable through the edge.
-	if r := p.asUser(reg.Tokens.AccessToken, "GET", "/internal/v1/owner/accounts/"+reg.Account.AccountID.String(), nil, ""); r.status != 404 {
+	if r := p.asUser(access, "GET", "/internal/v1/owner/accounts/"+account.String(), nil, ""); r.status != 404 {
 		t.Fatalf("internal via edge: %d", r.status)
 	}
 	// Refresh rotation and reuse detection through the gateway.
-	r = send(t, "POST", p.gateway+"/api/v1/owner/auth/refresh", "", "", map[string]any{"refresh_token": reg.Tokens.RefreshToken}, "")
+	r := send(t, "POST", p.gateway+"/api/v1/owner/auth/refresh", "", "", map[string]any{"refresh_token": refresh}, "")
 	if r.status != 200 {
 		t.Fatalf("refresh: %d %s", r.status, r.body)
 	}
-	if r := send(t, "POST", p.gateway+"/api/v1/owner/auth/refresh", "", "", map[string]any{"refresh_token": reg.Tokens.RefreshToken}, ""); r.status != 401 {
+	if r := send(t, "POST", p.gateway+"/api/v1/owner/auth/refresh", "", "", map[string]any{"refresh_token": refresh}, ""); r.status != 401 {
 		t.Fatalf("reuse: %d", r.status)
 	}
-	if r := p.asUser(reg.Tokens.AccessToken, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
+	if r := p.asUser(access, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
 		t.Fatalf("session must be revoked after reuse: %d", r.status)
 	}
 	// Sign in again.
-	r = send(t, "POST", p.gateway+"/api/v1/owner/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, "")
-	if r.status != 200 {
-		t.Fatalf("login: %d %s", r.status, r.body)
-	}
-	var login struct {
-		Tokens struct {
-			AccessToken string `json:"access_token"`
-		} `json:"tokens"`
-	}
-	r.data(t, &login)
+	signIn := func() string { return p.ownerSignIn(email)["tokens"].(map[string]any)["access_token"].(string) }
+	login := signIn()
 
 	// Logout ends the session immediately.
-	if r := p.asUser(login.Tokens.AccessToken, "POST", "/api/v1/owner/auth/logout", nil, ""); r.status != 204 {
+	if r := p.asUser(login, "POST", "/api/v1/owner/auth/logout", nil, ""); r.status != 204 {
 		t.Fatalf("logout: %d %s", r.status, r.body)
 	}
-	if r := p.asUser(login.Tokens.AccessToken, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
+	if r := p.asUser(login, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
 		t.Fatalf("after logout: %d", r.status)
 	}
-	r = send(t, "POST", p.gateway+"/api/v1/owner/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, "")
-	r.data(t, &login)
+	login = signIn()
 
 	// Admin suspension (admin-service with an attributable admin actor) is
-	// guarded by the account state machine (a PENDING_VERIFICATION account
-	// cannot be RESTRICTED), revokes sessions and is published to JetStream
-	// by the owner worker.
+	// guarded by the account state machine, revokes sessions and is published
+	// to JetStream by the owner worker.
 	nc, err := nats.Connect(p.nats.URL)
 	if err != nil {
 		t.Fatal(err)
@@ -448,10 +419,7 @@ func TestOwnerAccountJourneyThroughGateway(t *testing.T) {
 	js, _ := jetstream.New(nc)
 	tok, _ := p.signers[platform.AdminService].TokenFor(string(platform.IndividualOwnerService),
 		serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()})
-	accountPath := p.internal[platform.IndividualOwnerService] + "/internal/v1/owner/accounts/" + reg.Account.AccountID.String()
-	if r := send(t, "POST", accountPath+"/restrict", tok, "", map[string]any{"reason_code": "FRAUD_REVIEW"}, "e2e-restrict-1"); r.status != 409 {
-		t.Fatalf("restrict pending account: %d %s", r.status, r.body)
-	}
+	accountPath := p.internal[platform.IndividualOwnerService] + "/internal/v1/owner/accounts/" + account.String()
 	r = send(t, "POST", accountPath+"/suspend", tok, "", map[string]any{"reason_code": "FRAUD_REVIEW"}, "e2e-suspend-1")
 	if r.status != 200 {
 		t.Fatalf("suspend: %d %s", r.status, r.body)
@@ -475,14 +443,18 @@ func TestOwnerAccountJourneyThroughGateway(t *testing.T) {
 		got = string(m.Data())
 		return true
 	}, "owner.account.restricted.v1 published")
-	if !strings.Contains(got, reg.Account.AccountID.String()) || !strings.Contains(got, `"SUSPENDED"`) || strings.Contains(got, email) {
+	if !strings.Contains(got, account.String()) || !strings.Contains(got, `"SUSPENDED"`) || strings.Contains(got, email) {
 		t.Fatalf("event: %s", got)
 	}
-	if r := p.asUser(login.Tokens.AccessToken, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
+	if r := p.asUser(login, "GET", "/api/v1/owner/me", nil, ""); r.status != 401 {
 		t.Fatalf("suspended session still usable: %d %s", r.status, r.body)
 	}
-	if r := send(t, "POST", p.gateway+"/api/v1/owner/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, ""); r.status != 403 {
-		t.Fatalf("suspended login: %d %s", r.status, r.body)
+	// The answer does not say that the account is suspended, and no code is sent.
+	old := p.capturedCode(email)
+	p.checked(send(t, "POST", p.gateway+"/api/v1/owner/auth/login", "", "", map[string]any{"email": email}, ""), 202)
+	time.Sleep(3 * time.Second)
+	if p.capturedCode(email) != old {
+		t.Fatal("a suspended account was sent a sign-in code")
 	}
 }
 

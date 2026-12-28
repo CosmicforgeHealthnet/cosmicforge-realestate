@@ -110,7 +110,7 @@ def published(src):
         schemas[name] = (path.name in baseline, spec["aggregate_type"]["const"], sorted(fields))
     require(set(baseline) <= {name + ".schema.json" for name in schemas}, "Missing legacy schema")
     names = {event for event in SUBJECT.findall("\n".join(src.values())) if event.startswith("artisan.")}
-    require('+".account.registered.v1"' in src["email_access.go"], "Review account event composition")
+    require('+".account.registered.v1"' in read(ROOT / "shared/go/domainkit/sign_in.go"), "Review account event composition")
     names.add("artisan.account.registered.v1")
     require(names == set(schemas), f"Schema and source disagree {sorted(names ^ set(schemas))}")
     consumers = {}

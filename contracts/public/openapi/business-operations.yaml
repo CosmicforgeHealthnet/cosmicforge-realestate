@@ -21,382 +21,6 @@
     }
   ],
   "paths": {
-    "/api/v1/business/auth/register": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_register",
-        "summary": "POST /api/v1/business/auth/register",
-        "description": "Authentication: public account entry through authenticated Gateway. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Registration creates a DRAFT organisation. Retry fingerprint is peppered; no token response is cached.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": true,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 8,
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Registered"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "account_id": "019a5fb0-0000-7000-8000-000000000001",
-                    "organisation_id": "019a5fb0-0000-7000-8000-000000000001",
-                    "organisation_state": "example"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Registration"
-              },
-              "example": {
-                "email": "owner@example.test",
-                "password": "{{business_password}}",
-                "display_name": "Business Owner",
-                "organisation_name": "Example Business"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/login": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_login",
-        "summary": "POST /api/v1/business/auth/login",
-        "description": "Authentication: public account entry through authenticated Gateway. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Returns tokens OR a short lived single use MFA challenge. Generic credential errors; account/client rate limits.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/LoginResult"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "mfa_required": true
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Login"
-              },
-              "example": {
-                "email": "example",
-                "password": "example"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/business/auth/refresh": {
       "post": {
         "operationId": "POST_api_v1_business_auth_refresh",
@@ -924,13 +548,13 @@
         }
       }
     },
-    "/api/v1/business/auth/password/change": {
+    "/api/v1/business/auth/register": {
       "post": {
-        "operationId": "POST_api_v1_business_auth_password_change",
-        "summary": "POST /api/v1/business/auth/password/change",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Optimistic version, token single-use or documented provider key protects applicable retries. Requires the current password; when MFA is configured, recent step-up is required. Revokes all sessions.",
-        "x-permission": "self",
-        "x-step-up": true,
+        "operationId": "POST_api_v1_business_auth_register",
+        "summary": "POST /api/v1/business/auth/register",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
         "x-idempotency-key": false,
         "parameters": [
           {
@@ -944,38 +568,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/BooleanResult"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "logged_out": true,
-                    "revoked": true,
-                    "removed": true,
-                    "verified": true,
-                    "changed": true,
-                    "sessions_revoked": true,
-                    "reviewed": true
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
             "content": {
               "application/json": {
                 "schema": {
@@ -983,110 +577,8 @@
                 },
                 "example": {
                   "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
                     "request_id": "example-request"
                   }
                 }
@@ -1094,20 +586,342 @@
             }
           }
         },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordChange"
-              },
-              "example": {
-                "current_password": "example",
-                "new_password": "example"
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/login": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_login",
+        "summary": "POST /api/v1/business/auth/login",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
               }
             }
           }
-        }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/password/change": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_password_change",
+        "summary": "POST /api/v1/business/auth/password/change",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/mfa/enrol": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_mfa_enrol",
+        "summary": "POST /api/v1/business/auth/mfa/enrol",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/mfa/confirm": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_mfa_confirm",
+        "summary": "POST /api/v1/business/auth/mfa/confirm",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/mfa/verify": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_mfa_verify",
+        "summary": "POST /api/v1/business/auth/mfa/verify",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/mfa": {
+      "get": {
+        "operationId": "GET_api_v1_business_auth_mfa",
+        "summary": "GET /api/v1/business/auth/mfa",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      },
+      "delete": {
+        "operationId": "DELETE_api_v1_business_auth_mfa",
+        "summary": "DELETE /api/v1/business/auth/mfa",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
+      }
+    },
+    "/api/v1/business/auth/mfa/challenge": {
+      "post": {
+        "operationId": "POST_api_v1_business_auth_mfa_challenge",
+        "summary": "POST /api/v1/business/auth/mfa/challenge",
+        "description": "Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.",
+        "x-permission": "none",
+        "x-step-up": false,
+        "x-idempotency-key": false,
+        "parameters": [
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "ONE_SIGN_IN",
+                    "message": "Companies have no separate sign-in. Use /api/v1/property-operations/auth.",
+                    "request_id": "example-request"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "deprecated": true
       }
     },
     "/api/v1/business/account": {
@@ -1154,1124 +968,6 @@
                     "status": "example",
                     "version": 1,
                     "created_at": "2026-10-30T12:00:00Z"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/mfa/enrol": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_mfa_enrol",
-        "summary": "POST /api/v1/business/auth/mfa/enrol",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. kind defaults to TOTP; EMAIL uses the account email, SMS requires phone in E.164 form. TOTP returns its seed only during enrolment; EMAIL/SMS queue an encrypted Notification challenge and return no secret or code. Confirm possession before activation; only one method may be pending/active per account.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Enrolment"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "kind": "example",
-                    "method_id": "019a5fb0-0000-7000-8000-000000000001",
-                    "expires_at": "2026-10-30T12:00:00Z"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/enrolMFABody"
-              },
-              "example": {
-                "password": "{{business_password}}",
-                "kind": "TOTP"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/mfa/confirm": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_mfa_confirm",
-        "summary": "POST /api/v1/business/auth/mfa/confirm",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Single confirmation returns eight one-time recovery codes; store securely. Other sessions are revoked.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Recovery"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "recovery_codes": [
-                      "example"
-                    ]
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Code"
-              },
-              "example": {
-                "code": "example"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/mfa/verify": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_mfa_verify",
-        "summary": "POST /api/v1/business/auth/mfa/verify",
-        "description": "Authentication: public account entry through authenticated Gateway. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. With mfa_token completes login and returns Tokens; without it requires account authentication and returns {verified:true}. Recovery=true accepts one unused recovery code; TOTP replay is rejected.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "oneOf": [
-                        {
-                          "$ref": "#/components/schemas/Tokens"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "verified": {
-                              "type": "boolean"
-                            }
-                          },
-                          "additionalProperties": false,
-                          "required": [
-                            "verified"
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "access_token": "example",
-                    "refresh_token": "example",
-                    "session_id": "019a5fb0-0000-7000-8000-000000000001",
-                    "expires_at": "2026-10-30T12:00:00Z"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MFAVerify"
-              },
-              "example": {
-                "code": "example"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/mfa": {
-      "get": {
-        "operationId": "GET_api_v1_business_auth_mfa",
-        "summary": "GET /api/v1/business/auth/mfa",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. ",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/MFAMethod"
-                          }
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "offset": {
-                          "type": "integer"
-                        },
-                        "next_offset": {
-                          "type": "integer"
-                        }
-                      },
-                      "additionalProperties": true,
-                      "required": [
-                        "items"
-                      ]
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "items": [
-                      {
-                        "method_id": "019a5fb0-0000-7000-8000-000000000001",
-                        "kind": "example",
-                        "status": "example",
-                        "created_at": "2026-10-30T12:00:00Z",
-                        "confirmed_at": "2026-10-30T12:00:00Z"
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "DELETE_api_v1_business_auth_mfa",
-        "summary": "DELETE /api/v1/business/auth/mfa",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Recent MFA (under five minutes) required where configured; see operation-specific rules. Optimistic version, token single-use or documented provider key protects applicable retries. Recent MFA plus password; removes method and revokes all sessions.",
-        "x-permission": "self",
-        "x-step-up": true,
-        "x-idempotency-key": false,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/BooleanResult"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "logged_out": true,
-                    "revoked": true,
-                    "removed": true,
-                    "verified": true,
-                    "changed": true,
-                    "sessions_revoked": true,
-                    "reviewed": true
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request fields.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request fields.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "AUTHENTICATION_REQUIRED",
-                    "message": "Authentication required.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Capability or scope denied.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "PERMISSION_DENIED",
-                    "message": "Capability or scope denied.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RESOURCE_NOT_FOUND",
-                    "message": "Resource not found.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Version changed or idempotency conflicts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VERSION_CONFLICT",
-                    "message": "Version changed or idempotency conflicts.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Try again later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "RATE_LIMITED",
-                    "message": "Try again later.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Required provider is unavailable.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "SERVICE_UNAVAILABLE",
-                    "message": "Required provider is unavailable.",
-                    "request_id": "example-request"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Password"
-              },
-              "example": {
-                "password": "example"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/business/auth/mfa/challenge": {
-      "post": {
-        "operationId": "POST_api_v1_business_auth_mfa_challenge",
-        "summary": "POST /api/v1/business/auth/mfa/challenge",
-        "description": "Authentication: business access JWT plus live account/session. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Idempotency-Key is required; replay returns the original committed result, changed payload conflicts. Authenticated EMAIL/SMS step-up challenge, bound to this live session; five-minute expiry and five attempts. TOTP uses its authenticator app. Idempotent retries replay the original queue acceptance, not delivery; expired challenges require a new key.",
-        "x-permission": "self",
-        "x-step-up": false,
-        "x-idempotency-key": true,
-        "parameters": [
-          {
-            "name": "X-Request-ID",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 128
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 8,
-              "maxLength": 128
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Committed success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/DeliveryChallenge"
-                    }
-                  },
-                  "additionalProperties": true,
-                  "required": [
-                    "data"
-                  ]
-                },
-                "example": {
-                  "data": {
-                    "kind": "example",
-                    "delivery_queued": true,
-                    "expires_at": "2026-10-30T12:00:00Z"
                   }
                 }
               }
@@ -3802,7 +2498,7 @@
       "post": {
         "operationId": "POST_api_v1_business_staff_invitations_accept",
         "summary": "POST /api/v1/business/staff/invitations/accept",
-        "description": "Authentication: public account entry through authenticated Gateway. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Token from secure Notification delivery is single use and expires. Existing active accounts must authenticate as the invited account. New provisional accounts set a password; no credentials are reset for existing accounts.",
+        "description": "Authentication: public account entry through authenticated Gateway. Permission: own account / current membership. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Accepts with the signed-in person named in the invitation. The token from secure Notification delivery is single use and expires. Without a session the answer is 410 ONE_SIGN_IN: sign in at /api/v1/property-operations/auth, then accept at /auth/invitations/accept there.",
         "x-permission": "self",
         "x-step-up": false,
         "x-idempotency-key": false,
@@ -239593,12 +238289,6 @@
         "properties": {
           "invitation_token": {
             "type": "string"
-          },
-          "password": {
-            "type": "string"
-          },
-          "display_name": {
-            "type": "string"
           }
         },
         "additionalProperties": false,
@@ -245954,18 +244644,6 @@
         },
         "additionalProperties": true
       },
-      "Code": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "code"
-        ]
-      },
       "CommercialAddOnCreate": {
         "type": "object",
         "properties": {
@@ -249482,28 +248160,6 @@
         },
         "additionalProperties": true
       },
-      "DeliveryChallenge": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "delivery_queued": {
-            "type": "boolean"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-30T12:00:00Z"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "kind",
-          "delivery_queued",
-          "expires_at"
-        ]
-      },
       "DemandDataset": {
         "type": "object",
         "properties": {
@@ -249988,40 +248644,6 @@
           }
         },
         "additionalProperties": true
-      },
-      "Enrolment": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "delivery_queued": {
-            "type": "boolean"
-          },
-          "method_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "example": "019a5fb0-0000-7000-8000-000000000001"
-          },
-          "secret": {
-            "type": "string"
-          },
-          "provisioning_uri": {
-            "type": "string"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-30T12:00:00Z"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "kind",
-          "method_id",
-          "expires_at"
-        ]
       },
       "Error": {
         "type": "object",
@@ -252685,58 +251307,6 @@
         },
         "additionalProperties": true
       },
-      "Login": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          },
-          "organisation_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "example": "019a5fb0-0000-7000-8000-000000000001"
-          },
-          "device_name": {
-            "type": "string"
-          },
-          "device_platform": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "email",
-          "password"
-        ]
-      },
-      "LoginResult": {
-        "type": "object",
-        "properties": {
-          "mfa_kind": {
-            "type": "string"
-          },
-          "delivery_queued": {
-            "type": "boolean"
-          },
-          "tokens": {
-            "$ref": "#/components/schemas/Tokens"
-          },
-          "mfa_token": {
-            "type": "string"
-          },
-          "mfa_required": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "mfa_required"
-        ]
-      },
       "LoyaltyAccountView": {
         "type": "object",
         "properties": {
@@ -253226,52 +251796,6 @@
         "required": [
           "code",
           "min_points"
-        ]
-      },
-      "MFAMethod": {
-        "type": "object",
-        "properties": {
-          "method_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "example": "019a5fb0-0000-7000-8000-000000000001"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-30T12:00:00Z"
-          },
-          "confirmed_at": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-10-30T12:00:00Z"
-          }
-        },
-        "additionalProperties": true
-      },
-      "MFAVerify": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "mfa_token": {
-            "type": "string"
-          },
-          "recovery": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "code"
         ]
       },
       "MaintenanceBinding": {
@@ -261677,34 +260201,6 @@
           "reason"
         ]
       },
-      "Password": {
-        "type": "object",
-        "properties": {
-          "password": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "password"
-        ]
-      },
-      "PasswordChange": {
-        "type": "object",
-        "properties": {
-          "current_password": {
-            "type": "string"
-          },
-          "new_password": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "current_password",
-          "new_password"
-        ]
-      },
       "PaymentIntent": {
         "type": "object",
         "properties": {
@@ -266429,18 +264925,6 @@
           "reference"
         ]
       },
-      "Recovery": {
-        "type": "object",
-        "properties": {
-          "recovery_codes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "additionalProperties": true
-      },
       "RecoveryResult": {
         "type": "object",
         "properties": {
@@ -266482,56 +264966,6 @@
         "additionalProperties": false,
         "required": [
           "refresh_token"
-        ]
-      },
-      "Registered": {
-        "type": "object",
-        "properties": {
-          "account_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "example": "019a5fb0-0000-7000-8000-000000000001"
-          },
-          "organisation_id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "example": "019a5fb0-0000-7000-8000-000000000001"
-          },
-          "organisation_state": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "account_id",
-          "organisation_id",
-          "organisation_state"
-        ]
-      },
-      "Registration": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string"
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "organisation_name": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "email",
-          "password",
-          "display_name",
-          "organisation_name"
         ]
       },
       "RenewKYB": {
@@ -274024,24 +272458,6 @@
           "scope_id",
           "capabilities",
           "reason"
-        ]
-      },
-      "enrolMFABody": {
-        "type": "object",
-        "properties": {
-          "password": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "password"
         ]
       },
       "handoverCommand": {

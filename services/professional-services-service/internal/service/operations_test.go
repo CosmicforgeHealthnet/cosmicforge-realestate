@@ -31,7 +31,7 @@ func TestPS32OperationsShowAndRetry(t *testing.T) {
 		v := o.(map[string]any)
 		got[v["kind"].(string)+"/"+v["state"].(string)] = v["value"].(float64)
 	}
-	if got["failing/CONSECUTIVE_3"] != 1 || got["outbox/PENDING"] == 0 || r.Data()["migration"] != 23.0 || len(r.Data()["tasks"].([]any)) < 20 {
+	if got["failing/CONSECUTIVE_3"] != 1 || got["outbox/PENDING"] == 0 || r.Data()["migration"] != 24.0 || len(r.Data()["tasks"].([]any)) < 20 {
 		t.Fatalf("status %s", r.Raw)
 	}
 	want(t, w.Service(platform.MarketplaceService, ids.Nil, "GET", "/professionals/operations", "", nil), 403, "")

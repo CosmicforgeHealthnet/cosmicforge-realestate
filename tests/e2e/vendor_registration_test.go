@@ -15,8 +15,8 @@ func exerciseProviderRegistration(t *testing.T, shared *providerJourney) {
 	var colleague *providerJourney
 	for i, roles := range [][]string{{"VENDOR"}, {"ARTISAN"}, {"VENDOR", "ARTISAN"}} {
 		j := &providerJourney{crossEnv: shared.crossEnv, email: fmt.Sprintf("start-%d@example.test", i)}
-		request := map[string]any{"email": j.email, "purpose": "ACCESS"}
-		challenge := j.request("", "POST", auth+"otp/request", request, 202)
+		request := map[string]any{"email": j.email, "phone": testPhone(j.email), "display_name": "New Provider"}
+		challenge := j.request("", "POST", auth+"register", request, 202)
 		j.code = j.capturedCode(j.email)
 		verify := map[string]any{"challenge_id": challenge["challenge_id"], "code": j.code}
 		session := j.request("", "POST", auth+"otp/verify", verify, 200)

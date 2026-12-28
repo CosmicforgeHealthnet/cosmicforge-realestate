@@ -75,9 +75,8 @@ func startProviderTestForSources(t *testing.T, withOwner bool, roles []string, c
 func (base *providerJourney) newProvider(email string, roles []string) *providerJourney {
 	base.t.Helper()
 	j := &providerJourney{crossEnv: base.crossEnv, reviewer: base.reviewer, reviewerID: base.reviewerID, supervisor: base.supervisor, checker: base.checker, email: email}
-	c := j.request("", "POST", providerPrefix+"/auth/otp/request", map[string]any{"email": j.email, "purpose": "ACCESS"}, 202)
+	j.owner, _ = j.codeSignUp(providerPrefix, j.email)
 	j.code = j.capturedCode(j.email)
-	j.owner = j.request("", "POST", providerPrefix+"/auth/otp/verify", map[string]any{"challenge_id": c["challenge_id"], "code": j.code}, 200)["access_token"].(string)
 	draft := j.request(j.owner, "POST", providerPrefix+"/onboarding", map[string]any{"legal_type": "BUSINESS", "roles": roles}, 201)
 	j.workspace = draft["workspace_id"].(string)
 	j.flow = draft["id"].(string)

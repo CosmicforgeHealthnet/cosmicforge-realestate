@@ -81,7 +81,9 @@ func (p *crossEnv) expert(email string) *expert {
 	p.t.Helper()
 	tok, id := p.domainUser(platform.DomainProfessionalServices, email)
 	e := &expert{member: member{p: p, token: tok, base: "/api/v1/professional-services", id: id}}
-	e.ok("POST", "/auth/step-up", fields{"password": "correct horse battery"})
+	old := p.capturedCode(email)
+	challenge := e.ok("POST", "/auth/step-up/request", nil)["challenge_id"]
+	e.ok("POST", "/auth/step-up", fields{"challenge_id": challenge, "code": p.freshCode(email, old)})
 	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(e.ok("POST", "/auth/mfa/enrol", nil)["secret"].(string))
 	if err != nil {
 		p.t.Fatal(err)

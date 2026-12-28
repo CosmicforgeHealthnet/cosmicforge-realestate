@@ -14,7 +14,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 )
 
 // MFAStatus reports enrolled second factors.
@@ -32,7 +31,7 @@ func (s *Service) MFAStatus(ctx context.Context, subj authz.Subject) (MFAStatusV
 	}
 	fb := []string{}
 	if acc.MfaEnabled {
-		fb, _ = s.mfaMethods(ctx, s.Pool, acc, AuthPassword)
+		fb, _ = s.mfaMethods(ctx, s.Pool, acc, subj.Account.AuthMethod)
 		fb = filter(fb, func(m string) bool { return m == MFASMS || m == MFAEmail })
 	}
 	return MFAStatusView{TOTPEnabled: acc.MfaEnabled, RecoveryCodesRemaining: n, FallbackMethods: fb}, nil
@@ -112,6 +111,11 @@ func (s *Service) ConfirmTOTP(ctx context.Context, subj authz.Subject, code stri
 		}
 		upd, err := s.q.SetMFAEnabled(ctx, tx, db.SetMFAEnabledParams{AccountID: acc.AccountID, MfaEnabled: true, UpdatedAt: now})
 		if err != nil {
+			return err
+		}
+		// The person just proved the new factor, so this session has it too.
+		if _, err := tx.Exec(ctx, `UPDATE auth_sessions SET mfa_method=$2,step_up_at=$3,step_up_method=$2 WHERE id=$1 AND revoked_at IS NULL`,
+			subj.Account.SessionID, MFATOTP, now); err != nil {
 			return err
 		}
 		if out, err = s.newRecoveryCodes(ctx, tx, acc.AccountID); err != nil {
@@ -226,7 +230,8 @@ func (s *Service) StartStepUpCode(ctx context.Context, subj authz.Subject, metho
 	default:
 		return ChallengeView{}, apperrors.Unprocessable("STEP_UP_METHOD_UNAVAILABLE", "This step-up method requires a verified contact.")
 	}
-	if acc.MfaEnabled && !containsStr(s.Policy.MFAFallbackMethods, method) {
+	if acc.MfaEnabled && (!containsStr(s.Policy.MFAFallbackMethods, method) ||
+		method == MFAEmail && subj.Account.AuthMethod == AuthEmailOTP || method == MFASMS && subj.Account.AuthMethod == AuthPhoneOTP) {
 		return ChallengeView{}, apperrors.Unprocessable("STEP_UP_METHOD_UNAVAILABLE", "This step-up method is not permitted by policy.")
 	}
 	var chv ChallengeView
@@ -254,14 +259,13 @@ func containsStr(xs []string, x string) bool {
 
 // StepUpInput re-authenticates the current session.
 type StepUpInput struct {
-	Method      string // PASSWORD | TOTP | RECOVERY_CODE | SMS | EMAIL
-	Password    string
+	Method      string // TOTP | RECOVERY_CODE | SMS | EMAIL
 	Code        string
 	ChallengeID ids.ID // SMS/EMAIL
 }
 
-// StepUp refreshes the session's step-up time. With MFA enabled a second
-// factor is required (a password alone is not a step-up).
+// StepUp refreshes the session's step-up time. With MFA enabled the contact
+// that signed the person in is not a second factor (see StartStepUpCode).
 func (s *Service) StepUp(ctx context.Context, subj authz.Subject, in StepUpInput, ci ClientInfo) (StepUpView, error) {
 	if _, err := s.Authz.Require(ctx, subj, authz.ActStepUp, authz.Resource{}); err != nil {
 		return StepUpView{}, err
@@ -273,24 +277,13 @@ func (s *Service) StepUp(ctx context.Context, subj authz.Subject, in StepUpInput
 	if err := s.checkLock(acc); err != nil {
 		return StepUpView{}, err
 	}
-	if acc.MfaEnabled && in.Method == AuthPassword {
-		return StepUpView{}, apperrors.Unprocessable("STEP_UP_METHOD_UNAVAILABLE", "Accounts with two-step verification must step up with a second factor.")
-	}
 	sid := subj.Account.SessionID
-	if in.Method == AuthPassword {
-		if _, err := s.Passwords.Verify(ctx, in.Password, acc.PasswordHash); errors.Is(err, passwords.ErrMismatch) {
-			return StepUpView{}, s.recordFailure(ctx, acc, "STEP_UP_FAILED", ci)
-		} else if err != nil {
-			return StepUpView{}, err
-		}
-	}
 	var out StepUpView
 	var failed bool
 	err = s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		failed = false
-		ok := in.Method == AuthPassword
+		ok := false
 		switch in.Method {
-		case AuthPassword:
 		case MFATOTP, MFARecovery:
 			if !acc.MfaEnabled {
 				return domain.ErrMFARequired()
@@ -316,7 +309,7 @@ func (s *Service) StepUp(ctx context.Context, subj authz.Subject, in StepUpInput
 			}
 			ok = true
 		default:
-			return apperrors.InvalidRequest("method must be PASSWORD, TOTP, RECOVERY_CODE, SMS or EMAIL.")
+			return apperrors.InvalidRequest("method must be TOTP, RECOVERY_CODE, SMS or EMAIL.")
 		}
 		if !ok {
 			failed = true
@@ -337,7 +330,7 @@ func (s *Service) StepUp(ctx context.Context, subj authz.Subject, in StepUpInput
 		return StepUpView{}, err
 	}
 	if failed {
-		// A failed second factor counts toward the lockout like a password.
+		// A failed second factor counts toward the lockout.
 		err := s.recordFailure(ctx, acc, "STEP_UP_FAILED", ci)
 		var ae *apperrors.Error
 		if errors.As(err, &ae) && ae.Code == "INVALID_CREDENTIALS" {

@@ -138,31 +138,11 @@ func (b *bizEnv) distribute() (listingTitle string) {
 	return title
 }
 
-// domainUser registers and logs in an account of a domainkit service
-// through the gateway and returns its access token and id.
+// domainUser registers an account of a domain service through the gateway and
+// returns its access token and id.
 func (p *crossEnv) domainUser(domain platform.Domain, email string) (string, ids.ID) {
 	p.t.Helper()
-	if domain == platform.DomainPropertyManager {
-		return p.managerSignUp(email)
-	}
-	if domain == platform.DomainProfessionalServices {
-		return p.professionalSignUp(email)
-	}
-	base := p.gateway + "/api/v1/" + string(domain)
-	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery", "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
-	if r.status != 201 {
-		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
-	}
-	l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, "")
-	if l.status != 200 {
-		p.t.Fatalf("login %s %d %s", email, l.status, l.body)
-	}
-	var tok struct {
-		AccountID   ids.ID `json:"account_id"`
-		AccessToken string `json:"access_token"`
-	}
-	l.data(p.t, &tok)
-	return tok.AccessToken, tok.AccountID
+	return p.domainAccount(domain, email)
 }
 
 // as calls a domain API through the gateway with a user token.
@@ -694,16 +674,11 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		if !strings.Contains(string(expired.body), "SESSION_REVOKED") {
 			t.Fatal("suspended session was not explicitly revoked")
 		}
-		var fresh struct {
-			AccountID   ids.ID `json:"account_id"`
-			AccessToken string `json:"access_token"`
-		}
-		login := send(t, "POST", p.gateway+"/api/v1/artisan/auth/login", "", "", map[string]string{"email": "tunde@artisan.cross", "password": "correct horse battery"}, "")
-		mustStatus(t, login, 200).data(t, &fresh)
-		if fresh.AccountID != artisanID || fresh.AccessToken == artisan {
+		freshToken, freshID := p.codeSignIn("/api/v1/artisan", "tunde@artisan.cross")
+		if freshID != artisanID || freshToken == artisan {
 			t.Fatal("unexpected reinstatement identity")
 		}
-		mustStatus(t, p.as(fresh.AccessToken, "GET", "/api/v1/artisan/work-requests", nil), 200)
+		mustStatus(t, p.as(freshToken, "GET", "/api/v1/artisan/work-requests", nil), 200)
 		mustStatus(t, p.as(artisan, "GET", "/api/v1/vendor-artisan/work-requests", nil), 401)
 	})
 	if consolidatePropertyOperations() {

@@ -7,6 +7,7 @@ import (
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -69,6 +70,51 @@ func (d *professionalDouble) last() (string, string, map[string]any, int) {
 	return d.path, d.query, d.body, d.calls
 }
 
+// mailbox stands in for Notification Service and keeps the codes it was asked
+// to send.
+type mailbox struct {
+	sync.Mutex
+	codes map[string][]string
+}
+
+func (m *mailbox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Destinations struct{ Email, Phone string }
+		Variables    map[string]any
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if code, _ := in.Variables["code"].(string); code != "" {
+		m.Lock()
+		to := in.Destinations.Email + in.Destinations.Phone
+		m.codes[to] = append(m.codes[to], code)
+		m.Unlock()
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusAccepted)
+	_, _ = w.Write([]byte(`{"data":{"notification_id":"` + ids.New().String() + `"}}`))
+}
+
+func (m *mailbox) count(to string) int {
+	m.Lock()
+	defer m.Unlock()
+	return len(m.codes[to])
+}
+
+// code waits for the next code after the first had codes.
+func (f *fixture) code(to string, had int) string {
+	f.t.Helper()
+	for range 200 {
+		if f.inbox.count(to) > had {
+			f.inbox.Lock()
+			defer f.inbox.Unlock()
+			return f.inbox.codes[to][len(f.inbox.codes[to])-1]
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	f.t.Fatalf("no code for %s", to)
+	return ""
+}
+
 // hostedDatabase has the one name that the origins accept as their host. It
 // never replaces an existing database: another suite may be using it.
 func hostedDatabase(t *testing.T) *testkit.Database {
@@ -110,6 +156,9 @@ func hostedDatabase(t *testing.T) *testkit.Database {
 func canonicalFixture(t *testing.T) (*fixture, *professionalDouble) {
 	t.Helper()
 	double := &professionalDouble{}
+	inbox := &mailbox{codes: map[string][]string{}}
+	mail := httptest.NewServer(inbox)
+	t.Cleanup(mail.Close)
 	peer := httptest.NewServer(double)
 	t.Cleanup(peer.Close)
 	f := newFixtureOn(t, hostedDatabase(t), func(rt *domainkit.Runtime) domainkit.App {
@@ -138,7 +187,7 @@ func canonicalFixture(t *testing.T) (*fixture, *professionalDouble) {
 			issuers = append(issuers, map[string]any{"issuer": service, "domain": domain, "keys": []map[string]string{{"kid": users.KID, "public_key": security.EncodeEd25519PublicKey(users.PrivateKey.Public().(ed25519.PublicKey))}}})
 			env := extra(users.KID, security.EncodeEd25519Seed(users.PrivateKey))
 			for k, v := range map[string]string{"SERVICE_AUTH_KEY_ID": key.KID, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(key.PrivateKey), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
-				"NOTIFICATION_SERVICE_URL": "http://127.0.0.1:1", "VERIFICATION_SERVICE_URL": "http://127.0.0.1:1", "PROFESSIONAL_SERVICES_SERVICE_URL": peer.URL} {
+				"NOTIFICATION_SERVICE_URL": mail.URL, "VERIFICATION_SERVICE_URL": "http://127.0.0.1:1", "PROFESSIONAL_SERVICES_SERVICE_URL": peer.URL} {
 				env[k] = v
 			}
 			for k, v := range env {
@@ -160,6 +209,7 @@ func canonicalFixture(t *testing.T) (*fixture, *professionalDouble) {
 		}
 		return a
 	})
+	f.inbox = inbox
 	return f, double
 }
 
@@ -216,41 +266,92 @@ func (f *fixture) must(status int, actor serviceauth.Delegation, method, path st
 }
 
 type person struct {
-	email, password string
-	codes           []string
-	next            int
+	email, phone string
+	codes        []string
+	next         int
 }
 
 func (p *person) code() string { p.next++; return p.codes[p.next-1] }
 
 var nobody = serviceauth.Delegation{}
 
-// enrol registers one identity and gives it a second factor.
-func (f *fixture) enrol(p *person, origin string) (setup string) {
+// prove asks for a sign-in code with one contact and uses it.
+func (f *fixture) prove(path string, in map[string]any) call {
 	f.t.Helper()
-	in := map[string]any{"origin": origin, "email": p.email, "password": p.password, "display_name": "Ada Person"}
-	if origin == "BUSINESS" {
-		in["organisation_name"] = "Ada Homes"
+	to, _ := in["email"].(string)
+	if to == "" {
+		to = in["phone"].(string)
 	}
-	r := f.must(200, nobody, "POST", "/auth/register", in)
+	had := f.inbox.count(to)
+	r := f.must(202, nobody, "POST", path, in)
+	return f.must(200, nobody, "POST", "/auth/otp/verify", map[string]any{"challenge_id": r.data["challenge_id"], "code": f.code(to, had)})
+}
+
+// factor completes the second-factor step of set-up.
+func (f *fixture) factor(p *person, r call) (setup string, next call) {
+	f.t.Helper()
+	if r.data["status"] != "SETUP_REQUIRED" || r.data["required"].([]any)[0] != "MFA_ENROLMENT" || strings.Contains(r.raw, "access_token") || strings.Contains(r.raw, "refresh_token") {
+		f.t.Fatalf("set-up %s", r.raw)
+	}
 	setup = r.data["setup_token"].(string)
-	if r.data["status"] != "SETUP_REQUIRED" || strings.Contains(r.raw, "access_token") || strings.Contains(r.raw, "refresh_token") {
-		f.t.Fatalf("registration %s", r.raw)
+	if r := f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup}); r.data["status"] != "SETUP_REQUIRED" {
+		f.t.Fatalf("a session without a second factor was accepted: %s", r.raw)
 	}
-	f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup, "create_account": true}) // still incomplete
-	if origin == "OWNER" {
-		f.exec("UPDATE po_owner.owner_accounts SET status='ACTIVE',email_verified_at=now() WHERE email=$1", p.email)
-	}
-	start := f.must(201, nobody, "POST", "/auth/setup/mfa/start", map[string]any{"setup_token": setup, "password": p.password})
+	start := f.must(201, nobody, "POST", "/auth/setup/mfa/start", map[string]any{"setup_token": setup})
 	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(start.data["secret"].(string))
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	done := f.must(200, nobody, "POST", "/auth/setup/mfa/confirm", map[string]any{"setup_token": setup, "code": totp.Code(secret, totp.Step(time.Now()))})
-	for _, c := range done.data["recovery_codes"].([]any) {
+	next = f.must(200, nobody, "POST", "/auth/setup/mfa/confirm", map[string]any{"setup_token": setup, "code": totp.Code(secret, totp.Step(time.Now()))})
+	for _, c := range next.data["recovery_codes"].([]any) {
 		p.codes = append(p.codes, c.(string))
 	}
-	return setup
+	return setup, next
+}
+
+// join registers one person and signs them in.
+func (f *fixture) join(p *person) serviceauth.Delegation {
+	f.t.Helper()
+	setup, _ := f.factor(p, f.prove("/auth/register", map[string]any{"email": p.email, "phone": p.phone, "display_name": "Ada Person"}))
+	return f.actorOf(f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup}))
+}
+
+func (f *fixture) secondFactor(p *person, r call) call {
+	f.t.Helper()
+	if r.data["status"] != "MFA_REQUIRED" {
+		f.t.Fatalf("login %s", r.raw)
+	}
+	return f.must(200, nobody, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": r.data["mfa_token"], "method": "RECOVERY_CODE", "code": p.code()})
+}
+
+func (f *fixture) signIn(p *person) call {
+	f.t.Helper()
+	return f.secondFactor(p, f.prove("/auth/login", map[string]any{"email": p.email}))
+}
+
+// earlierCompany records a company sign-in as it was before people had one
+// identity: an account of its own, with a second factor of its own.
+func (f *fixture) earlierCompany(p *person) (account ids.ID) {
+	f.t.Helper()
+	account = ids.New()
+	org, role, method := ids.New(), ids.New(), ids.New()
+	f.company("INSERT INTO po_business.business_accounts(id,email,display_name) VALUES($1,$2,'Earlier Person')", account, p.email)
+	f.company("INSERT INTO po_business.organisations(id,representative_account_id,name) VALUES($1,$2,'Earlier Homes')", org, account)
+	f.company("INSERT INTO po_business.role_templates(id,organisation_id,role_key,name,version) VALUES($1,$2,$3,'Owner',1)", role, org, ids.New())
+	f.company("INSERT INTO po_business.permissions(code,description) VALUES('approvals:read','x'),('approvals:create','x') ON CONFLICT DO NOTHING")
+	f.company("INSERT INTO po_business.role_permissions(role_id,permission) SELECT $1,code FROM po_business.permissions", role)
+	member := ids.New()
+	f.company(`INSERT INTO po_business.staff_memberships(id,organisation_id,account_id,role_id,kind,status,effective_at,scope_id) VALUES($1,$2,$3,$4,'OWNER','ACTIVE',now(),$2)`, member, org, account, role)
+	f.company(`INSERT INTO po_business.staff_scope_grants(id,organisation_id,membership_id,capability,scope_kind,scope_id,inherit,deny,effective_at)
+ SELECT overlay(gen_random_uuid()::text placing '7' from 15 for 1)::uuid,$1,$2,code,'COMPANY',$1,true,false,now()-interval '1 minute' FROM po_business.permissions`, org, member)
+	f.company("INSERT INTO po_business.business_mfa_methods(id,account_id,kind,status,key_id,encrypted_secret,confirmed_at) VALUES($1,$2,'TOTP','ACTIVE','fixture','x',now())", method, account)
+	for i := range 6 {
+		code := fmt.Sprintf("earlier%d", i)
+		p.codes = append(p.codes, code)
+		f.company("INSERT INTO po_business.business_mfa_recovery_codes(id,method_id,code_hash) VALUES($1,$2,$3)", ids.New(), method,
+			security.HMACSHA256Hex([]byte(strings.Repeat("y", 40)), []byte("recovery:"+method.String()+"\x00"+code)))
+	}
+	return account
 }
 
 func (f *fixture) actorOf(c call) serviceauth.Delegation {
@@ -260,15 +361,6 @@ func (f *fixture) actorOf(c call) serviceauth.Delegation {
 	}
 	tokens := c.data["tokens"].(map[string]any)
 	return serviceauth.Delegation{ActorDomain: platform.DomainPropertyOperations, ActorID: ids.MustParse(tokens["account_id"].(string)), ActorSessionID: ids.MustParse(tokens["session_id"].(string))}
-}
-
-func (f *fixture) signIn(p *person, create bool) call {
-	f.t.Helper()
-	r := f.must(200, nobody, "POST", "/auth/login", map[string]any{"email": p.email, "password": p.password})
-	if r.data["status"] != "MFA_REQUIRED" {
-		f.t.Fatalf("login %s", r.raw)
-	}
-	return f.must(200, nobody, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": r.data["mfa_token"], "method": "RECOVERY_CODE", "code": p.code(), "create_account": create})
 }
 
 // company runs one statement under the origin's own search path, which its
@@ -362,42 +454,61 @@ func (f *fixture) adopt(actor serviceauth.Delegation, origin authority.Origin, p
 // professional work; property, company, session and approval limits remain.
 func TestPSJ11CanonicalSignInAndProfessionalWork(t *testing.T) {
 	f, double := canonicalFixture(t)
-	ada := &person{email: "ada@fixture.invalid", password: "correct horse battery"}
-	firm := &person{email: "ada@company.invalid", password: "another horse battery"}
+	ada := &person{email: "ada@fixture.invalid", phone: "+2348030000001"}
+	firm := &person{email: "ada@company.invalid"}
 
-	// An Owner identity finishes set-up and signs in with its second factor.
-	setup := f.enrol(ada, "OWNER")
-	if r := f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup, "create_account": true}); r.data["status"] != "SIGN_IN_REQUIRED" {
-		t.Fatalf("a session without a second factor was accepted: %s", r.raw)
+	// One identity: a code proves the address, then a second factor is set up.
+	r := f.prove("/auth/register", map[string]any{"email": ada.email, "phone": ada.phone, "display_name": "Ada Person"})
+	setup, _ := f.factor(ada, r)
+	me := f.actorOf(f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup}))
+	f.must(401, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup}) // used up
+	f.must(401, nobody, "POST", "/auth/setup/mfa/start", map[string]any{"setup_token": setup})
+	f.must(422, nobody, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": "forged", "method": "RECOVERY_CODE", "code": "x"})
+	for _, path := range []string{"/auth/password/forgot", "/auth/password/reset", "/auth/password/change"} {
+		if r := f.must(410, nobody, "POST", path, map[string]any{}); r.code != "PASSWORDS_NOT_USED" {
+			t.Fatal(r.raw)
+		}
 	}
-	f.must(401, nobody, "POST", "/auth/setup/mfa/start", map[string]any{"setup_token": setup}) // used up
-	f.must(401, nobody, "POST", "/auth/login", map[string]any{"email": ada.email, "password": "wrong horse battery"})
-	if n := f.count("SELECT failed_login_count FROM po_owner.owner_accounts WHERE email=$1", ada.email); n != 1 {
-		t.Fatalf("a wrong password was not counted: %d", n)
-	}
-	f.must(422, nobody, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": "OWNER.forged", "method": "RECOVERY_CODE", "code": "x"})
-	asked := f.signIn(ada, false)
-	if asked.data["status"] != "SETUP_REQUIRED" || asked.data["required"].([]any)[0] != "CANONICAL_ACCOUNT" {
-		t.Fatalf("an account was created without consent: %s", asked.raw)
-	}
-	token := asked.data["setup_token"]
-	me := f.actorOf(f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": token, "create_account": true}))
-	f.must(401, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": token, "create_account": true})
+	f.must(400, nobody, "POST", "/auth/register", map[string]any{"email": "x@fixture.invalid", "display_name": "No Phone"})
+	f.must(400, nobody, "POST", "/auth/login", map[string]any{"email": ada.email, "password": "correct horse battery"})
 
-	// The company identity is linked by its own password and second factor.
-	f.enrol(firm, "BUSINESS")
-	f.must(401, nobody, "POST", "/auth/identities/login", map[string]any{"origin": "BUSINESS", "email": firm.email, "password": firm.password})
+	// An earlier company sign-in is attached by proving it: a code to its own
+	// address and the second factor that it had.
+	companyAccount := f.earlierCompany(firm)
+	f.must(401, nobody, "POST", "/auth/identities/login", map[string]any{"email": firm.email})
 	link := func(consent bool, status int) {
 		t.Helper()
-		r := f.must(200, me, "POST", "/auth/identities/login", map[string]any{"origin": "BUSINESS", "email": firm.email, "password": firm.password})
-		f.must(status, me, "POST", "/auth/identities/verify", map[string]any{"mfa_token": r.data["mfa_token"], "method": "RECOVERY_CODE", "code": firm.code(), "consent": consent})
+		had := f.inbox.count(firm.email)
+		r := f.must(202, me, "POST", "/auth/identities/login", map[string]any{"email": firm.email})
+		r = f.call(me, "POST", "/auth/identities/verify", map[string]any{"challenge_id": r.data["challenge_id"], "code": f.code(firm.email, had), "consent": consent})
+		if !consent {
+			if r.status != status {
+				t.Fatalf("without consent: %d %s", r.status, r.raw)
+			}
+			return
+		}
+		if r.status != 200 || r.data["status"] != "MFA_REQUIRED" {
+			t.Fatalf("the earlier second factor was not asked for: %d %s", r.status, r.raw)
+		}
+		f.must(status, me, "POST", "/auth/identities/verify", map[string]any{"mfa_token": r.data["mfa_token"], "method": "RECOVERY_CODE", "code": firm.code(), "consent": true})
 	}
 	link(false, 400)
-	org, companyAccount, branch := f.verifiedCompany(firm.email)
+	// Whether an address has a company sign-in is not disclosed.
+	unknown := f.must(202, me, "POST", "/auth/identities/login", map[string]any{"email": "nobody@company.invalid"})
+	if unknown.data["challenge_id"] == nil || f.inbox.count("nobody@company.invalid") != 0 {
+		t.Fatalf("unknown company address: %s", unknown.raw)
+	}
+	org, _, branch := f.verifiedCompany(firm.email)
 	f.exec("UPDATE po_owner.auth_sessions SET authenticated_at=now()-interval '20 minutes',step_up_at=NULL,step_up_method=NULL WHERE revoked_at IS NULL")
-	link(true, 403) // the first identity's second factor is too old
+	link(true, 403) // the person's second factor is too old
 	f.must(200, me, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": ada.code()})
 	link(true, 200)
+	if n := f.count("SELECT count(*) FROM po_business.business_mfa_methods WHERE account_id=$1 AND status<>'REMOVED'", companyAccount); n != 0 {
+		t.Fatal("the company kept a second factor of its own")
+	}
+	if n := f.count("SELECT count(*) FROM po_business.business_accounts WHERE id=$1 AND email=$2", companyAccount, ada.email); n != 1 {
+		t.Fatal("company notices do not go to the person's address")
+	}
 	if n := f.count(`SELECT count(*) FROM property_operations.origin_session_bindings WHERE managed AND source_workspace_id=$1`, org); n != 1 {
 		t.Fatalf("%d company sessions", n)
 	}
@@ -500,16 +611,22 @@ func TestPSJ11CanonicalSignInAndProfessionalWork(t *testing.T) {
 	})
 	f.t = t
 
-	t.Run("a linked sign-in is not the company's second factor", func(t *testing.T) {
+	t.Run("one recent second factor serves every workspace", func(t *testing.T) {
 		f.t = t
-		accept := "/business" + ps + "/quotes/" + ids.New().String() + "/accept"
-		if r := f.call(work, "POST", accept, map[string]any{"digest": "d"}); r.status != 403 {
-			t.Fatalf("binding the company without its second factor: %d %s", r.status, r.raw)
+		of := map[string]serviceauth.Delegation{"/personal": home, "/business": work}
+		for view, actor := range of {
+			accept := view + ps + "/quotes/" + ids.New().String() + "/accept"
+			f.exec("UPDATE po_owner.auth_sessions SET authenticated_at=now()-interval '20 minutes',step_up_at=NULL,step_up_method=NULL WHERE revoked_at IS NULL")
+			f.company("UPDATE po_business.business_sessions SET mfa_at=now()-interval '20 minutes' WHERE revoked_at IS NULL")
+			if r := f.call(actor, "POST", accept, map[string]any{"digest": "d"}); r.status != 403 {
+				t.Fatalf("%s commitment on an old second factor: %d %s", view, r.status, r.raw)
+			}
+			f.must(422, actor, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": "WRONG-CODE"})
+			f.must(200, actor, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": ada.code()})
+			for view, actor := range of {
+				f.must(200, actor, "POST", view+ps+"/quotes/"+ids.New().String()+"/accept", map[string]any{"digest": "d"})
+			}
 		}
-		f.must(200, home, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": ada.code()})
-		f.must(403, work, "POST", accept, map[string]any{"digest": "d"}) // the personal factor does not count
-		f.must(200, work, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": firm.code()})
-		f.must(200, work, "POST", accept, map[string]any{"digest": "d"})
 	})
 	f.t = t
 
@@ -536,12 +653,15 @@ func TestPSJ11CanonicalSignInAndProfessionalWork(t *testing.T) {
 		f.must(404, work, "GET", "/business"+ps+"/requests/"+ids.New().String(), nil)
 		f.must(404, me, "POST", "/workspaces/"+work.OrganizationID.String()+"/switch", nil)
 		arrives(home, "/personal", house)
-		me := me
-		me.OrganizationID = home.OrganizationID
-		r := f.must(200, me, "POST", "/auth/identities/login", map[string]any{"origin": "BUSINESS", "email": firm.email, "password": firm.password})
-		f.must(200, me, "POST", "/auth/identities/verify", map[string]any{"mfa_token": r.data["mfa_token"], "method": "RECOVERY_CODE", "code": firm.code(), "consent": true})
-		me.OrganizationID = ids.ID{}
-		f.must(200, me, "POST", "/workspaces/"+work.OrganizationID.String()+"/switch", nil)
+		// Only signing in again opens the company once more.
+		f.must(204, me, "POST", "/auth/logout", nil)
+		me = f.actorOf(f.signIn(ada))
+		home.ActorSessionID, work.ActorSessionID = me.ActorSessionID, me.ActorSessionID
+		f.must(200, me, "POST", "/workspaces/"+home.OrganizationID.String()+"/switch", nil)
+		arrives(home, "/personal", house)
+		at := me
+		at.OrganizationID = home.OrganizationID
+		f.must(200, at, "POST", "/workspaces/"+work.OrganizationID.String()+"/switch", nil)
 		arrives(work, "/business", hotel)
 	})
 	f.t = t
@@ -561,25 +681,28 @@ func TestPSJ11CanonicalSignInAndProfessionalWork(t *testing.T) {
 	})
 	f.t = t
 
-	// Later the company credentials alone open both workspaces, and the
-	// linked personal identity still needs its own second factor to commit.
+	// Later either contact signs the same person in, with both workspaces. The
+	// company sign-in is gone: its address is no identity any more.
 	f.company("UPDATE po_business.staff_memberships SET status='ACTIVE' WHERE organisation_id=$1", org)
-	again := f.actorOf(f.signIn(firm, false))
+	again := f.actorOf(f.signIn(ada))
+	had := f.inbox.count(ada.phone)
+	sent := f.must(202, again, "POST", "/auth/phone/start", map[string]any{"phone": ada.phone})
+	f.must(200, again, "POST", "/auth/phone/confirm", map[string]any{"challenge_id": sent.data["challenge_id"], "code": f.code(ada.phone, had)})
+	again = f.actorOf(f.secondFactor(ada, f.prove("/auth/login", map[string]any{"phone": ada.phone})))
 	if again.ActorID != me.ActorID {
-		t.Fatal("the linked identities opened two accounts")
+		t.Fatal("the two contacts opened two accounts")
 	}
+	had = f.inbox.count(firm.email)
+	f.must(202, nobody, "POST", "/auth/login", map[string]any{"email": firm.email})
 	if r := f.must(200, again, "GET", "/workspaces", nil); len(r.data["items"].([]any)) != 2 {
 		t.Fatalf("workspaces %s", r.raw)
 	}
 	home.ActorSessionID = again.ActorSessionID
-	f.must(200, home, "POST", "/workspaces/"+home.OrganizationID.String()+"/switch", nil)
+	f.must(200, again, "POST", "/workspaces/"+home.OrganizationID.String()+"/switch", nil)
 	arrives(home, "/personal", house)
-	accept := "/personal" + ps + "/quotes/" + ids.New().String() + "/accept"
-	if r := f.must(403, home, "POST", accept, map[string]any{"digest": "d"}); r.code != "STEP_UP_REQUIRED" {
-		t.Fatalf("personal commitment on the company factor: %s", r.raw)
+	if f.inbox.count(firm.email) != had {
+		t.Fatal("the attached company address still signs in")
 	}
-	f.must(200, home, "POST", "/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": ada.code()})
-	f.must(200, home, "POST", accept, map[string]any{"digest": "d"})
 
 	// These sessions cannot be lost by going back to the earlier schema.
 	h, err := migrate.Open(f.rt.Pool.Config().ConnString())
@@ -597,17 +720,18 @@ func TestPSJ11CanonicalSignInAndProfessionalWork(t *testing.T) {
 // within their own permissions.
 func TestPSJ11ColleagueWorksWithinCompanyPermissions(t *testing.T) {
 	f, double := canonicalFixture(t)
-	boss := &person{email: "boss@company.invalid", password: "correct horse battery"}
-	setup := f.enrol(boss, "BUSINESS")
-	rep := f.actorOf(f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup, "create_account": true}))
+	boss := &person{email: "boss@company.invalid", phone: "+2348030000002"}
+	rep := f.join(boss)
+	f.must(201, rep, "POST", "/companies", map[string]any{"name": "Boss Homes"})
 	org, account, branch := f.verifiedCompany(boss.email)
 	hotel, annex := ids.New(), ids.New()
 	f.companyProperty(hotel, org, account, branch, true)
 	f.companyProperty(annex, org, account, branch, true)
 	_, canonical := f.adopt(rep, authority.Business, hotel, annex)
 
-	staff := &person{email: "staff@company.invalid", password: "correct horse battery"}
-	setup = f.enrol(staff, "BUSINESS")
+	staff := &person{email: "staff@company.invalid", phone: "+2348030000003"}
+	colleague := f.join(staff)
+	f.must(201, colleague, "POST", "/companies", map[string]any{"name": "Staff Homes"})
 	role, member := ids.New(), ids.New()
 	f.company(`INSERT INTO po_business.role_templates(id,organisation_id,role_key,name,version) VALUES($1,$2,$3,'Projects',1)`, role, org, ids.New())
 	f.company(`INSERT INTO po_business.role_permissions(role_id,permission) VALUES($1,'professional:read'),($1,'professional:write')`, role)
@@ -618,7 +742,7 @@ func TestPSJ11ColleagueWorksWithinCompanyPermissions(t *testing.T) {
 	}
 	grant("professional:read", "COMPANY", org)
 	grant("professional:write", "PROPERTY", hotel)
-	colleague := f.actorOf(f.must(200, nobody, "POST", "/auth/setup/complete", map[string]any{"setup_token": setup, "create_account": true}))
+	colleague = f.actorOf(f.signIn(staff))
 	s := authority.New(f.rt.Pool)
 	session := authority.Session{AccountID: colleague.ActorID, SessionID: colleague.ActorSessionID}
 	// They belong to their own company and to this one, so they must choose.

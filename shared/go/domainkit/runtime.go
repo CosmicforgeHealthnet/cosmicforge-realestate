@@ -117,7 +117,12 @@ func Open(ctx context.Context, cfg *Config, log *slog.Logger) (*Runtime, error) 
 }
 
 // Close releases resources.
-func (rt *Runtime) Close() { rt.Pool.Close() }
+func (rt *Runtime) Close() {
+	if rt.Accounts != nil {
+		rt.Accounts.Drain()
+	}
+	rt.Pool.Close()
+}
 
 // Router returns the base router: observability, request context, logging,
 // recovery, security headers, health and (when the API owns accounts) the
@@ -147,6 +152,9 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 		if rt.Accounts != nil && !rt.Accounts.ExternalRoutes {
 			r.Post("/auth/register", rt.Accounts.register)
 			r.Post("/auth/login", rt.Accounts.login)
+			if !rt.Accounts.OwnEmail {
+				r.Post("/auth/otp/verify", rt.Accounts.Verify)
+			}
 			r.Post("/auth/refresh", rt.Accounts.refresh)
 		}
 		if public != nil {
@@ -163,6 +171,8 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 				}
 				r.Get("/me", accountView)
 				r.Post("/auth/logout", rt.Accounts.logout)
+				r.Post("/auth/contact", rt.Accounts.contactRequest)
+				r.Post("/auth/contact/verify", rt.Accounts.contactVerify)
 			}
 			r.Group(mount)
 		})

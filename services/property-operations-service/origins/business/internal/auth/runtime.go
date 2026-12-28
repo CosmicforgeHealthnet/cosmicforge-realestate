@@ -11,7 +11,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -83,11 +82,7 @@ func LoadRuntime(l *config.Loader, pool *pgxpool.Pool, store *outbox.Store) (*Se
 	if err != nil {
 		return nil, nil, err
 	}
-	hasher, err := passwords.NewHasher(passwords.DefaultParams, 2)
-	if err != nil {
-		return nil, nil, err
-	}
-	service, err := New(pool, issuer, verifier, hasher, pepper, store, time.Now)
+	service, err := New(pool, issuer, verifier, pepper, store, time.Now)
 	if err != nil {
 		return nil, nil, err
 	}

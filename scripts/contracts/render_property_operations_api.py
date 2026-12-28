@@ -242,22 +242,28 @@ def passport_paths():
 def sign_in_schemas():
     text = {"type": "string"}
     when = {"type": "string", "format": "date-time"}
-    steps = {"type": "array", "items": {"enum": ["EMAIL_VERIFICATION", "MFA_ENROLMENT", "SIGN_IN", "CANONICAL_ACCOUNT"]}}
+    steps = {"type": "array", "items": {"enum": ["EMAIL_VERIFICATION", "MFA_ENROLMENT", "COMPANY_IDENTITY", "SIGN_IN"]}}
     token = {"type": "string", "description": "Opens the listed set-up steps only. It is not an access token."}
+    methods = {"type": "array", "items": {"enum": ["TOTP", "RECOVERY_CODE", "SMS", "EMAIL"]}}
+    factor = obj({"status": {"const": "MFA_REQUIRED"}, "mfa_token": text, "methods": methods, "delivery_queued": {"type": "boolean"},
+                  "expires_at": when}, ["status", "mfa_token", "methods"])
     return {
         "SignInAnswer": {"oneOf": [
-            obj({"status": {"const": "AUTHENTICATED"}, "origin": ORIGIN, "tokens": ref("Session")}, ["status", "origin", "tokens"]),
-            obj({"status": {"const": "MFA_REQUIRED"}, "origin": ORIGIN, "mfa_token": text,
-                 "methods": {"type": ["array", "null"], "items": text}, "delivery_queued": {"type": "boolean"}},
-                ["status", "origin", "mfa_token", "methods", "delivery_queued"]),
-            obj({"status": {"enum": ["SETUP_REQUIRED", "SIGN_IN_REQUIRED"]}, "origin": ORIGIN, "setup_token": token,
-                 "expires_at": when, "required": steps}, ["status", "origin", "required"]),
+            obj({"status": {"const": "AUTHENTICATED"}, "tokens": ref("Session")}, ["status", "tokens"]),
+            obj({"status": {"const": "MFA_REQUIRED"}, "mfa_token": text, "methods": methods}, ["status", "mfa_token", "methods"]),
+            obj({"status": {"enum": ["SETUP_REQUIRED", "SIGN_IN_REQUIRED"]}, "setup_token": token,
+                 "expires_at": when, "required": steps}, ["status", "required"]),
         ]},
-        "FactorEnrolment": {"type": "object", "description": "The new second factor, shown once. An authenticator app reads `secret`.", "properties": {"secret": text}},
+        "FactorEnrolment": {"type": "object", "description": "The new second factor, shown once. An authenticator app reads `secret`.", "properties": {"secret": text, "otpauth_uri": text}},
         "FactorConfirmed": obj({"recovery_codes": {"type": ["array", "null"], "items": text}, "required": steps}, ["recovery_codes", "required"]),
-        "CodeSent": {"type": "object", "properties": {"challenge_id": UUID, "expires_at": when}},
-        "StepUp": obj({"verified": {"const": True}, "origin": ORIGIN}, ["verified", "origin"]),
-        "IdentityLinked": obj({"status": {"const": "LINKED"}, "origin": ORIGIN}, ["status", "origin"]),
+        "CodeSent": {"type": "object", "description": "The code itself is never returned.", "required": ["challenge_id", "channel", "expires_at"],
+                     "properties": {"challenge_id": UUID, "channel": {"enum": ["EMAIL", "SMS"]}, "destination_hint": text, "expires_at": when}},
+        "CompanyFactor": {"oneOf": [factor, obj({"status": {"const": "CONSENT_REQUIRED"}}, ["status"])]},
+        "CompanyDecided": {"oneOf": [factor, obj({"decision": {"enum": ["ATTACH", "KEEP_SEPARATE"]}, "required": steps}, ["decision", "required"])]},
+        "StepUp": obj({"verified": {"const": True}, "expires_at": when}, ["verified", "expires_at"]),
+        "IdentityLinked": {"oneOf": [obj({"status": {"const": "LINKED"}}, ["status"]), factor]},
+        "Company": obj({"organisation_id": UUID, "organisation_state": text}, ["organisation_id", "organisation_state"]),
+        "OriginAccess": obj({"origin": ORIGIN, "organisation_id": UUID, "access_token": text, "token_type": {"const": "Bearer"}, "expires_at": when}, ["origin", "access_token", "token_type", "expires_at"]),
         "WorkspaceSource": obj({"origin": ORIGIN, "organisation_id": UUID, "name": text, "role": {"enum": ["OWNER", "REPRESENTATIVE", "STAFF"]},
                                 "verified": {"type": "boolean"}, "workspace_id": UUID}, ["origin", "name", "role", "verified"]),
         "PropertySource": obj({"origin": ORIGIN, "source_property_id": UUID, "property_id": UUID, "name": text}, ["origin", "source_property_id"]),
@@ -267,46 +273,62 @@ def sign_in_schemas():
 def sign_in_paths():
     text = {"type": "string"}
     secret = {"type": "string", "writeOnly": True}
-    boolean = {"type": "boolean"}
-    answer = ref("SignInAnswer")
-    login = {"email": text, "password": secret}
-    code = {"mfa_token": secret, "method": {"enum": ["TOTP", "RECOVERY_CODE", "SMS", "EMAIL"]}, "code": secret}
+    email = {"type": "string", "format": "email"}
+    phone = {"type": "string", "pattern": "^\\+[1-9][0-9]{7,14}$"}
+    answer, sent = ref("SignInAnswer"), ref("CodeSent")
+    method = {"enum": ["TOTP", "RECOVERY_CODE", "SMS", "EMAIL"]}
+    code = {"mfa_token": secret, "method": method, "code": secret}
+    proof = {"challenge_id": UUID, "code": secret}
     setup = {"setup_token": secret}
     done = {"type": "object"}
     commands = {
-        "register": ("registerIdentity", answer, obj({"origin": ORIGIN, **login, "display_name": text, "phone": text, "locale": text, "organisation_name": text}, ["origin", "email", "password", "display_name"]), False,
-                     "Registers one personal (OWNER) or company (BUSINESS) identity. A company also sends organisation_name."),
-        "login": ("signIn", answer, obj({"origin": ORIGIN, **login}, login), False,
-                  "One form for both identities. Send origin only when the person chose one."),
-        "mfa/send": ("sendSignInCode", done, obj({"mfa_token": secret, "method": text}, ["mfa_token", "method"]), False, "Sends a personal sign-in code by the chosen channel."),
-        "mfa/verify": ("verifySignInCode", answer, obj({**code, "create_account": boolean}, code), False, "Set create_account when the person agrees to a new canonical account."),
-        "setup/email/send": ("sendSetupEmailCode", ref("CodeSent"), obj(setup, setup), False, "Sends the code that verifies a personal email address."),
-        "setup/email/confirm": ("confirmSetupEmail", done, obj({**setup, "challenge_id": UUID, "code": secret}, ["setup_token", "challenge_id", "code"]), False, "Verifies the email address."),
-        "setup/mfa/start": ("startSetupFactor", ref("FactorEnrolment"), obj({**setup, "password": secret, "kind": text, "phone": text}, setup), False, "A company identity repeats its password."),
-        "setup/mfa/confirm": ("confirmSetupFactor", ref("FactorConfirmed"), obj({**setup, "code": secret}, ["setup_token", "code"]), False, "The recovery codes are shown once."),
-        "setup/complete": ("completeSetup", answer, obj({**setup, "create_account": boolean}, setup), False, "Ends set-up. The person signs in again if the session has no second factor yet."),
-        "password/forgot": ("requestPasswordReset", done, obj({"origin": ORIGIN, "email": text, "phone": text}), False, "Personal identities only. A company identity answers RECOVERY_UNAVAILABLE."),
-        "password/reset": ("resetPassword", done, obj({"origin": ORIGIN, "challenge_id": UUID, "code": secret, "new_password": secret}, ["challenge_id", "code", "new_password"]), False, "Personal identities only."),
-        "password/change": ("changePassword", done, obj({"current_password": secret, "new_password": secret}, ["current_password", "new_password"]), True, "Changes the password of the identity behind the selected workspace."),
-        "step-up/challenge": ("startStepUp", done, obj({"method": text}), True, "Sends or prepares a second factor for the identity behind the selected workspace."),
-        "step-up": ("stepUp", ref("StepUp"), obj({"method": text, "password": secret, "code": secret, "challenge_id": UUID}), True,
-                    "Repeats the second factor of the identity behind the selected workspace. A personal factor never counts for a company, nor the reverse."),
-        "identities/login": ("startIdentityLink", answer, obj({"origin": ORIGIN, **login}, ["origin", *login]), True, "Starts linking the person's other identity."),
-        "identities/verify": ("linkIdentity", ref("IdentityLinked"), obj({**code, "consent": {"const": True}}, [*code, "consent"]), True, "Links it after its own second factor. The first identity needs a recent second factor too."),
-        "invitations/accept": ("acceptCompanyInvitation", done, obj({"invitation_token": secret, "password": secret, "display_name": text}, ["invitation_token"]), None,
-                               "Joins a company with the signed-in company identity, or activates a new one that then signs in."),
+        "/auth/register": ("registerIdentity", sent, obj({"email": email, "phone": phone, "display_name": text, "locale": text}, ["email", "phone", "display_name"]), False, 202,
+                     "Registers one person with an email address and a phone number, whatever they will use the account for, and sends a code to the address. Companies are created or joined later from the same account. No password exists."),
+        "/auth/login": ("signIn", sent, {**obj({"email": email, "phone": phone}), "minProperties": 1, "maxProperties": 1}, False, 202,
+                  "Sends a sign-in code to the given email address or phone number. The answer is the same when no account uses it."),
+        "/auth/otp/verify": ("verifySignInCode", answer, obj(proof, proof), False, 200,
+                  "Signs in with the code. A code expires, works once and allows a limited number of attempts."),
+        "/auth/mfa/send": ("sendSecondFactorCode", sent, obj({"mfa_token": secret, "method": {"enum": ["SMS", "EMAIL"]}}, ["mfa_token", "method"]), False, 202, "Sends a second-factor code by the chosen channel."),
+        "/auth/mfa/verify": ("verifySecondFactor", answer, obj(code, code), False, 200, "Completes the sign-in with the second factor."),
+        "/auth/setup/email/send": ("sendSetupEmailCode", sent, obj(setup, setup), False, 202, "Sends the code that verifies the email address, after a first sign-in by phone."),
+        "/auth/setup/email/confirm": ("confirmSetupEmail", done, obj({**setup, **proof}, ["setup_token", "challenge_id", "code"]), False, 200, "Verifies the email address."),
+        "/auth/setup/mfa/start": ("startSetupFactor", ref("FactorEnrolment"), obj(setup, setup), False, 201, "Starts the second factor that every account needs before its first session."),
+        "/auth/setup/mfa/confirm": ("confirmSetupFactor", ref("FactorConfirmed"), obj({**setup, "code": secret}, ["setup_token", "code"]), False, 200, "The recovery codes are shown once."),
+        "/auth/setup/company/start": ("startCompanyDecision", ref("CompanyFactor"), obj(setup, setup), False, 200,
+                  "For a person whose address already had a separate company sign-in. Asks for that sign-in's own second factor if it had one."),
+        "/auth/setup/company": ("decideCompanyIdentity", ref("CompanyDecided"), obj({**setup, "decision": {"enum": ["ATTACH", "KEEP_SEPARATE"]}, **code}, ["setup_token", "decision"]), False, 200,
+                  "ATTACH joins the earlier company sign-in, with its companies and history, to this person. KEEP_SEPARATE leaves it alone; it can still be attached later. Nothing is joined without this decision."),
+        "/auth/setup/complete": ("completeSetup", answer, obj(setup, setup), False, 200, "Ends set-up. The person signs in again if the session has no second factor yet."),
+        "/auth/step-up/challenge": ("startStepUp", sent, obj({"method": {"enum": ["SMS", "EMAIL"]}}, ["method"]), True, 202, "Sends a second-factor code. An authenticator app needs no challenge."),
+        "/auth/step-up": ("stepUp", ref("StepUp"), obj({"method": method, "code": secret, "challenge_id": UUID}, ["method", "code"]), True, 200,
+                    "Repeats the person's second factor once, for all their workspaces."),
+        "/auth/phone/start": ("startPhoneChange", sent, obj({"phone": phone}, ["phone"]), True, 202, "Sends a code to a phone number. Replacing a proven number needs a recent second factor."),
+        "/auth/phone/confirm": ("confirmPhoneChange", done, obj(proof, proof), True, 200, "Proves the phone number."),
+        "/auth/email/start": ("startEmailChange", sent, obj({"email": email}, ["email"]), True, 202, "Sends a code to the new address. Needs a recent second factor."),
+        "/auth/email/confirm": ("confirmEmailChange", done, obj(proof, proof), True, 200, "Changes the address for the person and for their company work."),
+        "/auth/identities/login": ("startIdentityLink", sent, obj({"email": email}, ["email"]), True, 202, "Starts attaching an earlier company sign-in. The code goes to that sign-in's own address, and the answer never says whether one exists."),
+        "/auth/identities/verify": ("linkIdentity", ref("IdentityLinked"), obj({**proof, "mfa_token": secret, "method": method, "consent": {"const": True}}, ["code", "consent"]), True, 200,
+                  "Attaches it. Send challenge_id with its code first; if the answer is MFA_REQUIRED, send mfa_token, method and code. The signed-in person needs a recent second factor too."),
+        "/auth/invitations/accept": ("acceptCompanyInvitation", done, obj({"invitation_token": secret}, ["invitation_token"]), True, 200,
+                               "Joins a company with the signed-in person's own account. The invitation must name their proven email address."),
+        "/auth/origin-access": ("openOriginAccess", ref("OriginAccess"), obj({"origin": ORIGIN, "organisation_id": UUID}, ["origin"]), True, 200,
+                  "A short-lived access token for the earlier personal (OWNER) or company (BUSINESS, with organisation_id) API, so that it needs no sign-in of its own."),
+        "/companies": ("createCompany", ref("Company"), obj({"name": text}, ["name"]), True, 201,
+                  "Creates a company for the signed-in person, who becomes its owner. No other registration or credential is needed. Send an Idempotency-Key."),
     }
     paths = {}
-    for action, (name, result, body, auth, note) in commands.items():
-        spec = operation(name, result, body, auth=bool(auth))
-        if auth is None:
-            spec["security"] = [{}, {"canonicalUser": []}]
+    for path, (name, result, body, auth, status, note) in commands.items():
+        spec = operation(name, result, body, auth=auth)
         spec["description"] = note
-        if action == "setup/mfa/start":
-            spec["responses"]["201"] = spec["responses"].pop("200")
+        if status != 200:
+            spec["responses"][str(status)] = spec["responses"].pop("200")
         spec["responses"]["422"] = {"description": "A code, token or value is not acceptable"}
         spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
-        paths["/auth/" + action] = {"post": spec}
+        paths[path] = {"post": spec}
+    for action in ("forgot", "reset", "change"):
+        spec = operation("password" + action.title() + "Removed", done, auth=False)
+        spec.update(deprecated=True, description="Passwords are not used. Always 410 PASSWORDS_NOT_USED.", responses={"410": {"description": "Passwords are not used"}})
+        paths["/auth/password/" + action] = {"post": spec}
     return paths
 
 

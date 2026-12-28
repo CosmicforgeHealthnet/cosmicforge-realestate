@@ -67,7 +67,8 @@ workspaces belong to this service alone.
 
 ## Account and workspace migration
 
-An original account keeps its id, password and sessions. It receives one personal
+An original account keeps its id and sessions. Its stored password hash is removed; the
+person signs in with a code to the same email address. It receives one personal
 workspace. Its original profile becomes one credential with the same id. A
 contractor company becomes a firm that is unverified or under review. Two accounts
 that claim one licence are not merged: the newer claim is quarantined until an
@@ -151,7 +152,7 @@ service; `public` needs no account.
 
 | Audience | Permission | Operations | Second factor or fresh sign-in |
 |---|---|---:|---:|
-| actor | own record or party check | 87 | 10 |
+| actor | own record or party check | 87 | 9 |
 | actor | `account.close` | 2 | 1 |
 | actor | `ai.assist` | 5 | 0 |
 | actor | `ai.manage` | 1 | 1 |
@@ -210,4 +211,4 @@ service; `public` needs no account.
 | client | `export.read` | 1 | 0 |
 | client | `portfolio.read` | 2 | 0 |
 | internal | own record or party check | 118 | 0 |
-| public | own record or party check | 77 | 0 |
+| public | own record or party check | 74 | 0 |

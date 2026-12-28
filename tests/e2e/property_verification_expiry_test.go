@@ -19,7 +19,6 @@ func verifyCompanyExpiry(t *testing.T, b *bizEnv) {
 	priorBiz, priorPlatform := b.t, p.t
 	b.t, p.t = t, t
 	defer func() { b.t, p.t = priorBiz, priorPlatform }()
-	// A previous graph subtest may have consumed the old exchange proof.
 	b.login(b.owner)
 	const prefix = "/api/v1/property-operations"
 	type token struct {
@@ -33,7 +32,7 @@ func verifyCompanyExpiry(t *testing.T, b *bizEnv) {
 		}
 		return r
 	}
-	identity := dataOf[token](t, post("", "/auth/exchange", map[string]any{"origin": "BUSINESS", "access_token": b.owner.access, "create_account": true}, 200))
+	identity := token{b.owner.current(p)}
 	source := map[string]string{"origin": "BUSINESS"}
 	ws := dataOf[struct {
 		ID         ids.ID

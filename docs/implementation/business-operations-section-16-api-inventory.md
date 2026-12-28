@@ -33,19 +33,19 @@ Machine-readable inventory: `business-operations-section-16-api-inventory.json` 
 
 | Method | Path | Capability | Step-up | Handler | Source |
 |---|---|---|---|---|---|
-| POST | `/api/v1/business/auth/register` | — |  | register | `internal/auth/http.go:43` |
-| POST | `/api/v1/business/auth/login` | — |  | login | `internal/auth/http.go:44` |
 | POST | `/api/v1/business/auth/refresh` | — |  | refresh | `internal/auth/http.go:45` |
 | POST | `/api/v1/business/auth/logout` | — |  | logout | `internal/auth/http.go:49` |
 | POST | `/api/v1/business/auth/logout-all` | — |  | logoutAll | `internal/auth/http.go:50` |
-| POST | `/api/v1/business/auth/password/change` | — | MFA | changePassword | `internal/auth/http.go:51` |
-| GET | `/api/v1/business/account` | — |  | account | `internal/auth/http.go:52` |
+| POST | `/api/v1/business/auth/register` | — |  | register | `internal/auth/http.go:43` |
+| POST | `/api/v1/business/auth/login` | — |  | login | `internal/auth/http.go:44` |
+| POST | `/api/v1/business/auth/password/change` | — |  | changePassword | `internal/auth/http.go:51` |
 | POST | `/api/v1/business/auth/mfa/enrol` | — |  | enrol | `internal/auth/http.go:53` |
 | POST | `/api/v1/business/auth/mfa/confirm` | — |  | confirm | `internal/auth/http.go:54` |
 | POST | `/api/v1/business/auth/mfa/verify` | — |  | verifyMFA | `internal/auth/http.go:46` |
 | GET | `/api/v1/business/auth/mfa` | — |  | mfaStatus | `internal/auth/http.go:57` |
 | POST | `/api/v1/business/auth/mfa/challenge` | — |  | challengeMFA | `internal/auth/http.go:55` |
-| DELETE | `/api/v1/business/auth/mfa` | — | MFA | removeMFA | `internal/auth/http.go:56` |
+| DELETE | `/api/v1/business/auth/mfa` | — |  | removeMFA | `internal/auth/http.go:56` |
+| GET | `/api/v1/business/account` | — |  | account | `internal/auth/http.go:52` |
 | GET | `/api/v1/business/sessions` | — |  | sessions | `internal/auth/http.go:58` |
 | DELETE | `/api/v1/business/sessions/{session_id}` | — |  | revokeSession | `internal/auth/http.go:59` |
 | GET | `/api/v1/business/devices` | — |  | devices | `internal/auth/http.go:60` |

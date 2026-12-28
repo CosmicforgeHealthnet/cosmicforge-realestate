@@ -26,7 +26,7 @@ func WithCanonicalSession(ctx context.Context, account, session ids.ID) context.
 }
 
 // WithCanonicalSignIn carries canonical sign-in and account set-up. The session
-// is empty until the person has proven a password.
+// is empty until the person has signed in.
 func WithCanonicalSignIn(ctx context.Context, account, session ids.ID) context.Context {
 	return context.WithValue(ctx, canonicalKey{}, canonicalBinding{account: account, session: session, signIn: true})
 }

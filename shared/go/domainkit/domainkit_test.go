@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -32,12 +33,46 @@ type Kit struct {
 	Server  *httptest.Server
 	Gateway *serviceauth.Signer
 	Signers map[platform.Service]*serviceauth.Signer
+	inbox   *inbox
+	// session is the signed-in session the gateway delegates.
+	session ids.ID
+}
+
+// inbox keeps every message by destination.
+type inbox struct {
+	mu   sync.Mutex
+	sent map[string][]domainkit.CodeMessage
+}
+
+func (i *inbox) SendCode(_ context.Context, m domainkit.CodeMessage) error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.sent[m.Destination] = append(i.sent[m.Destination], m)
+	return nil
+}
+
+// mail returns all messages for destination once sending has settled.
+func (k *Kit) mail(destination string) []domainkit.CodeMessage {
+	k.RT.Accounts.Drain()
+	k.inbox.mu.Lock()
+	defer k.inbox.mu.Unlock()
+	return k.inbox.sent[destination]
+}
+
+// code returns the newest code for destination.
+func (k *Kit) code(destination string) string {
+	k.t.Helper()
+	sent := k.mail(destination)
+	if len(sent) == 0 {
+		k.t.Fatalf("no message for %s", destination)
+	}
+	return sent[len(sent)-1].Variables["code"]
 }
 
 // newKit builds a runtime for svc with extra migrations and mounts routes.
 func newKit(t *testing.T, svc platform.Service, actor func(r chi.Router)) *Kit {
 	t.Helper()
-	db := testkit.NewDatabase(t, fstest.MapFS{"00001_platform.sql": &fstest.MapFile{Data: []byte(domainkit.BaseMigration)}})
+	db := testkit.NewDatabase(t, fstest.MapFS{"00001_platform.sql": &fstest.MapFile{Data: []byte(domainkit.BaseMigration)}, "00002_passwordless.sql": &fstest.MapFile{Data: []byte(domainkit.PasswordlessMigration)}})
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
 	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService} {
@@ -59,11 +94,13 @@ func newKit(t *testing.T, svc platform.Service, actor func(r chi.Router)) *Kit {
 		t.Fatal(err)
 	}
 	t.Cleanup(rt.Close)
+	messages := &inbox{sent: map[string][]domainkit.CodeMessage{}}
+	rt.Accounts.Codes = messages
 	r := rt.Router()
 	rt.ActorRoutes(r, actor)
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
-	return &Kit{t: t, RT: rt, Server: srv, Gateway: signers[platform.APIGateway], Signers: signers}
+	return &Kit{t: t, RT: rt, Server: srv, Gateway: signers[platform.APIGateway], Signers: signers, inbox: messages}
 }
 
 func (k *Kit) call(actor ids.ID, domain platform.Domain, method, path, key string, body any) (int, map[string]any) {
@@ -76,7 +113,7 @@ func (k *Kit) call(actor ids.ID, domain platform.Domain, method, path, key strin
 	}
 	d := serviceauth.Delegation{}
 	if !actor.IsZero() {
-		d.ActorDomain, d.ActorID = domain, actor
+		d.ActorDomain, d.ActorID, d.ActorSessionID = domain, actor, k.session
 	}
 	tok, err := k.Gateway.TokenFor(string(k.RT.Cfg.Service), d)
 	if err != nil {
@@ -108,21 +145,18 @@ func TestDomainKitAccountsActorAuthAndIdempotentCommands(t *testing.T) {
 	})
 	k.RT.Accounts.DefaultRoles = []string{"ARTISAN"}
 	base := "/api/v1/artisan"
-	status, reg := k.call(ids.Nil, "", "POST", base+"/auth/register", "reg-1", map[string]any{"email": "Ada@Example.test", "password": "correct horse battery", "display_name": "Ada Artisan"})
-	if status != 201 {
+	status, reg := k.call(ids.Nil, "", "POST", base+"/auth/register", "reg-1", map[string]any{"email": "Ada@Example.test", "phone": "+234 801-234-5678", "display_name": "Ada Artisan"})
+	if status != 202 {
 		t.Fatalf("register %d %v", status, reg)
 	}
-	if status, _ = k.call(ids.Nil, "", "POST", base+"/auth/register", "reg-2", map[string]any{"email": "ada@example.test", "password": "correct horse battery", "display_name": "Ada"}); status != 409 {
-		t.Fatalf("duplicate %d", status)
-	}
-	status, login := k.call(ids.Nil, "", "POST", base+"/auth/login", "", map[string]any{"email": "ada@example.test", "password": "correct horse battery"})
+	status, login := k.call(ids.Nil, "", "POST", base+"/auth/otp/verify", "", map[string]any{"challenge_id": reg["data"].(map[string]any)["challenge_id"], "code": k.code("ada@example.test")})
 	if status != 200 {
 		t.Fatalf("login %d %v", status, login)
 	}
 	data := login["data"].(map[string]any)
 	id, _ := ids.Parse(data["account_id"].(string))
-	if status, _ = k.call(ids.Nil, "", "POST", base+"/auth/login", "", map[string]any{"email": "ada@example.test", "password": "wrong password here"}); status != 401 {
-		t.Fatalf("bad password %d", status)
+	if status, _ = k.call(ids.Nil, "", "POST", base+"/auth/login", "", map[string]any{"email": "ada@example.test", "password": "correct horse battery"}); status != 400 {
+		t.Fatalf("password sign-in %d", status)
 	}
 	refresh := data["refresh_token"].(string)
 	if status, _ = k.call(ids.Nil, "", "POST", base+"/auth/refresh", "", map[string]any{"refresh_token": refresh}); status != 200 {

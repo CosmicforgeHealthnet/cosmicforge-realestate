@@ -42,7 +42,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
@@ -72,7 +71,6 @@ type App struct {
 type Overrides struct {
 	Notify       notification.Sender
 	Now          func() time.Time
-	Passwords    *passwords.Hasher
 	ClosureHolds usecases.ClosureHoldChecker
 	Verification verification.API
 	Media        media.API
@@ -129,16 +127,6 @@ func BuildOnPool(cfg *config.Config, log *slog.Logger, ov Overrides, pool *pgxpo
 	if err != nil {
 		return nil, err
 	}
-	pw := ov.Passwords
-	if pw == nil {
-		params := cfg.PasswordParams
-		if params.MemoryKiB == 0 {
-			params = passwords.DefaultParams
-		}
-		if pw, err = passwords.NewHasher(params, cfg.PasswordWorkers); err != nil {
-			return nil, err
-		}
-	}
 	hasher, err := credentials.NewHasher([]byte(cfg.CodePepper.Reveal()))
 	if err != nil {
 		return nil, err
@@ -194,7 +182,7 @@ func BuildOnPool(cfg *config.Config, log *slog.Logger, ov Overrides, pool *pgxpo
 		}
 	}
 	a.Service, err = usecases.New(usecases.Deps{Suppliers: suppliers, Projects: projects,
-		Pool: pool, Outbox: a.Outbox, Passwords: pw, Issuer: issuer, Verifier: verifier,
+		Pool: pool, Outbox: a.Outbox, Issuer: issuer, Verifier: verifier,
 		Sessions: sessions.Config{MaxSessionLifetime: cfg.SessionLifetime, TokenIdleTTL: cfg.RefreshIdleTTL},
 		Hasher:   hasher, Sealer: sealer, TOTP: credentials.TOTP{Issuer: cfg.TOTPIssuer}, Notify: notify, OAuth: oauth.NewRegistry(),
 		Authz: engine, Policy: cfg.Policy, Logger: log, Now: now, ClosureHolds: ov.ClosureHolds,

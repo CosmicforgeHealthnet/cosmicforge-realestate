@@ -7,23 +7,23 @@
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 527,
+    "public_per_prefix": 529,
     "internal": 207,
     "event_schemas": 98,
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
-      "admin-service": 15,
+      "admin-service": 16,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 21,
+      "marketplace-service": 22,
       "media-document-service": 3,
       "notification-service": 18,
       "payment-service": 15,
-      "professional-services-service": 23,
-      "property-manager-service": 25,
-      "property-operations-service": 9,
-      "vendor-artisan-service": 209,
+      "professional-services-service": 24,
+      "property-manager-service": 26,
+      "property-operations-service": 10,
+      "vendor-artisan-service": 210,
       "verification-service": 5
     }
   },
@@ -291,6 +291,8 @@
     "POST /api/v1/vendor-artisan/artisan/timesheets/{id}/review",
     "POST /api/v1/vendor-artisan/artisan/workforce/leave",
     "POST /api/v1/vendor-artisan/artisan/workforce/leave/{id}/cancel",
+    "POST /api/v1/vendor-artisan/auth/contact",
+    "POST /api/v1/vendor-artisan/auth/contact/verify",
     "POST /api/v1/vendor-artisan/auth/email-change",
     "POST /api/v1/vendor-artisan/auth/email-change/verify",
     "POST /api/v1/vendor-artisan/auth/login",
@@ -959,12 +961,24 @@
     "individual-owner-service": {
       "owner": "property-operations-service",
       "schema": "po_owner",
-      "directory": "services/property-operations-service/origins/owner/migrations"
+      "directory": "services/property-operations-service/origins/owner/migrations",
+      "later": [
+        {
+          "file": "00042_passwordless.sql",
+          "sha256_lf": "b3c6bbf78616eb714db0293d16070adc4f276e0545e2e24e6174bb794c5f9ace"
+        }
+      ]
     },
     "business-operations-service": {
       "owner": "property-operations-service",
       "schema": "po_business",
-      "directory": "services/property-operations-service/origins/business/migrations"
+      "directory": "services/property-operations-service/origins/business/migrations",
+      "later": [
+        {
+          "file": "00059_one_identity.sql",
+          "sha256_lf": "e663be7616e7aa1875b4104bbe6176e71f76951f34779eb336a4c7ae853530c6"
+        }
+      ]
     }
   },
   "migration_directory": "services/{service}/migrations",
@@ -1029,6 +1043,10 @@
       {
         "file": "00015_company_workspace.sql",
         "sha256_lf": "c355286ff59038eedcaf55ec0113d1a479025402a815c7193098821b0c3f214d"
+      },
+      {
+        "file": "00016_passwordless.sql",
+        "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3"
       }
     ],
     "business-operations-service": [
@@ -1515,6 +1533,10 @@
       {
         "file": "00021_personal_stay_quotes.sql",
         "sha256_lf": "4917a755cd60c686380e13aa8ddc0bb88723032765c8e00d48a5bc4a794ed9fc"
+      },
+      {
+        "file": "00022_passwordless.sql",
+        "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3"
       }
     ],
     "media-document-service": [
@@ -1759,6 +1781,10 @@
       {
         "file": "00023_operations.sql",
         "sha256_lf": "e5c4e4bbdd7d027e9953117d4fc5367b0957c17dd6cf5c163661efb5a5055f00"
+      },
+      {
+        "file": "00024_passwordless.sql",
+        "sha256_lf": "9bcb502afd2a8caf0ffbdec00f3ccedb4612340f9fab4b9c91765fb74f51ab6c"
       }
     ],
     "property-manager-service": [
@@ -1861,6 +1887,10 @@
       {
         "file": "00025_supply_commands.sql",
         "sha256_lf": "3413eea126c07a1c130105d394e497c8aeb8faf21f612205598d8d7b7825af76"
+      },
+      {
+        "file": "00026_phone_sign_in.sql",
+        "sha256_lf": "ff23960803663c160dd9edd65b17791ba660a2464a22812ddabd45fab0d30316"
       }
     ],
     "property-operations-service": [
@@ -1899,6 +1929,10 @@
       {
         "file": "00009_canonical_sign_in.sql",
         "sha256_lf": "33b2e9f8161eb635f6d212ce6b0a33637cd329d0723ae24274b8e18b0b9dc56f"
+      },
+      {
+        "file": "00010_one_identity.sql",
+        "sha256_lf": "9fa77b819003391e7018a233a1fcafbef9c92454cee12ffcf66119918d9ba5b1"
       }
     ],
     "vendor-artisan-service": [
@@ -3425,6 +3459,13 @@
         "sha256_lf": "4969ddbe35ff11c906cd65f99b1717cc485f1ca0774f18abcde115fbc130fd9b",
         "tables_introduced": [
           "project_earnings_authorities"
+        ]
+      },
+      {
+        "file": "00210_passwordless.sql",
+        "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3",
+        "tables_introduced": [
+          "sign_in_codes"
         ]
       }
     ],

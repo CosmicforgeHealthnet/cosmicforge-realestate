@@ -2,45 +2,71 @@ package business
 
 import (
 	"context"
-	"net/http"
 	"time"
 
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
-	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
 
-// The company account routes that canonical sign-in may call. The value says
-// whether the route needs a session: "" either way, "NO" or "YES".
-var signInRoutes = map[string]string{
-	"/auth/register":            "NO",
-	"/auth/login":               "NO",
-	"/auth/mfa/verify":          "",
-	"/auth/mfa/challenge":       "YES",
-	"/auth/mfa/enrol":           "YES",
-	"/auth/mfa/confirm":         "YES",
-	"/auth/password/change":     "YES",
-	"/staff/invitations/accept": "",
+// What canonical sign-in may do with company accounts. The person was already
+// authenticated by their one identity; nothing here checks a credential except
+// Factor, which proves an account that existed before that identity.
+
+type (
+	Person          = businessauth.Person
+	Registered      = businessauth.Registered
+	FactorChallenge = businessauth.FactorChallenge
+)
+
+func (a *API) CreateCompany(ctx context.Context, who Person, name, key string) (Registered, error) {
+	return a.accounts.CreateCompany(ctx, who, name, key)
 }
 
-// ServeSignIn runs one account route for the parent, which keeps any token in
-// the answer to itself.
-func (a *API) ServeSignIn(w http.ResponseWriter, r *http.Request, path string, account, session ids.ID) {
-	needs, known := signInRoutes[path]
-	if !known || r.Method != http.MethodPost || needs == "YES" && session.IsZero() || needs == "NO" && !session.IsZero() {
-		httpx.NotFoundHandler().ServeHTTP(w, r)
-		return
-	}
-	r.URL.Path, r.URL.RawPath, r.URL.RawQuery = "/api/v1/business"+path, "", ""
-	r.RequestURI = r.URL.RequestURI()
-	ctx, ok := businessauth.BindSignIn(r, account, session)
-	a.dispatch(w, r, ctx, ok)
+func (a *API) AcceptInvitation(ctx context.Context, token, client string, who Person) (map[string]any, error) {
+	return a.invitations(ctx, token, client, who)
+}
+
+// Holder finds the active company account that has this address.
+func (a *API) Holder(ctx context.Context, email string) (ids.ID, string, error) {
+	return a.accounts.Holder(ctx, email)
+}
+
+// Created finds the active company account that was created for this person.
+func (a *API) Created(ctx context.Context, person ids.ID) (ids.ID, error) {
+	return a.accounts.Created(ctx, person)
+}
+
+func (a *API) BeginFactor(ctx context.Context, account ids.ID) (*FactorChallenge, error) {
+	return a.accounts.BeginFactor(ctx, account)
+}
+
+func (a *API) CompleteFactor(ctx context.Context, token, code string, recovery bool) (ids.ID, error) {
+	return a.accounts.CompleteFactor(ctx, token, code, recovery)
+}
+
+// OpenProven opens the session that records a proven account while it is linked.
+func (a *API) OpenProven(ctx context.Context, account ids.ID, at time.Time) (ids.ID, error) {
+	tokens, err := a.accounts.Open(ctx, account, ids.Nil, "Property Operations sign-in", &at)
+	return tokens.SessionID, err
 }
 
 // OpenManaged opens a session for each company of a person whom canonical
 // sign-in authenticated, and returns them by company.
-func (a *API) OpenManaged(ctx context.Context, account ids.ID, companies []ids.ID, at time.Time, sameIdentity bool, expires time.Time) (map[ids.ID]ids.ID, error) {
-	return a.accounts.OpenManaged(ctx, account, companies, at, sameIdentity, expires)
+func (a *API) OpenManaged(ctx context.Context, account ids.ID, companies []ids.ID, email string, at, expires time.Time) (map[ids.ID]ids.ID, error) {
+	return a.accounts.OpenManaged(ctx, account, companies, email, at, expires)
+}
+
+// Contacted sends the account's notices to the person's new address.
+func (a *API) Contacted(ctx context.Context, account ids.ID, email string) error {
+	return a.accounts.Contacted(ctx, account, email)
+}
+
+func (a *API) Confirmed(ctx context.Context, account ids.ID, sessions []ids.ID, at time.Time) error {
+	return a.accounts.Confirmed(ctx, account, sessions, at)
+}
+
+func (a *API) Access(ctx context.Context, account, session ids.ID) (string, time.Time, error) {
+	return a.accounts.Access(ctx, account, session)
 }
 
 func (a *API) CloseManaged(ctx context.Context, account ids.ID, sessions []ids.ID) error {

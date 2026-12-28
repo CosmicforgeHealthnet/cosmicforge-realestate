@@ -8,7 +8,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth/credentials"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/notification"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -19,7 +18,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -29,30 +27,24 @@ import (
 )
 
 type Service struct {
-	Sealer    *credentials.Sealer
-	Pool      *pgxpool.Pool
-	Issuer    *sharedauth.Issuer
-	Verifier  *sharedauth.Verifier
-	Passwords *passwords.Hasher
-	Pepper    security.Secret
-	Outbox    *outbox.Store
-	Now       func() time.Time
-	dummy     string
-	q         *db.Queries
+	Sealer   *credentials.Sealer
+	Pool     *pgxpool.Pool
+	Issuer   *sharedauth.Issuer
+	Verifier *sharedauth.Verifier
+	Pepper   security.Secret
+	Outbox   *outbox.Store
+	Now      func() time.Time
+	q        *db.Queries
 }
 
-func New(pool *pgxpool.Pool, issuer *sharedauth.Issuer, verifier *sharedauth.Verifier, hasher *passwords.Hasher, pepper security.Secret, store *outbox.Store, now func() time.Time) (*Service, error) {
-	if pool == nil || issuer == nil || verifier == nil || hasher == nil || len(pepper.Reveal()) < 32 || store == nil {
+func New(pool *pgxpool.Pool, issuer *sharedauth.Issuer, verifier *sharedauth.Verifier, pepper security.Secret, store *outbox.Store, now func() time.Time) (*Service, error) {
+	if pool == nil || issuer == nil || verifier == nil || len(pepper.Reveal()) < 32 || store == nil {
 		return nil, errors.New("business auth dependencies missing")
 	}
 	if now == nil {
 		now = time.Now
 	}
-	dummy, err := hasher.Hash(context.Background(), security.RandomToken(32))
-	if err != nil {
-		return nil, err
-	}
-	return &Service{Pool: pool, Issuer: issuer, Verifier: verifier, Passwords: hasher, Pepper: pepper, Outbox: store, Now: now, dummy: dummy, q: &db.Queries{}}, nil
+	return &Service{Pool: pool, Issuer: issuer, Verifier: verifier, Pepper: pepper, Outbox: store, Now: now, q: &db.Queries{}}, nil
 }
 func (s *Service) hash(purpose, value string) string {
 	return security.HMACSHA256Hex([]byte(s.Pepper.Reveal()), []byte(purpose+"\x00"+value))
@@ -62,33 +54,34 @@ func (s *Service) hash(purpose, value string) string {
 // capabilities and organisation-bound inheritable grants.
 var ownerCapabilities = []string{"reservations:read", "reservations:write", "reservations:approve", "reservations:confirm", "reservations:cancel", "reservations:modify", "reservations:overbook", "reservations:resolve", "reservation_risk:read", "reservation_risk:write", "rms:read", "rms:write", "rms:approve", "rms:autopilot", "pms:read", "pms:write", "pms:approve", "room_status:read", "room_status:write", "room_status:inspect", "folios:read", "folios:write", "folios:approve", "cashier:read", "cashier:write", "cashier:approve", "night_audit:read", "night_audit:write", "night_audit:approve", "guests:read", "guests:write", "guest_private:read", "guest_private:write", "guest_privacy:write", "corporate:read", "corporate:write", "loyalty:read", "loyalty:write", "loyalty:approve", "recovery:read", "recovery:write", "recovery:approve", "products:read", "products:write", "pools:read", "pools:write", "calendar:read", "calendar:write", "holds:read", "holds:write", "allotments:read", "allotments:write", "rates:read", "rates:write", "rates:approve", "restrictions:read", "restrictions:write", "promotions:read", "promotions:write", "pricing:read", "pricing:write", "pricing:approve", "content:read", "content:write", "publication:write", "publication:approve", "channels:read", "channels:write", "channels:credentials", "channels:mappings", "channels:override", "channels:resolve", "channels:report", "channels:approve", "tax:read", "tax:write", "portfolio:read", "portfolio:write", "development:read", "development:write", "parcel:read", "parcel:write", "property:read", "property:write", "structure:read", "structure:write", "assets:read", "assets:write", "imports:read", "imports:write", "inventory:restructure", "inventory:mappings", "inventory:verify", "inventory:media", "inventory:approve", "organisation:read", "organisation:write", "organisation:verify", "capacity:write", "hierarchy:read", "hierarchy:write", "staff:read", "staff:invite", "staff:write", "staff:approve", "roles:read", "roles:write", "roles:approve", "permissions:read", "scopes:write", "approvals:read", "approvals:create", "approvals:decide", "policies:read", "policies:write", "delegations:write", "break_glass:request", "break_glass:review", "audit:read", "inbox:read", "inbox:write", "inbox:reply", "inbox:configure", "support:read", "support:write", "ai:read", "ai:configure", "automation:read", "automation:write", "automation:approve", "reviews:read", "reviews:write", "reviews:moderate", "quality:read", "quality:write", "reputation:read", "leads:read", "leads:write", "campaigns:read", "campaigns:write", "campaigns:approve", "brand:read", "brand:write", "storefront:publish", "finance:read", "finance:write", "finance:approve", "payouts:write", "housekeeping:read", "housekeeping:write", "maintenance:read", "maintenance:write", "maintenance:approve", "managers:read", "managers:write", "professional:read", "professional:write", "data_room:grant", "risk:read", "risk:write", "disputes:read", "disputes:write", "residential:read", "residential:write", "leasing:read", "leasing:write", "land:read", "land:write", "sales:read", "sales:write", "sales:approve", "projects:read", "projects:write", "insurance:read", "insurance:write", "financing:read", "financing:write", "integrations:read", "integrations:write", "integrations:replay", "analytics:read"}
 
-type Registration struct {
-	Email            string `json:"email"`
-	Password         string `json:"password"`
-	DisplayName      string `json:"display_name"`
-	OrganisationName string `json:"organisation_name"`
+// Person is the signed-in Property Operations person for whom this origin keeps
+// a company account. The account has no credentials of its own: the person's one
+// identity authenticates them.
+type Person struct {
+	ID          ids.ID // canonical account
+	Account     ids.ID // their company account, when they already have one
+	Email       string
+	DisplayName string
 }
+
 type Registered struct {
 	AccountID         ids.ID `json:"account_id"`
 	OrganisationID    ids.ID `json:"organisation_id"`
 	OrganisationState string `json:"organisation_state"`
 }
 
-func (s *Service) Register(ctx context.Context, in Registration, key string) (Registered, error) {
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	parsed, err := mail.ParseAddress(email)
-	if err != nil || parsed.Address != email || len(email) > 254 || len(in.DisplayName) < 1 || len(in.DisplayName) > 200 || len(strings.TrimSpace(in.OrganisationName)) < 1 || len(in.OrganisationName) > 200 || len(key) < 8 || len(key) > 128 || passwords.DefaultPolicy.Validate(in.Password) != nil {
-		return Registered{}, apperrors.InvalidRequest("Invalid registration fields or Idempotency-Key.")
+// CreateCompany creates a company that the person represents, and their company
+// account if this is their first company.
+func (s *Service) CreateCompany(ctx context.Context, who Person, name, key string) (Registered, error) {
+	name = strings.TrimSpace(name)
+	if who.ID.ValidateV7() != nil || len(name) < 1 || len(name) > 200 || len(key) < 8 || len(key) > 128 {
+		return Registered{}, apperrors.InvalidRequest("Invalid company name or Idempotency-Key.")
 	}
-	hash, err := s.Passwords.Hash(ctx, in.Password)
-	if err != nil {
-		return Registered{}, err
-	}
-	keyHash := s.hash("register-key", key)
-	fingerprint := s.hash("register-body", email+"\x00"+in.DisplayName+"\x00"+in.OrganisationName+"\x00"+in.Password)
-	result := Registered{AccountID: ids.New(), OrganisationID: ids.New(), OrganisationState: "DRAFT"}
-	err = database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, keyHash); err != nil {
+	keyHash := s.hash("register-key", who.ID.String()+"\x00"+key)
+	fingerprint := s.hash("register-body", who.ID.String()+"\x00"+name)
+	result := Registered{OrganisationID: ids.New(), OrganisationState: "DRAFT"}
+	err := database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "company-person:"+who.ID.String()); err != nil {
 			return err
 		}
 		var stored string
@@ -102,16 +95,10 @@ func (s *Service) Register(ctx context.Context, in Registration, key string) (Re
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if err := s.q.CreateAccount(ctx, tx, db.CreateAccountParams{ID: result.AccountID, Email: email, DisplayName: in.DisplayName}); err != nil {
-			if database.IsUniqueViolation(err, "") {
-				return apperrors.Conflict("REGISTRATION_CONFLICT", "Registration cannot be completed with these details.")
-			}
+		if result.AccountID, err = s.accountFor(ctx, tx, who); err != nil {
 			return err
 		}
-		if err := s.q.CreateCredential(ctx, tx, db.CreateCredentialParams{AccountID: result.AccountID, PasswordHash: hash}); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO organisations(id,representative_account_id,name) VALUES($1,$2,$3)`, result.OrganisationID, result.AccountID, in.OrganisationName); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO organisations(id,representative_account_id,name) VALUES($1,$2,$3)`, result.OrganisationID, result.AccountID, name); err != nil {
 			return err
 		}
 		role, member := ids.New(), ids.New()
@@ -196,99 +183,57 @@ func (s *Service) RecordSecurity(ctx context.Context, tx pgx.Tx, account ids.ID,
 	return s.record(ctx, tx, &account, eventType, target)
 }
 
-type Login struct {
-	Email          string `json:"email"`
-	Password       string `json:"password"`
-	OrganisationID ids.ID `json:"organisation_id,omitempty"`
-	DeviceName     string `json:"device_name,omitempty"`
-	DevicePlatform string `json:"device_platform,omitempty"`
-}
 type Tokens struct {
 	AccessToken  string    `json:"access_token"`
 	RefreshToken string    `json:"refresh_token"`
 	SessionID    ids.ID    `json:"session_id"`
 	ExpiresAt    time.Time `json:"expires_at"`
 }
-type LoginResult struct {
-	MFAKind        string  `json:"mfa_kind,omitempty"`
-	DeliveryQueued bool    `json:"delivery_queued,omitempty"`
-	Tokens         *Tokens `json:"tokens,omitempty"`
-	MFAToken       string  `json:"mfa_token,omitempty"`
-	MFARequired    bool    `json:"mfa_required"`
+
+// accountFor returns the person's active company account. The person proved the
+// address, so an unused account that an invitation prepared for it becomes
+// theirs. An account that already belongs to somebody is never taken over: its
+// holder links it by proving it.
+func (s *Service) accountFor(ctx context.Context, tx pgx.Tx, who Person) (ids.ID, error) {
+	var id ids.ID
+	var status string
+	err := tx.QueryRow(ctx, `SELECT id,status FROM business_accounts WHERE id=$1 OR person_id=$2 ORDER BY id<>$1 LIMIT 1 FOR UPDATE`, who.Account, who.ID).Scan(&id, &status)
+	if err == nil {
+		if status != "ACTIVE" {
+			return id, apperrors.PermissionDenied("The company account is unavailable.")
+		}
+		return id, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return id, err
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO business_accounts AS a(id,email,display_name,person_id) VALUES($1,$2,$3,$4)
+ ON CONFLICT(email) DO UPDATE SET status='ACTIVE',display_name=EXCLUDED.display_name,person_id=EXCLUDED.person_id,version=a.version+1,updated_at=now()
+ WHERE a.status='INVITED' AND a.person_id IS NULL RETURNING id`, ids.New(), who.Email, who.DisplayName, who.ID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return id, apperrors.Conflict("COMPANY_IDENTITY_EXISTS", "This email address already has a separate company sign-in. Link it to your account first.")
+	}
+	return id, err
 }
 
-func (s *Service) Login(ctx context.Context, in Login, clientKey string) (LoginResult, error) {
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if len(email) > 254 || len(in.Password) > 4096 || len(in.DeviceName) > 100 || len(in.DevicePlatform) > 30 {
-		return LoginResult{}, apperrors.InvalidRequest("Invalid login fields.")
-	}
-	if err := s.limit(ctx, "login-email:"+email, 10); err != nil {
-		return LoginResult{}, err
-	}
-	if err := s.limit(ctx, "login-client:"+clientKey, 50); err != nil {
-		return LoginResult{}, err
-	}
-	a, err := s.q.GetAccountCredential(ctx, s.Pool, email)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return LoginResult{}, err
-	}
-	stored := a.PasswordHash
-	if stored == "" {
-		stored = s.dummy
-	}
-	_, passwordErr := s.Passwords.Verify(ctx, in.Password, stored)
-	if err != nil || passwordErr != nil || a.Status != "ACTIVE" {
-		var account *ids.ID
-		if !a.ID.IsZero() {
-			account = &a.ID
-		}
-		if err := s.record(ctx, s.Pool, account, "LOGIN_FAILED", ids.Nil); err != nil {
-			return LoginResult{}, err
-		}
-		return LoginResult{}, apperrors.New(401, "INVALID_CREDENTIALS", "Invalid credentials.")
-	}
-	var result LoginResult
-	err = database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		var status, currentHash string
-		if err := tx.QueryRow(ctx, `SELECT a.status,c.password_hash FROM business_accounts a JOIN business_credentials c ON c.account_id=a.id WHERE a.id=$1 FOR UPDATE OF a,c`, a.ID).Scan(&status, &currentHash); err != nil {
+// Open starts a session for a person whom the caller authenticated. at is when
+// they last used their second factor, if they did.
+func (s *Service) Open(ctx context.Context, account, organisation ids.ID, device string, at *time.Time) (Tokens, error) {
+	var out Tokens
+	err := database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		a, err := s.q.GetAccount(ctx, tx, account)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if status != "ACTIVE" || currentHash != stored {
-			return apperrors.New(401, "INVALID_CREDENTIALS", "Invalid credentials.")
+		if err != nil || a.Status != "ACTIVE" {
+			return apperrors.PermissionDenied("The company account is unavailable.")
 		}
-		var mfa bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM business_mfa_methods WHERE account_id=$1 AND status='ACTIVE')`, a.ID).Scan(&mfa); err != nil {
+		if out, err = s.start(ctx, tx, account, organisation, device, "", at); err != nil {
 			return err
 		}
-		if mfa {
-			raw := security.RandomToken(32)
-			challengeID := ids.New()
-			_, err := tx.Exec(ctx, `INSERT INTO business_mfa_challenges(id,account_id,token_hash,purpose,expires_at,organisation_id,device_name,device_platform) VALUES($1,$2,$3,'LOGIN',$4,$5,$6,$7)`, challengeID, a.ID, s.hash("mfa-login", raw), s.Now().UTC().Add(5*time.Minute), nullableID(in.OrganisationID), in.DeviceName, in.DevicePlatform)
-			if err != nil {
-				return err
-			}
-			method, err := loadMethod(ctx, tx, a.ID, "ACTIVE")
-			if err != nil {
-				return err
-			}
-			queued := false
-			if method.kind != "TOTP" {
-				if _, err = s.queueMFAOTP(ctx, tx, method, challengeID, "LOGIN"); err != nil {
-					return err
-				}
-				queued = true
-			}
-			result = LoginResult{MFAToken: raw, MFARequired: true, MFAKind: method.kind, DeliveryQueued: queued}
-			return s.record(ctx, tx, &a.ID, "MFA_LOGIN_CHALLENGE", challengeID)
-		}
-		tokens, err := s.start(ctx, tx, a.ID, in.OrganisationID, in.DeviceName, in.DevicePlatform, nil)
-		if err != nil {
-			return err
-		}
-		result.Tokens = &tokens
-		return s.record(ctx, tx, &a.ID, "LOGIN_SUCCEEDED", tokens.SessionID)
+		return s.record(ctx, tx, &account, "LOGIN_SUCCEEDED", out.SessionID)
 	})
-	return result, err
+	return out, err
 }
 
 func (s *Service) start(ctx context.Context, tx pgx.Tx, account, org ids.ID, name, platformName string, mfaAt *time.Time) (Tokens, error) {

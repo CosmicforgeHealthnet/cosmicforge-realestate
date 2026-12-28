@@ -104,21 +104,27 @@ Each source account used one recovery code. Both matching aliases stayed quarant
 
 ## One sign-in for personal and company work
 
-New screens can use the canonical sign-in instead of the origin sign-in and exchange. The [API definition](../../../contracts/public/openapi/property-operations.v1.yaml) holds every body and answer.
+**The Flutter client needs this change before it can sign in again.** Passwords no longer exist, and neither do separate company registrations. The rehearsals above ran in December against the earlier password sign-in; they stay here as history and must be repeated once the sign-in, registration and staff-entry screens use the steps below. The [API definition](../../../contracts/public/openapi/property-operations.v1.yaml) holds every body and answer.
 
-1. `POST /auth/login` with email and password. The answer has a `status`:
-   - `MFA_REQUIRED`: ask for the code, then `POST /auth/mfa/verify` with the whole `mfa_token`.
-   - `SETUP_REQUIRED`: walk through `required` in order (`EMAIL_VERIFICATION`, `MFA_ENROLMENT`, `CANONICAL_ACCOUNT`) with the `setup_token`, then `POST /auth/setup/complete`. Send `create_account: true` only after the person agrees.
+Registration: `POST /auth/register` with `email`, `phone` and `display_name`. There is one form for everybody; do not ask whether the account is personal or for a company. The answer is a `challenge_id`, the same as at sign-in.
+
+1. `POST /auth/login` with an `email` or a `phone` sends a code. `POST /auth/otp/verify` with `challenge_id` and `code` answers with a `status`:
+   - `MFA_REQUIRED`: ask for the second factor, then `POST /auth/mfa/verify` with the whole `mfa_token`. `POST /auth/mfa/send` sends a code when the person picks SMS or email.
+   - `SETUP_REQUIRED`: walk through `required` in order with the `setup_token`, then `POST /auth/setup/complete`. `EMAIL_VERIFICATION` appears after a first sign-in by phone. `MFA_ENROLMENT` sets up the authenticator and shows the recovery codes once. `COMPANY_IDENTITY` appears for a person whose address had its own company sign-in before: explain it, then `POST /auth/setup/company/start` and `POST /auth/setup/company` with `ATTACH` or `KEEP_SEPARATE`. Never choose for them.
    - `SIGN_IN_REQUIRED`: set-up is done; sign in again with the second factor.
    - `AUTHENTICATED`: store `tokens`. Refresh with `/auth/refresh`.
+
+   Companies: `POST /companies` with a `name` creates one; `POST /auth/invitations/accept` with the `invitation_token` joins one. Both use the signed-in session. Nobody registers or signs in again.
 2. `GET /workspaces/origins` lists the person's own context and their companies. One without `workspace_id` still needs `POST /workspaces/import-origin`. A person in several companies sends `organisation_id`.
 3. `POST /workspaces/{id}/switch` returns the access token of one workspace. Keep it beside the session token and use it for that workspace's screens only. Discard cached data of the previous workspace.
 4. `GET /workspaces/{id}/properties/origins` maps the original property IDs in reports and passports to canonical ones. Always send the canonical ID.
 5. Work with professionals is under `/personal/professional-services/*` and `/business/professional-services/*`; the [contract](../../../contracts/public/openapi/property-operations-professional-services.yaml) lists all of it. Appointments, project authorizations, sale data rooms and company approvals keep their paths under `/personal/*` and `/business/*`.
-6. On 403 `STEP_UP_REQUIRED`, or when a commitment asks for a recent second factor, call `/auth/step-up` with the token of the same workspace and repeat the request with the same `Idempotency-Key`. A personal factor does not count for the company.
-7. To add the other identity, use `/auth/identities/login` and `/auth/identities/verify` with explicit consent.
+6. On 403 `STEP_UP_REQUIRED`, or when a commitment asks for a recent second factor, call `/auth/step-up` with the token of the same workspace and repeat the request with the same `Idempotency-Key`. One confirmation covers all the person's workspaces.
+7. To attach an earlier company sign-in that used another address, use `/auth/identities/login` with that address and `/auth/identities/verify` with explicit consent.
+8. Screens that still call the earlier `/api/v1/owner` or `/api/v1/business` paths get their access token from `POST /auth/origin-access`. Ask for a new one when it expires.
+9. Change a contact with `/auth/phone/start|confirm` and `/auth/email/start|confirm`.
 
-404 on a record means that this workspace has no such record. Offer the workspace switch; do not say that it exists elsewhere. The existing Flutter shell still uses exchange. It needs no change to keep working.
+404 on a record means that this workspace has no such record. Offer the workspace switch; do not say that it exists elsewhere. Any `/auth/password/*` route answers 410 `PASSWORDS_NOT_USED`, and the earlier company sign-in routes answer 410 `ONE_SIGN_IN`.
 
 ## Review sequence
 

@@ -24,11 +24,11 @@ const (
 	PurposePhoneVerification = "PHONE_VERIFICATION"
 	PurposeEmailChange       = "EMAIL_CHANGE"
 	PurposePhoneChange       = "PHONE_CHANGE"
-	PurposePasswordReset     = "PASSWORD_RESET"
 	PurposeLoginOTP          = "LOGIN_OTP"
 	PurposeLoginMFA          = "LOGIN_MFA"
 	PurposeMFACode           = "MFA_CODE"
 	PurposeStepUpCode        = "STEP_UP_CODE"
+	PurposeCompanyLink       = "COMPANY_LINK"
 )
 
 // Delivery states of a challenge.

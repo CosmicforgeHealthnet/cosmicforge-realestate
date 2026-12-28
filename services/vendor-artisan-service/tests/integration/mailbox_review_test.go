@@ -101,7 +101,7 @@ func TestManualMailboxReview(t *testing.T) {
 		if e := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*)=1 AND bool_and(account_id=$1 AND
    CASE WHEN $2 THEN state='REFERRED' AND admin_case=$3 ELSE state='PENDING' AND admin_case IS NULL END)
    AND EXISTS(SELECT FROM domain_accounts WHERE id=$1 AND email=$4 AND status='ACTIVE')
-   AND NOT EXISTS(SELECT FROM auth_sessions WHERE account_id=$1)
+   AND (SELECT count(*) FROM auth_sessions WHERE account_id=$1)=1
    FROM provider_mailbox_reviews`, user, i >= 3, receipt, email).Scan(&ok); e != nil || !ok {
 			t.Fatal("case binding or login state changed", i, e)
 		}

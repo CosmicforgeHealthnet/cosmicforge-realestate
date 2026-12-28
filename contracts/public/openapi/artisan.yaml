@@ -8996,6 +8996,149 @@
         ]
       }
     },
+    "/api/v1/artisan/auth/contact": {
+      "post": {
+        "summary": "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.",
+        "operationId": "artisanPOST_auth_contact",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artisan/auth/contact/verify": {
+      "post": {
+        "summary": "Confirm the new contact point with its code. Every other session ends and the previous email address is told.",
+        "operationId": "artisanPOST_auth_contact_verify",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "challenge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artisan/auth/email-change": {
       "post": {
         "summary": "Request a new address code after current mailbox step-up.",
@@ -9066,7 +9209,7 @@
     },
     "/api/v1/artisan/auth/email-change/verify": {
       "post": {
-        "summary": "Confirm the new mailbox, retire password access and sign out all sessions.",
+        "summary": "Confirm the new mailbox, and sign out all sessions.",
         "operationId": "artisanPOST_auth_email_change_verify",
         "responses": {
           "204": {
@@ -9122,10 +9265,10 @@
     },
     "/api/v1/artisan/auth/login": {
       "post": {
-        "summary": "Log in; returns access and refresh tokens.",
+        "summary": "Ask for a one-time sign-in code by email, or by SMS to a confirmed phone number. There are no passwords. The answer is the same for unknown and suspended accounts.",
         "operationId": "artisanPOST_auth_login",
         "responses": {
-          "200": {
+          "202": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -9174,12 +9317,28 @@
                 "additionalProperties": false,
                 "properties": {
                   "email": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   },
-                  "password": {
-                    "type": "string"
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
                   }
-                }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -9275,7 +9434,7 @@
     },
     "/api/v1/artisan/auth/otp/request": {
       "post": {
-        "summary": "Request a single-use email sign-in code for a new or returning account. Returns a challenge ID and resend cooldown.",
+        "summary": "Request a single-use email sign-in code for an existing account; new people use /auth/register. Returns a challenge ID and resend cooldown.",
         "operationId": "artisanPOST_auth_otp_request",
         "responses": {
           "202": {
@@ -9347,7 +9506,7 @@
     },
     "/api/v1/artisan/auth/otp/verify": {
       "post": {
-        "summary": "Exchange a valid email verification code for access and refresh tokens. New identities receive no Provider roles until approved.",
+        "summary": "Exchange a valid email verification code for access and refresh tokens. Accepts codes from /auth/register, /auth/login and /auth/otp/request. New identities receive no Provider roles until approved.",
         "operationId": "artisanPOST_auth_otp_verify",
         "responses": {
           "200": {
@@ -9612,10 +9771,10 @@
     },
     "/api/v1/artisan/auth/register": {
       "post": {
-        "summary": "Register an account of this domain (no privileged role is self-granted).",
+        "summary": "Start an account of this domain with an email address and a phone number (no privileged role is self-granted). A one-time code goes to the email address; the account exists once /auth/otp/verify accepts it. The answer never says whether the address already has an account.",
         "operationId": "artisanPOST_auth_register",
         "responses": {
-          "201": {
+          "202": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -9649,7 +9808,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -9664,15 +9823,24 @@
                 "additionalProperties": false,
                 "properties": {
                   "email": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   },
-                  "password": {
-                    "type": "string"
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
                   },
                   "display_name": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "email",
+                  "phone",
+                  "display_name"
+                ]
               }
             }
           }
@@ -51579,6 +51747,149 @@
         ]
       }
     },
+    "/api/v1/vendor-artisan/auth/contact": {
+      "post": {
+        "summary": "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.",
+        "operationId": "vendor_artisanPOST_auth_contact",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vendor-artisan/auth/contact/verify": {
+      "post": {
+        "summary": "Confirm the new contact point with its code. Every other session ends and the previous email address is told.",
+        "operationId": "vendor_artisanPOST_auth_contact_verify",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "challenge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/vendor-artisan/auth/email-change": {
       "post": {
         "summary": "Request a new address code after current mailbox step-up.",
@@ -51649,7 +51960,7 @@
     },
     "/api/v1/vendor-artisan/auth/email-change/verify": {
       "post": {
-        "summary": "Confirm the new mailbox, retire password access and sign out all sessions.",
+        "summary": "Confirm the new mailbox, and sign out all sessions.",
         "operationId": "vendor_artisanPOST_auth_email_change_verify",
         "responses": {
           "204": {
@@ -51705,10 +52016,10 @@
     },
     "/api/v1/vendor-artisan/auth/login": {
       "post": {
-        "summary": "Log in; returns access and refresh tokens.",
+        "summary": "Ask for a one-time sign-in code by email, or by SMS to a confirmed phone number. There are no passwords. The answer is the same for unknown and suspended accounts.",
         "operationId": "vendor_artisanPOST_auth_login",
         "responses": {
-          "200": {
+          "202": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -51757,12 +52068,28 @@
                 "additionalProperties": false,
                 "properties": {
                   "email": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   },
-                  "password": {
-                    "type": "string"
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
                   }
-                }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "email"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "phone"
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -51858,7 +52185,7 @@
     },
     "/api/v1/vendor-artisan/auth/otp/request": {
       "post": {
-        "summary": "Request a single-use email sign-in code for a new or returning account. Returns a challenge ID and resend cooldown.",
+        "summary": "Request a single-use email sign-in code for an existing account; new people use /auth/register. Returns a challenge ID and resend cooldown.",
         "operationId": "vendor_artisanPOST_auth_otp_request",
         "responses": {
           "202": {
@@ -51930,7 +52257,7 @@
     },
     "/api/v1/vendor-artisan/auth/otp/verify": {
       "post": {
-        "summary": "Exchange a valid email verification code for access and refresh tokens. New identities receive no Provider roles until approved.",
+        "summary": "Exchange a valid email verification code for access and refresh tokens. Accepts codes from /auth/register, /auth/login and /auth/otp/request. New identities receive no Provider roles until approved.",
         "operationId": "vendor_artisanPOST_auth_otp_verify",
         "responses": {
           "200": {
@@ -52195,10 +52522,10 @@
     },
     "/api/v1/vendor-artisan/auth/register": {
       "post": {
-        "summary": "Register an account of this domain (no privileged role is self-granted).",
+        "summary": "Start an account of this domain with an email address and a phone number (no privileged role is self-granted). A one-time code goes to the email address; the account exists once /auth/otp/verify accepts it. The answer never says whether the address already has an account.",
         "operationId": "vendor_artisanPOST_auth_register",
         "responses": {
-          "201": {
+          "202": {
             "description": "Success",
             "content": {
               "application/json": {
@@ -52232,7 +52559,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -52247,15 +52574,24 @@
                 "additionalProperties": false,
                 "properties": {
                   "email": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
                   },
-                  "password": {
-                    "type": "string"
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$",
+                    "description": "International (E.164) form, such as +2348012345678."
                   },
                   "display_name": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "email",
+                  "phone",
+                  "display_name"
+                ]
               }
             }
           }

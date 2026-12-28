@@ -1,0 +1,29 @@
+"""Origin files that changed when passwords and separate company sign-ins ended.
+
+A person now signs in once, with a one-time code. Both port checks compare every
+other retained file with its pinned source. Files listed here were rewritten or
+removed for that decision and are covered by the origins' own tests instead.
+"""
+
+REWRITTEN = {
+    "owner": {
+        "internal/apidoc/apidoc.go", "internal/authz/authz.go", "internal/authz/authz_test.go", "internal/authz/rules.go",
+        "internal/config/config.go", "internal/config/config_test.go", "internal/http/auth_handlers.go",
+        "internal/http/me_handlers.go", "internal/repositories/db/accounts.sql.go", "internal/repositories/db/models.go",
+        "internal/usecases/accounts.go", "internal/usecases/challenges.go", "internal/usecases/mfa.go",
+        "internal/usecases/service.go", "tests/integration/harness_test.go",
+    },
+    "business": {
+        "internal/app/identity.go", "internal/auth/http.go", "internal/auth/runtime.go", "internal/auth/service.go", "internal/http/staff_invitations.go",
+        "internal/repositories/db/auth.sql.go", "internal/repositories/db/models.go",
+        "tests/integration/auth_test.go", "tests/integration/business_http_harness_test.go",
+    },
+}
+REMOVED = {
+    "owner": {"internal/usecases/password.go"},
+    "business": {"internal/auth/mfa.go", "internal/auth/mfa_delivery.go", "internal/auth/password.go"},
+}
+ADDED = {
+    "owner": {"internal/usecases/company_link.go", "migrations/00042_passwordless.sql"},
+    "business": {"internal/auth/factor.go", "migrations/00059_one_identity.sql"},
+}

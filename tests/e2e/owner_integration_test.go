@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"hash/fnv"
 	"os/exec"
 	"strings"
 	"testing"
@@ -27,30 +29,75 @@ const (
 	ownerMarketplaceConsumer  = "individual-owner-service--marketplace"
 )
 
-// domainAccount registers and logs in an account of a domainkit service
-// through the gateway (its own issuer) and returns token and account id.
+// domainAccount registers an account of a domain service through the gateway
+// (its own issuer) and returns its access token and account id.
 func (p *platformEnv) domainAccount(domain platform.Domain, email string) (string, ids.ID) {
 	p.t.Helper()
-	if domain == platform.DomainPropertyManager {
+	switch domain {
+	case platform.DomainPropertyManager:
 		return p.managerSignUp(email)
+	case platform.DomainProfessionalServices:
+		return p.codeSignUp("/api/v1/professional-services", email)
 	}
-	if domain == platform.DomainProfessionalServices {
-		return p.professionalSignUp(email)
-	}
-	base := p.gateway + "/api/v1/" + string(domain)
-	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery", "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
-	if r.status != 201 {
+	return p.codeSignUp("/api/v1/"+string(domain), email)
+}
+
+// testPhone derives a distinct, well-formed number from an address.
+func testPhone(email string) string {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(email))
+	return fmt.Sprintf("+23480%08d", h.Sum32()%100_000_000)
+}
+
+// codeSignUp registers with email and phone; the one-time code is read from
+// the real notification-service delivery capture.
+func (p *platformEnv) codeSignUp(prefix, email string) (string, ids.ID) {
+	p.t.Helper()
+	r := send(p.t, "POST", p.gateway+prefix+"/auth/register", "", "", map[string]any{"email": email, "phone": testPhone(email), "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
+	if r.status != 202 {
 		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
 	}
-	l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": "correct horse battery"}, "")
-	if l.status != 200 {
-		p.t.Fatalf("login %s %d %s", email, l.status, l.body)
+	return p.enterCode(prefix, r, p.capturedCode(email))
+}
+
+// codeSignIn signs in to an existing account with a fresh code.
+func (p *platformEnv) codeSignIn(prefix, email string) (string, ids.ID) {
+	p.t.Helper()
+	old := p.capturedCode(email)
+	var r response
+	// The address may still be inside its resend cooldown.
+	eventually(p.t, 90*time.Second, "sign-in code accepted for "+email, func() bool {
+		r = send(p.t, "POST", p.gateway+prefix+"/auth/login", "", "", map[string]any{"email": email}, "")
+		if r.status != 202 && r.status != 429 {
+			p.t.Fatalf("login %s %d %s", email, r.status, r.body)
+		}
+		return r.status == 202
+	})
+	return p.enterCode(prefix, r, p.freshCode(email, old))
+}
+
+// freshCode waits for a code that replaces old.
+func (p *platformEnv) freshCode(destination, old string) (code string) {
+	p.t.Helper()
+	eventually(p.t, 30*time.Second, "a fresh code for "+destination, func() bool { code = p.capturedCode(destination); return code != old })
+	return code
+}
+
+func (p *platformEnv) enterCode(prefix string, r response, code string) (string, ids.ID) {
+	p.t.Helper()
+	var ch struct {
+		ChallengeID ids.ID `json:"challenge_id"`
+	}
+	r.data(p.t, &ch)
+	v := send(p.t, "POST", p.gateway+prefix+"/auth/otp/verify", "", "", map[string]any{"challenge_id": ch.ChallengeID, "code": code}, "")
+	if v.status != 200 {
+		p.t.Fatalf("verify %d %s", v.status, v.body)
 	}
 	var tok struct {
 		AccountID   ids.ID `json:"account_id"`
 		AccessToken string `json:"access_token"`
 	}
-	l.data(p.t, &tok)
+	v.data(p.t, &tok)
 	return tok.AccessToken, tok.AccountID
 }
 
@@ -60,7 +107,7 @@ func (p *platformEnv) domainAccount(domain platform.Domain, email string) (strin
 func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
 	p.t.Helper()
 	base := p.gateway + "/api/v1/property-manager"
-	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "display_name": "E2E " + strings.Split(email, "@")[0], "account_type": "INDEPENDENT_MANAGER"}, "")
+	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "phone": testPhone(email), "display_name": "E2E " + strings.Split(email, "@")[0], "account_type": "INDEPENDENT_MANAGER"}, "")
 	if r.status != 202 {
 		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
 	}
@@ -77,33 +124,6 @@ func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
 		AccessToken string `json:"access_token"`
 	}
 	v.data(p.t, &tok)
-	return tok.AccessToken, tok.AccountID
-}
-
-// professionalSignUp registers a professional through the gateway, confirms
-// the address with the code notification-service delivered, and signs in.
-func (p *platformEnv) professionalSignUp(email string) (string, ids.ID) {
-	p.t.Helper()
-	base, password := p.gateway+"/api/v1/professional-services", "correct horse battery"
-	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": password, "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
-	if r.status != 201 {
-		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
-	}
-	if l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": password}, ""); l.status != 403 {
-		p.t.Fatalf("login before confirmation %s %d %s", email, l.status, l.body)
-	}
-	if v := send(p.t, "POST", base+"/auth/verify-email", "", "", map[string]any{"email": email, "password": password, "code": p.capturedCode(email)}, ""); v.status != 200 {
-		p.t.Fatalf("verify %s %d %s", email, v.status, v.body)
-	}
-	l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": password}, "")
-	if l.status != 200 {
-		p.t.Fatalf("login %s %d %s", email, l.status, l.body)
-	}
-	var tok struct {
-		AccountID   ids.ID `json:"account_id"`
-		AccessToken string `json:"access_token"`
-	}
-	l.data(p.t, &tok)
 	return tok.AccessToken, tok.AccountID
 }
 

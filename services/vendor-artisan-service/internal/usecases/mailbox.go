@@ -164,7 +164,7 @@ func (s *svc) mailboxVerify(purpose string) http.HandlerFunc {
 			if purpose == "RECOVERY" && previous != email || purpose == "EMAIL_CHANGE" && previous == email {
 				return invalidEmailCode
 			}
-			if _, err = tx.Exec(ctx, `UPDATE domain_accounts SET email=$2,email_verified_at=now(),password_hash='',version=version+1,updated_at=now() WHERE id=$1`, actor, email); err != nil {
+			if _, err = tx.Exec(ctx, `UPDATE domain_accounts SET email=$2,email_verified_at=now(),version=version+1,updated_at=now() WHERE id=$1`, actor, email); err != nil {
 				if database.IsUniqueViolation(err, "") {
 					return invalidEmailCode
 				}

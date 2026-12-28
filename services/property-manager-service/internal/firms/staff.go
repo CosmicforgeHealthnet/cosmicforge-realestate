@@ -241,7 +241,7 @@ func (m *Module) invite(w http.ResponseWriter, r *http.Request) {
 		link := m.deps.InvitationURL + "?invitation_id=" + inv.ID.String() + "&token=" + url.QueryEscape(token)
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if _, err := m.deps.Mailer.Send(ctx, identity.Mail{AccountID: inv.ID, Email: inv.Email, Template: TemplateStaffInvitation,
+		if _, err := m.deps.Mailer.Send(ctx, identity.Mail{AccountID: inv.ID, Channel: "EMAIL", Destination: inv.Email, Template: TemplateStaffInvitation,
 			Variables: map[string]string{"firm_name": firmName, "role_name": roleName, "accept_url": link, "expires_at": inv.ExpiresAt.UTC().Format(time.RFC3339)},
 			Key:       "pm-invitation:" + inv.ID.String(), Reference: "pm-invitation:" + inv.ID.String()}); err != nil {
 			m.rt.Log.Warn("invitation email not accepted; revoke and re-invite to resend", "invitation_id", inv.ID, "error", err)

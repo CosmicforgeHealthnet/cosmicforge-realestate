@@ -20,6 +20,10 @@ func TestProviderOnboardingCreatesSixIsolatedDraftPaths(t *testing.T) {
 	for i, roles := range [][]string{{"VENDOR"}, {"ARTISAN"}, {"VENDOR", "ARTISAN"}} {
 		account := k.Account(fmt.Sprintf("provider-path-%d@example.test", i))
 		body := map[string]any{"legal_type": "INDIVIDUAL", "roles": roles}
+		// An account from before sign-in codes has no confirmed address.
+		if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE domain_accounts SET email_verified_at=NULL WHERE id=$1`, account); err != nil {
+			t.Fatal(err)
+		}
 		if r := k.Actor(account, http.MethodPost, "/onboarding", "unverified", body); r.Status != http.StatusForbidden {
 			t.Fatalf("unverified email received status %d", r.Status)
 		}

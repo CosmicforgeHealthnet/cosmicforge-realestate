@@ -62,7 +62,7 @@ func TestReportDueReminderAndRetention(t *testing.T) {
 	recent := ids.New()
 	exec(`INSERT INTO notification_requests(id,account_id,template_key,variables,reference,state) VALUES($1,$2,'manager.report_due','{"report_ref":"r"}','retention-recent','SENT')`, recent, mgr)
 	exec(`INSERT INTO processed_events(consumer,event_id,event_type,processed_at) VALUES('retention-test',$1,'x',now()-interval '120 days'),('retention-test',$2,'x',now())`, ids.New(), ids.New())
-	exec(`INSERT INTO email_otp_challenges(id,account_id,purpose,email,code_hash,expires_at,created_at) VALUES($1,$2,'LOGIN','sla@pm.test','x',now()-interval '40 days',now()-interval '40 days'),($3,$2,'LOGIN','sla@pm.test','y',now()+interval '5 minutes',now())`, ids.New(), mgr, ids.New())
+	exec(`INSERT INTO otp_challenges(id,account_id,purpose,destination,code_hash,expires_at,created_at) VALUES($1,$2,'LOGIN','sla@pm.test','x',now()-interval '40 days',now()-interval '40 days'),($3,$2,'LOGIN','sla@pm.test','y',now()+interval '5 minutes',now())`, ids.New(), mgr, ids.New())
 	exec(`UPDATE idempotency_records SET expires_at=now()-interval '1 hour' WHERE id IN (SELECT id FROM idempotency_records LIMIT 1)`)
 	if err := workers.NewRetention(k.RT).Sweep(ctx); err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func TestReportDueReminderAndRetention(t *testing.T) {
 	if n := k.scalar(`SELECT count(*) FROM processed_events WHERE consumer='retention-test'`).(int64); n != 1 {
 		t.Fatalf("old deduplication marks purged, recent kept: %d", n)
 	}
-	if n := k.scalar(`SELECT count(*) FROM email_otp_challenges WHERE account_id=$1 AND code_hash IN ('x','y')`, mgr).(int64); n != 1 {
+	if n := k.scalar(`SELECT count(*) FROM otp_challenges WHERE account_id=$1 AND code_hash IN ('x','y')`, mgr).(int64); n != 1 {
 		t.Fatalf("long-expired codes purged, live kept: %d", n)
 	}
 	if n := k.scalar(`SELECT count(*) FROM idempotency_records WHERE expires_at < now()`).(int64); n != 0 {

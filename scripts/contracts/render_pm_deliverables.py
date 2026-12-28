@@ -99,10 +99,17 @@ def parse_tables():
                 t["columns"].append((col, typ, ", ".join(flags)))
             tables[name] = t
             order.append(name)
+        for old, new in re.findall(r"ALTER TABLE\s+([a-z_]+)\s+RENAME TO\s+([a-z_]+);", sql):
+            tables[new] = tables.pop(old)
+            order[order.index(old)] = new
+        for name, old, new in re.findall(r"ALTER TABLE\s+([a-z_]+)\s+RENAME COLUMN\s+([a-z_]+)\s+TO\s+([a-z_]+);", sql):
+            tables[name]["columns"] = [(new, typ, flags) if col == old else (col, typ, flags) for col, typ, flags in tables[name]["columns"]]
         for m in re.finditer(r"ALTER TABLE\s+([a-z_]+)\s+(.*?);", sql, re.S):
             name, body = m.group(1), m.group(2)
             if name not in tables:
                 continue
+            dropped = set(re.findall(r"DROP COLUMN\s+(?:IF EXISTS\s+)?([a-z_]+)", body, re.I))
+            tables[name]["columns"] = [c for c in tables[name]["columns"] if c[0] not in dropped]
             added = re.findall(r"ADD COLUMN\s+(?:IF NOT EXISTS\s+)?([a-z_]+)\s+([a-z]+(?:\[\])?)", body, re.I)
             for col, typ in added:
                 tables[name]["columns"].append((col, typ, "added in " + mig))

@@ -30,13 +30,13 @@ func TestDeliveryRuntimeConfigurationRejectsUnsafeValues(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"DB_MAX_CONNS", "0"}, {"DB_MAX_CONNS", "4294967297"}, {"HTTP_ADDR", ":0"}, {"HTTP_ADDR", "localhost:65536"},
 		{"DATABASE_URL", "postgres://%invalid"}, {"LOG_LEVEL", "verbose"}, {"OUTBOX_POLL_INTERVAL", "0s"},
-		{"SHUTDOWN_TIMEOUT", "40s"}, {"OWNER_CODE_TTL", "-1s"}, {"OWNER_PASSWORD_MIN_LENGTH", "1"},
+		{"SHUTDOWN_TIMEOUT", "40s"}, {"OWNER_CODE_TTL", "-1s"}, {"OWNER_CODE_SEND_LIMIT", "0"},
 		{"OTEL_TRACES_SAMPLER_RATIO", "NaN"}, {"OTEL_TRACES_SAMPLER_RATIO", "1.1"}, {"OTEL_EXPORTER_OTLP_ENDPOINT", "https://collector"},
 		{"NOTIFICATION_SERVICE_URL", "http://secret:password@example.com"}, {"MEDIA_SERVICE_URL", "file:///tmp/media"},
 		{"NATS_SUBJECT_PREFIX", "realestate.*"}, {"SERVICE_AUTH_TOKEN_TTL", "0s"}, {"MAPS_PROVIDER", "maps"},
 		{"CFMEET_BASE_URL", "https://meet.example.com"}, {"EXTERNAL_LISTING_PROVIDERS", "ical"}, {"MANAGER_SERVICE_URL", "http://manager"},
 		{"SERVICE_AUTH_TRUSTED_KEYS", "[]"},
-		{"OWNER_PASSWORD_MIN_LENGTH", "129"},
+		{"OWNER_CODE_MAX_ATTEMPTS", "11"},
 	} {
 		t.Run(pair[0]+"/"+pair[1], func(t *testing.T) {
 			env := baseEnv(t)
@@ -142,19 +142,21 @@ func TestLoadValidConfiguration(t *testing.T) {
 	}
 }
 
+// Passwords are gone. Settings left over from them do nothing, and the policy
+// for one-time codes, which replaced them, cannot be weakened or exhausted.
 func TestPasswordWorkFactorsCannotWeakenOrExhaustPolicy(t *testing.T) {
-	for _, pair := range [][2]string{{"OWNER_ARGON2_MEMORY_KIB", "8192"}, {"OWNER_ARGON2_MEMORY_KIB", "999999999"}, {"OWNER_ARGON2_ITERATIONS", "1"}, {"OWNER_ARGON2_PARALLELISM", "258"}, {"OWNER_PASSWORD_HASH_CONCURRENCY", "0"}} {
+	for _, pair := range [][2]string{{"OWNER_CODE_MAX_ATTEMPTS", "11"}, {"OWNER_CODE_MAX_ATTEMPTS", "0"}, {"OWNER_CODE_SEND_LIMIT", "0"}} {
 		env := baseEnv(t)
 		env[pair[0]] = pair[1]
 		if _, err := Load(sharedcfg.FromMap(env), ModeAPI); err == nil {
-			t.Fatal("unsafe work factor accepted", pair[0])
+			t.Fatal("unsafe code policy accepted", pair[0])
 		}
 	}
 	env := baseEnv(t)
-	env["OWNER_ARGON2_ITERATIONS"] = "4"
+	env["OWNER_ARGON2_ITERATIONS"], env["OWNER_ARGON2_MEMORY_KIB"], env["OWNER_CODE_MAX_ATTEMPTS"] = "1", "999999999", "3"
 	cfg, err := Load(sharedcfg.FromMap(env), ModeAPI)
-	if err != nil || cfg.PasswordParams.Iterations != 4 {
-		t.Fatal("stronger parameters unavailable", err)
+	if err != nil || cfg.Policy.CodeMaxAttempts != 3 {
+		t.Fatal("stricter code policy unavailable", err)
 	}
 }
 

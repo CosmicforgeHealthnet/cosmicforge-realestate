@@ -22,7 +22,7 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 	p := startOwnerPlatformConfigured(t, map[string]string{"LOG_LEVEL": "info", "OTEL_TRACES_SAMPLER_RATIO": "1"}, true)
 	traceID := "4bf92f3577b34da6a3ce929d0e0e4736"
 	email := "test-operability-" + ids.New().String()[24:] + "@example.com"
-	payload, _ := json.Marshal(map[string]any{"email": email, "password": "TEST safe fixture password", "display_name": "TEST Owner"})
+	payload, _ := json.Marshal(map[string]any{"email": email, "phone": testPhone(email), "display_name": "TEST Owner"})
 	req, _ := http.NewRequest("POST", p.gateway+"/api/v1/owner/auth/register", bytes.NewReader(payload))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("traceparent", "00-"+traceID+"-00f067aa0ba902b7-01")
@@ -32,7 +32,7 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 	}
 	body, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	if resp.StatusCode != 201 {
+	if resp.StatusCode != 202 {
 		t.Fatalf("registration failed: %d", resp.StatusCode)
 	}
 	var result map[string]any
@@ -40,11 +40,9 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := result["data"].(map[string]any)
-	token := data["tokens"].(map[string]any)["access_token"].(string)
-	verificationID := data["email_verification"].(map[string]any)["challenge_id"].(string)
-	if r := p.asUser(token, "POST", "/api/v1/owner/me/email/verification/confirm", map[string]any{"challenge_id": verificationID, "code": p.capturedCode(email)}, ""); r.status != 200 {
-		t.Fatal("activate owner", r.status)
-	}
+	code := p.capturedCode(email)
+	in := p.checked(send(t, "POST", p.gateway+"/api/v1/owner/auth/otp/verify", "", "", map[string]any{"challenge_id": data["challenge_id"], "code": code}, ""), 200)
+	token := in["tokens"].(map[string]any)["access_token"].(string)
 	doc := p.upload(t, token, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte("TEST identity fixture "), 200)...))
 	verificationBody, _ := json.Marshal(map[string]any{"evidence": []map[string]any{{"media_id": doc, "evidence_type": "ID_DOCUMENT_FRONT"}}})
 	verificationReq, _ := http.NewRequest("POST", p.gateway+"/api/v1/owner/verification", bytes.NewReader(verificationBody))
@@ -66,7 +64,7 @@ func TestOwnerRealProcessTracingAndReadinessRecovery(t *testing.T) {
 			pr.mu.Lock()
 			logs := pr.out.String()
 			pr.mu.Unlock()
-			if strings.Contains(logs, token) || strings.Contains(logs, "TEST safe fixture password") {
+			if strings.Contains(logs, token) || strings.Contains(logs, `"`+code+`"`) {
 				t.Fatal("credential leaked in process logs")
 			}
 			for _, line := range strings.Split(logs, "\n") {

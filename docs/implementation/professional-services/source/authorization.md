@@ -65,7 +65,8 @@ workspaces belong to this service alone.
 
 ## Account and workspace migration
 
-An original account keeps its id, password and sessions. It receives one personal
+An original account keeps its id and sessions. Its stored password hash is removed; the
+person signs in with a code to the same email address. It receives one personal
 workspace. Its original profile becomes one credential with the same id. A
 contractor company becomes a firm that is unverified or under review. Two accounts
 that claim one licence are not merged: the newer claim is quarantined until an

@@ -1,17 +1,20 @@
 package accounts
 
 import (
+	"context"
 	"encoding/base32"
 	"errors"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/totp"
@@ -22,14 +25,11 @@ func (m *Module) Routes() []core.Route {
 	const post, get, del = http.MethodPost, http.MethodGet, http.MethodDelete
 	none := core.Status(http.StatusNoContent)
 	return core.Tagged("Identity",
-		core.Plain(post, "/auth/register", "", "Create a professional account; a code is emailed to confirm it", m.register, core.Anonymous(), core.Status(http.StatusCreated)),
-		core.Plain(post, "/auth/verify-email", "", "Confirm the email address and sign in", m.verifyEmail, core.Anonymous()),
-		core.Plain(post, "/auth/resend-verification", "", "Send another confirmation code", m.resend, core.Anonymous()),
-		core.Plain(post, "/auth/login", "", "Sign in with email and password", m.login, core.Anonymous()),
+		core.Plain(post, "/auth/register", "", "Open a professional account; a code is emailed to confirm the address", m.register, core.Anonymous(), core.Status(http.StatusAccepted)),
+		core.Plain(post, "/auth/login", "", "Ask for a sign-in code by email address or confirmed phone number", m.login, core.Anonymous(), core.Status(http.StatusAccepted)),
+		core.Plain(post, "/auth/otp/verify", "", "Sign in with the code", m.verify, core.Anonymous()),
 		core.Plain(post, "/auth/mfa/verify", "", "Finish signing in with the second factor", m.loginMFA, core.Anonymous()),
 		core.Plain(post, "/auth/refresh", "", "Rotate the refresh token", m.refresh, core.Anonymous()),
-		core.Plain(post, "/auth/password/forgot", "", "Email a password reset code", m.forgot, core.Anonymous()),
-		core.Plain(post, "/auth/password/reset", "", "Set a new password and end every session", m.reset, core.Anonymous()),
 		core.Plain(get, "/me", "", "The signed-in account, its workspaces and permissions", m.me),
 		core.Post("/me", "", "Change the display name, language or timezone", m.updateMe),
 		core.Plain(post, "/auth/logout", "", "End every session of the account", m.logout, none),
@@ -40,14 +40,14 @@ func (m *Module) Routes() []core.Route {
 		core.Get("/auth/security-events", "", "List security events", func(c *core.C) (core.Page[SecurityEvent], error) {
 			return core.List[SecurityEvent](c, "account_security_events", "account_id=$1", c.P.Account)
 		}, core.Paging()),
+		core.Plain(post, "/auth/step-up/request", "", "Send a code for the step-up of an account without a second factor", m.requestStepUp, core.Status(http.StatusAccepted)),
 		core.Plain(post, "/auth/step-up", "", "Confirm it is you before sensitive work", m.stepUp),
 		core.Plain(post, "/auth/mfa/enrol", "", "Start enrolling an authenticator app", m.enrol, core.StepUp()),
 		core.Plain(post, "/auth/mfa/confirm", "", "Confirm the authenticator app and receive recovery codes", m.confirmMFA),
 		core.Plain(post, "/auth/mfa/recovery-codes", "", "Replace the recovery codes", m.newRecoveryCodes, core.MFA()),
 		core.Plain(post, "/auth/mfa/disable", "", "Remove the second factor", m.disableMFA, core.MFA(), none),
-		core.Plain(post, "/auth/password/change", "", "Change the password and end other sessions", m.changePassword, core.StepUp(), none),
-		core.Plain(post, "/auth/email/change", "", "Send a code to a new email address", m.changeEmail, core.StepUp()),
-		core.Plain(post, "/auth/email/confirm", "", "Confirm the new email address and end other sessions", m.confirmEmail),
+		core.Plain(post, "/auth/contact", "", "Send a code to a new email address or phone number", m.changeContact, core.StepUp(), core.Status(http.StatusAccepted)),
+		core.Plain(post, "/auth/contact/verify", "", "Confirm the email address or phone number and end other sessions", m.confirmContact),
 		core.Post("/account/close", "", "Close the account; records that must be kept stay", m.close, core.StepUp()),
 	)
 }
@@ -55,93 +55,70 @@ func (m *Module) Routes() []core.Route {
 // Registration is the sign-up request.
 type Registration struct {
 	Email       string `json:"email" schema:"required,format=email"`
-	Password    string `json:"password" schema:"required,max=256"`
+	Phone       string `json:"phone" schema:"required,min=8,max=24"`
 	DisplayName string `json:"display_name" schema:"required,min=2,max=120"`
 	Timezone    string `json:"timezone" schema:"format=timezone"`
 	Locale      string `json:"locale" schema:"format=language"`
 }
 
+// Contact names one contact point: an email address or a phone number.
+type Contact struct {
+	Email string `json:"email" schema:"max=254"`
+	Phone string `json:"phone" schema:"max=24"`
+}
+
 // AccountView is an account as its owner sees it.
 type AccountView struct {
-	ID          ids.ID   `json:"id"`
-	Email       string   `json:"email"`
-	DisplayName string   `json:"display_name"`
-	Roles       []string `json:"roles"`
-	Status      string   `json:"status"`
+	ID    ids.ID `json:"id"`
+	Email string `json:"email"`
+	Phone string `json:"phone"`
+	// PhoneConfirmed numbers can be used to sign in.
+	PhoneConfirmed bool     `json:"phone_confirmed"`
+	DisplayName    string   `json:"display_name"`
+	Roles          []string `json:"roles"`
+	Status         string   `json:"status"`
 }
 
-func (m *Module) register(c *core.C, in Registration) (AccountView, error) {
-	var v AccountView
-	if m.e.Notification == nil {
-		return v, core.Unavailable("Email confirmation")
+const accountView = "(SELECT id,email,coalesce(phone,'') AS phone,phone_verified_at IS NOT NULL AS phone_confirmed,display_name,roles,status FROM domain_accounts) x"
+
+// Challenge says where a code went and how long it works. It never says
+// whether an account exists.
+type Challenge struct {
+	ID          ids.ID    `json:"challenge_id"`
+	Channel     string    `json:"channel"`
+	ExpiresAt   time.Time `json:"expires_at"`
+	ResendAfter int       `json:"resend_after_seconds"`
+}
+
+func (m *Module) register(c *core.C, in Registration) (Challenge, error) {
+	if _, err := m.limit(c, "register"); err != nil {
+		return Challenge{}, err
 	}
-	cl, err := m.limit(c, "register")
-	if err != nil {
-		return v, err
-	}
-	if err = passwords.DefaultPolicy.Validate(in.Password); err != nil {
-		return v, apperrors.InvalidRequest("The password does not meet the platform policy.")
-	}
-	email := normal(in.Email)
-	hash, err := m.hasher.Hash(c, in.Password)
-	if err != nil {
-		return v, err
-	}
-	if in.Timezone == "" {
-		in.Timezone = "Africa/Lagos"
-	}
-	if in.Locale == "" {
-		in.Locale = "en"
-	}
-	v = AccountView{ID: ids.New(), Email: email, DisplayName: strings.TrimSpace(in.DisplayName), Roles: []string{m.role}, Status: "PENDING_VERIFICATION"}
-	send := func() {}
-	err = c.InTx(func() error {
-		n, err := c.Exec(`INSERT INTO domain_accounts(id,email,password_hash,display_name,roles,status,locale,timezone) VALUES($1,$2,$3,$4,$5,'PENDING_VERIFICATION',$6,$7) ON CONFLICT DO NOTHING`, v.ID, email, hash, v.DisplayName, v.Roles, in.Locale, in.Timezone)
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			var id ids.ID
-			var status string
-			if _, err = c.Scan([]any{&id, &status}, `SELECT id,status FROM domain_accounts WHERE email=$1 FOR UPDATE`, email); err != nil {
-				return err
-			}
-			if status != "PENDING_VERIFICATION" {
-				// The same answer as a new registration; the owner is told.
-				copy(v.ID[:6], id[:6])
-				h := security.HMACSHA256Hex(m.codeKey, []byte("decoy|"+id.String()))
-				copy(v.ID[9:], h)
-				send = func() {
-					m.alert(id, email, "Someone tried to create an account with your email address", "ps-register-attempt:"+id.String()+":"+c.Now().Format(time.DateOnly))
-				}
-				return m.event(c, c.Tx, id, "REGISTRATION_ATTEMPT", nil, cl, nil)
-			}
-			v.ID = id
-			if _, err = c.Exec(`UPDATE domain_accounts SET password_hash=$2,display_name=$3,version=version+1,updated_at=now() WHERE id=$1`, id, hash, v.DisplayName); err != nil {
-				return err
-			}
-		} else {
-			c.Audit("account.registered", "account", v.ID, map[string]any{"roles": v.Roles})
-			if err = c.Emit(AccountRegistered, "account", v.ID, map[string]any{"account_id": v.ID, "roles": v.Roles}); err != nil {
-				return err
-			}
-		}
-		send, err = m.issue(c, c.Tx, v.ID, "CONFIRM_EMAIL", email, nil)
-		return err
-	})
+	v, err := m.codes.Register(c, domainkit.Registration{Email: in.Email, Phone: in.Phone, DisplayName: in.DisplayName, Details: map[string]string{"timezone": in.Timezone, "locale": in.Locale}})
+	return Challenge(v), err
+}
+
+// created completes an account in the transaction that opens it.
+func (m *Module) created(ctx context.Context, tx pgx.Tx, id ids.ID, details map[string]string) error {
+	_, err := tx.Exec(ctx, `UPDATE domain_accounts SET timezone=coalesce(nullif($2,''),timezone),locale=coalesce(nullif($3,''),locale) WHERE id=$1`, id, details["timezone"], details["locale"])
 	if err == nil {
-		send()
+		err = m.event(ctx, tx, id, "EMAIL_CONFIRMED", nil, client{}, nil)
 	}
-	return v, err
+	return err
 }
 
-// Confirmation confirms an address. The password is required again, so a
-// code requested by somebody else for the same address cannot activate a
-// password its owner did not choose.
-type Confirmation struct {
-	Email    string `json:"email" schema:"required,format=email"`
-	Password string `json:"password" schema:"required,max=256"`
-	Code     string `json:"code" schema:"required,format=otp"`
+func (m *Module) login(c *core.C, in Contact) (Challenge, error) {
+	if _, err := m.limit(c, "login"); err != nil {
+		return Challenge{}, err
+	}
+	v, err := m.codes.Login(c, domainkit.Contact{Email: in.Email, Phone: in.Phone})
+	return Challenge(v), err
+}
+
+// Answer carries the code of a challenge.
+type Answer struct {
+	Challenge ids.ID `json:"challenge_id" schema:"required"`
+	Code      string `json:"code" schema:"required,format=otp"`
 }
 
 // Tokens is a signed-in session, or a request for the second factor.
@@ -159,142 +136,25 @@ type Tokens struct {
 }
 
 type identity struct {
-	id                         ids.ID
-	email, hash, status, title string
-	mfa                        bool
+	id            ids.ID
+	email, status string
 }
 
-// check verifies a password in constant shape: unknown addresses, wrong
-// passwords and throttled attempts cost and answer the same.
-func (m *Module) check(c *core.C, email, password string) (identity, error) {
-	email = normal(email)
-	key := m.pseudonym("email", email)
-	fails, err := m.count(c, "login_failed", key, failWindow, false)
-	if err != nil {
-		return identity{}, err
-	}
-	if fails >= failsPerEmail {
-		return identity{}, errLimited
-	}
-	var a identity
-	found, err := c.Scan([]any{&a.id, &a.email, &a.hash, &a.status, &a.title, &a.mfa}, `SELECT id,email,password_hash,status,display_name,EXISTS(SELECT 1 FROM auth_factors f WHERE f.account_id=a.id AND f.state='ACTIVE') FROM domain_accounts a WHERE email=$1`, email)
-	if err != nil {
-		return a, err
-	}
-	hash := a.hash
-	if !found || hash == "" {
-		hash = m.dummy
-	}
-	_, err = m.hasher.Verify(c, password, hash)
-	if err == nil && found && a.hash != "" {
-		return a, nil
-	}
-	if err != nil && !errors.Is(err, passwords.ErrMismatch) {
-		return a, err
-	}
-	if _, err = m.count(c, "login_failed", key, failWindow, true); err != nil {
-		return a, err
-	}
-	if found {
-		if err = m.event(c, m.e.RT.Pool, a.id, "SIGN_IN_FAILED", nil, m.client(c.R), nil); err != nil {
-			return a, err
-		}
-	}
-	return identity{}, errCredentials
-}
-
-func (m *Module) verifyEmail(c *core.C, in Confirmation) (Tokens, error) {
+// verify signs in with a code, or asks for the second factor.
+func (m *Module) verify(c *core.C, in Answer) (Tokens, error) {
 	cl, err := m.limit(c, "verify")
 	if err != nil {
 		return Tokens{}, err
 	}
-	a, err := m.check(c, in.Email, in.Password)
-	if errors.Is(err, errCredentials) || err == nil && a.status != "PENDING_VERIFICATION" {
-		return Tokens{}, errCode
-	}
-	if err != nil {
+	a := identity{}
+	if a.id, err = m.codes.Redeem(c, in.Challenge, in.Code); err != nil {
 		return Tokens{}, err
 	}
-	if _, err = m.consume(c, a.id, "CONFIRM_EMAIL", in.Code, nil); err != nil {
+	var mfa bool
+	if _, err = c.Scan([]any{&a.email, &a.status, &mfa}, `SELECT email,status,EXISTS(SELECT 1 FROM auth_factors f WHERE f.account_id=a.id AND f.state='ACTIVE') FROM domain_accounts a WHERE id=$1`, a.id); err != nil {
 		return Tokens{}, err
 	}
-	err = c.InTx(func() error {
-		n, err := c.Exec(`UPDATE domain_accounts SET status='ACTIVE',email_confirmed_at=now(),version=version+1,updated_at=now() WHERE id=$1 AND status='PENDING_VERIFICATION'`, a.id)
-		if err != nil || n == 0 {
-			return errors.Join(err, errCode)
-		}
-		c.Audit("account.confirmed", "account", a.id, nil)
-		return m.event(c, c.Tx, a.id, "EMAIL_CONFIRMED", nil, cl, nil)
-	})
-	if err != nil {
-		return Tokens{}, err
-	}
-	return m.start(c, a, cl)
-}
-
-// EmailOnly names an account by address.
-type EmailOnly struct {
-	Email string `json:"email" schema:"required,format=email"`
-}
-
-// Accepted is the answer that never says whether an account exists.
-type Accepted struct {
-	Message string `json:"message"`
-}
-
-func (m *Module) sendTo(c *core.C, email, purpose, status string) (Accepted, error) {
-	ok := Accepted{"If the address belongs to an account, a code is on its way."}
-	if m.e.Notification == nil {
-		return ok, core.Unavailable("Email confirmation")
-	}
-	if _, err := m.limit(c, purpose); err != nil {
-		return ok, err
-	}
-	send := func() {}
-	err := c.InTx(func() error {
-		var id ids.ID
-		found, err := c.Scan([]any{&id}, `SELECT id FROM domain_accounts WHERE email=$1 AND status=$2 FOR UPDATE`, normal(email), status)
-		if err == nil && found {
-			send, err = m.issue(c, c.Tx, id, purpose, normal(email), nil)
-		}
-		return err
-	})
-	if err == nil {
-		send()
-	}
-	return ok, err
-}
-
-func (m *Module) resend(c *core.C, in EmailOnly) (Accepted, error) {
-	return m.sendTo(c, in.Email, "CONFIRM_EMAIL", "PENDING_VERIFICATION")
-}
-
-func (m *Module) forgot(c *core.C, in EmailOnly) (Accepted, error) {
-	return m.sendTo(c, in.Email, "RESET_PASSWORD", "ACTIVE")
-}
-
-// Login is the sign-in request.
-type Login struct {
-	Email    string `json:"email" schema:"required,max=254"`
-	Password string `json:"password" schema:"required,max=256"`
-}
-
-func (m *Module) login(c *core.C, in Login) (Tokens, error) {
-	cl, err := m.limit(c, "login")
-	if err != nil {
-		return Tokens{}, err
-	}
-	a, err := m.check(c, in.Email, in.Password)
-	if err != nil {
-		return Tokens{}, err
-	}
-	if a.status == "PENDING_VERIFICATION" {
-		return Tokens{}, core.Denied("EMAIL_NOT_CONFIRMED", "Confirm your email address before signing in.")
-	}
-	if a.status != "ACTIVE" {
-		return Tokens{}, errCredentials
-	}
-	if !a.mfa {
+	if !mfa {
 		return m.start(c, a, cl)
 	}
 	raw := security.RandomToken(32)
@@ -379,7 +239,7 @@ func (m *Module) factor(c *core.C, account ids.ID, code string) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	if fails >= failsPerEmail {
+	if fails >= failsPerKey {
 		return "", errLimited
 	}
 	err = c.InTx(run)
@@ -442,53 +302,6 @@ func (m *Module) refresh(c *core.C, in Refresh) (Tokens, error) {
 	return m.tokens(c, issued.Session.Subject, issued)
 }
 
-// Reset sets a new password with an emailed code.
-type Reset struct {
-	Email       string `json:"email" schema:"required,format=email"`
-	Code        string `json:"code" schema:"required,format=otp"`
-	NewPassword string `json:"new_password" schema:"required,max=256"`
-}
-
-func (m *Module) reset(c *core.C, in Reset) (Accepted, error) {
-	cl, err := m.limit(c, "reset")
-	if err != nil {
-		return Accepted{}, err
-	}
-	if passwords.DefaultPolicy.Validate(in.NewPassword) != nil {
-		return Accepted{}, apperrors.InvalidRequest("The password does not meet the platform policy.")
-	}
-	var id ids.ID
-	found, err := c.Scan([]any{&id}, `SELECT id FROM domain_accounts WHERE email=$1 AND status='ACTIVE'`, normal(in.Email))
-	if err != nil || !found {
-		return Accepted{}, errors.Join(err, errCode)
-	}
-	if _, err = m.consume(c, id, "RESET_PASSWORD", in.Code, nil); err != nil {
-		return Accepted{}, err
-	}
-	if err = m.setPassword(c, id, in.NewPassword, ids.Nil, "PASSWORD_RESET", cl); err != nil {
-		return Accepted{}, err
-	}
-	m.alert(id, normal(in.Email), "Your password was reset and every session was ended", "ps-password-reset:"+ids.New().String())
-	return Accepted{"Your password was changed. Sign in again."}, nil
-}
-
-func (m *Module) setPassword(c *core.C, id ids.ID, password string, keep ids.ID, kind string, cl client) error {
-	hash, err := m.hasher.Hash(c, password)
-	if err != nil {
-		return err
-	}
-	return c.InTx(func() error {
-		if _, err := c.Exec(`UPDATE domain_accounts SET password_hash=$2,version=version+1,updated_at=now() WHERE id=$1`, id, hash); err != nil {
-			return err
-		}
-		if err := m.endOthers(c, id, keep, kind); err != nil {
-			return err
-		}
-		c.Audit("account.password_changed", "account", id, nil)
-		return m.event(c, c.Tx, id, kind, nil, cl, nil)
-	})
-}
-
 func (m *Module) endOthers(c *core.C, account, keep ids.ID, reason string) error {
 	_, err := c.Exec(`UPDATE auth_sessions SET revoked_at=now(),revoke_reason=$3 WHERE account_id=$1 AND id<>$2 AND revoked_at IS NULL`, account, keep, reason)
 	if err == nil {
@@ -542,7 +355,7 @@ type Restriction struct {
 
 func (m *Module) me(c *core.C, _ core.None) (Me, error) {
 	v := Me{AccountView: AccountView{ID: c.P.Account, Email: c.P.Email, DisplayName: c.P.Name}, Permissions: []string{}, WorkspaceKind: c.P.Kind}
-	if _, err := c.Scan([]any{&v.Roles, &v.Status, &v.Timezone, &v.Locale, &v.MFAEnabled, &v.RecoveryCodesLeft}, `SELECT a.roles,a.status,a.timezone,a.locale,f.id IS NOT NULL,(SELECT count(*) FROM auth_recovery_codes r WHERE r.factor_id=f.id AND r.used_at IS NULL)::int FROM domain_accounts a LEFT JOIN auth_factors f ON f.account_id=a.id AND f.state='ACTIVE' WHERE a.id=$1`, c.P.Account); err != nil {
+	if _, err := c.Scan([]any{&v.Phone, &v.PhoneConfirmed, &v.Roles, &v.Status, &v.Timezone, &v.Locale, &v.MFAEnabled, &v.RecoveryCodesLeft}, `SELECT coalesce(a.phone,''),a.phone_verified_at IS NOT NULL,a.roles,a.status,a.timezone,a.locale,f.id IS NOT NULL,(SELECT count(*) FROM auth_recovery_codes r WHERE r.factor_id=f.id AND r.used_at IS NULL)::int FROM domain_accounts a LEFT JOIN auth_factors f ON f.account_id=a.id AND f.state='ACTIVE' WHERE a.id=$1`, c.P.Account); err != nil {
 		return v, err
 	}
 	if c.P.StepUpAt != nil {
@@ -582,8 +395,11 @@ type Preferences struct {
 }
 
 func (m *Module) updateMe(c *core.C, in Preferences) (AccountView, error) {
-	v := AccountView{}
-	_, err := c.Scan([]any{&v.ID, &v.Email, &v.DisplayName, &v.Roles, &v.Status}, `UPDATE domain_accounts SET display_name=coalesce(nullif($2,''),display_name),timezone=coalesce(nullif($3,''),timezone),locale=coalesce(nullif($4,''),locale),version=version+1,updated_at=now() WHERE id=$1 RETURNING id,email,display_name,roles,status`, c.P.Account, strings.TrimSpace(in.DisplayName), in.Timezone, in.Locale)
+	_, err := c.Exec(`UPDATE domain_accounts SET display_name=coalesce(nullif($2,''),display_name),timezone=coalesce(nullif($3,''),timezone),locale=coalesce(nullif($4,''),locale),version=version+1,updated_at=now() WHERE id=$1`, c.P.Account, strings.TrimSpace(in.DisplayName), in.Timezone, in.Locale)
+	if err != nil {
+		return AccountView{}, err
+	}
+	v, err := core.One[AccountView](c, "account", accountView+` WHERE id=$1`, c.P.Account)
 	if err == nil {
 		_, err = c.Exec(`UPDATE workspaces SET name=$2,updated_at=now() WHERE account_id=$1`, v.ID, v.DisplayName)
 	}
@@ -669,10 +485,11 @@ type SecurityEvent struct {
 	CreatedAt time.Time      `json:"created_at"`
 }
 
-// StepUp proves the person again. Accounts with a second factor must use it.
+// StepUp proves the person again: with the second factor, or with the code
+// of /auth/step-up/request for accounts without one.
 type StepUp struct {
-	Password string `json:"password" schema:"max=256"`
-	Code     string `json:"code" schema:"max=40"`
+	Challenge ids.ID `json:"challenge_id"`
+	Code      string `json:"code" schema:"required,max=40"`
 }
 
 // StepUpResult says how long sensitive work is allowed.
@@ -681,20 +498,34 @@ type StepUpResult struct {
 	Until  time.Time `json:"until"`
 }
 
+func (m *Module) hasFactor(c *core.C) (bool, error) {
+	return c.Exists(`auth_factors WHERE account_id=$1 AND state='ACTIVE'`, c.P.Account)
+}
+
+func (m *Module) requestStepUp(c *core.C, _ core.None) (Challenge, error) {
+	if c.P.Session.IsZero() {
+		return Challenge{}, errSession
+	}
+	if mfa, err := m.hasFactor(c); err != nil || mfa {
+		return Challenge{}, errors.Join(err, core.Refuse("SECOND_FACTOR_REQUIRED", "Confirm with your authenticator app or a recovery code."))
+	}
+	v, err := m.codes.StepUp(c, c.P.Account, c.P.Session)
+	return Challenge(v), err
+}
+
 func (m *Module) stepUp(c *core.C, in StepUp) (StepUpResult, error) {
 	if c.P.Session.IsZero() {
 		return StepUpResult{}, errSession
 	}
-	var mfa bool
-	if _, err := c.Scan([]any{&mfa}, `SELECT EXISTS(SELECT 1 FROM auth_factors WHERE account_id=$1 AND state='ACTIVE')`, c.P.Account); err != nil {
+	mfa, err := m.hasFactor(c)
+	if err != nil {
 		return StepUpResult{}, err
 	}
-	method := "PASSWORD"
-	var err error
+	method := "EMAIL_CODE"
 	if mfa {
 		method, err = m.factor(c, c.P.Account, in.Code)
 	} else {
-		_, err = m.check(c, c.P.Email, in.Password)
+		err = m.codes.ProveStepUp(c, c.P.Account, c.P.Session, in.Challenge, in.Code)
 	}
 	if err != nil {
 		return StepUpResult{}, err
@@ -827,67 +658,20 @@ func (m *Module) disableMFA(c *core.C, _ core.None) (core.None, error) {
 	return core.None{}, err
 }
 
-// PasswordChange replaces the password.
-type PasswordChange struct {
-	NewPassword string `json:"new_password" schema:"required,max=256"`
+func (m *Module) changeContact(c *core.C, in Contact) (Challenge, error) {
+	v, err := m.codes.ChangeContact(c, c.P.Account, c.P.Session, domainkit.Contact{Email: in.Email, Phone: in.Phone})
+	return Challenge(v), err
 }
 
-func (m *Module) changePassword(c *core.C, in PasswordChange) (core.None, error) {
-	if passwords.DefaultPolicy.Validate(in.NewPassword) != nil {
-		return core.None{}, apperrors.InvalidRequest("The password does not meet the platform policy.")
-	}
-	err := m.setPassword(c, c.P.Account, in.NewPassword, c.P.Session, "PASSWORD_CHANGED", m.client(c.R))
-	if err == nil {
-		m.alert(c.P.Account, c.P.Email, "Your password was changed", "ps-password-changed:"+ids.New().String())
-	}
-	return core.None{}, err
-}
-
-func (m *Module) changeEmail(c *core.C, in EmailOnly) (Accepted, error) {
-	if m.e.Notification == nil {
-		return Accepted{}, core.Unavailable("Email confirmation")
-	}
-	send, email := func() {}, normal(in.Email)
-	err := c.InTx(func() error {
-		// The address may already be used; that is only revealed to nobody:
-		// confirming then fails like any wrong code.
-		used, err := c.Exists(`domain_accounts WHERE email=$1`, email)
-		if err != nil || used {
-			return err
-		}
-		send, err = m.issue(c, c.Tx, c.P.Account, "EMAIL_CHANGE", email, &c.P.Session)
-		return err
-	})
-	if err == nil {
-		send()
-	}
-	return Accepted{"If the address can be used, a code is on its way to it."}, err
-}
-
-func (m *Module) confirmEmail(c *core.C, in Code) (AccountView, error) {
-	email, err := m.consume(c, c.P.Account, "EMAIL_CHANGE", in.Code, &c.P.Session)
+func (m *Module) confirmContact(c *core.C, in Answer) (AccountView, error) {
+	kind, err := m.codes.ConfirmContact(c, c.P.Account, c.P.Session, in.Challenge, in.Code)
 	if err != nil {
 		return AccountView{}, err
 	}
-	old := c.P.Email
-	v := AccountView{}
-	err = c.InTx(func() error {
-		if _, err := c.Scan([]any{&v.ID, &v.Email, &v.DisplayName, &v.Roles, &v.Status}, `UPDATE domain_accounts SET email=$2,email_confirmed_at=now(),version=version+1,updated_at=now() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM domain_accounts o WHERE o.email=$2) RETURNING id,email,display_name,roles,status`, c.P.Account, email); err != nil {
-			return err
-		}
-		if v.ID.IsZero() {
-			return errCode
-		}
-		if err := m.endOthers(c, c.P.Account, c.P.Session, "EMAIL_CHANGED"); err != nil {
-			return err
-		}
-		c.Audit("account.email_changed", "account", v.ID, nil)
-		return m.event(c, c.Tx, v.ID, "EMAIL_CHANGED", &c.P.Session, m.client(c.R), nil)
-	})
-	if err == nil {
-		m.alert(c.P.Account, old, "The email address of your professional account was changed", "ps-email-changed:"+ids.New().String())
+	if err = m.event(c, m.e.RT.Pool, c.P.Account, kind+"_CHANGED", &c.P.Session, m.client(c.R), nil); err != nil {
+		return AccountView{}, err
 	}
-	return v, err
+	return core.One[AccountView](c, "account", accountView+` WHERE id=$1`, c.P.Account)
 }
 
 // Closing gives the reason for closing.

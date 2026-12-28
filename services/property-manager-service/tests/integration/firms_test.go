@@ -27,7 +27,7 @@ func (k *kit) accountAs(email, accountType string, extra map[string]any) ids.ID 
 	k.T.Helper()
 	mailbox := strings.ToLower(email)
 	n := len(k.Mail.Messages(mailbox, identity.TemplateVerificationCode))
-	body := map[string]any{"email": email, "display_name": "Firm Person", "account_type": accountType}
+	body := map[string]any{"email": email, "phone": domaintest.Phone(email), "display_name": "Firm Person", "account_type": accountType}
 	for kk, v := range extra {
 		body[kk] = v
 	}
@@ -166,10 +166,10 @@ func TestFirmKYBStaffInvitationAndNoSelfEscalation(t *testing.T) {
 	invID, token := invite(t, k, admin, firm, "ivy@staff.test", inspectorRole, "inv-1")
 
 	// STAFF accounts exist only through an invitation for that address.
-	if r := k.Public("POST", "/auth/register", map[string]any{"email": "ivy@staff.test", "display_name": "Ivy", "account_type": "STAFF"}, nil); r.Status != 400 {
+	if r := k.Public("POST", "/auth/register", map[string]any{"email": "ivy@staff.test", "phone": "+2348030000001", "display_name": "Ivy", "account_type": "STAFF"}, nil); r.Status != 400 {
 		t.Fatalf("STAFF without invitation: %d", r.Status)
 	}
-	if r := k.Public("POST", "/auth/register", map[string]any{"email": "mallory@staff.test", "display_name": "Mallory", "account_type": "STAFF", "invitation_token": token}, nil); r.Status != 400 {
+	if r := k.Public("POST", "/auth/register", map[string]any{"email": "mallory@staff.test", "phone": "+2348030000002", "display_name": "Mallory", "account_type": "STAFF", "invitation_token": token}, nil); r.Status != 400 {
 		t.Fatalf("invitation token for another address: %d", r.Status)
 	}
 	ivy := k.accountAs("ivy@staff.test", identity.TypeStaff, map[string]any{"invitation_token": token})

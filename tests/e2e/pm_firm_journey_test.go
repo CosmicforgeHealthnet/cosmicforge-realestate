@@ -13,7 +13,7 @@ import (
 func pmSignUp(t *testing.T, p *crossEnv, email, accountType, invitation string) (string, ids.ID) {
 	t.Helper()
 	base := p.gateway + "/api/v1/property-manager"
-	body := map[string]any{"email": email, "display_name": "E2E " + email, "account_type": accountType}
+	body := map[string]any{"email": email, "phone": testPhone(email), "display_name": "E2E " + email, "account_type": accountType}
 	if invitation != "" {
 		body["invitation_token"] = invitation
 	}

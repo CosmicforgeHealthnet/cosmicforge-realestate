@@ -578,12 +578,6 @@ type BusinessAuthLimit struct {
 	Attempts    int32
 }
 
-type BusinessCredential struct {
-	AccountID    ids.ID
-	PasswordHash string
-	ChangedAt    time.Time
-}
-
 type BusinessDayClose struct {
 	ID               ids.ID
 	OrganisationID   ids.ID

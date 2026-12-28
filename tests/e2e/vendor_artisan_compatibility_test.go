@@ -47,18 +47,23 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 		return r
 	}
 
-	credentials := map[string]string{"email": "provider@example.test", "password": "correct horse battery"}
-	registration := map[string]string{"email": credentials["email"], "password": credentials["password"], "display_name": "Test Provider"}
-	key := ids.New().String()
-	created := call(http.MethodPost, legacy+"/auth/register", "", registration, key, http.StatusCreated)
-	replay := call(http.MethodPost, canonical+"/auth/register", "", registration, key, http.StatusCreated)
-	if !bytes.Equal(created.body, replay.body) {
-		t.Fatal("registration was not replayed through the canonical route")
+	// The canonical route carries on the registration the older route began.
+	const legacyEmail = "provider@example.test"
+	registration := map[string]string{"email": legacyEmail, "phone": testPhone(legacyEmail), "display_name": "Test Provider"}
+	var started, repeated struct {
+		ID string `json:"challenge_id"`
 	}
-	registration["display_name"] = "Different Provider"
-	call(http.MethodPost, canonical+"/auth/register", "", registration, key, http.StatusConflict)
-
-	login := call(http.MethodPost, canonical+"/auth/login", "", credentials, "", http.StatusOK)
+	call(http.MethodPost, legacy+"/auth/register", "", registration, "", http.StatusAccepted).data(t, &started)
+	call(http.MethodPost, canonical+"/auth/register", "", registration, "", http.StatusAccepted).data(t, &repeated)
+	if started != repeated {
+		t.Fatal("a repeated registration replaced the code on its way")
+	}
+	for _, prefix := range []string{legacy, canonical} {
+		for _, path := range []string{"/auth/register", "/auth/login"} {
+			call(http.MethodPost, prefix+path, "", map[string]string{"email": legacyEmail, "password": "correct horse battery"}, "", http.StatusBadRequest)
+		}
+	}
+	login := call(http.MethodPost, canonical+"/auth/otp/verify", "", map[string]string{"challenge_id": started.ID, "code": p.capturedCode(legacyEmail)}, "", http.StatusOK)
 	var session struct {
 		AccessToken string `json:"access_token"`
 	}
@@ -136,17 +141,12 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	}
 	p.startAPI(platform.ArtisanService)
 	p.restartWorker(platform.ArtisanService)
-	call(http.MethodPost, legacy+"/auth/register", "", map[string]string{
-		"email": "password-only@example.test", "password": "correct horse battery", "display_name": "Test Provider",
-	}, ids.New().String(), http.StatusForbidden)
 	const email = "dual-role-provider@example.test"
+	session.AccessToken, _ = p.codeSignUp(canonical, email)
+	code := p.capturedCode(email)
 	var challenge struct {
 		ID string `json:"challenge_id"`
 	}
-	call(http.MethodPost, canonical+"/auth/otp/request", "", map[string]string{"email": email, "purpose": "ACCESS"}, "", http.StatusAccepted).data(t, &challenge)
-	code := p.capturedCode(email)
-	verified := call(http.MethodPost, canonical+"/auth/otp/verify", "", map[string]string{"challenge_id": challenge.ID, "code": code}, "", http.StatusOK)
-	verified.data(t, &session)
 	var draft struct {
 		ID          string `json:"id"`
 		WorkspaceID string `json:"workspace_id"`
@@ -359,7 +359,7 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	var legacySession struct {
 		AccessToken string `json:"access_token"`
 	}
-	call(http.MethodPost, legacy+"/auth/login", "", credentials, "", http.StatusOK).data(t, &legacySession)
+	legacySession.AccessToken, _ = p.codeSignIn(legacy, legacyEmail)
 	capsPath := canonical + "/capabilities?workspace_id=" + draft.WorkspaceID
 	type grant struct {
 		ID            string `json:"role_id"`
@@ -698,11 +698,8 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call("POST", workspace+"/invitations", session.AccessToken, invite, ids.New().String(), 201).data(t, &member)
 	invitationMail := regexp.MustCompile("staff invitation")
 	eventually(t, 30*time.Second, "staff invitation email", func() bool { return p.capturedMatch(staffEmail, invitationMail) })
-	call("POST", canonical+"/auth/otp/request", "", map[string]string{"email": staffEmail, "purpose": "ACCESS"}, "", 202).data(t, &challenge)
-	var employee struct {
-		AccessToken string `json:"access_token"`
-	}
-	call("POST", canonical+"/auth/otp/verify", "", map[string]string{"challenge_id": challenge.ID, "code": p.capturedCode(staffEmail)}, "", 200).data(t, &employee)
+	var employee struct{ AccessToken string }
+	employee.AccessToken, _ = p.codeSignUp(canonical, staffEmail)
 	if !bytes.Contains(call("GET", legacy+"/memberships", employee.AccessToken, nil, "", 200).body, []byte(member.ID)) {
 		t.Fatal("employee cannot see their invitation")
 	}
@@ -784,8 +781,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	call(http.MethodGet, casePath, legacySession.AccessToken, nil, "", http.StatusNotFound)
 	call(http.MethodGet, categoryPath, legacySession.AccessToken, nil, "", http.StatusNotFound)
 	call(http.MethodPost, reviewPath, legacySession.AccessToken, nil, ids.New().String(), http.StatusNotFound)
+	before := p.capturedCode(legacyEmail)
 	call(http.MethodPost, canonical+"/auth/step-up/request", legacySession.AccessToken, nil, "", http.StatusAccepted).data(t, &challenge)
-	stepUp := map[string]string{"challenge_id": challenge.ID, "code": p.capturedCode(credentials["email"])}
+	stepUp := map[string]string{"challenge_id": challenge.ID, "code": p.freshCode(legacyEmail, before)}
 	call(http.MethodPost, canonical+"/auth/otp/verify", "", stepUp, "", http.StatusBadRequest)
 	call(http.MethodPost, canonical+"/auth/step-up/verify", session.AccessToken, stepUp, "", http.StatusBadRequest)
 	call(http.MethodPost, canonical+"/auth/step-up/verify", legacySession.AccessToken, stepUp, "", http.StatusOK)

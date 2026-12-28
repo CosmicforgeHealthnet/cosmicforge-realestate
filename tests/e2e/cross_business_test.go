@@ -11,7 +11,6 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/sha256"
-	"encoding/base32"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -27,12 +26,14 @@ import (
 )
 
 type bizUser struct {
-	email, password string
-	account, org    ids.ID
-	access          string
-	totpSecret      []byte
-	lastStep        int64
-	mfaAt           time.Time
+	email            string
+	account, org     ids.ID
+	session, refresh string // the person's one sign-in
+	sessionAt        time.Time
+	access           string // the company API, from that sign-in
+	totpSecret       []byte
+	lastStep         int64
+	mfaAt            time.Time
 }
 
 type bizEnv struct {
@@ -92,72 +93,21 @@ func (u *bizUser) code(t *testing.T) string {
 	}
 }
 
-// stepUp keeps the session's MFA recent (privileged Business actions need
-// MFA within five minutes).
+// stepUp keeps the person's second factor recent (privileged Business actions
+// need it within five minutes).
 func (b *bizEnv) stepUp(u *bizUser) {
 	b.t.Helper()
 	if u.totpSecret == nil || time.Since(u.mfaAt) < 4*time.Minute {
 		return
 	}
-	if r := b.call(u, "POST", "/auth/mfa/verify", map[string]any{"code": u.code(b.t)}); r.status != 200 {
-		b.t.Fatalf("step-up %d %s", r.status, r.body)
-	}
+	b.p.canonical(u.current(b.p), "POST", "/auth/step-up", fields{"method": "TOTP", "code": u.code(b.t)}, 200)
 	u.mfaAt = time.Now()
 }
 
+// login opens the company API from the person's one sign-in.
 func (b *bizEnv) login(u *bizUser) {
 	b.t.Helper()
-	r := b.call(nil, "POST", "/auth/login", map[string]any{"email": u.email, "password": u.password, "organisation_id": u.org})
-	if r.status != 200 {
-		b.t.Fatalf("login HTTP %d", r.status)
-	}
-	type tokens struct {
-		AccessToken string `json:"access_token"`
-	}
-	var out struct {
-		MFARequired bool    `json:"mfa_required"`
-		MFAToken    string  `json:"mfa_token"`
-		Tokens      *tokens `json:"tokens"`
-	}
-	r.data(b.t, &out)
-	if out.MFARequired {
-		if out.MFAToken == "" || out.Tokens != nil {
-			b.t.Fatal("invalid Business login challenge")
-		}
-		v := b.call(nil, "POST", "/auth/mfa/verify", map[string]any{"mfa_token": out.MFAToken, "code": u.code(b.t)})
-		if v.status != 200 {
-			b.t.Fatalf("mfa login HTTP %d", v.status)
-		}
-		// CompleteMFALogin returns the pair directly. Password-only login wraps it in tokens.
-		pair := dataOf[tokens](b.t, v)
-		out.Tokens = &pair
-		u.mfaAt = time.Now()
-	}
-	if out.Tokens == nil || out.Tokens.AccessToken == "" {
-		b.t.Fatal("Business login without access token")
-	}
-	u.access = out.Tokens.AccessToken
-}
-
-func (b *bizEnv) secure(u *bizUser) {
-	b.t.Helper()
-	en := b.call(u, "POST", "/auth/mfa/enrol", map[string]any{"password": u.password})
-	if en.status != 201 {
-		b.t.Fatalf("enrol %d %s", en.status, en.body)
-	}
-	var e struct {
-		Secret string `json:"secret"`
-	}
-	en.data(b.t, &e)
-	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(e.Secret)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	u.totpSecret = secret
-	if r := b.call(u, "POST", "/auth/mfa/confirm", map[string]any{"code": u.code(b.t)}); r.status != 200 {
-		b.t.Fatalf("confirm %d %s", r.status, r.body)
-	}
-	u.mfaAt = time.Now()
+	u.access = u.origin(b.p, u.org)
 }
 
 // captured waits for a Notification Service delivery to destination whose
@@ -256,20 +206,17 @@ func onboardBusinessAs(t *testing.T, p *crossEnv, name, registration string, ext
 }
 
 func prepareBusinessWithApprover(t *testing.T, p *crossEnv, name string, extraApproverCapabilities ...string) (*bizEnv, ids.ID) {
-	b := &bizEnv{p: p, t: t, policies: map[string]bool{}}
-	b.owner = &bizUser{email: "owner-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery"}
-	r := b.call(nil, "POST", "/auth/register", map[string]any{"email": b.owner.email, "password": b.owner.password, "display_name": "Ada Owner", "organisation_name": name + " Ltd"})
-	if r.status != 201 {
-		t.Fatalf("register %d %s", r.status, r.body)
-	}
-	var reg struct {
-		AccountID      ids.ID `json:"account_id"`
-		OrganisationID ids.ID `json:"organisation_id"`
-	}
-	r.data(t, &reg)
-	b.owner.account, b.owner.org = reg.AccountID, reg.OrganisationID
-	b.login(b.owner)
-	b.secure(b.owner)
+	return foundCompany(t, p, p.personAt("owner-"+ids.New().String()[24:]+"@biz.cross", "Ada Owner"), name, extraApproverCapabilities...)
+}
+
+// foundCompany lets a signed-in person create a company and invite an approver.
+func foundCompany(t *testing.T, p *crossEnv, founder *bizUser, name string, extraApproverCapabilities ...string) (*bizEnv, ids.ID) {
+	b := &bizEnv{p: p, t: t, policies: map[string]bool{}, owner: founder}
+	founder.org = ids.MustParse(p.canonical(founder.current(p), "POST", "/companies", fields{"name": name + " Ltd"}, 201)["organisation_id"].(string))
+	b.login(founder)
+	founder.account = dataOf[struct {
+		ID ids.ID `json:"account_id"`
+	}](t, b.must(founder, "GET", "/account", nil, 200)).ID
 
 	// The approver joins through a Notification-delivered invitation.
 	roles := b.must(b.owner, "GET", "/roles", nil, 200)
@@ -296,7 +243,8 @@ func prepareBusinessWithApprover(t *testing.T, p *crossEnv, name string, extraAp
 
 func (b *bizEnv) inviteStaff(role ids.ID, tag, displayName string, capabilities []string) (*bizUser, ids.ID) {
 	b.t.Helper()
-	staff := &bizUser{email: tag + "-" + ids.New().String()[24:] + "@biz.cross", password: "correct horse battery", org: b.owner.org}
+	staff := b.p.personAt(tag+"-"+ids.New().String()[24:]+"@biz.cross", displayName)
+	staff.org = b.owner.org
 	grants := make([]map[string]any, 0, len(capabilities))
 	for _, capability := range capabilities {
 		grants = append(grants, map[string]any{"capability": capability, "scope_kind": "COMPANY", "scope_id": b.owner.org, "inherit": true})
@@ -305,23 +253,12 @@ func (b *bizEnv) inviteStaff(role ids.ID, tag, displayName string, capabilities 
 		StaffID ids.ID `json:"staff_id"`
 	}](b.t, b.must(b.owner, "POST", "/staff", map[string]any{"email": staff.email, "role_id": role, "grants": grants, "reason": "Independent approver for commercial controls"}, 201))
 	token := b.p.captured(staff.email, regexp.MustCompile(`(cfbi_[A-Za-z0-9_-]+)`))
-	if r := b.call(nil, "POST", "/staff/invitations/accept", map[string]any{"invitation_token": token, "password": staff.password, "display_name": displayName}); r.status != 200 {
-		b.t.Fatalf("accept invitation %d %s", r.status, r.body)
-	} else if consolidatePropertyOperations() {
-		var accepted struct {
-			Account       ids.ID `json:"account_id"`
-			Organisation  ids.ID `json:"organisation_id"`
-			Status        string `json:"status"`
-			LoginRequired bool   `json:"login_required"`
-		}
-		r.data(b.t, &accepted)
-		if accepted.Account.ValidateV7() != nil || accepted.Account == b.owner.account || accepted.Organisation != b.owner.org || accepted.Status != "ACTIVE" || !accepted.LoginRequired {
-			b.t.Fatal("invitation did not bind an independent staff account in the requested organisation")
-		}
-		staff.account = accepted.Account
+	accepted := b.p.canonical(staff.current(b.p), "POST", "/auth/invitations/accept", fields{"invitation_token": token}, 200)
+	staff.account = ids.MustParse(accepted["account_id"].(string))
+	if staff.account == b.owner.account || accepted["organisation_id"] != b.owner.org.String() || accepted["status"] != "ACTIVE" || accepted["staff_id"] != invitation.StaffID.String() {
+		b.t.Fatal("invitation did not bind an independent staff account in the requested organisation")
 	}
 	b.login(staff)
-	b.secure(staff)
 	return staff, invitation.StaffID
 }
 

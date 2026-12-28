@@ -1,31 +1,27 @@
 // Package accounts is the canonical identity of Professional Services: one
-// account and one sign-in per professional, confirmed by email, with
-// recovery, devices, sessions and a second factor. Workspaces never create
+// account and one sign-in per professional, with one-time codes to a
+// confirmed email address or phone number, devices, sessions and a second factor. Workspaces never create
 // another login.
 package accounts
 
 import (
 	"context"
 	"errors"
-	"fmt"
-	"math/big"
 	"net/http"
 	"net/netip"
 	"strings"
 	"sync"
 	"time"
 
-	"crypto/rand"
-
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -34,13 +30,10 @@ import (
 )
 
 const (
-	codeTTL        = 15 * time.Minute
-	resendCooldown = 45 * time.Second
-	sendsPerHour   = 6
-	mfaLoginTTL    = 5 * time.Minute
-	failWindow     = 15 * time.Minute
-	failsPerEmail  = 8
-	requestsPerIP  = 120
+	mfaLoginTTL   = 5 * time.Minute
+	failWindow    = 15 * time.Minute
+	failsPerKey   = 8
+	requestsPerIP = 120
 )
 
 // Closer reports what still blocks closing an account or workspace.
@@ -50,11 +43,10 @@ type Closer func(c *core.C, workspaces []ids.ID) ([]string, error)
 type Module struct {
 	e        *core.Env
 	issuer   *auth.Issuer
-	hasher   *passwords.Hasher
+	codes    *domainkit.Accounts
 	sessions *sessions.Manager
 	sealer   *totp.Sealer
 	codeKey  []byte
-	dummy    string
 	role     string
 	bg       sync.WaitGroup
 	// Blockers are asked before an account closes.
@@ -71,21 +63,15 @@ func New(e *core.Env, role string, sealer *totp.Sealer) (*Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	params := passwords.DefaultParams
-	if cfg.Environment == "test" {
-		params.MemoryKiB, params.Iterations = 8*1024, 1
-	}
-	hasher, err := passwords.NewHasher(params, 4)
-	if err != nil {
-		return nil, err
-	}
-	dummy, err := hasher.Hash(context.Background(), "dummy-password-for-timing-only")
-	if err != nil {
-		return nil, err
-	}
-	m := &Module{e: e, issuer: issuer, hasher: hasher, sealer: sealer, dummy: dummy, role: role,
+	m := &Module{e: e, issuer: issuer, codes: e.RT.Accounts, sealer: sealer, role: role,
 		codeKey: []byte(security.HMACSHA256Hex(cfg.TokenKey.PrivateKey.Seed(), []byte("professional-services one-time codes v1")))}
 	m.sessions = sessions.NewManager(&store{m}, sessions.Config{MaxSessionLifetime: cfg.SessionTTL, Now: e.RT.Now})
+	m.codes.DefaultRoles, m.codes.Created = []string{role}, m.created
+	m.codes.WrongCode = func(ctx context.Context, account ids.ID) {
+		if err := m.event(ctx, e.RT.Pool, account, "SIGN_IN_FAILED", nil, client{}, nil); err != nil {
+			e.RT.Log.Error("record wrong code", "error", err)
+		}
+	}
 	return m, nil
 }
 
@@ -120,14 +106,12 @@ func (m *Module) client(r *http.Request) client {
 }
 
 var (
-	errCredentials = apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password.")
+	errCredentials = apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Start signing in again.")
 	errCode        = apperrors.Unprocessable("INVALID_OR_EXPIRED_CODE", "The code is wrong, expired or already used.")
 	errLimited     = apperrors.New(http.StatusTooManyRequests, "RATE_LIMITED", "Too many attempts. Try again later.")
 	errSession     = apperrors.New(http.StatusUnauthorized, "SESSION_REVOKED", "The session has ended. Sign in again.")
 	errMFA         = apperrors.Unavailable("Second-factor protection is not configured.")
 )
-
-func normal(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
 // count records an attempt and reports how many happened inside window.
 func (m *Module) count(ctx context.Context, kind, key string, window time.Duration, add bool) (int, error) {
@@ -171,36 +155,8 @@ func (m *Module) event(ctx context.Context, q core.Querier, account ids.ID, kind
 	return err
 }
 
-func numericCode() string {
-	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
-	if err != nil {
-		panic(err)
-	}
-	return fmt.Sprintf("%06d", n.Int64())
-}
-
 func (m *Module) hashCode(purpose string, id ids.ID, code string) string {
 	return security.HMACSHA256Hex(m.codeKey, []byte(purpose+"|"+id.String()+"|"+code))
-}
-
-// issue writes a challenge inside tx. Inside the cooldown or above the hourly
-// limit it silently sends nothing: the caller's answer is the same.
-func (m *Module) issue(ctx context.Context, tx pgx.Tx, account ids.ID, purpose, email string, session *ids.ID) (func(), error) {
-	now := m.e.Now()
-	var recent int
-	var last *time.Time
-	if err := tx.QueryRow(ctx, `SELECT count(*),max(created_at) FROM auth_challenges WHERE account_id=$1 AND purpose=$2 AND created_at>$3`, account, purpose, now.Add(-time.Hour)).Scan(&recent, &last); err != nil {
-		return nil, err
-	}
-	if recent >= sendsPerHour || last != nil && now.Sub(*last) < resendCooldown {
-		return func() {}, nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE auth_challenges SET superseded_at=$3 WHERE account_id=$1 AND purpose=$2 AND consumed_at IS NULL AND superseded_at IS NULL`, account, purpose, now); err != nil {
-		return nil, err
-	}
-	id, code := ids.New(), numericCode()
-	_, err := tx.Exec(ctx, `INSERT INTO auth_challenges(id,account_id,purpose,email,code_hash,session_id,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, account, purpose, email, m.hashCode(purpose, id, code), session, now, now.Add(codeTTL))
-	return func() { m.background(func(ctx context.Context) { m.sendCode(ctx, id, account, email, code) }) }, err
 }
 
 func (m *Module) background(fn func(context.Context)) {
@@ -213,21 +169,6 @@ func (m *Module) background(fn func(context.Context)) {
 	}()
 }
 
-func (m *Module) sendCode(ctx context.Context, id, account ids.ID, email, code string) {
-	_, err := m.e.Send(ctx, core.Message{Domain: platform.DomainProfessionalServices, Recipient: account, Template: "account.verification_code", Channels: []string{"EMAIL"}, Variables: map[string]string{"code": code}, Email: email, Key: "ps-code:" + id.String() + ":" + m.pseudonym("code", code)[:8]})
-	state := "ACCEPTED"
-	if err != nil {
-		state = "PENDING"
-		if core.Rejected(err) {
-			state = "FAILED"
-		}
-		m.e.RT.Log.Warn("code delivery not accepted", "challenge_id", id, "state", state, "error", err)
-	}
-	if _, err = m.e.RT.Pool.Exec(ctx, `UPDATE auth_challenges SET delivery_state=$2,delivery_attempts=delivery_attempts+1 WHERE id=$1`, id, state); err != nil {
-		m.e.RT.Log.Error("record code delivery", "challenge_id", id, "error", err)
-	}
-}
-
 func (m *Module) alert(account ids.ID, email, event, key string) {
 	m.background(func(ctx context.Context) {
 		if _, err := m.e.Send(ctx, core.Message{Domain: platform.DomainProfessionalServices, Recipient: account, Template: "account.security_alert", Channels: []string{"EMAIL"}, Variables: map[string]string{"event": event}, Email: email, Key: key}); err != nil {
@@ -236,60 +177,10 @@ func (m *Module) alert(account ids.ID, email, event, key string) {
 	})
 }
 
-// Sweep resends undelivered codes with a fresh code and prunes counters.
+// Sweep prunes counters.
 func (m *Module) Sweep(ctx context.Context) error {
-	pool := m.e.RT.Pool
-	if _, err := pool.Exec(ctx, `DELETE FROM auth_rate_events WHERE created_at<now()-interval '1 day'`); err != nil || m.e.Notification == nil {
-		return err
-	}
-	rows, err := pool.Query(ctx, `SELECT id,account_id,purpose,email FROM auth_challenges WHERE delivery_state='PENDING' AND consumed_at IS NULL AND superseded_at IS NULL AND delivery_attempts<8 AND expires_at>now()+interval '1 minute' AND created_at<now()-interval '30 seconds' ORDER BY created_at LIMIT 50`)
-	if err != nil {
-		return err
-	}
-	type due struct {
-		ID, Account    ids.ID
-		Purpose, Email string
-	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[due])
-	for _, d := range list {
-		code := numericCode()
-		tag, uerr := pool.Exec(ctx, `UPDATE auth_challenges SET code_hash=$2 WHERE id=$1 AND consumed_at IS NULL AND superseded_at IS NULL`, d.ID, m.hashCode(d.Purpose, d.ID, code))
-		if uerr != nil {
-			return uerr
-		}
-		if tag.RowsAffected() == 1 {
-			m.sendCode(ctx, d.ID, d.Account, d.Email, code)
-		}
-	}
+	_, err := m.e.RT.Pool.Exec(ctx, `DELETE FROM auth_rate_events WHERE created_at<now()-interval '1 day'`)
 	return err
-}
-
-// consume checks the live challenge of an account; a wrong code is counted
-// and committed, and the challenge locks at its limit.
-func (m *Module) consume(ctx context.Context, account ids.ID, purpose, code string, session *ids.ID) (email string, err error) {
-	ok := false
-	err = database.WithTx(ctx, m.e.RT.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		var id ids.ID
-		var hash string
-		var attempts, limit int
-		err := tx.QueryRow(ctx, `SELECT id,email,code_hash,attempts,max_attempts FROM auth_challenges WHERE account_id=$1 AND purpose=$2 AND consumed_at IS NULL AND superseded_at IS NULL AND expires_at>$3 AND ($4::uuid IS NULL OR session_id=$4) ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, account, purpose, m.e.Now(), session).Scan(&id, &email, &hash, &attempts, &limit)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil || attempts >= limit {
-			return err
-		}
-		if ok = security.ConstantTimeEqual(m.hashCode(purpose, id, strings.TrimSpace(code)), hash); ok {
-			_, err = tx.Exec(ctx, `UPDATE auth_challenges SET consumed_at=$2 WHERE id=$1`, id, m.e.Now())
-		} else {
-			_, err = tx.Exec(ctx, `UPDATE auth_challenges SET attempts=attempts+1 WHERE id=$1`, id)
-		}
-		return err
-	})
-	if err == nil && !ok {
-		err = errCode
-	}
-	return email, err
 }
 
 // Guard denies every actor route, old and new, once the session or its

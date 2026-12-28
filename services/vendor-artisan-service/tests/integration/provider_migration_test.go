@@ -1,8 +1,10 @@
 package integration
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 	"testing/fstest"
@@ -33,7 +35,11 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 	k := domaintest.New(t, platform.ArtisanService, artisanV4(t), usecases.New)
 	ctx := t.Context()
 	const email = "legacy@artisan.test"
-	account := k.Account(email)
+	account := ids.New()
+	if _, err := k.RT.Pool.Exec(ctx, `INSERT INTO domain_accounts (id,email,password_hash,display_name,roles)
+		VALUES ($1,$2,'$argon2id$legacy','Legacy Provider',ARRAY['ARTISAN'])`, account, email); err != nil {
+		t.Fatal(err)
+	}
 	profile := ids.New()
 	if _, err := k.RT.Pool.Exec(ctx, `INSERT INTO artisan_profiles (account_id,id,display_name,trades,state,version)
 		VALUES ($1,$2,'Legacy Provider',ARRAY['PLUMBING'],'UNVERIFIED',3)`, account, profile); err != nil {
@@ -52,17 +58,19 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		VALUES ($1,$2,$3,'legacy-warranty',30,now(),now()+interval '30 days','ACTIVE')`, ids.New(), work, account); err != nil {
 		t.Fatal(err)
 	}
-	credentials := map[string]string{"email": email, "password": "correct horse battery"}
-	login := k.Actor(ids.Nil, http.MethodPost, "/auth/login", "", credentials)
-	if login.Status != http.StatusOK {
-		t.Fatalf("legacy login failed with status %d", login.Status)
+	// The session was opened before the upgrade and must survive it.
+	recorder := httptest.NewRecorder()
+	k.RT.Accounts.StartVerifiedSession(recorder, httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil), account)
+	login := domaintest.Response{Status: recorder.Code, Raw: recorder.Body.Bytes()}
+	if err := json.Unmarshal(login.Raw, &login.Body); err != nil || login.Status != http.StatusOK {
+		t.Fatalf("legacy session %d %v", login.Status, err)
 	}
 	refresh, ok := login.Data()["refresh_token"].(string)
 	if !ok || refresh == "" {
 		t.Fatal("legacy refresh token missing")
 	}
 
-	const snapshot = `SELECT jsonb_build_array(to_jsonb(a)-'email_verified_at',to_jsonb(p),to_jsonb(s)-'provider_step_up_at',to_jsonb(rt),to_jsonb(w),to_jsonb(q),to_jsonb(wa))::text
+	const snapshot = `SELECT jsonb_build_array(to_jsonb(a)-ARRAY['email_verified_at','password_hash','phone','phone_verified_at'],to_jsonb(p),to_jsonb(s)-'provider_step_up_at',to_jsonb(rt),to_jsonb(w),to_jsonb(q),to_jsonb(wa))::text
 		FROM domain_accounts a JOIN artisan_profiles p ON p.account_id=a.id
 		JOIN auth_sessions s ON s.account_id=a.id JOIN auth_refresh_tokens rt ON rt.session_id=s.id
 		JOIN work_requests w ON w.artisan_account_id=a.id JOIN quote_requests q ON q.artisan_account_id=a.id

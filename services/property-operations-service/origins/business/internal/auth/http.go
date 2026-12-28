@@ -40,21 +40,19 @@ func NewHandler(s *Service, gateway *serviceauth.Verifier) (*Handler, error) {
 	r := chi.NewRouter()
 	h.Router = r
 	r.Use(AuthenticateService(gateway, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), security.Headers(security.HeadersConfig{}))
-	r.Post("/auth/register", h.register)
-	r.Post("/auth/login", h.login)
+	// People sign in once, through canonical Property Operations sign-in. These
+	// earlier routes say so instead of answering as if they still worked.
+	for _, path := range []string{"/auth/register", "/auth/login", "/auth/password/change", "/auth/mfa/enrol", "/auth/mfa/confirm", "/auth/mfa/challenge", "/auth/mfa/verify"} {
+		r.Post(path, h.moved)
+	}
+	r.Get("/auth/mfa", h.moved)
+	r.Delete("/auth/mfa", h.moved)
 	r.Post("/auth/refresh", h.refresh)
-	r.Post("/auth/mfa/verify", h.verifyMFA)
 	r.Group(func(r chi.Router) {
 		r.Use(h.Authenticate)
 		r.Post("/auth/logout", h.logout)
 		r.Post("/auth/logout-all", h.logoutAll)
-		r.Post("/auth/password/change", h.changePassword)
 		r.Get("/account", h.account)
-		r.Post("/auth/mfa/enrol", h.enrol)
-		r.Post("/auth/mfa/confirm", h.confirm)
-		r.Post("/auth/mfa/challenge", h.challengeMFA)
-		r.Delete("/auth/mfa", h.removeMFA)
-		r.Get("/auth/mfa", h.mfaStatus)
 		r.Get("/sessions", h.sessions)
 		r.Delete("/sessions/{session_id}", h.revokeSession)
 		r.Get("/devices", h.devices)
@@ -106,25 +104,8 @@ func reply(w http.ResponseWriter, r *http.Request, status int, data any, err err
 	}
 	httpx.WriteData(w, status, data)
 }
-func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
-	var in Registration
-	if !decode(w, r, &in) {
-		return
-	}
-	if err := h.Service.limit(r.Context(), "registration-client:"+r.Header.Get("X-Forwarded-For"), 5); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	out, err := h.Service.Register(r.Context(), in, r.Header.Get("Idempotency-Key"))
-	reply(w, r, 201, out, err)
-}
-func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
-	var in Login
-	if !decode(w, r, &in) {
-		return
-	}
-	out, err := h.Service.Login(r.Context(), in, r.Header.Get("X-Forwarded-For"))
-	reply(w, r, 200, out, err)
+func (h *Handler) moved(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteError(w, r, apperrors.New(http.StatusGone, "ONE_SIGN_IN", "Companies have no separate sign-in. Use /api/v1/property-operations/auth."))
 }
 func (h *Handler) refresh(w http.ResponseWriter, r *http.Request) {
 	var in struct {
@@ -149,108 +130,12 @@ func (h *Handler) logoutAll(w http.ResponseWriter, r *http.Request) {
 	reply(w, r, 200, map[string]bool{"revoked": true}, h.Service.Revoke(r.Context(), p.ActorID, p.SessionID, true))
 }
 
-func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Current string `json:"current_password"`
-		Next    string `json:"new_password"`
-	}
-	if !decode(w, r, &in) {
-		return
-	}
-	p, _ := PrincipalFrom(r.Context())
-	reply(w, r, 200, map[string]bool{"changed": true, "sessions_revoked": true}, h.Service.ChangePassword(r.Context(), p.ActorID, p.SessionID, in.Current, in.Next))
-}
 func (h *Handler) account(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	a, err := h.Service.q.GetAccount(r.Context(), h.Service.Pool, p.ActorID)
 	reply(w, r, 200, map[string]any{"account_id": a.ID, "email": a.Email, "display_name": a.DisplayName, "status": a.Status, "version": a.Version, "created_at": a.CreatedAt}, err)
 }
 
-type enrolMFABody struct {
-	Password string `json:"password"`
-	Kind     string `json:"kind,omitempty"`
-	Phone    string `json:"phone,omitempty"`
-}
-
-func (h *Handler) enrol(w http.ResponseWriter, r *http.Request) {
-	var in enrolMFABody
-	if !decode(w, r, &in) {
-		return
-	}
-	if in.Kind == "" {
-		in.Kind = "TOTP"
-	}
-	p, _ := PrincipalFrom(r.Context())
-	var out Enrolment
-	var err error
-	if in.Kind == "TOTP" {
-		out, err = h.Service.EnrolTOTP(r.Context(), p.ActorID, p.SessionID, in.Password)
-	} else {
-		out, err = h.Service.EnrolDeliveryMFA(r.Context(), p.ActorID, p.SessionID, in.Password, in.Kind, in.Phone)
-	}
-	reply(w, r, 201, out, err)
-}
-func (h *Handler) confirm(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Code string `json:"code"`
-	}
-	if !decode(w, r, &in) {
-		return
-	}
-	p, _ := PrincipalFrom(r.Context())
-	out, err := h.Service.ConfirmTOTP(r.Context(), p.ActorID, p.SessionID, in.Code)
-	reply(w, r, 200, map[string]any{"recovery_codes": out}, err)
-}
-func (h *Handler) verifyMFA(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		MFAToken string `json:"mfa_token,omitempty"`
-		Code     string `json:"code"`
-		Recovery bool   `json:"recovery,omitempty"`
-	}
-	if !decode(w, r, &in) {
-		return
-	}
-	if in.MFAToken != "" {
-		out, err := h.Service.CompleteMFALogin(r.Context(), in.MFAToken, in.Code, in.Recovery)
-		reply(w, r, 200, out, err)
-		return
-	}
-	h.Authenticate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p, _ := PrincipalFrom(r.Context())
-		reply(w, r, 200, map[string]bool{"verified": true}, h.Service.StepUp(r.Context(), p.ActorID, p.SessionID, in.Code, in.Recovery))
-	})).ServeHTTP(w, r)
-}
-func (h *Handler) removeMFA(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Password string `json:"password"`
-	}
-	if !decode(w, r, &in) {
-		return
-	}
-	p, _ := PrincipalFrom(r.Context())
-	reply(w, r, 200, map[string]bool{"removed": true}, h.Service.RemoveMFA(r.Context(), p.ActorID, p.SessionID, in.Password))
-}
-func (h *Handler) mfaStatus(w http.ResponseWriter, r *http.Request) {
-	p, _ := PrincipalFrom(r.Context())
-	rows, err := h.Service.Pool.Query(r.Context(), `SELECT id,kind,status,created_at,confirmed_at FROM business_mfa_methods WHERE account_id=$1 AND status<>'REMOVED' ORDER BY created_at,id`, p.ActorID)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	defer rows.Close()
-	out := []map[string]any{}
-	for rows.Next() {
-		var id ids.ID
-		var kind, status string
-		var created, confirmed any
-		if err := rows.Scan(&id, &kind, &status, &created, &confirmed); err != nil {
-			httpx.WriteError(w, r, err)
-			return
-		}
-		out = append(out, map[string]any{"method_id": id, "kind": kind, "status": status, "created_at": created, "confirmed_at": confirmed})
-	}
-	reply(w, r, 200, map[string]any{"items": out}, rows.Err())
-}
 func page(r *http.Request) (int32, int32, error) {
 	limit, offset := 50, 0
 	var err error

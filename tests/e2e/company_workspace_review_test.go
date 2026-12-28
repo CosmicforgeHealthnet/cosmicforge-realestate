@@ -15,30 +15,19 @@ import (
 
 const reviewPOPrefix = "/api/v1/property-operations"
 
-// Authenticate the personal account independently. Linking requires a fresh
-// Owner MFA session and explicit consent from the canonical account.
-func linkReviewOwner(t *testing.T, p *crossEnv, account string) ids.ID {
+// reviewOwnWorkspace verifies the representative as a private person and opens
+// their personal workspace, from the same sign-in as their company.
+func reviewOwnWorkspace(t *testing.T, p *crossEnv, who *bizUser) ids.ID {
 	t.Helper()
-	token, owner := p.activeOwner(t)
 	const prefix = "/api/v1/owner"
+	token := who.origin(p, ids.Nil)
 	doc := p.platformEnv.upload(t, token, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("representative identity"))
 	mustStatus(t, p.as(token, "POST", prefix+"/verification", map[string]any{"evidence": []map[string]any{{"media_id": doc, "evidence_type": "ID_DOCUMENT_FRONT"}}}), 201)
 	eventually(t, 45*time.Second, "verified separate personal identity", func() bool {
 		r := p.as(token, "GET", prefix+"/verification", nil)
 		return r.status == 200 && strings.Contains(string(r.body), `"status":"VERIFIED"`)
 	})
-	recovery := p.secureOwnerFixture(token)
-	me := dataMap(t, p.as(token, "GET", prefix+"/me", nil), 200)
-	challenge := dataMap(t, p.asUser("", "POST", prefix+"/auth/login", map[string]any{"email": me["email"], "password": "correct horse battery"}, ""), 200)
-	if challenge["status"] != "MFA_REQUIRED" {
-		t.Fatal("expected personal MFA challenge")
-	}
-	login := dataMap(t, p.asUser("", "POST", prefix+"/auth/mfa/verify", map[string]any{"method": "RECOVERY_CODE", "mfa_token": challenge["mfa"].(map[string]any)["mfa_token"], "code": recovery}, ""), 200)
-	if login["status"] != "AUTHENTICATED" || login["account"].(map[string]any)["account_id"] != owner.String() {
-		t.Fatal("personal login did not match the verified owner")
-	}
-	mustStatus(t, p.as(account, "POST", reviewPOPrefix+"/auth/link", map[string]any{"origin": "OWNER", "access_token": login["tokens"].(map[string]any)["access_token"], "consent": true}), 204)
-	ws := dataMap(t, p.as(account, "POST", reviewPOPrefix+"/workspaces/import-origin", map[string]string{"origin": "OWNER"}), 200)
+	ws := dataMap(t, p.as(who.current(p), "POST", reviewPOPrefix+"/workspaces/import-origin", map[string]string{"origin": "OWNER"}), 200)
 	if ws["kind"] != "INDIVIDUAL" || ws["role"] != "OWNER" {
 		t.Fatal("wrong personal workspace")
 	}
@@ -70,8 +59,7 @@ func TestPOJ26CompanyWorkspaceReviewRealProcess(t *testing.T) {
 	setup := func(b *bizEnv) (string, ids.ID) {
 		t.Helper()
 		b.stepUp(b.owner)
-		auth := dataMap(t, p.as("", "POST", reviewPOPrefix+"/auth/exchange", obj{"origin": "BUSINESS", "access_token": b.owner.access, "create_account": true}), 200)
-		access := auth["access_token"].(string)
+		access := b.owner.current(p)
 		ws := dataMap(t, p.as(access, "POST", wsPath+"import-origin", obj{"origin": "BUSINESS"}), 200)
 		if ws["kind"] != "BUSINESS" || ws["role"] != "REPRESENTATIVE" || ws["id"] == b.owner.org.String() {
 			t.Fatal("wrong Business representative workspace")
@@ -91,7 +79,7 @@ func TestPOJ26CompanyWorkspaceReviewRealProcess(t *testing.T) {
 	unrelated := profile(other)
 	b := onboardBusinessAs(t, p, "Court Homes", "RC5832098")
 	access, ws := setup(b)
-	personal := linkReviewOwner(t, p, access)
+	personal := reviewOwnWorkspace(t, p, b.owner)
 	personalToken := selectWorkspace(access, personal)
 	scoped := selectWorkspace(access, ws)
 	initial := profile(b)

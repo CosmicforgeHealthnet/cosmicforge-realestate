@@ -1,6 +1,6 @@
 // Package identity owns property manager accounts: passwordless
-// registration and sign-in (email + emailed one-time code, spec Amendment
-// A1), sessions and devices, step-up, account status and the security log.
+// registration and sign-in (a one-time code to the email address or the
+// confirmed phone number, spec Amendment A1), sessions and devices, step-up, account status and the security log.
 // Accounts live only in property_manager_db; other domains never hold PM
 // accounts.
 package identity
@@ -113,9 +113,9 @@ func (m *Module) Wait() { m.bg.Wait() }
 func (m *Module) Routes() []api.Route {
 	return []api.Route{
 		{Method: http.MethodPost, Path: "/auth/register", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: registerInput{}, Handler: m.register,
-			Summary: "Start passwordless registration: email, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only with the invitation_token emailed by a firm). A one-time code is emailed; the response is identical whether or not the address is already registered."},
+			Summary: "Start passwordless registration: email, phone number, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only with the invitation_token emailed by a firm). A one-time code is emailed; the response is identical whether or not the address is already registered."},
 		{Method: http.MethodPost, Path: "/auth/otp/request", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: otpRequestInput{}, Handler: m.requestCode,
-			Summary: "Request a sign-in code by email. The response is identical whether or not the address has an account."},
+			Summary: "Request a sign-in code for an email address or a confirmed phone number (exactly one). The response is identical whether or not it belongs to an account."},
 		{Method: http.MethodPost, Path: "/auth/otp/verify", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: codeInput{}, Handler: m.verifyCode,
 			Summary: "Exchange a registration or sign-in code for access and refresh tokens. Codes are single-use, expire after 10 minutes and lock after 5 wrong attempts."},
 		{Method: http.MethodPost, Path: "/auth/refresh", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: refreshInput{}, Handler: m.refresh,
@@ -132,6 +132,10 @@ func (m *Module) Routes() []api.Route {
 			Summary: "Requires a recent step-up. Email a confirmation code to the new address."},
 		{Method: http.MethodPost, Path: "/auth/email-change/confirm", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: codeInput{}, Handler: m.emailChangeConfirm,
 			Summary: "Confirm the new address with its code; other sessions are revoked and the old address is notified."},
+		{Method: http.MethodPost, Path: "/auth/phone-change/request", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: phoneChangeInput{}, Handler: m.phoneChangeRequest,
+			Summary: "Requires a recent step-up. Send a code by SMS to confirm the registered phone number or a new one."},
+		{Method: http.MethodPost, Path: "/auth/phone-change/confirm", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: codeInput{}, Handler: m.phoneChangeConfirm,
+			Summary: "Confirm the phone number with its code; it can then be used to sign in, other sessions are revoked and the email address is notified."},
 		{Method: http.MethodGet, Path: "/sessions", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSessions, Summary: "Active sessions of the account (current one flagged)."},
 		{Method: http.MethodDelete, Path: "/sessions/{id}", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Handler: m.revokeSession, Summary: "Revoke one session; it is denied immediately."},
 		{Method: http.MethodGet, Path: "/devices", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listDevices, Summary: "Devices the account has signed in from."},

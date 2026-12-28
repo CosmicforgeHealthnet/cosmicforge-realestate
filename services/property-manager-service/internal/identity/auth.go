@@ -28,13 +28,15 @@ const (
 
 type registerInput struct {
 	Email           string `json:"email" schema:"required,max=254"`
+	Phone           string `json:"phone" schema:"required,min=8,max=24"`
 	DisplayName     string `json:"display_name" schema:"required,min=2,max=120"`
 	AccountType     string `json:"account_type" schema:"required,enum=INDEPENDENT_MANAGER|COMPANY_REPRESENTATIVE|STAFF"`
 	InvitationToken string `json:"invitation_token,omitempty" schema:"max=128"`
 }
 
 type otpRequestInput struct {
-	Email string `json:"email" schema:"required,max=254"`
+	Email string `json:"email,omitempty" schema:"max=254"`
+	Phone string `json:"phone,omitempty" schema:"max=24"`
 }
 
 type codeInput struct {
@@ -50,6 +52,10 @@ type emailChangeInput struct {
 	NewEmail string `json:"new_email" schema:"required,max=254"`
 }
 
+type phoneChangeInput struct {
+	Phone string `json:"phone" schema:"required,min=8,max=24"`
+}
+
 func normalizeEmail(s string) (string, bool) {
 	s = strings.ToLower(strings.TrimSpace(s))
 	addr, err := mail.ParseAddress(s)
@@ -58,7 +64,7 @@ func normalizeEmail(s string) (string, bool) {
 
 func (m *Module) ready() error {
 	if m.mailer == nil || m.issuer == nil {
-		return apperrors.New(http.StatusServiceUnavailable, "FEATURE_UNAVAILABLE", "Email sign-in is not configured.")
+		return apperrors.New(http.StatusServiceUnavailable, "FEATURE_UNAVAILABLE", "Sign-in codes are not configured.")
 	}
 	return nil
 }
@@ -74,8 +80,12 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email, ok := normalizeEmail(in.Email)
+	phone, reachable := domainkit.NormalizePhone(in.Phone)
 	name := strings.TrimSpace(in.DisplayName)
 	switch {
+	case !reachable:
+		httpx.WriteError(w, r, apperrors.InvalidRequest("Send the phone number in international form, such as +2348012345678."))
+		return
 	case !ok || len(name) < 2 || len(name) > 120:
 		httpx.WriteError(w, r, apperrors.InvalidRequest("A valid email and a display name of 2-120 characters are required."))
 		return
@@ -119,7 +129,7 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			account = ids.New()
-			if _, err = tx.Exec(ctx, `INSERT INTO domain_accounts(id,email,display_name,roles,status) VALUES($1,$2,$3,$4,'PENDING_VERIFICATION')`, account, email, name, []string{Role}); err != nil {
+			if _, err = tx.Exec(ctx, `INSERT INTO domain_accounts(id,email,phone,display_name,roles,status) VALUES($1,$2,$3,$4,$5,'PENDING_VERIFICATION')`, account, email, phone, name, []string{Role}); err != nil {
 				if database.IsUniqueViolation(err, "") {
 					account = ids.Nil // concurrent registration: decoy
 					return nil
@@ -132,7 +142,7 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 		case err != nil:
 			return err
 		case status == "PENDING_VERIFICATION":
-			if _, err = tx.Exec(ctx, `UPDATE domain_accounts SET display_name=$2,version=version+1,updated_at=now() WHERE id=$1`, account, name); err != nil {
+			if _, err = tx.Exec(ctx, `UPDATE domain_accounts SET display_name=$2,phone=$3,version=version+1,updated_at=now() WHERE id=$1`, account, name, phone); err != nil {
 				return err
 			}
 			if _, err = tx.Exec(ctx, `UPDATE account_profiles SET account_type=$2,version=version+1,updated_at=now() WHERE account_id=$1`, account, in.AccountType); err != nil {
@@ -142,7 +152,7 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 			account = ids.Nil // already registered: decoy, no code
 			return nil
 		}
-		view, code, err = m.issue(ctx, tx, newChallenge{accountID: account, purpose: PurposeRegister, email: email, client: c})
+		view, code, err = m.issue(ctx, tx, newChallenge{accountID: account, purpose: PurposeRegister, channel: "EMAIL", destination: email, client: c})
 		return err
 	})
 	if err != nil {
@@ -150,27 +160,28 @@ func (m *Module) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if account.IsZero() {
-		view = m.decoy(email)
+		view = m.decoy("EMAIL", email)
 	}
-	m.deliver(account, view.ChallengeID, email, code)
+	m.deliver(account, view.ChallengeID, "EMAIL", email, code)
 	httpx.WriteData(w, http.StatusAccepted, view)
 }
 
-func (m *Module) decoy(email string) ChallengeView {
-	return ChallengeView{ChallengeID: ids.New(), ExpiresAt: m.rt.Now().Add(m.policy.CodeTTL), DestinationHint: maskEmail(email), ResendAfterSeconds: int(m.policy.ResendCooldown.Seconds())}
+func (m *Module) decoy(channel, destination string) ChallengeView {
+	return ChallengeView{ChallengeID: ids.New(), Channel: channel, ExpiresAt: m.rt.Now().Add(m.policy.CodeTTL), DestinationHint: mask(destination), ResendAfterSeconds: int(m.policy.ResendCooldown.Seconds())}
 }
 
-// requestCode emails a sign-in code to an ACTIVE account (or a registration
-// code to one still pending); other addresses get an identical decoy.
+// requestCode sends a sign-in code to an ACTIVE account (or a registration
+// code to the address of one still pending), by email or to a confirmed phone
+// number; anything else gets an identical decoy.
 func (m *Module) requestCode(w http.ResponseWriter, r *http.Request) {
 	var in otpRequestInput
 	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	email, ok := normalizeEmail(in.Email)
-	if !ok {
-		httpx.WriteError(w, r, apperrors.InvalidRequest("A valid email is required."))
+	channel, destination, err := domainkit.Contact{Email: in.Email, Phone: in.Phone}.Parse()
+	if err != nil {
+		httpx.WriteError(w, r, err)
 		return
 	}
 	if err := m.ready(); err != nil {
@@ -185,9 +196,9 @@ func (m *Module) requestCode(w http.ResponseWriter, r *http.Request) {
 	var view ChallengeView
 	var code string
 	var account ids.ID
-	err := database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	err = database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var status string
-		err := tx.QueryRow(ctx, `SELECT id,status FROM domain_accounts WHERE email=$1 FOR UPDATE`, email).Scan(&account, &status)
+		err := tx.QueryRow(ctx, `SELECT id,status FROM domain_accounts WHERE $1='EMAIL' AND email=$2 OR $1='SMS' AND phone=$2 AND phone_verified_at IS NOT NULL FOR UPDATE`, channel, destination).Scan(&account, &status)
 		if errors.Is(err, pgx.ErrNoRows) {
 			account = ids.Nil
 			return nil
@@ -204,7 +215,7 @@ func (m *Module) requestCode(w http.ResponseWriter, r *http.Request) {
 			account = ids.Nil // suspended or closed: no code
 			return nil
 		}
-		view, code, err = m.issue(ctx, tx, newChallenge{accountID: account, purpose: purpose, email: email, client: c})
+		view, code, err = m.issue(ctx, tx, newChallenge{accountID: account, purpose: purpose, channel: channel, destination: destination, client: c})
 		return err
 	})
 	if err != nil {
@@ -212,9 +223,9 @@ func (m *Module) requestCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if account.IsZero() {
-		view = m.decoy(email)
+		view = m.decoy(channel, destination)
 	}
-	m.deliver(account, view.ChallengeID, email, code)
+	m.deliver(account, view.ChallengeID, channel, destination, code)
 	httpx.WriteData(w, http.StatusAccepted, view)
 }
 
@@ -245,17 +256,18 @@ func (m *Module) verifyCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		var status, email, accountType string
+		var status, accountType string
+		var own bool
 		var roles []string
-		if err := tx.QueryRow(ctx, `SELECT a.status,a.email,a.roles,p.account_type FROM domain_accounts a JOIN account_profiles p ON p.account_id=a.id WHERE a.id=$1 FOR UPDATE OF a`, ch.AccountID).
-			Scan(&status, &email, &roles, &accountType); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT a.status,CASE $2 WHEN 'EMAIL' THEN a.email=$3 ELSE a.phone=$3 AND a.phone_verified_at IS NOT NULL END IS TRUE,a.roles,p.account_type FROM domain_accounts a JOIN account_profiles p ON p.account_id=a.id WHERE a.id=$1 FOR UPDATE OF a`, ch.AccountID, ch.Channel, ch.Destination).
+			Scan(&status, &own, &roles, &accountType); err != nil {
 			return err
 		}
-		if email != ch.Email {
-			return errInvalidCode // address changed after the code was sent
+		if !own {
+			return errInvalidCode // address or number changed after the code was sent
 		}
-		if _, err := tx.Exec(ctx, `UPDATE account_profiles SET email_verified_at=coalesce(email_verified_at,now()),
-			onboarding_state=CASE WHEN onboarding_state='REGISTERED' THEN 'CONTACT_VERIFIED' ELSE onboarding_state END, version=version+1, updated_at=now() WHERE account_id=$1`, ch.AccountID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE account_profiles SET email_verified_at=CASE WHEN $2='EMAIL' THEN coalesce(email_verified_at,now()) ELSE email_verified_at END,
+			onboarding_state=CASE WHEN onboarding_state='REGISTERED' THEN 'CONTACT_VERIFIED' ELSE onboarding_state END, version=version+1, updated_at=now() WHERE account_id=$1`, ch.AccountID, ch.Channel); err != nil {
 			return err
 		}
 		switch {
@@ -279,7 +291,7 @@ func (m *Module) verifyCode(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	tokens, err := m.startSession(r.Context(), ch.AccountID, ch.Email, c)
+	tokens, err := m.startSession(r.Context(), ch.AccountID, c)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -332,9 +344,9 @@ func (m *Module) logoutAll(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteData(w, http.StatusOK, map[string]any{"revoked": "ALL"})
 }
 
-// authedChallenge issues a code for the signed-in account (step-up or email
-// change). Cooldowns are reported, since the caller is authenticated.
-func (m *Module) authedChallenge(w http.ResponseWriter, r *http.Request, purpose, email string) {
+// authedChallenge issues a code for the signed-in account (step-up, email or
+// phone change). Cooldowns are reported, since the caller is authenticated.
+func (m *Module) authedChallenge(w http.ResponseWriter, r *http.Request, purpose, channel, destination string) {
 	if err := m.ready(); err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -344,7 +356,7 @@ func (m *Module) authedChallenge(w http.ResponseWriter, r *http.Request, purpose
 	var code string
 	err := database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		view, code, err = m.issue(ctx, tx, newChallenge{accountID: s.AccountID, purpose: purpose, email: email, sessionID: s.ID, client: m.clientInfo(r)})
+		view, code, err = m.issue(ctx, tx, newChallenge{accountID: s.AccountID, purpose: purpose, channel: channel, destination: destination, sessionID: s.ID, client: m.clientInfo(r)})
 		return err
 	})
 	if err == nil && code == "" {
@@ -354,13 +366,13 @@ func (m *Module) authedChallenge(w http.ResponseWriter, r *http.Request, purpose
 		httpx.WriteError(w, r, err)
 		return
 	}
-	m.deliver(s.AccountID, view.ChallengeID, email, code)
+	m.deliver(s.AccountID, view.ChallengeID, channel, destination, code)
 	httpx.WriteData(w, http.StatusAccepted, view)
 }
 
 func (m *Module) stepUpChallenge(w http.ResponseWriter, r *http.Request) {
 	acc, _ := domainkit.AccountFrom(r.Context())
-	m.authedChallenge(w, r, PurposeStepUp, acc.Email)
+	m.authedChallenge(w, r, PurposeStepUp, "EMAIL", acc.Email)
 }
 
 func (m *Module) stepUpVerify(w http.ResponseWriter, r *http.Request) {
@@ -416,7 +428,7 @@ func (m *Module) emailChangeRequest(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperrors.Conflict("EMAIL_IN_USE", "That email address is used by another account."))
 		return
 	}
-	m.authedChallenge(w, r, PurposeEmailChange, email)
+	m.authedChallenge(w, r, PurposeEmailChange, "EMAIL", email)
 }
 
 func (m *Module) emailChangeConfirm(w http.ResponseWriter, r *http.Request) {
@@ -433,7 +445,7 @@ func (m *Module) emailChangeConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		err = database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-			if _, err := tx.Exec(ctx, `UPDATE domain_accounts SET email=$2,version=version+1,updated_at=now() WHERE id=$1`, s.AccountID, ch.Email); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE domain_accounts SET email=$2,version=version+1,updated_at=now() WHERE id=$1`, s.AccountID, ch.Destination); err != nil {
 				if database.IsUniqueViolation(err, "") {
 					return apperrors.Conflict("EMAIL_IN_USE", "That email address is used by another account.")
 				}
@@ -445,7 +457,7 @@ func (m *Module) emailChangeConfirm(w http.ResponseWriter, r *http.Request) {
 			if _, err := tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=now(),revoke_reason='EMAIL_CHANGED' WHERE account_id=$1 AND id<>$2 AND revoked_at IS NULL`, s.AccountID, s.ID); err != nil {
 				return err
 			}
-			if err := m.securityEvent(ctx, tx, s.AccountID, "EMAIL_CHANGED", &s.ID, nil, "", map[string]any{"old": maskEmail(acc.Email), "new": maskEmail(ch.Email)}); err != nil {
+			if err := m.securityEvent(ctx, tx, s.AccountID, "EMAIL_CHANGED", &s.ID, nil, "", map[string]any{"old": mask(acc.Email), "new": mask(ch.Destination)}); err != nil {
 				return err
 			}
 			_, err := m.rt.Audit.Record(ctx, tx, audit.Event{Action: "account.email_changed", TargetType: "account", TargetID: s.AccountID})
@@ -456,6 +468,64 @@ func (m *Module) emailChangeConfirm(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	m.alert(s.AccountID, acc.Email, "The sign-in email of your CosmicForge property manager account was changed to "+maskEmail(ch.Email), "pm-email-changed:"+ch.ID.String())
-	httpx.WriteData(w, http.StatusOK, map[string]any{"account_id": s.AccountID, "email": ch.Email})
+	m.alert(s.AccountID, acc.Email, "The sign-in email of your CosmicForge property manager account was changed to "+mask(ch.Destination), "pm-email-changed:"+ch.ID.String())
+	httpx.WriteData(w, http.StatusOK, map[string]any{"account_id": s.AccountID, "email": ch.Destination})
+}
+
+// phoneChangeRequest sends a code to a phone number: the one given at
+// registration, to confirm it for signing in, or a new one.
+func (m *Module) phoneChangeRequest(w http.ResponseWriter, r *http.Request) {
+	if err := m.stepUpCurrent(r.Context()); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	var in phoneChangeInput
+	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	channel, phone, err := domainkit.Contact{Phone: in.Phone}.Parse()
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	m.authedChallenge(w, r, PurposePhoneChange, channel, phone)
+}
+
+func (m *Module) phoneChangeConfirm(w http.ResponseWriter, r *http.Request) {
+	var in codeInput
+	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	s, _ := SessionFrom(r.Context())
+	acc, _ := domainkit.AccountFrom(r.Context())
+	ch, err := m.consume(r.Context(), in.ChallengeID, in.Code, PurposePhoneChange)
+	if err == nil && (ch.AccountID != s.AccountID || ch.SessionID == nil || *ch.SessionID != s.ID) {
+		err = errInvalidCode
+	}
+	if err == nil {
+		err = database.WithTx(r.Context(), m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `UPDATE domain_accounts SET phone=$2,phone_verified_at=$3,version=version+1,updated_at=now() WHERE id=$1`, s.AccountID, ch.Destination, m.rt.Now()); err != nil {
+				if database.IsUniqueViolation(err, "") {
+					return apperrors.Conflict("PHONE_IN_USE", "That phone number is used by another account.")
+				}
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=now(),revoke_reason='PHONE_CHANGED' WHERE account_id=$1 AND id<>$2 AND revoked_at IS NULL`, s.AccountID, s.ID); err != nil {
+				return err
+			}
+			if err := m.securityEvent(ctx, tx, s.AccountID, "PHONE_CHANGED", &s.ID, nil, "", map[string]any{"new": mask(ch.Destination)}); err != nil {
+				return err
+			}
+			_, err := m.rt.Audit.Record(ctx, tx, audit.Event{Action: "account.phone_changed", TargetType: "account", TargetID: s.AccountID})
+			return err
+		})
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	m.alert(s.AccountID, acc.Email, "The sign-in phone number of your CosmicForge property manager account is now "+mask(ch.Destination), "pm-phone-changed:"+ch.ID.String())
+	httpx.WriteData(w, http.StatusOK, map[string]any{"account_id": s.AccountID, "phone": ch.Destination})
 }

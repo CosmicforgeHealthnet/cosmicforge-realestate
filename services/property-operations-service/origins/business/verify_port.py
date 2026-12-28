@@ -18,6 +18,8 @@ OLD = "services/business-operations-service"
 NEW = "services/property-operations-service/origins/business"
 PREFIX = b'github.com/CosmicforgeHealthnet/cosmicforge-realestate/'
 PASSPORT = runpy.run_path(str(HERE.parent / "passport_hooks.py"))["apply"]
+IDENTITY = runpy.run_path(str(HERE.parent / "one_identity.py"))
+REWRITTEN, REMOVED, ADDED = (IDENTITY[k]["business"] for k in ("REWRITTEN", "REMOVED", "ADDED"))
 COMPOSITION = {"internal/app/app.go", "internal/config/config.go", "internal/config/database.go"}
 
 
@@ -213,7 +215,11 @@ def main():
     with subprocess.Popen(["git", "cat-file", "--batch"], cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
         for name, oid in files.items():
             dest = HERE / name
-            if name in COMPOSITION:
+            if name in REMOVED:
+                if dest.exists():
+                    raise ValueError("removed credential file returned: " + name)
+                continue
+            if name in COMPOSITION | REWRITTEN:
                 if not args.seed and not dest.is_file():
                     raise ValueError("missing composition file: " + name)
                 continue
@@ -230,11 +236,14 @@ def main():
                     f.write(expected)
             if not dest.is_file() or dest.read_bytes().replace(b"\r\n", b"\n") != expected.replace(b"\r\n", b"\n"):
                 raise ValueError("review origin divergence: " + name)
+        for name in ADDED:
+            if not (HERE / name).is_file():
+                raise ValueError("missing identity file: " + name)
         git.stdin.close()
         if git.wait():
             raise ValueError("could not load baseline")
     runpy.run_path(str(HERE.parent / "verify_provider_tests.py"))["verify"]("business", args.seed)
-    print(SOURCE, len(files) - len(COMPOSITION), "ported files including",
+    print(SOURCE, len(files) - len(COMPOSITION | REWRITTEN | REMOVED), "ported files including",
           sum(f.endswith("_test.go") for f in files), "test files and 58 migrations")
 
 

@@ -20,29 +20,8 @@ import (
 func (p *platformEnv) activeOwner(t *testing.T) (token string, accountID ids.ID) {
 	t.Helper()
 	email := "events-" + ids.New().String()[24:] + "@example.com"
-	r := send(t, "POST", p.gateway+"/api/v1/owner/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery",
-		"display_name": "Event Owner"}, "")
-	if r.status != 201 {
-		t.Fatalf("register: %d %s", r.status, r.body)
-	}
-	var reg struct {
-		Account struct {
-			AccountID ids.ID `json:"account_id"`
-		} `json:"account"`
-		Tokens struct {
-			AccessToken string `json:"access_token"`
-		} `json:"tokens"`
-		EmailVerification struct {
-			ChallengeID ids.ID `json:"challenge_id"`
-		} `json:"email_verification"`
-	}
-	r.data(t, &reg)
-	code := p.capturedCode(email)
-	if r := p.asUser(reg.Tokens.AccessToken, "POST", "/api/v1/owner/me/email/verification/confirm",
-		map[string]any{"challenge_id": reg.EmailVerification.ChallengeID, "code": code}, ""); r.status != 200 {
-		t.Fatalf("activate: %d %s", r.status, r.body)
-	}
-	return reg.Tokens.AccessToken, reg.Account.AccountID
+	token, _, accountID = p.ownerRegister(email, "Event Owner")
+	return token, accountID
 }
 
 // upload stores a file through the gateway's media API and waits until the

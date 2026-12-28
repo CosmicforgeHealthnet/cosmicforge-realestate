@@ -8,7 +8,6 @@ import (
 	sharedauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
@@ -36,11 +35,7 @@ func newBusinessAuth(t *testing.T, schemas ...fs.FS) (*businessauth.Service, *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	hasher, err := passwords.NewHasher(passwords.Params{MemoryKiB: 8 * 1024, Iterations: 1, Parallelism: 1, SaltLength: 16, KeyLength: 32}, 2)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service, err := businessauth.New(db.Pool, issuer, verifier, hasher, security.NewSecret("test-pepper-only-not-a-production-secret-123"), outbox.NewStore(db.Pool, "realestate"), time.Now)
+	service, err := businessauth.New(db.Pool, issuer, verifier, security.NewSecret("test-pepper-only-not-a-production-secret-123"), outbox.NewStore(db.Pool, "realestate"), time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

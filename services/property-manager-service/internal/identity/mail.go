@@ -17,13 +17,14 @@ const (
 	TemplateSecurityAlert    = "account.security_alert"    // variable: event
 )
 
-// Mail is one email request. Delivery is owned by notification-service:
+// Mail is one message to an account, by email or SMS. Delivery is owned by notification-service:
 // acceptance is not delivery, and this service never claims delivery.
 type Mail struct {
-	AccountID ids.ID
-	Email     string
-	Template  string
-	Variables map[string]string
+	AccountID   ids.ID
+	Channel     string // EMAIL or SMS
+	Destination string
+	Template    string
+	Variables   map[string]string
 	// Key makes retries of the same message idempotent at notification-service.
 	Key string
 	// Reference is an opaque caller reference (never the code).
@@ -60,7 +61,8 @@ type sendRequest struct {
 	Channels     []string          `json:"channels"`
 	Variables    map[string]string `json:"variables"`
 	Destinations struct {
-		Email string `json:"email"`
+		Email string `json:"email,omitempty"`
+		Phone string `json:"phone,omitempty"`
 	} `json:"destinations"`
 	CallerReference string `json:"caller_reference,omitempty"`
 }
@@ -69,8 +71,12 @@ type sendRequest struct {
 func (n *NotificationMailer) Send(ctx context.Context, m Mail) (ids.ID, error) {
 	var req sendRequest
 	req.Recipient.Domain, req.Recipient.ID = string(platform.DomainPropertyManager), m.AccountID
-	req.TemplateKey, req.Channels, req.Variables, req.CallerReference = m.Template, []string{"EMAIL"}, m.Variables, m.Reference
-	req.Destinations.Email = m.Email
+	req.TemplateKey, req.Channels, req.Variables, req.CallerReference = m.Template, []string{m.Channel}, m.Variables, m.Reference
+	if m.Channel == "SMS" {
+		req.Destinations.Phone = m.Destination
+	} else {
+		req.Destinations.Email = m.Destination
+	}
 	var out struct {
 		Data struct {
 			NotificationID ids.ID `json:"notification_id"`

@@ -27,12 +27,12 @@ def routes(sources, internal):
     else:
         text = main.split("Public: func(r chi.Router) {", 1)[1].split("InternalCallers:", 1)[0]
         scope = "Public"
-        for op in ("POST /auth/register", "POST /auth/login", "POST /auth/refresh", "POST /auth/logout", "GET /me"):
+        for op in ("POST /auth/register", "POST /auth/login", "POST /auth/refresh", "POST /auth/logout", "GET /me", "POST /auth/contact", "POST /auth/contact/verify"):
             verb, path = op.split()
             runtime = read(ROOT / "shared/go/domainkit/runtime.go")
             if f'r.{verb.title()}("{path}",' not in runtime:
                 raise ValueError(f"Check shared account route {op}")
-            result[op] = ("Account" if op in ("GET /me", "POST /auth/logout") else "Public", "Shared domain runtime")
+            result[op] = ("Account" if op in ("GET /me", "POST /auth/logout", "POST /auth/contact", "POST /auth/contact/verify") else "Public", "Shared domain runtime")
     for line in text.splitlines():
         if "Actor: func(" in line:
             scope = "Account"

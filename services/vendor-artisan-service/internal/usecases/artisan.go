@@ -109,10 +109,12 @@ func (s *svc) app() domainkit.App {
 		}
 	}
 	if rt.Accounts != nil {
-		rt.Accounts.DefaultRoles = []string{Role}
-		if rt.Cfg.Loader != nil {
-			rt.Accounts.SelfRegistration = rt.Cfg.Loader.Bool("ARTISAN_LEGACY_SELF_REGISTRATION", true)
+		// New accounts hold no provider role until they are approved, unless
+		// the deployment still runs the older self-registration policy.
+		if rt.Cfg.Loader == nil || rt.Cfg.Loader.Bool("ARTISAN_LEGACY_SELF_REGISTRATION", true) {
+			rt.Accounts.DefaultRoles = []string{Role}
 		}
+		rt.Accounts.OwnEmail = true
 	}
 	return domainkit.App{
 		ActorAlias:      platform.VendorArtisanAPIPrefix,

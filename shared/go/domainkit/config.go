@@ -2,7 +2,7 @@
 // service (property manager, artisan, professional services, admin and the
 // Marketplace customer surface). It composes the existing platform primitives
 // — service identity (serviceauth), user access tokens (auth), refresh
-// sessions (sessions), password hashing (passwords), idempotency, audit,
+// sessions (sessions), one-time sign-in codes, idempotency, audit,
 // transactional outbox and JetStream — without introducing a new identity
 // system. Every service keeps its own database: the account, session,
 // idempotency, audit, outbox and processed-event tables are created by that

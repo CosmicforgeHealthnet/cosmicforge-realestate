@@ -199,8 +199,8 @@ func TestProviderExpiryBatchSkipsLockedCredential(t *testing.T) {
 		accounts[i], profiles[i], checks[i] = ids.New(), ids.New(), ids.New()
 	}
 	_, err := k.RT.Pool.Exec(ctx, `WITH inserted AS (
- INSERT INTO domain_accounts(id,email,display_name,password_hash)
- SELECT a,a::text||'@batch.test','Synthetic','inert' FROM unnest($1::uuid[]) a RETURNING id)
+ INSERT INTO domain_accounts(id,email,display_name)
+ SELECT a,a::text||'@batch.test','Synthetic' FROM unnest($1::uuid[]) a RETURNING id)
  INSERT INTO artisan_profiles(account_id,id,display_name,trades,state,verification_id,verified_at,expires_at)
  SELECT a,profile,'Synthetic',ARRAY['PLUMBING'],'VERIFIED',proof,now()-interval '2 days',now()-interval '1 day'
  FROM unnest($1::uuid[],$2::uuid[],$3::uuid[]) AS v(a,profile,proof) JOIN inserted ON inserted.id=v.a`, accounts, profiles, checks)
@@ -251,8 +251,9 @@ func TestProviderCommandReceiptIsolation(t *testing.T) {
 	ctx := t.Context()
 	const key = "private-caller-key"
 	const literalName = "O'Brien & Sons (100%_trade)"
-	body := map[string]any{"email": "ledger@example.test", "password": "test-only-mutation", "display_name": literalName}
-	command := func() domaintest.Response { return k.Actor(ids.Nil, "POST", "/auth/register", key, body) }
+	account := k.Account("ledger@example.test")
+	body := map[string]any{"display_name": literalName, "trades": []string{"PLUMBING"}}
+	command := func() domaintest.Response { return k.Actor(account, "PUT", "/profile", key, body) }
 	if _, err := k.RT.Pool.Exec(ctx, `ALTER TABLE outbox_events ADD CONSTRAINT simulate_write_failure CHECK(event_type<>'artisan.command.committed.v1')`); err != nil {
 		t.Fatal(err)
 	}
@@ -261,13 +262,13 @@ func TestProviderCommandReceiptIsolation(t *testing.T) {
 	}
 	counts := func(want int) {
 		t.Helper()
-		var accounts, audits, receipts, commands int
+		var profiles, audits, receipts, commands int
 		if e := k.RT.Pool.QueryRow(ctx, `SELECT
- (SELECT count(*) FROM domain_accounts WHERE email='ledger@example.test'),
+ (SELECT count(*) FROM artisan_profiles),
  (SELECT count(*) FROM audit_events WHERE action='provider.command_committed'),
  (SELECT count(*) FROM outbox_events WHERE event_type='artisan.command.committed.v1'),
- (SELECT count(*) FROM idempotency_records WHERE status='COMPLETED')`).Scan(&accounts, &audits, &receipts, &commands); e != nil || accounts != want || audits != want || receipts != want || commands != want {
-			t.Fatal("commit disagreement", accounts, audits, receipts, commands, e)
+ (SELECT count(*) FROM idempotency_records WHERE status='COMPLETED')`).Scan(&profiles, &audits, &receipts, &commands); e != nil || profiles != want || audits != want || receipts != want || commands != want {
+			t.Fatal("commit disagreement", profiles, audits, receipts, commands, e)
 		}
 	}
 	counts(0)
@@ -275,19 +276,15 @@ func TestProviderCommandReceiptIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	created := command()
-	if created.Status != 201 {
-		t.Fatal("original key retry", created.Status)
-	}
-	account, err := ids.ParseV7(created.Data()["id"].(string))
-	if err != nil {
-		t.Fatal(err)
+	if created.Status != 200 {
+		t.Fatal("original key retry", created.Status, string(created.Raw))
 	}
 	var stored string
-	if err := k.RT.Pool.QueryRow(ctx, `SELECT display_name FROM domain_accounts WHERE id=$1`, account).Scan(&stored); err != nil || stored != literalName {
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT display_name FROM artisan_profiles WHERE account_id=$1`, account).Scan(&stored); err != nil || stored != literalName {
 		t.Fatal("quoted name and wildcard characters must remain literal values", err)
 	}
-	if again := command(); again.Status != 201 || again.Data()["id"] != account.String() {
-		t.Fatal("registration replay changed")
+	if again := command(); again.Status != 200 || again.Data()["id"] != created.Data()["id"] {
+		t.Fatal("command replay changed")
 	}
 	body["display_name"] = "Changed"
 	if response := command(); response.Status != 409 {
@@ -298,7 +295,7 @@ func TestProviderCommandReceiptIsolation(t *testing.T) {
 	}
 	counts(1)
 	var ok bool
-	err = k.RT.Pool.QueryRow(ctx, `SELECT payload=jsonb_build_object('method','POST','command_id',i.id,'status_code',201)
+	err := k.RT.Pool.QueryRow(ctx, `SELECT payload=jsonb_build_object('method','PUT','command_id',i.id,'status_code',200)
  AND (o.metadata->>'aggregate_version')='1' AND a.target_id=i.id
  AND NOT (coalesce(o.metadata,'{}')||coalesce(a.metadata,'{}'))::text LIKE '%private-caller-key%'
  FROM outbox_events o JOIN audit_events a ON a.target_id=o.aggregate_id

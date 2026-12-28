@@ -10,8 +10,8 @@ info:
     `individual-owner-domain.yaml`; this document covers account/security operations only.
 
     Authentication
-    * Credential-presenting routes (`/auth/register`, `/auth/login`, OTP, MFA, refresh, password
-      recovery) take no access token.
+    * Credential-presenting routes (`/auth/register`, `/auth/login`, OTP, MFA,
+      refresh) take no access token.
     * All other routes require `Authorization: Bearer <owner access token>` (EdDSA `at+jwt`,
       issuer `individual-owner-service`, 15-minute lifetime). The gateway verifies it at the edge;
       the service re-verifies it, checks that the gateway-asserted actor equals the token subject
@@ -30,7 +30,7 @@ info:
     One-time codes are delivered by notification-service. `delivery_status` reports acceptance by
     notification-service only — never delivery to the person. When notification-service cannot
     accept a code the API answers `503 NOTIFICATION_UNAVAILABLE` instead of pretending it was sent.
-    Login-OTP and password-recovery requests never reveal whether an account exists.
+    Sign-in code requests never reveal whether an account exists.
 servers:
   - url: https://api.realestate.cosmicforge.example
 security:
@@ -39,45 +39,32 @@ paths:
   /api/v1/owner/auth/register:
     post:
       operationId: registerOwner
-      summary: Register an owner account (PENDING_VERIFICATION) and start a session
-      description: Sends an email verification code. Verifying the required contact (policy, default EMAIL) activates the account. Token-issuing commands are not idempotently replayed (bearer secrets are never stored); a retried registration returns 409.
+      summary: Register an owner with an email address and a phone number
+      description: Creates the account as PENDING_VERIFICATION and sends a one-time code to the email address. No password exists. Verify the code at `/auth/otp/verify` to open the first session. The answer is the same when an account already uses the address, and nothing about that account changes.
       security: []
       requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/RegisterRequest"}}}}
       responses:
-        "201":
-          description: Account created and signed in.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    allOf: [{$ref: "#/components/schemas/AuthResult"}]
-                    properties:
-                      email_verification: {$ref: "#/components/schemas/Challenge"}
+        "202": {$ref: "#/components/responses/Challenge"}
         "400": {$ref: "#/components/responses/Error"}
-        "409": {$ref: "#/components/responses/Error"}
         "429": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/login:
     post:
       operationId: loginOwner
-      summary: Sign in with email and password
-      description: Returns AUTHENTICATED with tokens, or MFA_REQUIRED with an `mfa_token`. Unknown email and wrong password are indistinguishable. Repeated failures lock sign-in temporarily (429 ACCOUNT_TEMPORARILY_LOCKED with Retry-After).
+      summary: Request a sign-in code by email or phone
+      description: Send exactly one of email or phone. Always 202 with a challenge, whether or not an account uses the contact. Codes expire, work once, allow a limited number of attempts and are rate limited per contact and client.
       security: []
       requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LoginRequest"}}}}
       responses:
-        "200": {$ref: "#/components/responses/AuthResult"}
+        "202": {$ref: "#/components/responses/Challenge"}
         "400": {$ref: "#/components/responses/Error"}
-        "401": {$ref: "#/components/responses/Error"}
-        "403": {$ref: "#/components/responses/Error"}
         "429": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/otp/request:
     post:
       operationId: requestLoginOTP
-      summary: Request an SMS sign-in code for a verified phone
-      description: Always 202 with a challenge, whether or not the phone belongs to an account.
+      summary: Request a sign-in code by email or phone
+      description: The same command as `/auth/login`, kept for earlier clients.
       security: []
-      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/PhoneRequest"}}}}
+      requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/LoginRequest"}}}}
       responses:
         "202": {$ref: "#/components/responses/Challenge"}
         "400": {$ref: "#/components/responses/Error"}
@@ -85,6 +72,8 @@ paths:
   /api/v1/owner/auth/otp/verify:
     post:
       operationId: verifyLoginOTP
+      summary: Sign in with the code
+      description: Returns AUTHENTICATED with tokens, or MFA_REQUIRED with an `mfa_token` when the account has a second factor. A code works once.
       security: []
       requestBody: {required: true, content: {application/json: {schema: {$ref: "#/components/schemas/CodeRequest"}}}}
       responses:
@@ -132,33 +121,19 @@ paths:
   /api/v1/owner/auth/password/forgot:
     post:
       operationId: forgotPassword
-      description: Exactly one of email or phone. Always 202; never reveals whether an account exists.
+      deprecated: true
+      description: Passwords are not used. Always 410 PASSWORDS_NOT_USED. Sign in with a one-time code; use account recovery when no contact is reachable.
       security: []
-      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {email: {type: string, format: email}, phone: {$ref: "#/components/schemas/E164"}}}}}}
       responses:
-        "202": {$ref: "#/components/responses/Challenge"}
-        "400": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/password/reset:
     post:
       operationId: resetPassword
-      description: Sets a new password and revokes every session. MFA still applies at the next sign-in.
+      deprecated: true
+      description: Passwords are not used. Always 410 PASSWORDS_NOT_USED. Sign in with a one-time code; use account recovery when no contact is reachable.
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [challenge_id, code, new_password]
-              properties:
-                challenge_id: {$ref: "#/components/schemas/UUIDv7"}
-                code: {type: string}
-                new_password: {type: string, minLength: 10, maxLength: 128}
       responses:
-        "200": {description: Password reset., content: {application/json: {schema: {type: object, properties: {data: {type: object, properties: {status: {const: PASSWORD_RESET}}}}}}}}
-        "400": {$ref: "#/components/responses/Error"}
-        "403": {$ref: "#/components/responses/Error"}
-        "422": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/oauth/providers:
     get:
       operationId: listOAuthProviders
@@ -290,13 +265,10 @@ paths:
   /api/v1/owner/me/password:
     post:
       operationId: changePassword
-      description: Requires the current password; ends every other session.
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [current_password, new_password], properties: {current_password: {type: string}, new_password: {type: string, minLength: 10, maxLength: 128}}}}}}
+      deprecated: true
+      description: Passwords are not used. Always 410 PASSWORDS_NOT_USED. Sign in with a one-time code; use account recovery when no contact is reachable.
       responses:
-        "204": {description: Password changed.}
-        "400": {$ref: "#/components/responses/Error"}
-        "401": {$ref: "#/components/responses/Error"}
-        "429": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
   /api/v1/owner/me/sessions:
     get:
       operationId: listMySessions
@@ -410,35 +382,21 @@ paths:
   /api/v1/owner/auth/forgot-password:
     post:
       operationId: forgotPasswordSpecPath
+      deprecated: true
       x-alias-of: "POST /api/v1/owner/auth/password/forgot"
-      description: Specification path (Section 8) for POST /api/v1/owner/auth/password/forgot; identical behaviour. Exactly one of email or phone. Always 202; never reveals whether an account exists.
+      description: Passwords are not used. Always 410 PASSWORDS_NOT_USED.
       security: []
-      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {email: {type: string, format: email}, phone: {$ref: "#/components/schemas/E164"}}}}}}
       responses:
-        "202": {$ref: "#/components/responses/Challenge"}
-        "400": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/reset-password:
     post:
       operationId: resetPasswordSpecPath
+      deprecated: true
       x-alias-of: "POST /api/v1/owner/auth/password/reset"
-      description: Specification path (Section 8) for POST /api/v1/owner/auth/password/reset; identical behaviour. Sets a new password and revokes every session. MFA still applies at the next sign-in.
+      description: Passwords are not used. Always 410 PASSWORDS_NOT_USED.
       security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [challenge_id, code, new_password]
-              properties:
-                challenge_id: {$ref: "#/components/schemas/UUIDv7"}
-                code: {type: string}
-                new_password: {type: string, minLength: 10, maxLength: 128}
       responses:
-        "200": {description: Password reset., content: {application/json: {schema: {type: object, properties: {data: {type: object, properties: {status: {const: PASSWORD_RESET}}}}}}}}
-        "400": {$ref: "#/components/responses/Error"}
-        "403": {$ref: "#/components/responses/Error"}
-        "422": {$ref: "#/components/responses/Error"}
+        "410": {$ref: "#/components/responses/Error"}
   /api/v1/owner/auth/mfa/enrol:
     post:
       operationId: enrolMFASpecPath
@@ -508,19 +466,20 @@ components:
     AccountStatus: {enum: [PENDING_VERIFICATION, ACTIVE, RESTRICTED, SUSPENDED, CLOSURE_PENDING, CLOSED]}
     RegisterRequest:
       type: object
-      required: [email, password, display_name]
+      required: [email, phone, display_name]
       properties:
         email: {type: string, format: email, maxLength: 254}
-        password: {type: string, minLength: 10, maxLength: 128}
         phone: {$ref: "#/components/schemas/E164"}
         display_name: {type: string, minLength: 1, maxLength: 120}
         locale: {type: string, default: en}
     LoginRequest:
       type: object
-      required: [email, password]
+      description: Exactly one of email or phone.
+      minProperties: 1
+      maxProperties: 1
       properties:
-        email: {type: string}
-        password: {type: string}
+        email: {type: string, format: email}
+        phone: {$ref: "#/components/schemas/E164"}
     PhoneRequest:
       type: object
       required: [phone]
@@ -543,8 +502,7 @@ components:
       type: object
       required: [method]
       properties:
-        method: {enum: [PASSWORD, TOTP, RECOVERY_CODE, SMS, EMAIL]}
-        password: {type: string}
+        method: {enum: [TOTP, RECOVERY_CODE, SMS, EMAIL]}
         code: {type: string}
         challenge_id: {$ref: "#/components/schemas/UUIDv7"}
     Account:
@@ -613,7 +571,7 @@ components:
         device_platform: {type: [string, "null"]}
         user_agent: {type: [string, "null"]}
         ip_address: {type: [string, "null"]}
-        auth_method: {enum: [PASSWORD, PHONE_OTP, OAUTH]}
+        auth_method: {enum: [EMAIL_OTP, PHONE_OTP, OAUTH, MANAGED, PASSWORD], description: "PASSWORD appears only on sessions opened before passwords were removed."}
         mfa_method: {type: [string, "null"]}
         created_at: {type: string, format: date-time}
         last_refreshed_at: {type: string, format: date-time}
@@ -634,7 +592,7 @@ components:
       type: object
       properties:
         event_id: {$ref: "#/components/schemas/UUIDv7"}
-        event_type: {type: string, examples: [LOGIN_SUCCEEDED, NEW_DEVICE_LOGIN, PASSWORD_CHANGED, MFA_ENABLED]}
+        event_type: {type: string, examples: [LOGIN_SUCCEEDED, NEW_DEVICE_LOGIN, EMAIL_CHANGED, MFA_ENABLED]}
         session_id: {type: [string, "null"]}
         device_id: {type: [string, "null"]}
         ip_address: {type: [string, "null"]}

@@ -1503,8 +1503,6 @@ type OwnerAccount struct {
 	PhoneVerifiedAt    *time.Time
 	DisplayName        string
 	Locale             string
-	PasswordHash       string
-	PasswordChangedAt  time.Time
 	FailedLoginCount   int32
 	LockedUntil        *time.Time
 	MfaEnabled         bool

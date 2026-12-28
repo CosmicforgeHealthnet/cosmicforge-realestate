@@ -7,7 +7,7 @@ SHA-256. Migrations 00010 to 00023 add to them.
 
 | Original record | Becomes | Rule |
 |---|---|---|
-| `domain_accounts` | The same row, plus one personal workspace and a proprietor membership | Id, email, password and status unchanged; an account that could sign in still can |
+| `domain_accounts` | The same row, plus one personal workspace and a proprietor membership | Id, email and status unchanged; the password hash is removed (00024) and the account signs in with a code to its email address |
 | `auth_sessions`, `auth_refresh_tokens` | The same rows | Sessions work until they expire; new columns are empty |
 | `professional_profiles` | The same row, plus one credential with the same id | `UNVERIFIED` becomes `DRAFT`, `PENDING` becomes `UNDER_REVIEW`; other states keep their name. A trigger keeps both in step |
 | Two accounts with one licence | A row in `credential_conflicts` | The newer credential is quarantined. Nothing is merged |

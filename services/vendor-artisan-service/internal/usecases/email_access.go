@@ -15,11 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -100,8 +98,11 @@ func (s *svc) requestEmailCode(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		deliveryAttempts := 0
-		if err == nil && status != "ACTIVE" {
-			deliveryAttempts = 5 // same challenge shape, with no pending delivery
+		if status != "ACTIVE" {
+			// Unknown and suspended addresses get the same challenge shape
+			// with nothing to deliver; new people use /auth/register, which
+			// also takes their phone number.
+			deliveryAttempts = 5
 		}
 		if _, err := tx.Exec(ctx, `UPDATE provider_email_challenges SET inactive_at=$2 WHERE purpose='ACCESS' AND email=$1 AND inactive_at IS NULL`, email, now); err != nil {
 			return err
@@ -126,13 +127,26 @@ func (s *svc) verifyEmailCode(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if s.mail == nil || s.rt.Accounts == nil {
+	if s.rt.Accounts == nil {
+		domainkit.Fail(w, r, apperrors.Unavailable("Sign-in is unavailable."))
+		return
+	}
+	shared, err := s.rt.Accounts.HasCode(r.Context(), in.Challenge)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if shared {
+		s.rt.Accounts.SignIn(w, r, in.Challenge, in.Code)
+		return
+	}
+	if s.mail == nil {
 		domainkit.Fail(w, r, apperrors.Unavailable("Email sign-in is unavailable."))
 		return
 	}
 	var account ids.ID
 	var invalid bool
-	err := database.WithTx(r.Context(), s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	err = database.WithTx(r.Context(), s.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var email, digest string
 		var recipient ids.ID
 		var attempts int
@@ -174,28 +188,13 @@ func (s *svc) verifyEmailCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *svc) verifyAccountEmail(ctx context.Context, tx pgx.Tx, recipient ids.ID, email string, now time.Time) (ids.ID, error) {
-	tag, err := tx.Exec(ctx, `INSERT INTO domain_accounts (id,email,password_hash,display_name,email_verified_at)
-		VALUES ($1,$2,'','Provider',$3) ON CONFLICT (email) DO NOTHING`, recipient, email, now)
-	if err != nil {
-		return ids.Nil, err
+	var account ids.ID
+	err := tx.QueryRow(ctx, `UPDATE domain_accounts SET email_verified_at=coalesce(email_verified_at,$3)
+		WHERE id=$1 AND email=$2 AND status='ACTIVE' RETURNING id`, recipient, email, now).Scan(&account)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ids.Nil, invalidEmailCode
 	}
-	if tag.RowsAffected() == 0 {
-		var existing ids.ID
-		err := tx.QueryRow(ctx, `UPDATE domain_accounts SET email_verified_at=coalesce(email_verified_at,$2)
-			WHERE email=$1 AND status='ACTIVE' RETURNING id`, email, now).Scan(&existing)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ids.Nil, invalidEmailCode
-		}
-		return existing, err
-	}
-	changed := domainkit.Change{Audit: &audit.Event{Action: "account.registered", TargetType: "account", TargetID: recipient}}
-	event, err := s.rt.Event(ctx, s.rt.Cfg.Area+".account.registered.v1", "account", recipient,
-		map[string]any{"account_id": recipient, "roles": []string{}})
-	if err != nil {
-		return ids.Nil, err
-	}
-	changed.Events = []events.Envelope{event}
-	return recipient, s.rt.Commit(ctx, tx, changed)
+	return account, err
 }
 
 func (s *svc) emailCode(challenge ids.ID) string {

@@ -16,7 +16,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/validation"
 )
 
@@ -28,32 +27,19 @@ var (
 // NormalizeEmail lowercases and trims an email address.
 func NormalizeEmail(e string) string { return strings.ToLower(strings.TrimSpace(e)) }
 
-func validatePassword(p passwords.Policy, field, pw string) error {
-	switch p.Validate(pw) {
-	case nil:
-		return nil
-	case passwords.ErrTooShort:
-		return apperrors.InvalidRequest("Password is too short.", apperrors.Detail{Field: field, Code: "TOO_SHORT", Message: "password is too short"})
-	case passwords.ErrTooLong:
-		return apperrors.InvalidRequest("Password is too long.", apperrors.Detail{Field: field, Code: "TOO_LONG", Message: "password is too long"})
-	}
-	return apperrors.InvalidRequest("Password is invalid.", apperrors.Detail{Field: field, Code: "INVALID", Message: "password is invalid"})
-}
-
 // RegisterInput is an owner registration.
 type RegisterInput struct {
 	Email       string
-	Password    string
 	Phone       string
 	DisplayName string
 	Locale      string
 }
 
-// Register creates a PENDING_VERIFICATION account, starts a session and
-// sends an email verification code. Token-issuing commands are never stored
-// for idempotent replay (bearer secrets must not rest in idempotency rows);
-// a retried registration returns EMAIL_ALREADY_REGISTERED.
-func (s *Service) Register(ctx context.Context, in RegisterInput, ci ClientInfo) (AuthResult, *ChallengeView, error) {
+// Register starts an account with an email address and a phone number and sends
+// a sign-in code to the email address. The account stays PENDING_VERIFICATION
+// until that code proves the address. An address that already has an account
+// gets an ordinary sign-in code, so the answer never reveals which it was.
+func (s *Service) Register(ctx context.Context, in RegisterInput, ci ClientInfo) (ChallengeView, error) {
 	in.Email, in.DisplayName = NormalizeEmail(in.Email), strings.TrimSpace(in.DisplayName)
 	if in.Locale == "" {
 		in.Locale = "en"
@@ -64,30 +50,53 @@ func (s *Service) Register(ctx context.Context, in RegisterInput, ci ClientInfo)
 	v.Required("display_name", in.DisplayName)
 	v.MaxLen("display_name", in.DisplayName, 120)
 	v.Check(localePattern.MatchString(in.Locale), "locale", "INVALID", "locale must look like en or en-NG")
-	if in.Phone != "" {
-		v.PhoneE164("phone", in.Phone)
-	}
+	v.PhoneE164("phone", in.Phone)
 	if err := v.Err(); err != nil {
-		return AuthResult{}, nil, err
+		return ChallengeView{}, err
 	}
-	if err := validatePassword(s.Policy.PasswordPolicy, "password", in.Password); err != nil {
-		return AuthResult{}, nil, err
-	}
-	hash, err := s.Passwords.Hash(ctx, in.Password)
+	acc, err := s.createAccount(ctx, in, ci)
 	if err != nil {
-		return AuthResult{}, nil, err
+		return ChallengeView{}, err
 	}
-	var res AuthResult
+	return s.sendLoginCode(ctx, acc, in.Email, "")
+}
+
+// Provision prepares the account of a person whose identity until now existed
+// only as a company sign-in. Nothing is trusted yet: the account is unproven
+// until its holder signs in with a code sent to this address.
+func (s *Service) Provision(ctx context.Context, email, name string, ci ClientInfo) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = "Company member"
+	}
+	_, err := s.createAccount(ctx, RegisterInput{Email: NormalizeEmail(email), DisplayName: truncate(name, 120), Locale: "en"}, ci)
+	return err
+}
+
+// createAccount creates the account, or returns the open one that already has
+// this address. Nobody has proven a pending account, so a repeated registration
+// replaces the details given earlier.
+func (s *Service) createAccount(ctx context.Context, in RegisterInput, ci ClientInfo) (db.OwnerAccount, error) {
 	var acc db.OwnerAccount
-	var chv ChallengeView
-	var code string
-	err = s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		acc, err = s.q.CreateAccount(ctx, tx, db.CreateAccountParams{AccountID: ids.New(), Email: in.Email, PhoneE164: strp(in.Phone),
-			DisplayName: in.DisplayName, Locale: in.Locale, PasswordHash: hash, PasswordChangedAt: s.now()})
-		if database.IsUniqueViolation(err, "owner_accounts_email_uniq") {
-			return domain.ErrEmailTaken()
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "owner-email:"+in.Email); err != nil {
+			return err
 		}
+		acc, err = s.q.GetOpenAccountByEmail(ctx, tx, in.Email)
+		if err == nil {
+			if acc.Status != string(domain.StatusPendingVerification) || acc.EmailVerifiedAt != nil || in.Phone == "" {
+				return nil
+			}
+			_, err = tx.Exec(ctx, `UPDATE owner_accounts SET display_name=$2,locale=$3,phone_e164=$4,version=version+1,updated_at=$5
+				WHERE account_id=$1 AND email_verified_at IS NULL AND phone_verified_at IS NULL`, acc.AccountID, in.DisplayName, in.Locale, in.Phone, s.now())
+			return err
+		}
+		if !isNoRows(err) {
+			return err
+		}
+		acc, err = s.q.CreateAccount(ctx, tx, db.CreateAccountParams{AccountID: ids.New(), Email: in.Email, PhoneE164: strp(in.Phone),
+			DisplayName: in.DisplayName, Locale: in.Locale, CreatedAt: s.now()})
 		if err != nil {
 			return err
 		}
@@ -103,25 +112,9 @@ func (s *Service) Register(ctx context.Context, in RegisterInput, ci ClientInfo)
 		if err := s.auditTx(ctx, tx, "owner.account.registered", acc.AccountID, audit.ResultSuccess, map[string]any{"status": acc.Status}, nil); err != nil {
 			return err
 		}
-		if err := s.securityEvent(ctx, tx, acc.AccountID, "ACCOUNT_REGISTERED", ids.Nil, ids.Nil, ci, nil); err != nil {
-			return err
-		}
-		if res, err = s.startSessionTx(ctx, tx, acc, loginMethod{auth: AuthPassword}, ci); err != nil {
-			return err
-		}
-		chv, code, err = s.issueChallenge(ctx, tx, newChallenge{accountID: acc.AccountID, purpose: PurposeEmailVerification,
-			channel: notification.ChannelEmail, destination: acc.Email, ttl: s.Policy.CodeTTL, rateLimited: true})
-		return err
+		return s.securityEvent(ctx, tx, acc.AccountID, "ACCOUNT_REGISTERED", ids.Nil, ids.Nil, ci, nil)
 	})
-	if err != nil {
-		return AuthResult{}, nil, err
-	}
-	// Registration succeeded even if the code cannot be sent now; the owner
-	// can request another from an authenticated session.
-	if derr := s.deliverCode(ctx, acc.AccountID, &chv, acc.Email, code); derr != nil {
-		chv.DeliveryStatus = deliveryFailed
-	}
-	return res, &chv, nil
+	return acc, err
 }
 
 // GetAccount returns the owner's own account.

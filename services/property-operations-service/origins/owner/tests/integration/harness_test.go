@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/originfixture"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/app"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/config"
@@ -20,7 +21,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -121,7 +121,7 @@ func testConfig(t *testing.T, dbURL string, identity *serviceauth.Identity, user
 		Environment: "test", DatabaseURL: security.NewSecret(dbURL), DBMaxConns: 20, Identity: identity,
 		TokenIssuer: string(platform.IndividualOwnerService), TokenAudience: sharedauth.DefaultAudience, AccessTokenTTL: 15 * time.Minute,
 		SigningKey: userKey, RetiredKeys: map[string]string{}, SessionLifetime: 30 * 24 * time.Hour, RefreshIdleTTL: 30 * 24 * time.Hour,
-		StepUpWindow: 5 * time.Minute, PasswordWorkers: 8, CodePepper: security.NewSecret(strings.Repeat("p", 32)),
+		StepUpWindow: 5 * time.Minute, CodePepper: security.NewSecret(strings.Repeat("p", 32)),
 		MFAKeyID: "mfa-1", MFAKey: bytes.Repeat([]byte{9}, 32), TOTPIssuer: "CosmicForge Owner", Policy: p,
 		SessionRetention: 90 * 24 * time.Hour, NotificationServiceURL: "http://notification.invalid", NotificationTimeout: time.Second,
 		SubjectPrefix: "realestate",
@@ -147,9 +147,8 @@ func newHarness(t *testing.T, opts ...func(*harness)) *harness {
 	verifier, _ := serviceauth.NewVerifier(serviceauth.VerifierConfig{Self: platform.IndividualOwnerService, Registry: reg})
 	h.userKey = testkit.SigningKey(t, "io-user-1")
 	cfg := testConfig(t, h.db.URL, &serviceauth.Identity{Signer: selfSigner, Verifier: verifier}, h.userKey)
-	pw, _ := passwords.NewHasher(passwords.Params{MemoryKiB: 8 * 1024, Iterations: 1, Parallelism: 1, SaltLength: 16, KeyLength: 32}, 8)
 	var err error
-	ov := app.Overrides{Notify: h.notify, Now: h.clock.now, Passwords: pw, Verification: h.verif, Media: h.media}
+	ov := app.Overrides{Notify: h.notify, Now: h.clock.now, Verification: h.verif, Media: h.media}
 	if h.pay != nil {
 		ov.Payment = h.pay
 	}
@@ -319,7 +318,7 @@ type owner struct {
 	secureFixture bool
 	id            ids.ID
 	email         string
-	password      string
+	phone         string
 	access        string
 	refresh       string
 	session       ids.ID
@@ -338,59 +337,92 @@ func (o *owner) apply(a authResult) {
 	o.access, o.refresh, o.session = a.Tokens.AccessToken, a.Tokens.RefreshToken, a.Tokens.SessionID
 }
 
+func (h *harness) auth(path, device string, body map[string]any) (result, authResult) {
+	h.t.Helper()
+	hdr := map[string]string{}
+	if device != "" {
+		hdr["X-Device-ID"], hdr["X-Device-Platform"] = device, "ios"
+	}
+	r := h.do(call{method: "POST", path: "/api/v1/owner/auth/" + path, headers: hdr, body: body})
+	var a authResult
+	if r.status == 200 {
+		r.data(h.t, &a)
+	}
+	return r, a
+}
+
+// register creates an account with an email address and a phone number. The code
+// sent to the address activates it; without that the test gives it a session
+// directly, because nobody can sign in to an unproven account.
 func (h *harness) register(activate bool) *owner {
 	h.t.Helper()
-	o := &owner{email: "owner-" + ids.New().String()[24:] + "@example.com", password: "correct horse battery", device: "device-" + ids.New().String()}
-	r := h.do(call{method: "POST", path: "/api/v1/owner/auth/register", headers: map[string]string{"X-Device-ID": o.device, "X-Device-Platform": "ios"},
-		body: map[string]any{"email": strings.ToUpper(o.email), "password": o.password, "display_name": "Ada Owner"}})
-	h.expect(r, 201, "")
-	var a authResult
-	r.data(h.t, &a)
-	o.id = a.Account.AccountID
-	o.apply(a)
+	tail := ids.New().String()[24:]
+	o := &owner{email: "owner-" + tail + "@example.com", phone: fmt.Sprintf("+23480%08d", h.count("SELECT count(*) FROM owner_accounts")+1), device: "device-" + ids.New().String()}
+	r, _ := h.auth("register", o.device, map[string]any{"email": strings.ToUpper(o.email), "phone": o.phone, "display_name": "Ada Owner"})
+	h.expect(r, 202, "")
+	var ch usecases.ChallengeView
+	r.data(h.t, &ch)
+	h.app.Service.Wait()
 	if activate {
-		code := h.notify.lastCode(h.t, o.email)
-		r = h.do(call{method: "POST", path: "/api/v1/owner/me/email/verification/confirm", token: o.access,
-			body: map[string]any{"challenge_id": a.EmailVerification.ChallengeID, "code": code}})
+		r, a := h.auth("otp/verify", o.device, map[string]any{"challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.email)})
 		h.expect(r, 200, "")
+		o.id = a.Account.AccountID
+		o.apply(a)
+		return o
 	}
+	if err := h.db.Pool.QueryRow(context.Background(), "SELECT account_id FROM owner_accounts WHERE email=$1", o.email).Scan(&o.id); err != nil {
+		h.t.Fatal(err)
+	}
+	o.session = ids.New()
+	if _, err := h.db.Pool.Exec(context.Background(), `INSERT INTO auth_sessions(id,account_id,created_at,expires_at,last_refreshed_at,auth_method,authenticated_at)
+		VALUES($1,$2,$3,$4,$3,'EMAIL_OTP',$3)`, o.session, o.id, h.clock.now(), h.clock.now().Add(time.Hour)); err != nil {
+		h.t.Fatal(err)
+	}
+	access, _, err := h.app.Service.Access(context.Background(), o.id, o.session)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	o.access = access
 	return o
 }
 
 func (h *harness) login(o *owner, device string) (result, authResult) {
 	h.t.Helper()
-	hdr := map[string]string{}
-	if device != "" {
-		hdr["X-Device-ID"] = device
-	}
-	r := h.do(call{method: "POST", path: "/api/v1/owner/auth/login", headers: hdr, body: map[string]any{"email": o.email, "password": o.password}})
-	var a authResult
-	if r.status == 200 {
-		r.data(h.t, &a)
-	}
+	r, _ := h.auth("login", device, map[string]any{"email": o.email})
+	h.expect(r, 202, "")
+	var ch usecases.ChallengeView
+	r.data(h.t, &ch)
+	h.app.Service.Wait()
+	r, a := h.auth("otp/verify", device, map[string]any{"challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.email)})
 	if o.secureFixture && a.MFA != nil {
-		h.expect(h.do(call{method: "POST", path: "/api/v1/owner/auth/mfa/send", body: map[string]any{"mfa_token": a.MFA.MFAToken, "method": "EMAIL"}}), 202, "")
-		r = h.do(call{method: "POST", path: "/api/v1/owner/auth/mfa/verify", body: map[string]any{"mfa_token": a.MFA.MFAToken, "method": "EMAIL", "code": h.notify.lastCode(h.t, o.email)}})
+		sent, _ := h.auth("mfa/send", "", map[string]any{"mfa_token": a.MFA.MFAToken, "method": "SMS"})
+		h.expect(sent, 202, "")
+		r, a = h.auth("mfa/verify", device, map[string]any{"mfa_token": a.MFA.MFAToken, "method": "SMS", "code": h.notify.lastCode(h.t, o.phone)})
 		h.expect(r, 200, "")
-		r.data(h.t, &a)
 	}
 	return r, a
 }
 
 func (h *harness) secure(o *owner) {
 	h.t.Helper()
+	post := func(path string, status int, body map[string]any) (ch usecases.ChallengeView) {
+		h.t.Helper()
+		r := h.do(call{method: "POST", path: "/api/v1/owner" + path, token: o.access, body: body})
+		h.expect(r, status, "")
+		if status == 202 {
+			r.data(h.t, &ch)
+		}
+		return ch
+	}
 	if !o.secureFixture {
-		r := h.do(call{method: "POST", path: "/api/v1/owner/me/mfa/totp/setup", token: o.access})
-		h.expect(r, 201, "")
-		secret := h.totpSecret(o)
-		h.expect(h.do(call{method: "POST", path: "/api/v1/owner/me/mfa/totp/confirm", token: o.access, body: map[string]any{"code": totp(secret, h.clock.now(), 0)}}), 200, "")
+		ch := post("/me/phone/verification", 202, map[string]any{"phone": o.phone})
+		post("/me/phone/verification/confirm", 200, map[string]any{"challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.phone)})
+		post("/me/mfa/totp/setup", 201, nil)
+		post("/me/mfa/totp/confirm", 200, map[string]any{"code": totp(h.totpSecret(o), h.clock.now(), 0)})
 		o.secureFixture = true
 	}
-	r := h.do(call{method: "POST", path: "/api/v1/owner/auth/step-up/challenge", token: o.access, body: map[string]any{"method": "EMAIL"}})
-	h.expect(r, 202, "")
-	var ch usecases.ChallengeView
-	r.data(h.t, &ch)
-	h.expect(h.do(call{method: "POST", path: "/api/v1/owner/auth/step-up", token: o.access, body: map[string]any{"method": "EMAIL", "challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.email)}}), 200, "")
+	ch := post("/auth/step-up/challenge", 202, map[string]any{"method": "SMS"})
+	post("/auth/step-up", 200, map[string]any{"method": "SMS", "challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.phone)})
 }
 
 func (h *harness) count(sql string, args ...any) int {

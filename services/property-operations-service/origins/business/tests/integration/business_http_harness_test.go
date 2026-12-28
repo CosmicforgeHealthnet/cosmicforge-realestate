@@ -2,7 +2,6 @@ package integration
 
 import (
 	"bytes"
-	"encoding/base32"
 	"encoding/json"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/app"
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
@@ -32,10 +31,10 @@ type businessHarness struct {
 }
 
 type businessUser struct {
-	registered      businessauth.Registered
-	tokens          businessauth.Tokens
-	email, password string
-	totpSecret      []byte
+	person     businessauth.Person
+	registered businessauth.Registered
+	tokens     businessauth.Tokens
+	email      string
 }
 
 func newBusinessHTTP(t *testing.T, provider verification.API, schemas ...fs.FS) *businessHarness {
@@ -72,32 +71,22 @@ func newBusinessHTTP(t *testing.T, provider verification.API, schemas ...fs.FS) 
 
 func (h *businessHarness) user() *businessUser {
 	h.t.Helper()
-	u := &businessUser{email: "business-" + ids.New().String() + "@example.test", password: "correct horse battery"}
-	registered, err := h.service.Register(h.t.Context(), businessauth.Registration{Email: u.email, Password: u.password, DisplayName: "Test Owner", OrganisationName: "Test Business"}, ids.New().String())
-	if err != nil {
+	u := &businessUser{email: "business-" + ids.New().String() + "@example.test"}
+	u.person = businessauth.Person{ID: ids.New(), Email: u.email, DisplayName: "Test Owner"}
+	var err error
+	if u.registered, err = h.service.CreateCompany(h.t.Context(), u.person, "Test Business", ids.New().String()); err != nil {
 		h.t.Fatal(err)
 	}
-	u.registered = registered
-	logged, err := h.service.Login(h.t.Context(), businessauth.Login{Email: u.email, Password: u.password, OrganisationID: registered.OrganisationID}, "client-"+ids.New().String())
-	if err != nil {
+	if u.tokens, err = h.service.Open(h.t.Context(), u.registered.AccountID, u.registered.OrganisationID, "", nil); err != nil {
 		h.t.Fatal(err)
 	}
-	u.tokens = *logged.Tokens
 	return u
 }
 
+// secure records that the person just used their second factor.
 func (h *businessHarness) secure(u *businessUser) {
 	h.t.Helper()
-	enrolled, err := h.service.EnrolTOTP(h.t.Context(), u.registered.AccountID, u.tokens.SessionID, u.password)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	secret, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(enrolled.Secret)
-	if err != nil {
-		h.t.Fatal(err)
-	}
-	u.totpSecret = append([]byte(nil), secret...)
-	if _, err := h.service.ConfirmTOTP(h.t.Context(), u.registered.AccountID, u.tokens.SessionID, (credentials.TOTP{}).Code(secret, credentials.Step(h.service.Now()))); err != nil {
+	if err := h.service.Confirmed(h.t.Context(), u.registered.AccountID, []ids.ID{u.tokens.SessionID}, h.service.Now().UTC()); err != nil {
 		h.t.Fatal(err)
 	}
 }

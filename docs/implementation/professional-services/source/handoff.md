@@ -33,7 +33,7 @@ certified.
 | Empty | `items: []` | What the user can do next, if they have the permission |
 | Wrong input | `400 INVALID_REQUEST` or `422`, with `details[].field` | The message beside the field |
 | Signed out | `401` | Refresh once, then sign in |
-| Fresh sign-in needed | `403 STEP_UP_REQUIRED` | `POST /auth/step-up` with the password or second factor, then repeat with the same key. `MFA_REQUIRED` means that a second factor must be set up first |
+| Fresh sign-in needed | `403 STEP_UP_REQUIRED` | `POST /auth/step-up` with the second factor (or, before one is set up, the code of `POST /auth/step-up/request`), then repeat with the same key. `MFA_REQUIRED` means that a second factor must be set up first |
 | Not allowed | `403` | Who can do it; do not hide that the action exists |
 | Not eligible | `403 NOT_ELIGIBLE` | The licence, region or expiry that is missing |
 | Not found | `404` | Also used for records of others; do not say that it exists |

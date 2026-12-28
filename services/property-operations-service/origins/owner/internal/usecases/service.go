@@ -44,7 +44,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
@@ -76,7 +75,6 @@ type Policy struct {
 	ClosureCoolingOff   time.Duration
 	Activation          ActivationRule
 	RecoveryCodeCount   int
-	PasswordPolicy      passwords.Policy
 	Domain              DomainPolicy
 }
 
@@ -167,7 +165,7 @@ func DefaultPolicy() Policy {
 		CodeTTL: 10 * time.Minute, CodeMaxAttempts: 5, CodeSendLimit: 5, CodeSendWindow: time.Hour,
 		MFALoginTTL: 5 * time.Minute, MFALoginMaxAttempts: 5, MFAFallbackMethods: []string{MFASMS, MFAEmail},
 		ClosureCoolingOff: 30 * 24 * time.Hour, Activation: ActivateOnEmail, RecoveryCodeCount: 10,
-		PasswordPolicy: passwords.DefaultPolicy, Domain: DefaultDomainPolicy(),
+		Domain: DefaultDomainPolicy(),
 	}
 }
 
@@ -175,7 +173,6 @@ func DefaultPolicy() Policy {
 type Deps struct {
 	Pool         *pgxpool.Pool
 	Outbox       *outbox.Store
-	Passwords    *passwords.Hasher
 	Issuer       *auth.Issuer
 	Verifier     *auth.Verifier
 	PublicKeys   []jwt.JWK
@@ -215,10 +212,9 @@ type Deps struct {
 type Service struct {
 	walletRegistration WalletRegistrationClient
 	Deps
-	q       *db.Queries
-	audit   *audit.Recorder
-	dummyPW string
-	bg      sync.WaitGroup
+	q     *db.Queries
+	audit *audit.Recorder
+	bg    sync.WaitGroup
 }
 
 // ClosureHoldChecker reports reasons an account closure must not finalize
@@ -265,12 +261,6 @@ func New(d Deps) (*Service, error) {
 	}
 	d.Sessions.Now = d.Now
 	s := &Service{Deps: d, q: db.New(), audit: audit.NewRecorder(string(platform.IndividualOwnerService))}
-	// A real hash used to equalize timing when an account does not exist.
-	h, err := d.Passwords.Hash(context.Background(), "timing-equalizer-"+ids.New().String())
-	if err != nil {
-		return nil, err
-	}
-	s.dummyPW = h
 	return s, nil
 }
 
@@ -354,8 +344,6 @@ func truncate(s string, n int) string {
 // Security alert texts (notification template account.security_alert).
 var alertText = map[string]string{
 	"NEW_DEVICE_LOGIN":    "sign-in from an unrecognized device",
-	"PASSWORD_CHANGED":    "your password was changed",
-	"PASSWORD_RESET":      "your password was reset",
 	"MFA_ENABLED":         "two-step verification was turned on",
 	"MFA_DISABLED":        "two-step verification was turned off",
 	"RECOVERY_CODES":      "new recovery codes were generated",

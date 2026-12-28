@@ -28,6 +28,8 @@ type Me struct {
 	AccountType     string     `json:"account_type"`
 	OnboardingState string     `json:"onboarding_state"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+	Phone           *string    `json:"phone"`
+	PhoneVerifiedAt *time.Time `json:"phone_verified_at"`
 	Locale          string     `json:"locale"`
 	Timezone        string     `json:"timezone"`
 	Version         int64      `json:"version"`
@@ -37,9 +39,9 @@ func (m *Module) loadMe(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, id ids.ID) (Me, error) {
 	var me Me
-	err := q.QueryRow(ctx, `SELECT a.id,a.email,a.display_name,a.roles,a.status,p.account_type,p.onboarding_state,p.email_verified_at,p.locale,p.timezone,p.version
+	err := q.QueryRow(ctx, `SELECT a.id,a.email,a.display_name,a.roles,a.status,p.account_type,p.onboarding_state,p.email_verified_at,a.phone,a.phone_verified_at,p.locale,p.timezone,p.version
 		FROM domain_accounts a JOIN account_profiles p ON p.account_id=a.id WHERE a.id=$1`, id).
-		Scan(&me.ID, &me.Email, &me.DisplayName, &me.Roles, &me.Status, &me.AccountType, &me.OnboardingState, &me.EmailVerifiedAt, &me.Locale, &me.Timezone, &me.Version)
+		Scan(&me.ID, &me.Email, &me.DisplayName, &me.Roles, &me.Status, &me.AccountType, &me.OnboardingState, &me.EmailVerifiedAt, &me.Phone, &me.PhoneVerifiedAt, &me.Locale, &me.Timezone, &me.Version)
 	return me, err
 }
 

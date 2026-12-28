@@ -40,13 +40,13 @@ func (c *Capture) SetFail(err error) {
 	c.mu.Unlock()
 }
 
-// Messages returns the mail sent to email with template (all when empty).
-func (c *Capture) Messages(email, template string) []identity.Mail {
+// Messages returns the mail sent to an address or number with template (all when empty).
+func (c *Capture) Messages(destination, template string) []identity.Mail {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	var out []identity.Mail
 	for _, m := range c.msgs {
-		if m.Email == email && (template == "" || m.Template == template) {
+		if m.Destination == destination && (template == "" || m.Template == template) {
 			out = append(out, m)
 		}
 	}

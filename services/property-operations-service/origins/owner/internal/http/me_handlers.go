@@ -113,20 +113,6 @@ func (h *Handler) confirmPhone(w http.ResponseWriter, r *http.Request) {
 	h.confirmContact("phone")(w, r)
 }
 
-type changePasswordRequest struct {
-	CurrentPassword string `json:"current_password"`
-	NewPassword     string `json:"new_password"`
-}
-
-func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
-	var b changePasswordRequest
-	if err := decode(w, r, &b); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	write(w, r, http.StatusNoContent, nil, h.svc.ChangePassword(r.Context(), ownerSubject(r), b.CurrentPassword, b.NewPassword, clientInfo(r)))
-}
-
 func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.ListSessions(r.Context(), ownerSubject(r))
 	write(w, r, http.StatusOK, v, err)

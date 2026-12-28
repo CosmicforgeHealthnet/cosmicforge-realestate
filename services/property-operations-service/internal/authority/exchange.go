@@ -35,6 +35,13 @@ type OriginProof struct {
 // source session and a previously approved alias. It consumes the source
 // token identifier once and stores only the refresh token's hash.
 func (s *Store) Exchange(ctx context.Context, proof OriginProof, lifetime time.Duration, enroll bool) (sessions.Issued, error) {
+	return s.ExchangeWith(ctx, proof, nil, lifetime, enroll)
+}
+
+// ExchangeWith also attaches an earlier company sign-in that a new person proved
+// during set-up. If that sign-in already had a canonical account, the person
+// continues with it, so nothing they had there is lost.
+func (s *Store) ExchangeWith(ctx context.Context, proof OriginProof, company *OriginProof, lifetime time.Duration, enroll bool) (sessions.Issued, error) {
 	if !proof.valid() || lifetime <= 0 {
 		return sessions.Issued{}, ErrUnavailable
 	}
@@ -44,7 +51,7 @@ func (s *Store) Exchange(ctx context.Context, proof OriginProof, lifetime time.D
 		if err != nil {
 			return err
 		}
-		account, err := findOrEnroll(ctx, tx, proof, enroll)
+		account, err := findOrEnroll(ctx, tx, proof, company, enroll)
 		if err != nil {
 			return err
 		}

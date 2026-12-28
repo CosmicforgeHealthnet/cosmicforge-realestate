@@ -134,13 +134,25 @@ def supply_terms(direct):
         fields["supplier_price_id"] = UUID
     return {"type":"object","properties":fields,"required":[k for k in fields if k!="supplier_price_id"],"additionalProperties":False}
 
+EMAIL = {"type": "string", "format": "email", "maxLength": 254}
+PHONE = {"type": "string", "pattern": "^\\+[1-9][0-9]{7,14}$", "description": "International (E.164) form, such as +2348012345678."}
+CODE = {"type": "string", "pattern": "^[0-9]{6}$"}
 ACCOUNT = [
-    ("POST", "/auth/register", "public", "Register an account of this domain (no privileged role is self-granted).", {"email": S, "password": S, "display_name": S}, 201),
-    ("POST", "/auth/login", "public", "Log in; returns access and refresh tokens.", {"email": S, "password": S}, 200),
+    ("POST", "/auth/register", "public", "Start an account of this domain with an email address and a phone number (no privileged role is self-granted). A one-time code goes to the email address; the account exists once /auth/otp/verify accepts it. The answer never says whether the address already has an account.", {"email": EMAIL, "phone": PHONE, "display_name": S}, 202),
+    ("POST", "/auth/login", "public", "Ask for a one-time sign-in code by email, or by SMS to a confirmed phone number. There are no passwords. The answer is the same for unknown and suspended accounts.", {"email": EMAIL, "phone": PHONE}, 202),
+    ("POST", "/auth/otp/verify", "public", "Exchange a one-time code for access and refresh tokens. A code works once, for ten minutes and five attempts.", {"challenge_id": UUID, "code": CODE}, 200),
     ("POST", "/auth/refresh", "public", "Rotate the refresh token (reuse revokes the session).", {"refresh_token": S}, 200),
     ("GET", "/me", "account", "The authenticated account of this domain.", None, 200),
     ("POST", "/auth/logout", "account", "Revoke the current session.", None, 200),
+    ("POST", "/auth/contact", "account", "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.", {"email": EMAIL, "phone": PHONE}, 202),
+    ("POST", "/auth/contact/verify", "account", "Confirm the new contact point with its code. Every other session ends and the previous email address is told.", {"challenge_id": UUID, "code": CODE}, 204),
 ]
+
+
+def account_routes(cfg):
+    """The shared account routes, less those the domain documents itself."""
+    own = {(m, p) for m, p, *_ in cfg["routes"]}
+    return [r for r in ACCOUNT if (r[0], r[1]) not in own]
 
 SERVICES = {
     "marketplace": {
@@ -381,13 +393,13 @@ SERVICES = {
         "routes": [
             ("POST", "/auth/recovery", "public", "Recover only the same active identity through its existing email. Optionally request independent assistance. A review does not grant access or change the address.", {"email":{"type":"string","format":"email"},"request_review":B}, 202),
             ("POST", "/auth/recovery/verify", "public", "Revoke prior sessions and issue a new verified session.", {"challenge_id":UUID,"code":S}, 200),
-            ("POST", "/auth/otp/request", "public", "Request a single-use email sign-in code for a new or returning account. Returns a challenge ID and resend cooldown.", {"email": {"type": "string", "format": "email"}, "purpose": {"type": "string", "enum": ["ACCESS", "REGISTER", "LOGIN"]}}, 202),
-            ("POST", "/auth/otp/verify", "public", "Exchange a valid email verification code for access and refresh tokens. New identities receive no Provider roles until approved.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
+            ("POST", "/auth/otp/request", "public", "Request a single-use email sign-in code for an existing account; new people use /auth/register. Returns a challenge ID and resend cooldown.", {"email": {"type": "string", "format": "email"}, "purpose": {"type": "string", "enum": ["ACCESS", "REGISTER", "LOGIN"]}}, 202),
+            ("POST", "/auth/otp/verify", "public", "Exchange a valid email verification code for access and refresh tokens. Accepts codes from /auth/register, /auth/login and /auth/otp/request. New identities receive no Provider roles until approved.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
             ("GET", "/auth/sessions", "account", "List active sessions for the authenticated account.", None, 200),
             ("DELETE", "/auth/sessions/{id}", "account", "Revoke one session owned by the authenticated account.", None, 204),
             ("POST", "/auth/logout-all", "account", "Revoke every session owned by the authenticated account.", None, 204),
             ("POST", "/auth/email-change", "account", "Request a new address code after current mailbox step-up.", {"email":{"type":"string","format":"email"}}, 202),
-            ("POST", "/auth/email-change/verify", "account", "Confirm the new mailbox, retire password access and sign out all sessions.", {"challenge_id":UUID,"code":S}, 204),
+            ("POST", "/auth/email-change/verify", "account", "Confirm the new mailbox, and sign out all sessions.", {"challenge_id":UUID,"code":S}, 204),
             ("POST", "/auth/step-up/request", "account", "Send a short-lived verification code bound to the current session.", None, 202),
             ("POST", "/auth/step-up/verify", "account", "Verify a code for the current session. A step-up code cannot be exchanged for sign-in tokens.", {"challenge_id": UUID, "code": {"type": "string", "pattern": "^[0-9]{6}$"}}, 200),
             ("GET", "/onboarding/{id}/requirements", "account", "Read current common and category evidence, schema versions and next actions for this application.", None, 200),
@@ -1482,7 +1494,7 @@ def project_photo_schema(op, internal=False):
 
 def openapi(domain, cfg):
     paths = {}
-    for method, path, auth, summary, body, status in ACCOUNT + cfg["routes"]:
+    for method, path, auth, summary, body, status in account_routes(cfg) + cfg["routes"]:
         op = {"summary": summary, "operationId": (domain + method + path).replace("/", "_").replace("{", "").replace("}", "").replace("-", "_"),
               "responses": {str(status): {"description": "Success", "content": {"application/json": {"schema": envelope()}}},
                             "default": {"description": "Platform error envelope", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}}}
@@ -1605,7 +1617,7 @@ def openapi(domain, cfg):
             if path.endswith("/schema"):
                 params.append({"name": "version", "in": "query", "schema": I})
         if method != "GET":
-            keys_optional = ("/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/login", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
+            keys_optional = ("/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
             params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT", "PATCH") and path not in keys_optional, "schema": S})
         if domain == "artisan" and path=="/vendor/product-revisions":
             params.append({"name":"cursor","in":"query","schema":UUID})
@@ -1636,6 +1648,10 @@ def openapi(domain, cfg):
             op["parameters"] = params
         if body:
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": schema(body)}}}
+            if path in ("/auth/login", "/auth/contact"):
+                op["requestBody"]["content"]["application/json"]["schema"].update(oneOf=[{"required": ["email"]}, {"required": ["phone"]}])
+            if path == "/auth/register":
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
             if source and source["request"].get("required"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = source["request"]["required"]
             if domain == "artisan" and path in ("/artisan/jobs/{id}/assign-crew", "/artisan/jobs/{id}/replace-worker", "/artisan/jobs/{id}/timesheets", "/artisan/manpower/requests/{id}/accept", "/vendor/promotions", "/artisan/assignments/{id}/timesheets", "/artisan/timesheets/{id}/review", "/memberships/{id}/qualifications", "/memberships/{id}/shifts", "/artisan/bookings/{id}/assign-crew", "/artisan/assignments/{id}/arrive", "/artisan/assignments/{id}/depart", "/workspaces/{id}/invitations", "/invitations/{id}/accept", "/invitations/{id}/decline", "/memberships/{id}/revoke"):
@@ -1865,7 +1881,7 @@ def event_schema(domain, cfg, etype, spec):
 def postman(domain, cfg, prefix=None):
     prefix = prefix or domain
     items = []
-    for method, path, auth, summary, body, _ in ACCOUNT + cfg["routes"]:
+    for method, path, auth, summary, body, _ in account_routes(cfg) + cfg["routes"]:
         headers = [{"key": "Content-Type", "value": "application/json"}]
         if auth != "public":
             headers.append({"key": "Authorization", "value": "Bearer {{" + domain.replace("-", "_") + "_access_token}}"})
@@ -2017,10 +2033,10 @@ def main():
         folder["item"] = postman(domain, cfg, cfg.get("public_alias"))
         if cfg.get("public_alias"):
             folder["item"].append({"name": "Legacy Artisan routes", "item": postman(domain, cfg)})
-        total += len(ACCOUNT) + len(cfg["routes"]) + len(cfg["internal"])
+        total += len(account_routes(cfg)) + len(cfg["routes"]) + len(cfg["internal"])
         if reg:
             merge_registry(domain, reg, public_doc, internal_doc, folder)
-            documented = {(m, p) for m, p, *_ in ACCOUNT + cfg["routes"]}
+            documented = {(m, p) for m, p, *_ in account_routes(cfg) + cfg["routes"]}
             total += sum(op["audience"] == "internal" or (op["method"], op["path"]) not in documented for op in reg["operations"])
         outputs[ROOT / "contracts/public/openapi" / (domain + ".yaml")] = json.dumps(public_doc, indent=2) + "\n"
         if internal_doc:

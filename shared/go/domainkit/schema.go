@@ -7,3 +7,9 @@ import _ "embed"
 //
 //go:embed schema/00001_platform.sql
 var BaseMigration string
+
+// PasswordlessMigration replaces passwords with one-time codes. Each service
+// that uses Accounts for sign-in applies it byte-identical under its own number.
+//
+//go:embed schema/passwordless.sql
+var PasswordlessMigration string

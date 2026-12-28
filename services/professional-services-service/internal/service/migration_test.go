@@ -83,7 +83,8 @@ func TestPSMigrationPopulatedUpgrade(t *testing.T) {
 		if err := migrate.Up(t.Context(), db, migrations.FS); err != nil {
 			t.Fatal(err)
 		}
-		is(len(states), `SELECT count(*) FROM domain_accounts WHERE status='ACTIVE' AND password_hash='hash'`)
+		is(len(states), `SELECT count(*) FROM domain_accounts WHERE status='ACTIVE'`)
+		is(0, `SELECT count(*) FROM information_schema.columns WHERE table_name='domain_accounts' AND column_name='password_hash'`)
 		is(len(states), `SELECT count(*) FROM workspaces WHERE kind='PERSONAL'`)
 		is(len(states), `SELECT count(*) FROM credentials c JOIN professional_profiles p ON p.id=c.id AND p.account_id=c.account_id AND p.license_number=c.licence_number AND p.verification_id IS NOT DISTINCT FROM c.verification_id AND p.expires_at IS NOT DISTINCT FROM c.expires_at WHERE c.legacy`)
 		is(1, `SELECT count(*) FROM credentials WHERE quarantined`)
@@ -194,6 +195,12 @@ func TestPSMigrationInterruptionAndRestore(t *testing.T) {
 		exec(`INSERT INTO outbox_events(event_id,event_type,producer,aggregate_type,aggregate_id,subject,payload,occurred_at,published_at) VALUES($1,'professional.project_progress.changed.v1','professional-services-service','project_progress',$2,'realestate.professional.project_progress.changed.v1','{}',now(),`+published+`)`, ids.New(), contract)
 	}
 	columns := columnsOf(t, db)
+	// Password hashes are the one thing the upgrade removes on purpose.
+	kept := strings.Replace(columns["domain_accounts"], "password_hash,", "", 1)
+	if kept == columns["domain_accounts"] {
+		t.Fatal("the old schema had no password hashes")
+	}
+	columns["domain_accounts"] = kept
 	was := fingerprint(t, db, columns)
 
 	// The deployment dies inside a migration, after some of its statements.
@@ -230,7 +237,7 @@ func TestPSMigrationInterruptionAndRestore(t *testing.T) {
 	// A process of the version before still writes its own way for a while:
 	// the new model follows, and trusts it no further than it did before.
 	late := ids.New()
-	exec(`INSERT INTO domain_accounts(id,email,password_hash,display_name) VALUES($1,$2,'hash','Late person')`, late, late.String()+"@old.test")
+	exec(`INSERT INTO domain_accounts(id,email,display_name) VALUES($1,$2,'Late person')`, late, late.String()+"@old.test")
 	exec(`INSERT INTO professional_profiles(account_id,id,profession,license_number,state) VALUES($1,$2,'LAWYER','LIC-LATE','UNVERIFIED')`, late, ids.New())
 	exec(`UPDATE professional_profiles SET state='PENDING',verification_id=$2,version=version+1 WHERE account_id=$1`, late, ids.New())
 	var mirrored string

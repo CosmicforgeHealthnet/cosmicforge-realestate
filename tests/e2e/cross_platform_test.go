@@ -338,19 +338,19 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
 			"BUSINESS_INVITATION_ACCEPT_URL", "https://business.cosmicforge.test/invitations/accept", "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService],
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]},
-		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
+		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
 		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 			"ADMIN_SERVICE_URL", p.internal[platform.AdminService], "PM_SWEEP_INTERVAL", "1s", "PM_INVITATION_ACCEPT_URL", "https://manager.cross.test/invitations/accept", "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng"),
-		platform.ArtisanService: append(userTokens(platform.ArtisanService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService]),
+		platform.ArtisanService: append(userTokens(platform.ArtisanService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService]),
 		platform.ProfessionalServicesService: append(userTokens(platform.ProfessionalServicesService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService],
 			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PROFESSIONAL_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)),
 			"PROFESSIONAL_REPORT_SIGNING_KEY_ID", "reports-cross", "PROFESSIONAL_REPORT_SIGNING_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{8}, 32)),
 			"PROFESSIONAL_WEBHOOK_SECRET_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{9}, 32))),
-		platform.AdminService: append(userTokens(platform.AdminService), "ADMIN_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(p.adminMFAKey), "ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-cross",
+		platform.AdminService: append(userTokens(platform.AdminService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "ADMIN_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(p.adminMFAKey), "ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-cross",
 			// Test bootstrap of admin identities only (roles granted at
 			// registration); every financial-policy action goes through the
 			// Admin API with maker-checker and MFA.

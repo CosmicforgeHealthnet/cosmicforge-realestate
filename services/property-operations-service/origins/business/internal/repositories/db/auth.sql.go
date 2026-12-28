@@ -45,20 +45,6 @@ func (q *Queries) CreateAccount(ctx context.Context, db DBTX, arg CreateAccountP
 	return err
 }
 
-const createCredential = `-- name: CreateCredential :exec
-INSERT INTO business_credentials(account_id,password_hash) VALUES($1,$2)
-`
-
-type CreateCredentialParams struct {
-	AccountID    ids.ID
-	PasswordHash string
-}
-
-func (q *Queries) CreateCredential(ctx context.Context, db DBTX, arg CreateCredentialParams) error {
-	_, err := db.Exec(ctx, createCredential, arg.AccountID, arg.PasswordHash)
-	return err
-}
-
 const createRefreshToken = `-- name: CreateRefreshToken :exec
 INSERT INTO business_refresh_tokens(id,session_id,token_hash,issued_at,expires_at) VALUES($1,$2,$3,$4,$5)
 `
@@ -126,31 +112,6 @@ func (q *Queries) GetAccount(ctx context.Context, db DBTX, id ids.ID) (BusinessA
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getAccountCredential = `-- name: GetAccountCredential :one
-SELECT a.id,a.email,a.display_name,a.status,c.password_hash FROM business_accounts a JOIN business_credentials c ON c.account_id=a.id WHERE a.email=$1
-`
-
-type GetAccountCredentialRow struct {
-	ID           ids.ID
-	Email        string
-	DisplayName  string
-	Status       string
-	PasswordHash string
-}
-
-func (q *Queries) GetAccountCredential(ctx context.Context, db DBTX, email string) (GetAccountCredentialRow, error) {
-	row := db.QueryRow(ctx, getAccountCredential, email)
-	var i GetAccountCredentialRow
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.DisplayName,
-		&i.Status,
-		&i.PasswordHash,
 	)
 	return i, err
 }

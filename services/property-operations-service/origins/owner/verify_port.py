@@ -26,6 +26,10 @@ ADDITIONS = {"owner.go", "sign_in.go", "internal/usecases/managed_session.go", "
              "internal/http/professional_client.go", "internal/usecases/professional_client.go"}
 
 
+IDENTITY = runpy.run_path(str(HERE.parent / "one_identity.py"))
+REWRITTEN, REMOVED, ADDED = (IDENTITY[k]["owner"] for k in ("REWRITTEN", "REMOVED", "ADDED"))
+
+
 def normalize(data):
     return data.replace(b"\r\n", b"\n")
 
@@ -139,9 +143,11 @@ def main():
                 if expected.count(read) != 2:
                     raise SystemExit("Review the Owner verification projection reads")
                 expected = expected.replace(read, read.replace(b"s.Pool", b"s.dbq(ctx)"))
+            if path in REMOVED:
+                continue
             expected = passport("owner", path, expected)
             current = normalize((HERE / path).read_bytes())
-            if path not in COMPOSITION and current != expected:
+            if path not in COMPOSITION | REWRITTEN and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")
             covered.add(path)
     actual = {
@@ -150,9 +156,9 @@ def main():
         if file.suffix in {".go", ".sql"} and file.is_file()
     }
     provider = runpy.run_path(str(HERE.parent / "verify_provider_tests.py"))["verify"]("owner")
-    if actual != covered | ADDITIONS | provider:
+    if actual != covered | ADDITIONS | ADDED | provider:
         raise SystemExit("Owner origin file inventory differs from the pinned source port")
-    if len(covered) != 233 or sum(path.endswith(".sql") for path in covered) != 41:
+    if len(covered) != 232 or sum(path.endswith(".sql") for path in covered) != 41:
         raise SystemExit("Owner origin source or migration coverage changed")
     print(f"{PIN} {len(covered)} ported files including 41 migrations and all source test files")
 

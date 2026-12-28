@@ -2,31 +2,27 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/repositories/db"
+	sharedauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
 )
 
-// StepUpWindow is how long a second factor counts as recent for a company.
-const StepUpWindow = 5 * time.Minute
-
 // OpenManaged opens one company session each for a person whom canonical
 // sign-in authenticated. Their tokens are discarded, so only the server can
-// use them. mfaAt is when the person last used a second factor. If they did so
-// for another identity, every sensitive company action still asks for this
-// account's own factor.
-func (s *Service) OpenManaged(ctx context.Context, account ids.ID, organisations []ids.ID, mfaAt time.Time, sameIdentity bool, expires time.Time) (map[ids.ID]ids.ID, error) {
+// use them. mfaAt is when the person last used their second factor. The account is
+// now part of that one identity: a second factor it had of its own is retired,
+// and notices go to the person's current address.
+func (s *Service) OpenManaged(ctx context.Context, account ids.ID, organisations []ids.ID, email string, mfaAt, expires time.Time) (map[ids.ID]ids.ID, error) {
 	out := make(map[ids.ID]ids.ID, len(organisations))
 	now := s.Now().UTC()
-	if !sameIdentity {
-		mfaAt = mfaAt.Add(-StepUpWindow)
-	}
 	if len(organisations) == 0 || mfaAt.After(now) || !expires.After(now) {
 		return nil, apperrors.PermissionDenied("Organisation access denied.")
 	}
@@ -34,6 +30,12 @@ func (s *Service) OpenManaged(ctx context.Context, account ids.ID, organisations
 		device := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO business_devices(id,account_id,label,platform,risk_flags) SELECT $1,id,'Property Operations sign-in','',jsonb_build_array('CANONICAL_SIGN_IN')
  FROM business_accounts WHERE id=$2 AND status='ACTIVE'`, device, account); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE business_mfa_methods SET status='REMOVED',removed_at=$2,encrypted_secret=''::bytea WHERE account_id=$1 AND status<>'REMOVED'`, account, now); err != nil {
+			return err
+		}
+		if err := contacted(ctx, tx, account, email); err != nil {
 			return err
 		}
 		for _, org := range organisations {
@@ -55,6 +57,69 @@ func (s *Service) OpenManaged(ctx context.Context, account ids.ID, organisations
 		return s.record(ctx, tx, &account, "CANONICAL_SIGN_IN", device)
 	})
 	return out, err
+}
+
+// Contacted sends the account's notices to the person's current address. An
+// address that another account still has stays with that account.
+func (s *Service) Contacted(ctx context.Context, account ids.ID, email string) error {
+	return database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		return contacted(ctx, tx, account, email)
+	})
+}
+
+func contacted(ctx context.Context, tx pgx.Tx, account ids.ID, email string) error {
+	_, err := tx.Exec(ctx, `UPDATE business_accounts a SET email=$2,version=version+1,updated_at=now() WHERE id=$1 AND email<>$2 AND $2<>'' AND NOT EXISTS(SELECT 1 FROM business_accounts o WHERE o.email=$2)`, account, email)
+	return err
+}
+
+// Confirmed records a step-up on the sessions that canonical sign-in opened.
+func (s *Service) Confirmed(ctx context.Context, account ids.ID, sessionIDs []ids.ID, at time.Time) error {
+	return database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE business_sessions SET mfa_at=$3 WHERE account_id=$1 AND id=ANY($2) AND revoked_at IS NULL`, account, sessionIDs, at)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return s.record(ctx, tx, &account, "MFA_STEP_UP", sessionIDs[0])
+	})
+}
+
+// Holder finds the active company account that has this address.
+func (s *Service) Holder(ctx context.Context, email string) (ids.ID, string, error) {
+	var id ids.ID
+	var name string
+	err := s.Pool.QueryRow(ctx, `SELECT id,display_name FROM business_accounts WHERE email=$1 AND status='ACTIVE'`, email).Scan(&id, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return id, name, err
+}
+
+// Created finds the active company account that was created for this person.
+func (s *Service) Created(ctx context.Context, person ids.ID) (ids.ID, error) {
+	var id ids.ID
+	err := s.Pool.QueryRow(ctx, `SELECT id FROM business_accounts WHERE person_id=$1 AND status='ACTIVE'`, person).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return id, err
+}
+
+// Access issues a short access token for one live session that canonical
+// sign-in opened. It cannot be refreshed: it ends with the canonical session.
+func (s *Service) Access(ctx context.Context, account, session ids.ID) (string, time.Time, error) {
+	live, err := s.q.GetLiveSession(ctx, s.Pool, db.GetLiveSessionParams{ID: session, AccountID: account})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", time.Time{}, apperrors.InvalidToken()
+	}
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	in := sharedauth.IssueRequest{Subject: account, SessionID: session}
+	if live.OrganisationID != nil {
+		in.OrganizationID = *live.OrganisationID
+	}
+	token, claims, err := s.Issuer.Issue(in)
+	return token, claims.ExpiresAt.Time(), err
 }
 
 // CloseManaged ends sessions that canonical sign-in opened.

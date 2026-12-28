@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import tarfile
 
@@ -15,6 +16,7 @@ PIN = "12ede77a2df4c784309bd038a1b513e91fbe387f"
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 PREFIX = "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/"
+REWRITTEN = runpy.run_path(str(HERE / "one_identity.py"))["REWRITTEN"]
 HOST = PREFIX + "property-operations-service/"
 ORIGINS = {"owner": "individual-owner-service", "business": "business-operations-service"}
 MATRIX = "docs/implementation/vendor-artisan-requirements-matrix.json"
@@ -178,7 +180,7 @@ def verify(origin, seed=False):
             dest.parent.mkdir(parents=True, exist_ok=True)
             with dest.open("x", encoding="utf-8", newline="\n") as f:
                 f.write(expected)
-        if not dest.is_file() or dest.read_text(encoding="utf-8") != expected:
+        if not dest.is_file() or "tests/integration/" + filename not in REWRITTEN[origin] and dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
         "owner": {"payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},

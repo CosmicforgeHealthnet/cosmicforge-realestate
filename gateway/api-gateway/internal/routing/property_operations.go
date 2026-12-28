@@ -25,15 +25,18 @@ func propertyOperationsRoutes() []Route {
 			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},
 		})
 	}
-	// Sign-in and set-up carry credentials or a set-up token in the body. The
-	// service alone checks them with the identity that owns the password.
+	// Sign-in and set-up carry a one-time code or a set-up token in the body. The
+	// service alone checks them. The password routes only say that they are gone.
 	for action, mode := range map[string]AuthMode{
-		"register": AuthOptional, "login": AuthOptional, "mfa/send": AuthOptional, "mfa/verify": AuthOptional,
+		"register": AuthOptional, "login": AuthOptional, "otp/verify": AuthOptional, "mfa/send": AuthOptional, "mfa/verify": AuthOptional,
 		"setup/email/send": AuthOptional, "setup/email/confirm": AuthOptional,
 		"setup/mfa/start": AuthOptional, "setup/mfa/confirm": AuthOptional, "setup/complete": AuthOptional,
-		"password/forgot": AuthOptional, "password/reset": AuthOptional, "password/change": AuthRequired,
+		"setup/company/start": AuthOptional, "setup/company": AuthOptional,
+		"password/forgot": AuthOptional, "password/reset": AuthOptional, "password/change": AuthOptional,
 		"step-up": AuthRequired, "step-up/challenge": AuthRequired,
-		"identities/login": AuthRequired, "identities/verify": AuthRequired, "invitations/accept": AuthOptional,
+		"identities/login": AuthRequired, "identities/verify": AuthRequired, "invitations/accept": AuthRequired,
+		"phone/start": AuthRequired, "phone/confirm": AuthRequired, "email/start": AuthRequired, "email/confirm": AuthRequired,
+		"origin-access": AuthRequired,
 	} {
 		routes = append(routes, Route{
 			Name:   "property-operations-auth-" + strings.ReplaceAll(action, "/", "-"),
@@ -42,7 +45,7 @@ func propertyOperationsRoutes() []Route {
 			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},
 		})
 	}
-	for _, view := range []string{"account", "workspaces", "properties", "personal", "business"} {
+	for _, view := range []string{"account", "companies", "workspaces", "properties", "personal", "business"} {
 		prefix := propertyOperationsPrefix + view + "/"
 		routes = append(routes, Route{
 			Name: "property-operations-" + view, Prefix: prefix,

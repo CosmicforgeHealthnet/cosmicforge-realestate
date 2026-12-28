@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-83 tables across 25 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+83 tables across 26 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -14,9 +14,9 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 |---|---|---|---|
 | `account_profiles` | IMPLEMENTED | `account_profiles` |  |
 | `account_verifications` | EQUIVALENT | `verification_refs` |  |
-| `credential_refs` | NOT_APPLICABLE | `email_otp_challenges` | A1: no stored credentials; one-time codes only |
+| `credential_refs` | NOT_APPLICABLE | `otp_challenges` | A1: no stored credentials; one-time codes only |
 | `verification_refs` | IMPLEMENTED | `verification_refs` |  |
-| `mfa_methods` | NOT_APPLICABLE | `email_otp_challenges`, `auth_sessions` | A1: step-up is an email code (auth_sessions.step_up_at) |
+| `mfa_methods` | NOT_APPLICABLE | `otp_challenges`, `auth_sessions` | A1: step-up is an email code (auth_sessions.step_up_at) |
 | `devices` | EQUIVALENT | `auth_devices` |  |
 | `recovery_challenges` | NOT_APPLICABLE | - | A1 |
 | `security_events` | IMPLEMENTED | `security_events` |  |
@@ -190,8 +190,8 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
-| `POST /auth/register` | IMPLEMENTED | `POST /auth/register` | A1: starts the email one-time-code registration |
-| `POST /auth/login` | EQUIVALENT | `POST /auth/otp/request`, `POST /auth/otp/verify` | A1: sign-in is an email one-time code |
+| `POST /auth/register` | IMPLEMENTED | `POST /auth/register` | A1: starts registration with an email address and a phone number; the code goes to the address |
+| `POST /auth/login` | EQUIVALENT | `POST /auth/otp/request`, `POST /auth/otp/verify` | A1: sign-in is a one-time code by email or, once the number is confirmed, by SMS |
 | `POST /auth/refresh` | IMPLEMENTED | `POST /auth/refresh` |  |
 | `POST /auth/logout` | IMPLEMENTED | `POST /auth/logout`, `POST /auth/logout-all` |  |
 | `POST /auth/verification/request` | EQUIVALENT | `POST /auth/otp/request` | A1: the code proves the address |

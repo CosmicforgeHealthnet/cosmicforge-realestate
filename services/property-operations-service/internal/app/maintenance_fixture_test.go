@@ -121,10 +121,10 @@ func TestCanonicalMaintenanceOriginFixture(t *testing.T) {
 		t.Helper()
 		session, party, workspace := ids.New(), ids.New(), ids.New()
 		exec(`INSERT INTO po_owner.owner_accounts
-   (account_id,status,email,email_verified_at,display_name,password_hash,password_changed_at,mfa_enabled,status_changed_at,created_at,updated_at)
-   VALUES($1,'ACTIVE',$2,now(),'Synthetic principal','$argon2id$fixture',now(),true,now(),now(),now())`, person, person.String()+"@example.invalid")
+   (account_id,status,email,email_verified_at,display_name,mfa_enabled,status_changed_at,created_at,updated_at)
+   VALUES($1,'ACTIVE',$2,now(),'Synthetic principal',true,now(),now(),now())`, person, person.String()+"@example.invalid")
 		exec(`INSERT INTO po_owner.auth_sessions(id,account_id,created_at,expires_at,last_refreshed_at,auth_method,authenticated_at,mfa_method)
-   VALUES($1,$2,now(),now()+interval '1 hour',now(),'PASSWORD',now(),'TOTP')`, session, person)
+   VALUES($1,$2,now(),now()+interval '1 hour',now(),'EMAIL_OTP',now(),'TOTP')`, session, person)
 		issued, err := authority.New(pool).Exchange(ctx, authority.OriginProof{Origin: authority.Owner, AccountID: person, SessionID: session, TokenID: ids.New(), ExpiresAt: time.Now().Add(time.Minute)}, time.Hour, true)
 		if err != nil {
 			t.Fatal(err)

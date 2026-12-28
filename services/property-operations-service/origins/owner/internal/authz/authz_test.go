@@ -24,8 +24,12 @@ func TestSensitiveRulesRequireAnIndependentRecentFactor(t *testing.T) {
 	if d := e.Authorize(context.Background(), s, ActPayoutWrite, Resource{}); d.Code != "MFA_REQUIRED" {
 		t.Fatal("phone first factor reused as second factor", d)
 	}
-	s.Account.AuthMethod = "PASSWORD"
-	s.Account.StepUpMethod = "PASSWORD"
+	s.Account.AuthMethod = "EMAIL_OTP"
+	s.Account.StepUpMethod = "EMAIL"
+	if d := e.Authorize(context.Background(), s, ActPayoutWrite, Resource{}); d.Code != "MFA_REQUIRED" {
+		t.Fatal("email first factor reused as second factor", d)
+	}
+	s.Account.StepUpMethod = ""
 	if d := e.Authorize(context.Background(), s, ActPayoutWrite, Resource{}); d.Code != "MFA_REQUIRED" {
 		t.Fatal("enrollment alone accepted", d)
 	}

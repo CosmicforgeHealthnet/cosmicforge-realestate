@@ -112,9 +112,10 @@ func (m *Module) stepUpCurrent(ctx context.Context) error {
 
 // startSession records the device (alerting on a new one) and opens a
 // session for an ACTIVE account.
-func (m *Module) startSession(ctx context.Context, accountID ids.ID, email string, c client) (Tokens, error) {
+func (m *Module) startSession(ctx context.Context, accountID ids.ID, c client) (Tokens, error) {
 	var deviceID ids.ID
 	var fresh bool
+	var email string
 	err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `INSERT INTO auth_devices(id,account_id,device_key_hash,name,platform,user_agent) VALUES($1,$2,$3,$4,$5,$6)
 			ON CONFLICT (account_id,device_key_hash) DO UPDATE SET last_seen_at=now(), user_agent=EXCLUDED.user_agent,
@@ -122,6 +123,9 @@ func (m *Module) startSession(ctx context.Context, accountID ids.ID, email strin
 			  revoked_at=NULL
 			RETURNING id, (xmax=0)`, ids.New(), accountID, c.DeviceKey, c.DeviceName, c.Platform, c.UserAgent).Scan(&deviceID, &fresh)
 		if err != nil {
+			return err
+		}
+		if err = tx.QueryRow(ctx, `SELECT email FROM domain_accounts WHERE id=$1`, accountID).Scan(&email); err != nil {
 			return err
 		}
 		if fresh {

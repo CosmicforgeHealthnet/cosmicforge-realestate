@@ -818,7 +818,7 @@ func (m *Module) accept(c *core.C, _ core.None) (Member, error) {
 	if err != nil {
 		return Member{}, err
 	}
-	if confirmed, err := c.Exists(`domain_accounts WHERE id=$1 AND (email_confirmed_at IS NOT NULL OR password_hash<>'')`, c.P.Account); err != nil || !confirmed {
+	if confirmed, err := c.Exists(`domain_accounts WHERE id=$1 AND (email_verified_at IS NOT NULL)`, c.P.Account); err != nil || !confirmed {
 		return Member{}, errors.Join(err, core.Denied("EMAIL_NOT_CONFIRMED", "Confirm your email address first."))
 	}
 	var id ids.ID

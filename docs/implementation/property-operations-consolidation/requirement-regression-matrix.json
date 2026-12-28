@@ -11120,8 +11120,7 @@
       ],
       "entity_map": [
         "property_manager_db.account_profiles",
-        "property_manager_db.domain_accounts",
-        "property_manager_db.email_otp_challenges"
+        "property_manager_db.domain_accounts"
       ],
       "migration_transform": "Separate Property Manager database",
       "authorization": null,
@@ -11140,7 +11139,7 @@
         ],
         "generated": {
           "target_module": "b78559592c2aaff5c71c404496e15b63bf0ac69bc960d85266e0ac3a85f83dee",
-          "entity_map": "3dd9f95f949712c63ee4b4437f6026db73e36ec1180745d3d358a3834834501f",
+          "entity_map": "f2847d480975ca5154079af28e6cb6c6bd8d21600daffa41293dedaf1590c435",
           "migration_transform": "2089e8b84d0453e7f3f2ceecbc97d0b4f6611ba0c49ffa4c77af8b0eb33fad55",
           "legacy_operations": "854f5a3eca8460deb5efad49a62cc2c81fa959146853b2487d89006704a5dddf",
           "target_operations": "854f5a3eca8460deb5efad49a62cc2c81fa959146853b2487d89006704a5dddf",
@@ -11167,10 +11166,8 @@
         "POST /api/v1/property-manager/auth/otp/request",
         "POST /api/v1/property-manager/auth/otp/verify"
       ],
-      "entity_map": [
-        "property_manager_db.email_otp_challenges"
-      ],
-      "migration_transform": "Separate Property Manager database",
+      "entity_map": [],
+      "migration_transform": null,
       "authorization": "identical responses for registered/unknown/new addresses; background delivery",
       "consumer_impact": [],
       "positive_tests": [],
@@ -11185,8 +11182,6 @@
         ],
         "generated": {
           "target_module": "b78559592c2aaff5c71c404496e15b63bf0ac69bc960d85266e0ac3a85f83dee",
-          "entity_map": "9a106c3723f9f2a7a36c9d4c987d45f051e0b96d1b1fd4318635e965d50cd68b",
-          "migration_transform": "2089e8b84d0453e7f3f2ceecbc97d0b4f6611ba0c49ffa4c77af8b0eb33fad55",
           "legacy_operations": "f427b2a40e6ae5aa0babdbcb9e77bf304a8b71df19f84f79d0803827e974acaf",
           "target_operations": "f427b2a40e6ae5aa0babdbcb9e77bf304a8b71df19f84f79d0803827e974acaf",
           "authorization": "197dbc4b615e7f3734c8e7fae9ef5d69196a7cf4f53bf9f827217fa5b4bd532e"
@@ -11207,8 +11202,7 @@
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
-        "property_manager_db.auth_rate_events",
-        "property_manager_db.email_otp_challenges"
+        "property_manager_db.auth_rate_events"
       ],
       "migration_transform": "Separate Property Manager database",
       "authorization": "HMAC-stored 6-digit codes; 10 min; 5 attempts; 60 s cooldown; per-account and per-IP limits",
@@ -11226,7 +11220,7 @@
         ],
         "generated": {
           "target_module": "b78559592c2aaff5c71c404496e15b63bf0ac69bc960d85266e0ac3a85f83dee",
-          "entity_map": "f5aeee4961dca38ca0bf404e6fb49bb226c1682be24d8bc2244d7156fa4b1012",
+          "entity_map": "c270b9a9e46c15c2eabdb1220e06fa600d21a97a352d1907c6b86b1ef31c4951",
           "migration_transform": "2089e8b84d0453e7f3f2ceecbc97d0b4f6611ba0c49ffa4c77af8b0eb33fad55",
           "authorization": "739528f353082e11588db4032ae229372f9d0cf4fd4199584e4140ca072fa55d"
         }

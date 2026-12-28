@@ -5131,25 +5131,6 @@
         "operationId": "registerIdentity",
         "security": [],
         "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/SignInAnswer"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
           "400": {
             "description": "Malformed request"
           },
@@ -5165,6 +5146,25 @@
           "503": {
             "description": "A required authority is unavailable"
           },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "422": {
             "description": "A code, token or value is not acceptable"
           },
@@ -5179,37 +5179,24 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "origin": {
-                    "type": "string",
-                    "enum": [
-                      "OWNER",
-                      "BUSINESS"
-                    ]
-                  },
                   "email": {
-                    "type": "string"
-                  },
-                  "password": {
                     "type": "string",
-                    "writeOnly": true
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$"
                   },
                   "display_name": {
                     "type": "string"
                   },
-                  "phone": {
-                    "type": "string"
-                  },
                   "locale": {
-                    "type": "string"
-                  },
-                  "organisation_name": {
                     "type": "string"
                   }
                 },
                 "required": [
-                  "origin",
                   "email",
-                  "password",
+                  "phone",
                   "display_name"
                 ],
                 "additionalProperties": false
@@ -5218,12 +5205,86 @@
           },
           "required": true
         },
-        "description": "Registers one personal (OWNER) or company (BUSINESS) identity. A company also sends organisation_name."
+        "description": "Registers one person with an email address and a phone number, whatever they will use the account for, and sends a code to the address. Companies are created or joined later from the same account. No password exists."
       }
     },
     "/api/v1/property-operations/auth/login": {
       "post": {
         "operationId": "signIn",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "minProperties": 1,
+                "maxProperties": 1
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Sends a sign-in code to the given email address or phone number. The answer is the same when no account uses it."
+      }
+    },
+    "/api/v1/property-operations/auth/otp/verify": {
+      "post": {
+        "operationId": "verifySignInCode",
         "security": [],
         "responses": {
           "200": {
@@ -5274,24 +5335,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "origin": {
+                  "challenge_id": {
                     "type": "string",
-                    "enum": [
-                      "OWNER",
-                      "BUSINESS"
-                    ]
+                    "format": "uuid"
                   },
-                  "email": {
-                    "type": "string"
-                  },
-                  "password": {
+                  "code": {
                     "type": "string",
                     "writeOnly": true
                   }
                 },
                 "required": [
-                  "email",
-                  "password"
+                  "challenge_id",
+                  "code"
                 ],
                 "additionalProperties": false
               }
@@ -5299,33 +5354,14 @@
           },
           "required": true
         },
-        "description": "One form for both identities. Send origin only when the person chose one."
+        "description": "Signs in with the code. A code expires, works once and allows a limited number of attempts."
       }
     },
     "/api/v1/property-operations/auth/mfa/send": {
       "post": {
-        "operationId": "sendSignInCode",
+        "operationId": "sendSecondFactorCode",
         "security": [],
         "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
           "400": {
             "description": "Malformed request"
           },
@@ -5340,6 +5376,25 @@
           },
           "503": {
             "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "422": {
             "description": "A code, token or value is not acceptable"
@@ -5360,7 +5415,10 @@
                     "writeOnly": true
                   },
                   "method": {
-                    "type": "string"
+                    "enum": [
+                      "SMS",
+                      "EMAIL"
+                    ]
                   }
                 },
                 "required": [
@@ -5373,12 +5431,12 @@
           },
           "required": true
         },
-        "description": "Sends a personal sign-in code by the chosen channel."
+        "description": "Sends a second-factor code by the chosen channel."
       }
     },
     "/api/v1/property-operations/auth/mfa/verify": {
       "post": {
-        "operationId": "verifySignInCode",
+        "operationId": "verifySecondFactor",
         "security": [],
         "responses": {
           "200": {
@@ -5444,9 +5502,6 @@
                   "code": {
                     "type": "string",
                     "writeOnly": true
-                  },
-                  "create_account": {
-                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -5460,7 +5515,7 @@
           },
           "required": true
         },
-        "description": "Set create_account when the person agrees to a new canonical account."
+        "description": "Completes the sign-in with the second factor."
       }
     },
     "/api/v1/property-operations/auth/setup/email/send": {
@@ -5468,7 +5523,22 @@
         "operationId": "sendSetupEmailCode",
         "security": [],
         "responses": {
-          "200": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
             "description": "Operation completed",
             "content": {
               "application/json": {
@@ -5486,21 +5556,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Malformed request"
-          },
-          "401": {
-            "description": "Origin or canonical authentication required"
-          },
-          "403": {
-            "description": "Current operation authority is required"
-          },
-          "404": {
-            "description": "Resource is unavailable in this scope"
-          },
-          "503": {
-            "description": "A required authority is unavailable"
           },
           "422": {
             "description": "A code, token or value is not acceptable"
@@ -5530,7 +5585,7 @@
           },
           "required": true
         },
-        "description": "Sends the code that verifies a personal email address."
+        "description": "Sends the code that verifies the email address, after a first sign-in by phone."
       }
     },
     "/api/v1/property-operations/auth/setup/email/confirm": {
@@ -5669,16 +5724,6 @@
                   "setup_token": {
                     "type": "string",
                     "writeOnly": true
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "kind": {
-                    "type": "string"
-                  },
-                  "phone": {
-                    "type": "string"
                   }
                 },
                 "required": [
@@ -5690,7 +5735,7 @@
           },
           "required": true
         },
-        "description": "A company identity repeats its password."
+        "description": "Starts the second factor that every account needs before its first session."
       }
     },
     "/api/v1/property-operations/auth/setup/mfa/confirm": {
@@ -5768,6 +5813,169 @@
         "description": "The recovery codes are shown once."
       }
     },
+    "/api/v1/property-operations/auth/setup/company/start": {
+      "post": {
+        "operationId": "startCompanyDecision",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CompanyFactor"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "setup_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "setup_token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "For a person whose address already had a separate company sign-in. Asks for that sign-in's own second factor if it had one."
+      }
+    },
+    "/api/v1/property-operations/auth/setup/company": {
+      "post": {
+        "operationId": "decideCompanyIdentity",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CompanyDecided"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "setup_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "decision": {
+                    "enum": [
+                      "ATTACH",
+                      "KEEP_SEPARATE"
+                    ]
+                  },
+                  "mfa_token": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "method": {
+                    "enum": [
+                      "TOTP",
+                      "RECOVERY_CODE",
+                      "SMS",
+                      "EMAIL"
+                    ]
+                  },
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "setup_token",
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "ATTACH joins the earlier company sign-in, with its companies and history, to this person. KEEP_SEPARATE leaves it alone; it can still be attached later. Nothing is joined without this decision."
+      }
+    },
     "/api/v1/property-operations/auth/setup/complete": {
       "post": {
         "operationId": "completeSetup",
@@ -5824,9 +6032,6 @@
                   "setup_token": {
                     "type": "string",
                     "writeOnly": true
-                  },
-                  "create_account": {
-                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -5841,249 +6046,6 @@
         "description": "Ends set-up. The person signs in again if the session has no second factor yet."
       }
     },
-    "/api/v1/property-operations/auth/password/forgot": {
-      "post": {
-        "operationId": "requestPasswordReset",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed request"
-          },
-          "401": {
-            "description": "Origin or canonical authentication required"
-          },
-          "403": {
-            "description": "Current operation authority is required"
-          },
-          "404": {
-            "description": "Resource is unavailable in this scope"
-          },
-          "503": {
-            "description": "A required authority is unavailable"
-          },
-          "422": {
-            "description": "A code, token or value is not acceptable"
-          },
-          "429": {
-            "description": "Too many attempts; see Retry-After"
-          }
-        },
-        "requestBody": {
-          "description": "Request body",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "origin": {
-                    "type": "string",
-                    "enum": [
-                      "OWNER",
-                      "BUSINESS"
-                    ]
-                  },
-                  "email": {
-                    "type": "string"
-                  },
-                  "phone": {
-                    "type": "string"
-                  }
-                },
-                "required": [],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": true
-        },
-        "description": "Personal identities only. A company identity answers RECOVERY_UNAVAILABLE."
-      }
-    },
-    "/api/v1/property-operations/auth/password/reset": {
-      "post": {
-        "operationId": "resetPassword",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed request"
-          },
-          "401": {
-            "description": "Origin or canonical authentication required"
-          },
-          "403": {
-            "description": "Current operation authority is required"
-          },
-          "404": {
-            "description": "Resource is unavailable in this scope"
-          },
-          "503": {
-            "description": "A required authority is unavailable"
-          },
-          "422": {
-            "description": "A code, token or value is not acceptable"
-          },
-          "429": {
-            "description": "Too many attempts; see Retry-After"
-          }
-        },
-        "requestBody": {
-          "description": "Request body",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "origin": {
-                    "type": "string",
-                    "enum": [
-                      "OWNER",
-                      "BUSINESS"
-                    ]
-                  },
-                  "challenge_id": {
-                    "type": "string",
-                    "format": "uuid"
-                  },
-                  "code": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "new_password": {
-                    "type": "string",
-                    "writeOnly": true
-                  }
-                },
-                "required": [
-                  "challenge_id",
-                  "code",
-                  "new_password"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": true
-        },
-        "description": "Personal identities only."
-      }
-    },
-    "/api/v1/property-operations/auth/password/change": {
-      "post": {
-        "operationId": "changePassword",
-        "security": [
-          {
-            "canonicalUser": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Malformed request"
-          },
-          "401": {
-            "description": "Origin or canonical authentication required"
-          },
-          "403": {
-            "description": "Current operation authority is required"
-          },
-          "404": {
-            "description": "Resource is unavailable in this scope"
-          },
-          "503": {
-            "description": "A required authority is unavailable"
-          },
-          "422": {
-            "description": "A code, token or value is not acceptable"
-          },
-          "429": {
-            "description": "Too many attempts; see Retry-After"
-          }
-        },
-        "requestBody": {
-          "description": "Request body",
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "current_password": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "new_password": {
-                    "type": "string",
-                    "writeOnly": true
-                  }
-                },
-                "required": [
-                  "current_password",
-                  "new_password"
-                ],
-                "additionalProperties": false
-              }
-            }
-          },
-          "required": true
-        },
-        "description": "Changes the password of the identity behind the selected workspace."
-      }
-    },
     "/api/v1/property-operations/auth/step-up/challenge": {
       "post": {
         "operationId": "startStepUp",
@@ -6093,25 +6055,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
           "400": {
             "description": "Malformed request"
           },
@@ -6126,6 +6069,25 @@
           },
           "503": {
             "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "422": {
             "description": "A code, token or value is not acceptable"
@@ -6142,17 +6104,22 @@
                 "type": "object",
                 "properties": {
                   "method": {
-                    "type": "string"
+                    "enum": [
+                      "SMS",
+                      "EMAIL"
+                    ]
                   }
                 },
-                "required": [],
+                "required": [
+                  "method"
+                ],
                 "additionalProperties": false
               }
             }
           },
           "required": true
         },
-        "description": "Sends or prepares a second factor for the identity behind the selected workspace."
+        "description": "Sends a second-factor code. An authenticator app needs no challenge."
       }
     },
     "/api/v1/property-operations/auth/step-up": {
@@ -6213,11 +6180,12 @@
                 "type": "object",
                 "properties": {
                   "method": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true
+                    "enum": [
+                      "TOTP",
+                      "RECOVERY_CODE",
+                      "SMS",
+                      "EMAIL"
+                    ]
                   },
                   "code": {
                     "type": "string",
@@ -6228,19 +6196,96 @@
                     "format": "uuid"
                   }
                 },
-                "required": [],
+                "required": [
+                  "method",
+                  "code"
+                ],
                 "additionalProperties": false
               }
             }
           },
           "required": true
         },
-        "description": "Repeats the second factor of the identity behind the selected workspace. A personal factor never counts for a company, nor the reverse."
+        "description": "Repeats the person's second factor once, for all their workspaces."
       }
     },
-    "/api/v1/property-operations/auth/identities/login": {
+    "/api/v1/property-operations/auth/phone/start": {
       "post": {
-        "operationId": "startIdentityLink",
+        "operationId": "startPhoneChange",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$"
+                  }
+                },
+                "required": [
+                  "phone"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Sends a code to a phone number. Replacing a proven number needs a recent second factor."
+      }
+    },
+    "/api/v1/property-operations/auth/phone/confirm": {
+      "post": {
+        "operationId": "confirmPhoneChange",
         "security": [
           {
             "canonicalUser": []
@@ -6255,7 +6300,7 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/SignInAnswer"
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -6295,25 +6340,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "origin": {
+                  "challenge_id": {
                     "type": "string",
-                    "enum": [
-                      "OWNER",
-                      "BUSINESS"
-                    ]
+                    "format": "uuid"
                   },
-                  "email": {
-                    "type": "string"
-                  },
-                  "password": {
+                  "code": {
                     "type": "string",
                     "writeOnly": true
                   }
                 },
                 "required": [
-                  "origin",
-                  "email",
-                  "password"
+                  "challenge_id",
+                  "code"
                 ],
                 "additionalProperties": false
               }
@@ -6321,7 +6359,234 @@
           },
           "required": true
         },
-        "description": "Starts linking the person's other identity."
+        "description": "Proves the phone number."
+      }
+    },
+    "/api/v1/property-operations/auth/email/start": {
+      "post": {
+        "operationId": "startEmailChange",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Sends a code to the new address. Needs a recent second factor."
+      }
+    },
+    "/api/v1/property-operations/auth/email/confirm": {
+      "post": {
+        "operationId": "confirmEmailChange",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "challenge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "challenge_id",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Changes the address for the person and for their company work."
+      }
+    },
+    "/api/v1/property-operations/auth/identities/login": {
+      "post": {
+        "operationId": "startIdentityLink",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CodeSent"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Starts attaching an earlier company sign-in. The code goes to that sign-in's own address, and the answer never says whether one exists."
       }
     },
     "/api/v1/property-operations/auth/identities/verify": {
@@ -6381,6 +6646,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "challenge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
                   "mfa_token": {
                     "type": "string",
                     "writeOnly": true
@@ -6393,17 +6666,11 @@
                       "EMAIL"
                     ]
                   },
-                  "code": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
                   "consent": {
                     "const": true
                   }
                 },
                 "required": [
-                  "mfa_token",
-                  "method",
                   "code",
                   "consent"
                 ],
@@ -6413,14 +6680,13 @@
           },
           "required": true
         },
-        "description": "Links it after its own second factor. The first identity needs a recent second factor too."
+        "description": "Attaches it. Send challenge_id with its code first; if the answer is MFA_REQUIRED, send mfa_token, method and code. The signed-in person needs a recent second factor too."
       }
     },
     "/api/v1/property-operations/auth/invitations/accept": {
       "post": {
         "operationId": "acceptCompanyInvitation",
         "security": [
-          {},
           {
             "canonicalUser": []
           }
@@ -6477,13 +6743,6 @@
                   "invitation_token": {
                     "type": "string",
                     "writeOnly": true
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "display_name": {
-                    "type": "string"
                   }
                 },
                 "required": [
@@ -6495,7 +6754,200 @@
           },
           "required": true
         },
-        "description": "Joins a company with the signed-in company identity, or activates a new one that then signs in."
+        "description": "Joins a company with the signed-in person's own account. The invitation must name their proven email address."
+      }
+    },
+    "/api/v1/property-operations/auth/origin-access": {
+      "post": {
+        "operationId": "openOriginAccess",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OriginAccess"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OWNER",
+                      "BUSINESS"
+                    ]
+                  },
+                  "organisation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "origin"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "A short-lived access token for the earlier personal (OWNER) or company (BUSINESS, with organisation_id) API, so that it needs no sign-in of its own."
+      }
+    },
+    "/api/v1/property-operations/companies": {
+      "post": {
+        "operationId": "createCompany",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Company"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, token or value is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Creates a company for the signed-in person, who becomes its owner. No other registration or credential is needed. Send an Idempotency-Key."
+      }
+    },
+    "/api/v1/property-operations/auth/password/forgot": {
+      "post": {
+        "operationId": "passwordForgotRemoved",
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Passwords are not used"
+          }
+        },
+        "deprecated": true,
+        "description": "Passwords are not used. Always 410 PASSWORDS_NOT_USED."
+      }
+    },
+    "/api/v1/property-operations/auth/password/reset": {
+      "post": {
+        "operationId": "passwordResetRemoved",
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Passwords are not used"
+          }
+        },
+        "deprecated": true,
+        "description": "Passwords are not used. Always 410 PASSWORDS_NOT_USED."
+      }
+    },
+    "/api/v1/property-operations/auth/password/change": {
+      "post": {
+        "operationId": "passwordChangeRemoved",
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Passwords are not used"
+          }
+        },
+        "deprecated": true,
+        "description": "Passwords are not used. Always 410 PASSWORDS_NOT_USED."
       }
     },
     "/api/v1/property-operations/personal/transactions/sales/{sale_id}/data-room/documents/{document_id}": {
@@ -11141,20 +11593,12 @@
               "status": {
                 "const": "AUTHENTICATED"
               },
-              "origin": {
-                "type": "string",
-                "enum": [
-                  "OWNER",
-                  "BUSINESS"
-                ]
-              },
               "tokens": {
                 "$ref": "#/components/schemas/Session"
               }
             },
             "required": [
               "status",
-              "origin",
               "tokens"
             ],
             "additionalProperties": false
@@ -11165,35 +11609,25 @@
               "status": {
                 "const": "MFA_REQUIRED"
               },
-              "origin": {
-                "type": "string",
-                "enum": [
-                  "OWNER",
-                  "BUSINESS"
-                ]
-              },
               "mfa_token": {
                 "type": "string"
               },
               "methods": {
-                "type": [
-                  "array",
-                  "null"
-                ],
+                "type": "array",
                 "items": {
-                  "type": "string"
+                  "enum": [
+                    "TOTP",
+                    "RECOVERY_CODE",
+                    "SMS",
+                    "EMAIL"
+                  ]
                 }
-              },
-              "delivery_queued": {
-                "type": "boolean"
               }
             },
             "required": [
               "status",
-              "origin",
               "mfa_token",
-              "methods",
-              "delivery_queued"
+              "methods"
             ],
             "additionalProperties": false
           },
@@ -11204,13 +11638,6 @@
                 "enum": [
                   "SETUP_REQUIRED",
                   "SIGN_IN_REQUIRED"
-                ]
-              },
-              "origin": {
-                "type": "string",
-                "enum": [
-                  "OWNER",
-                  "BUSINESS"
                 ]
               },
               "setup_token": {
@@ -11227,15 +11654,14 @@
                   "enum": [
                     "EMAIL_VERIFICATION",
                     "MFA_ENROLMENT",
-                    "SIGN_IN",
-                    "CANONICAL_ACCOUNT"
+                    "COMPANY_IDENTITY",
+                    "SIGN_IN"
                   ]
                 }
               }
             },
             "required": [
               "status",
-              "origin",
               "required"
             ],
             "additionalProperties": false
@@ -11247,6 +11673,9 @@
         "description": "The new second factor, shown once. An authenticator app reads `secret`.",
         "properties": {
           "secret": {
+            "type": "string"
+          },
+          "otpauth_uri": {
             "type": "string"
           }
         }
@@ -11269,8 +11698,8 @@
               "enum": [
                 "EMAIL_VERIFICATION",
                 "MFA_ENROLMENT",
-                "SIGN_IN",
-                "CANONICAL_ACCOUNT"
+                "COMPANY_IDENTITY",
+                "SIGN_IN"
               ]
             }
           }
@@ -11283,10 +11712,25 @@
       },
       "CodeSent": {
         "type": "object",
+        "description": "The code itself is never returned.",
+        "required": [
+          "challenge_id",
+          "channel",
+          "expires_at"
+        ],
         "properties": {
           "challenge_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "channel": {
+            "enum": [
+              "EMAIL",
+              "SMS"
+            ]
+          },
+          "destination_hint": {
+            "type": "string"
           },
           "expires_at": {
             "type": "string",
@@ -11294,43 +11738,238 @@
           }
         }
       },
+      "CompanyFactor": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "MFA_REQUIRED"
+              },
+              "mfa_token": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "TOTP",
+                    "RECOVERY_CODE",
+                    "SMS",
+                    "EMAIL"
+                  ]
+                }
+              },
+              "delivery_queued": {
+                "type": "boolean"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "mfa_token",
+              "methods"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "CONSENT_REQUIRED"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CompanyDecided": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "MFA_REQUIRED"
+              },
+              "mfa_token": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "TOTP",
+                    "RECOVERY_CODE",
+                    "SMS",
+                    "EMAIL"
+                  ]
+                }
+              },
+              "delivery_queued": {
+                "type": "boolean"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "mfa_token",
+              "methods"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "decision": {
+                "enum": [
+                  "ATTACH",
+                  "KEEP_SEPARATE"
+                ]
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "EMAIL_VERIFICATION",
+                    "MFA_ENROLMENT",
+                    "COMPANY_IDENTITY",
+                    "SIGN_IN"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "decision",
+              "required"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "StepUp": {
         "type": "object",
         "properties": {
           "verified": {
             "const": true
           },
-          "origin": {
+          "expires_at": {
             "type": "string",
-            "enum": [
-              "OWNER",
-              "BUSINESS"
-            ]
+            "format": "date-time"
           }
         },
         "required": [
           "verified",
-          "origin"
+          "expires_at"
         ],
         "additionalProperties": false
       },
       "IdentityLinked": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "LINKED"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "MFA_REQUIRED"
+              },
+              "mfa_token": {
+                "type": "string"
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "TOTP",
+                    "RECOVERY_CODE",
+                    "SMS",
+                    "EMAIL"
+                  ]
+                }
+              },
+              "delivery_queued": {
+                "type": "boolean"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "status",
+              "mfa_token",
+              "methods"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Company": {
         "type": "object",
         "properties": {
-          "status": {
-            "const": "LINKED"
+          "organisation_id": {
+            "type": "string",
+            "format": "uuid"
           },
+          "organisation_state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organisation_id",
+          "organisation_state"
+        ],
+        "additionalProperties": false
+      },
+      "OriginAccess": {
+        "type": "object",
+        "properties": {
           "origin": {
             "type": "string",
             "enum": [
               "OWNER",
               "BUSINESS"
             ]
+          },
+          "organisation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "status",
-          "origin"
+          "origin",
+          "access_token",
+          "token_type",
+          "expires_at"
         ],
         "additionalProperties": false
       },

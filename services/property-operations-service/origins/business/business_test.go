@@ -97,7 +97,7 @@ func TestBusinessOriginAudienceAndAliases(t *testing.T) {
 		path := base + "/auth/login"
 		check("POST", path, serviceauth.HeaderServiceAuthorization, "", 401)
 		check("POST", path, serviceauth.HeaderServiceAuthorization, platform.IndividualOwnerService, 401)
-		check("POST", path, serviceauth.HeaderServiceAuthorization, platform.BusinessOperationsService, 400)
+		check("POST", path, serviceauth.HeaderServiceAuthorization, platform.BusinessOperationsService, 410)
 	}
 	check("GET", "/internal/v1/business-supply/manager-authorizations/any", serviceauth.HeaderAuthorization, platform.BusinessOperationsService, 403)
 	check("POST", "/api/v1/owner/auth/login", serviceauth.HeaderServiceAuthorization, platform.BusinessOperationsService, 404)

@@ -33,8 +33,8 @@ I, E, NA, M = "IMPLEMENTED", "EQUIVALENT", "NOT_APPLICABLE", "MISSING"
 # ---- section 20: catalogue A (paths relative to /api/v1/property-manager) ----
 # (spec method/path, decision, implemented routes as "METHOD /path", note)
 CATALOGUE_A = [
-    ("POST /auth/register", I, ["POST /auth/register"], "A1: starts the email one-time-code registration"),
-    ("POST /auth/login", E, ["POST /auth/otp/request", "POST /auth/otp/verify"], "A1: sign-in is an email one-time code"),
+    ("POST /auth/register", I, ["POST /auth/register"], "A1: starts registration with an email address and a phone number; the code goes to the address"),
+    ("POST /auth/login", E, ["POST /auth/otp/request", "POST /auth/otp/verify"], "A1: sign-in is a one-time code by email or, once the number is confirmed, by SMS"),
     ("POST /auth/refresh", I, ["POST /auth/refresh"], ""),
     ("POST /auth/logout", I, ["POST /auth/logout", "POST /auth/logout-all"], ""),
     ("POST /auth/verification/request", E, ["POST /auth/otp/request"], "A1: the code proves the address"),
@@ -191,9 +191,9 @@ TABLES = [
     ("Security / identity", [
         ("account_profiles", I, ["account_profiles"], ""),
         ("account_verifications", E, ["verification_refs"], ""),
-        ("credential_refs", NA, ["email_otp_challenges"], "A1: no stored credentials; one-time codes only"),
+        ("credential_refs", NA, ["otp_challenges"], "A1: no stored credentials; one-time codes only"),
         ("verification_refs", I, ["verification_refs"], ""),
-        ("mfa_methods", NA, ["email_otp_challenges", "auth_sessions"], "A1: step-up is an email code (auth_sessions.step_up_at)"),
+        ("mfa_methods", NA, ["otp_challenges", "auth_sessions"], "A1: step-up is an email code (auth_sessions.step_up_at)"),
         ("devices", E, ["auth_devices"], ""),
         ("recovery_challenges", NA, [], "A1"),
         ("security_events", I, ["security_events"], ""),
@@ -341,6 +341,11 @@ def main():
             pk = re.search(r"^\s*id\s+uuid PRIMARY KEY(.*)$", m.group(2), re.M)
             if pk and "'7'" in pk.group(1):
                 v7.add(m.group(1))
+        for old, new in re.findall(r"ALTER TABLE ([a-z_]+) RENAME TO ([a-z_]+);", up):
+            for known in (tables, v7):
+                if old in known:
+                    known.remove(old)
+                    known.add(new)
     for t in sorted(tables - v7):
         if t not in NOT_V7:
             errors.append(f"table {t} has no CHECKed UUIDv7 primary key and no recorded reason")

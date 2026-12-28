@@ -48,5 +48,15 @@
       "00003_owner_work.sql": "ca193e6ffd2a7ab0f68da89a5e849ee86c469949a75a5cc9d02c044c967bb169",
       "00004_artisan_profiles.sql": "68db015357c4d3a0ceac4677bbc75e065f34d5dd1424cb6cf39266f7afe5e65f"
     }
+  },
+  "superseded": {
+    "POST /api/v1/artisan/auth/login": {
+      "reason": "Passwords were withdrawn from the whole platform. The route now starts an email or phone code; accounts, sessions and history are kept.",
+      "sha256": "6736a08973e8c7af90ee2a9d4c7160485030c3801a6b015c891db7a3613465d7"
+    },
+    "POST /api/v1/artisan/auth/register": {
+      "reason": "Passwords were withdrawn from the whole platform. The route now starts an email or phone code; accounts, sessions and history are kept.",
+      "sha256": "b568de20da92d832e96bde591e22720e77ff25dd18a14f42597ff9d481ccc401"
+    }
   }
 }

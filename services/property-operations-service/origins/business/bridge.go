@@ -20,6 +20,7 @@ type API struct {
 	router        http.Handler
 	professionals func(prefix string) http.Handler
 	accounts      *businessauth.Service
+	invitations   func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
 }
 
 // Professionals serves the company's work with Professional Services.

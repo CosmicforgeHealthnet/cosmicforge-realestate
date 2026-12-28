@@ -48,14 +48,18 @@ func tokenOf(t map[string]any) (ids.ID, string) {
 // and identical responses for registered, unknown and new addresses.
 func TestPasswordlessRegistrationAndEnumerationSafety(t *testing.T) {
 	k := newKit(t)
-	if r := k.Public("POST", "/auth/register", map[string]any{"email": "staff@pm.test", "display_name": "Staff", "account_type": "STAFF"}, nil); r.Status != 400 {
+	if r := k.Public("POST", "/auth/register", map[string]any{"email": "staff@pm.test", "phone": "+2348030000100", "display_name": "Staff", "account_type": "STAFF"}, nil); r.Status != 400 {
 		t.Fatalf("self-registered STAFF must be refused: %d", r.Status)
 	}
-	if r := k.Public("POST", "/auth/register", map[string]any{"email": "x@pm.test", "display_name": "X", "account_type": "ADMIN"}, nil); r.Status != 400 {
+	if r := k.Public("POST", "/auth/register", map[string]any{"email": "x@pm.test", "phone": "+2348030000101", "display_name": "X", "account_type": "ADMIN"}, nil); r.Status != 400 {
 		t.Fatalf("unknown account type: %d", r.Status)
 	}
 	if r := k.Public("POST", "/auth/login", map[string]any{"email": "a@pm.test", "password": "correct horse battery"}, nil); r.Status != 404 && r.Status != 405 {
 		t.Fatalf("password login must not exist: %d", r.Status)
+	}
+
+	if r := k.Public("POST", "/auth/register", map[string]any{"email": "a@pm.test", "display_name": "No phone", "account_type": "INDEPENDENT_MANAGER"}, nil); r.Status != 400 {
+		t.Fatalf("registration without a phone number: %d", r.Status)
 	}
 
 	tok := k.SignUp("Ada@PM.test", identity.TypeCompanyRep)
@@ -70,7 +74,7 @@ func TestPasswordlessRegistrationAndEnumerationSafety(t *testing.T) {
 	if n := k.scalar(`SELECT count(*) FROM outbox_events WHERE event_type='property_manager.account.registered.v1' AND payload->>'account_type'='COMPANY_REPRESENTATIVE'`); n.(int64) != 1 {
 		t.Fatalf("account.registered events %v", n)
 	}
-	if n := k.scalar(`SELECT count(*) FROM domain_accounts WHERE password_hash IS NOT NULL`); n.(int64) != 0 {
+	if n := k.scalar(`SELECT count(*) FROM information_schema.columns WHERE column_name='password_hash'`); n.(int64) != 0 {
 		t.Fatal("passwordless accounts must not store a password hash")
 	}
 
@@ -80,7 +84,7 @@ func TestPasswordlessRegistrationAndEnumerationSafety(t *testing.T) {
 		d := r.Data()
 		return strings.Join([]string{d["destination_hint"].(string)[:1], strings.Split(d["destination_hint"].(string), "@")[1]}, "|")
 	}
-	again := k.Public("POST", "/auth/register", map[string]any{"email": "ada@pm.test", "display_name": "Imposter", "account_type": "INDEPENDENT_MANAGER"}, nil)
+	again := k.Public("POST", "/auth/register", map[string]any{"email": "ada@pm.test", "phone": "+2348030000102", "display_name": "Imposter", "account_type": "INDEPENDENT_MANAGER"}, nil)
 	unknown := k.Public("POST", "/auth/otp/request", map[string]any{"email": "nobody@pm.test"}, nil)
 	if again.Status != 202 || unknown.Status != 202 || shape(again) != "a|pm.test" || shape(unknown) != "n|pm.test" {
 		t.Fatalf("decoys: %d %s / %d %s", again.Status, again.Raw, unknown.Status, unknown.Raw)
@@ -156,7 +160,7 @@ func TestCodeLockoutExpiryCooldownAndSupersession(t *testing.T) {
 
 	// Supersession and expiry: move the clock past the cooldown by ageing rows.
 	age := func() {
-		if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE email_otp_challenges SET created_at=created_at-interval '2 minutes'`); err != nil {
+		if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE otp_challenges SET created_at=created_at-interval '2 minutes'`); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -169,13 +173,13 @@ func TestCodeLockoutExpiryCooldownAndSupersession(t *testing.T) {
 	if r := verify(first, firstCode); r.Status != 400 {
 		t.Fatal("a superseded code must not verify")
 	}
-	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE email_otp_challenges SET expires_at=now()-interval '1 second' WHERE id=$1`, second); err != nil {
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE otp_challenges SET expires_at=now()-interval '1 second' WHERE id=$1`, second); err != nil {
 		t.Fatal(err)
 	}
 	if r := verify(second, secondCode); r.Status != 400 {
 		t.Fatal("an expired code must not verify")
 	}
-	if n := k.scalar(`SELECT count(*) FROM email_otp_challenges WHERE code_hash ~ '^[0-9]{6}$'`); n.(int64) != 0 {
+	if n := k.scalar(`SELECT count(*) FROM otp_challenges WHERE code_hash ~ '^[0-9]{6}$'`); n.(int64) != 0 {
 		t.Fatal("codes must be stored hashed")
 	}
 }
@@ -302,7 +306,7 @@ func TestStepUpAndEmailChange(t *testing.T) {
 		t.Fatalf("authenticated cooldown is reported: %d", r.Status)
 	}
 	// The cross-session attempt consumed nothing but counted an attempt; request a fresh one.
-	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE email_otp_challenges SET created_at=created_at-interval '2 minutes'`); err != nil {
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE otp_challenges SET created_at=created_at-interval '2 minutes'`); err != nil {
 		t.Fatal(err)
 	}
 	su = k.as(a1, id, "POST", "/auth/step-up/challenge", nil)
@@ -361,16 +365,16 @@ func alerted(k *kit, email, word string) bool {
 func TestMailOutagePendingChannelAndRedelivery(t *testing.T) {
 	k := newKit(t)
 	k.Mail.SetFail(errors.New("notification-service unavailable"))
-	r := k.Public("POST", "/auth/register", map[string]any{"email": "fay@pm.test", "display_name": "Fay", "account_type": "INDEPENDENT_MANAGER"}, nil)
+	r := k.Public("POST", "/auth/register", map[string]any{"email": "fay@pm.test", "phone": "+2348030000103", "display_name": "Fay", "account_type": "INDEPENDENT_MANAGER"}, nil)
 	if r.Status != 202 {
 		t.Fatalf("register during outage %d", r.Status)
 	}
 	ch := r.Data()["challenge_id"].(string)
 	deadline := time.Now().Add(3 * time.Second)
-	for k.scalar(`SELECT delivery_state FROM email_otp_challenges WHERE id=$1`, ch) != "PENDING_CHANNEL" && time.Now().Before(deadline) {
+	for k.scalar(`SELECT delivery_state FROM otp_challenges WHERE id=$1`, ch) != "PENDING_CHANNEL" && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
-	if s := k.scalar(`SELECT delivery_state FROM email_otp_challenges WHERE id=$1`, ch); s != "PENDING_CHANNEL" {
+	if s := k.scalar(`SELECT delivery_state FROM otp_challenges WHERE id=$1`, ch); s != "PENDING_CHANNEL" {
 		t.Fatalf("delivery state %v", s)
 	}
 	if s := k.scalar(`SELECT status FROM domain_accounts WHERE email='fay@pm.test'`); s != "PENDING_VERIFICATION" {
@@ -395,12 +399,82 @@ func TestMailOutagePendingChannelAndRedelivery(t *testing.T) {
 
 func sweep(t *testing.T, k *kit) {
 	t.Helper()
-	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE email_otp_challenges SET created_at=created_at-interval '1 minute'`); err != nil {
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE otp_challenges SET created_at=created_at-interval '1 minute'`); err != nil {
 		t.Fatal(err)
 	}
 	m := identity.New(k.RT, identity.Deps{Mailer: k.Mail})
 	if err := m.Sweep(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestPhoneSignIn covers registration with a number, its confirmation and
+// signing in with either contact point.
+func TestPhoneSignIn(t *testing.T) {
+	k := newKit(t)
+	email := "ngozi@pm.test"
+	number := domaintest.Phone(email)
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(context.Background(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The step-up itself is covered by its own test; codes sent before count
+	// as sent some minutes ago.
+	stepUp := func(account ids.ID) {
+		exec(`UPDATE auth_sessions SET step_up_at=now() WHERE account_id=$1`, account)
+		exec(`UPDATE otp_challenges SET created_at=created_at-interval '2 minutes'`)
+	}
+	id, access := tokenOf(k.SignUp(email, identity.TypeIndependent))
+	me := k.as(access, id, "GET", "/me", nil).Data()
+	if me["phone"] != number || me["phone_verified_at"] != nil {
+		t.Fatalf("me %v", me)
+	}
+	for _, body := range []map[string]any{{}, {"email": email, "phone": number}, {"phone": "0803 111 2222"}} {
+		if r := k.Public("POST", "/auth/otp/request", body, nil); r.Status != 400 {
+			t.Fatalf("%v: %d", body, r.Status)
+		}
+	}
+	// An unconfirmed number gets the usual answer and no code.
+	r := k.Public("POST", "/auth/otp/request", map[string]any{"phone": number}, nil)
+	time.Sleep(200 * time.Millisecond)
+	if r.Status != 202 || r.Data()["channel"] != "SMS" || len(k.Mail.Messages(number, "")) != 0 {
+		t.Fatalf("unconfirmed number %d %s", r.Status, r.Raw)
+	}
+	if r := k.as(access, id, "POST", "/auth/phone-change/request", map[string]any{"phone": number}); r.Status != 403 || errCode(r) != "STEP_UP_REQUIRED" {
+		t.Fatalf("without step-up %d %s", r.Status, r.Raw)
+	}
+	stepUp(id)
+	r = k.as(access, id, "POST", "/auth/phone-change/request", map[string]any{"phone": number})
+	if r.Status != 202 {
+		t.Fatalf("request %d %s", r.Status, r.Raw)
+	}
+	otherID, other := tokenOf(k.SignUp("other@pm.test", identity.TypeIndependent))
+	proof := map[string]any{"challenge_id": r.Data()["challenge_id"], "code": k.Mail.Code(t, number, 1)}
+	if v := k.as(other, otherID, "POST", "/auth/phone-change/confirm", proof); v.Status != 400 {
+		t.Fatalf("another account used the code: %d", v.Status)
+	}
+	stepUp(id)
+	r = k.as(access, id, "POST", "/auth/phone-change/request", map[string]any{"phone": number})
+	proof = map[string]any{"challenge_id": r.Data()["challenge_id"], "code": k.Mail.Code(t, number, 2)}
+	if v := k.as(access, id, "POST", "/auth/phone-change/confirm", proof); v.Status != 200 {
+		t.Fatalf("confirm %d %s", v.Status, v.Raw)
+	}
+	r = k.Public("POST", "/auth/otp/request", map[string]any{"phone": "+234 (80) " + number[6:]}, nil)
+	v := k.Public("POST", "/auth/otp/verify", map[string]any{"challenge_id": r.Data()["challenge_id"], "code": k.Mail.Code(t, number, 3)}, nil)
+	if v.Status != 200 || v.Data()["account_id"] != id.String() {
+		t.Fatalf("sign in by phone %d %s", v.Status, v.Raw)
+	}
+	if n := len(k.Mail.Messages(email, identity.TemplateSecurityAlert)); n == 0 {
+		t.Fatal("the address was not told about the number")
+	}
+	// Somebody else may type the number, but cannot confirm it as theirs.
+	stepUp(otherID)
+	r = k.as(other, otherID, "POST", "/auth/phone-change/request", map[string]any{"phone": number})
+	proof = map[string]any{"challenge_id": r.Data()["challenge_id"], "code": k.Mail.Code(t, number, 4)}
+	if v := k.as(other, otherID, "POST", "/auth/phone-change/confirm", proof); v.Status != 409 || errCode(v) != "PHONE_IN_USE" {
+		t.Fatalf("a used number was confirmed twice: %d %s", v.Status, v.Raw)
 	}
 }
 
@@ -437,7 +511,7 @@ func TestIPRateLimitAndSuspendedAccounts(t *testing.T) {
 	if len(k.Mail.Messages("gus@pm.test", identity.TemplateVerificationCode)) != before {
 		t.Fatal("a suspended account receives no sign-in code")
 	}
-	k.Public("POST", "/auth/register", map[string]any{"email": "hal@pm.test", "display_name": "Hal", "account_type": "INDEPENDENT_MANAGER"}, nil)
+	k.Public("POST", "/auth/register", map[string]any{"email": "hal@pm.test", "phone": "+2348030000104", "display_name": "Hal", "account_type": "INDEPENDENT_MANAGER"}, nil)
 	pending := k.scalar(`SELECT id::text FROM domain_accounts WHERE email='hal@pm.test'`).(string)
 	if r := k.Service(platform.AdminService, ids.Nil, "POST", "/accounts/"+pending+"/status", "act-1", map[string]any{"status": "ACTIVE", "reason": "Activate it"}); r.Status != 409 {
 		t.Fatalf("an unverified account cannot be activated administratively: %d", r.Status)
@@ -471,12 +545,12 @@ func TestPopulatedMigrationFrom00003(t *testing.T) {
 	if err = migrate.Up(ctx, sqlDB, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
-	var typ, state, hash string
-	if err = sqlDB.QueryRowContext(ctx, `SELECT p.account_type,p.onboarding_state,a.password_hash FROM account_profiles p JOIN domain_accounts a ON a.id=p.account_id WHERE a.id=$1`, legacy).Scan(&typ, &state, &hash); err != nil {
+	var typ, state string
+	if err = sqlDB.QueryRowContext(ctx, `SELECT p.account_type,p.onboarding_state FROM account_profiles p JOIN domain_accounts a ON a.id=p.account_id WHERE a.id=$1 AND a.email='legacy@pm.test' AND a.status='ACTIVE'`, legacy).Scan(&typ, &state); err != nil {
 		t.Fatal(err)
 	}
-	if typ != "INDEPENDENT_MANAGER" || state != "REGISTERED" || hash != "$argon2id$legacy" {
-		t.Fatalf("legacy account %s %s %s", typ, state, hash)
+	if typ != "INDEPENDENT_MANAGER" || state != "REGISTERED" {
+		t.Fatalf("legacy account %s %s", typ, state)
 	}
 	if _, err = sqlDB.ExecContext(ctx, `INSERT INTO domain_accounts(id,email,display_name,status) VALUES($1,'new@pm.test','New','PENDING_VERIFICATION')`, ids.New()); err != nil {
 		t.Fatalf("passwordless pending account: %v", err)

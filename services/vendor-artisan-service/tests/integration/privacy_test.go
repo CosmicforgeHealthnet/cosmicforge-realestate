@@ -244,7 +244,7 @@ func TestProviderPrivacyAndClosure(t *testing.T) {
 	assertSQL("SELECT closed_at IS NOT NULL FROM provider_workspaces WHERE id=$1", workspace)
 	assertSQL("SELECT state='REVOKED' FROM provider_staff WHERE workspace_id=$1", workspace)
 	assertSQL("SELECT state='PAUSED' FROM artisan_services WHERE workspace_id=$1", workspace)
-	assertSQL("SELECT count(*)=2 FROM auth_sessions WHERE revoked_at IS NOT NULL AND account_id IN ($1,$2)", owner, worker)
+	assertSQL("SELECT count(DISTINCT account_id)=2 AND bool_and(revoked_at IS NOT NULL) FROM auth_sessions WHERE account_id IN ($1,$2)", owner, worker)
 	assertSQL("SELECT state='WITHDRAWN' FROM provider_role_grants WHERE workspace_id=$1", workspace)
 	assertSQL("SELECT visit_state='COMPLETED' FROM artisan_service_bookings WHERE id=$1", booking)
 	sessions[owner], sessions[worker] = newSession(owner), newSession(worker)

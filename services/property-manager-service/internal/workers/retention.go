@@ -19,7 +19,7 @@ import (
 // 90 days.
 var RetentionStatements = []string{
 	`DELETE FROM idempotency_records WHERE id IN (SELECT id FROM idempotency_records WHERE expires_at < now() LIMIT 5000)`,
-	`DELETE FROM email_otp_challenges WHERE id IN (SELECT id FROM email_otp_challenges WHERE expires_at < now() - interval '30 days' LIMIT 5000)`,
+	`DELETE FROM otp_challenges WHERE id IN (SELECT id FROM otp_challenges WHERE expires_at < now() - interval '30 days' LIMIT 5000)`,
 	`DELETE FROM processed_events WHERE (consumer,event_id) IN (SELECT consumer,event_id FROM processed_events WHERE processed_at < now() - interval '90 days' LIMIT 5000)`,
 	`UPDATE notification_requests SET variables='{}'::jsonb,updated_at=now() WHERE id IN (SELECT id FROM notification_requests
 		WHERE state IN ('SENT','DELIVERED','SUPPRESSED','FAILED') AND variables<>'{}'::jsonb AND updated_at < now() - interval '90 days' LIMIT 5000)`,

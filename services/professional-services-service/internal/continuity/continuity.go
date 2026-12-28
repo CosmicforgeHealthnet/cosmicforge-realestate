@@ -72,7 +72,7 @@ func (m *Module) answer(c *core.C) (Assistant, error) {
 	if err != nil {
 		return v, err
 	}
-	if ok, err := c.Exists(`domain_accounts WHERE id=$1 AND email_confirmed_at IS NOT NULL`, c.P.Account); err != nil || !ok {
+	if ok, err := c.Exists(`domain_accounts WHERE id=$1 AND email_verified_at IS NOT NULL`, c.P.Account); err != nil || !ok {
 		return v, errors.Join(err, core.Denied("EMAIL_NOT_CONFIRMED", "Confirm your email address first."))
 	}
 	return v, nil
@@ -251,7 +251,7 @@ var workspaceSections = map[string]section{
 }
 
 var ownSections = map[string]section{
-	"ACCOUNT":      {"", `SELECT id,email,display_name,locale,timezone,status,created_at FROM domain_accounts WHERE id=$1`},
+	"ACCOUNT":      {"", `SELECT id,email,phone,display_name,locale,timezone,status,created_at FROM domain_accounts WHERE id=$1`},
 	"PREFERENCES":  {"", `SELECT account_id id,preferred_name,phone,high_contrast,large_text,screen_reader,captions,plain_language,muted,push,email,sms_consent,whatsapp_consent,quiet_from,quiet_to FROM account_preferences WHERE account_id=$1`},
 	"CREDENTIALS":  {"", `SELECT id,profession,jurisdiction,issuing_body,licence_number,state,expires_at,created_at FROM credentials WHERE account_id=$1`},
 	"MEMBERSHIPS":  {"", `SELECT id,workspace_id,roles,title,state,created_at FROM workspace_memberships WHERE account_id=$1`},

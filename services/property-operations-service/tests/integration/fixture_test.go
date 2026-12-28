@@ -20,6 +20,7 @@ import (
 )
 
 type fixture struct {
+	inbox   *mailbox
 	t       *testing.T
 	rt      *domainkit.Runtime
 	gateway *serviceauth.Signer

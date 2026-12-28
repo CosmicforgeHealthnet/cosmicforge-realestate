@@ -35,7 +35,7 @@ certified.
 | Empty | `items: []` | What the user can do next, if they have the permission |
 | Wrong input | `400 INVALID_REQUEST` or `422`, with `details[].field` | The message beside the field |
 | Signed out | `401` | Refresh once, then sign in |
-| Fresh sign-in needed | `403 STEP_UP_REQUIRED` | `POST /auth/step-up` with the password or second factor, then repeat with the same key. `MFA_REQUIRED` means that a second factor must be set up first |
+| Fresh sign-in needed | `403 STEP_UP_REQUIRED` | `POST /auth/step-up` with the second factor (or, before one is set up, the code of `POST /auth/step-up/request`), then repeat with the same key. `MFA_REQUIRED` means that a second factor must be set up first |
 | Not allowed | `403` | Who can do it; do not hide that the action exists |
 | Not eligible | `403 NOT_ELIGIBLE` | The licence, region or expiry that is missing |
 | Not found | `404` | Also used for records of others; do not say that it exists |
@@ -558,30 +558,27 @@ Tests: TestPS02NativeAuthLifecycle, TestPS02CredentialAndFirmVerification, TestP
 | Operation | Who | Permission | Needs | Purpose |
 |---|---|---|---|---|
 | `POST /account/close` | actor |  | key, fresh | Close the account; records that must be kept stay |
+| `POST /auth/contact` | actor |  | fresh | Send a code to a new email address or phone number |
+| `POST /auth/contact/verify` | actor |  |  | Confirm the email address or phone number and end other sessions |
 | `GET /auth/devices` | actor |  |  | List known devices |
 | `DELETE /auth/devices/{id}` | actor |  |  | Revoke a device and its sessions |
-| `POST /auth/email/change` | actor |  | fresh | Send a code to a new email address |
-| `POST /auth/email/confirm` | actor |  |  | Confirm the new email address and end other sessions |
 | `POST /auth/logout` | actor |  |  | End every session of the account |
 | `POST /auth/mfa/confirm` | actor |  |  | Confirm the authenticator app and receive recovery codes |
 | `POST /auth/mfa/disable` | actor |  | fresh, second factor | Remove the second factor |
 | `POST /auth/mfa/enrol` | actor |  | fresh | Start enrolling an authenticator app |
 | `POST /auth/mfa/recovery-codes` | actor |  | fresh, second factor | Replace the recovery codes |
-| `POST /auth/password/change` | actor |  | fresh | Change the password and end other sessions |
 | `GET /auth/security-events` | actor |  |  | List security events |
 | `GET /auth/sessions` | actor |  |  | List live sessions |
 | `DELETE /auth/sessions/{id}` | actor |  |  | End one session |
 | `POST /auth/step-up` | actor |  |  | Confirm it is you before sensitive work |
+| `POST /auth/step-up/request` | actor |  |  | Send a code for the step-up of an account without a second factor |
 | `GET /me` | actor |  |  | The signed-in account, its workspaces and permissions |
 | `POST /me` | actor |  | key | Change the display name, language or timezone |
-| `POST /auth/login` | public |  |  | Sign in with email and password |
+| `POST /auth/login` | public |  |  | Ask for a sign-in code by email address or confirmed phone number |
 | `POST /auth/mfa/verify` | public |  |  | Finish signing in with the second factor |
-| `POST /auth/password/forgot` | public |  |  | Email a password reset code |
-| `POST /auth/password/reset` | public |  |  | Set a new password and end every session |
+| `POST /auth/otp/verify` | public |  |  | Sign in with the code |
 | `POST /auth/refresh` | public |  |  | Rotate the refresh token |
-| `POST /auth/register` | public |  |  | Create a professional account; a code is emailed to confirm it |
-| `POST /auth/resend-verification` | public |  |  | Send another confirmation code |
-| `POST /auth/verify-email` | public |  |  | Confirm the email address and sign in |
+| `POST /auth/register` | public |  |  | Open a professional account; a code is emailed to confirm the address |
 
 ### Inspections
 

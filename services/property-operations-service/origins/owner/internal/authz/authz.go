@@ -332,7 +332,7 @@ func (e *Engine) evaluateOwner(ctx context.Context, r Rule, s Subject, res Resou
 		// Never reveal whether another account exists (IDOR).
 		return deny(http.StatusNotFound, "ACCOUNT_NOT_FOUND", "Account not found.")
 	}
-	if r.RequireMFA && (!acc.MFAEnabled || !slices.Contains([]string{"TOTP", "SMS", "EMAIL", "RECOVERY_CODE"}, acc.StepUpMethod) || (acc.AuthMethod == "PHONE_OTP" && acc.StepUpMethod == "SMS")) {
+	if r.RequireMFA && (!acc.MFAEnabled || !slices.Contains([]string{"TOTP", "SMS", "EMAIL", "RECOVERY_CODE"}, acc.StepUpMethod) || sameFactor(acc)) {
 		return deny(http.StatusForbidden, "MFA_REQUIRED", "This operation requires multi-factor authentication to be enabled.")
 	}
 	if r.StepUp && (acc.StepUpAt == nil || e.now().Sub(*acc.StepUpAt) > e.stepUp || acc.StepUpAt.After(e.now().Add(time.Minute))) {
@@ -423,4 +423,10 @@ func rank(r Role) int {
 		return 3
 	}
 	return 4
+}
+
+// sameFactor reports a step-up through the contact point that also signed the
+// person in: one mailbox or one phone is one factor, not two.
+func sameFactor(acc *AccountContext) bool {
+	return acc.AuthMethod == "PHONE_OTP" && acc.StepUpMethod == "SMS" || acc.AuthMethod == "EMAIL_OTP" && acc.StepUpMethod == "EMAIL"
 }

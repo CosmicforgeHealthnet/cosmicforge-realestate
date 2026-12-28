@@ -100,10 +100,15 @@ def migrations():
     for original, namespace in origins.items():
         path = ROOT / "services" / company / "origins" / namespace / "migrations"
         files = {f.name: hashlib.sha256(read(f).encode()).hexdigest() for f in path.glob("*.sql")}
-        if not files or files != {e["file"]: e["sha256_lf"] for e in result[original]}:
+        archived = {e["file"]: e["sha256_lf"] for e in result[original]}
+        # The archived chain never changes. Later migrations continue its numbers.
+        later = sorted(set(files) - set(archived))
+        if (not files or {k: files[k] for k in files if k in archived} != archived or
+                [int(f.split("_")[0]) for f in later] != list(range(len(archived) + 1, len(files) + 1))):
             raise ValueError(f"Retained migration drift in {namespace}")
         retained[original] = {"owner": company, "schema": "po_" + namespace,
-                              "directory": path.relative_to(ROOT).as_posix()}
+                              "directory": path.relative_to(ROOT).as_posix(),
+                              "later": [{"file": f, "sha256_lf": files[f]} for f in later]}
     return result, owners, retained
 
 
@@ -145,7 +150,14 @@ def verify_legacy(matrix):
     internal = json.loads(read(ROOT / "contracts/internal/openapi/artisan-service-domain.yaml"))
     events = {f: json.loads(read(ROOT / "contracts/events/artisans" / f)) for f in expected["events"]}
     scripts = {f: read(PROVIDER / "migrations" / f) for f in expected["migrations"]}
-    if legacy_fingerprints(public, internal, events, scripts, expected) != expected:
+    current = legacy_fingerprints(public, internal, events, scripts, expected)
+    # An operation the platform owner chose to replace is held to its reviewed
+    # replacement; every other one must still equal the original.
+    for op, change in baseline["superseded"].items():
+        if op not in expected["public"] or current["public"][op] != change["sha256"]:
+            raise ValueError(f"Review the replacement of {op}")
+        current["public"][op] = expected["public"][op]
+    if current != expected:
         raise ValueError("Legacy contract mismatch. Check the original operation, components, schema or SQL.")
     for op in expected["public"]:
         method, path = op.split()

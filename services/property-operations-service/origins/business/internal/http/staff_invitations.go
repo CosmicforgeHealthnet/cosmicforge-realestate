@@ -16,7 +16,6 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -93,8 +92,8 @@ func (h *Handler) inviteStaff(w http.ResponseWriter, r *http.Request) {
 		if err := h.validateStaffTeam(ctx, tx, t, target, in.DepartmentID, in.TeamID); err != nil {
 			return 0, nil, err
 		}
-		// A provisional account has no credentials and cannot log in. Its ID is a
-		// real domain-owned recipient reference for Notification Service.
+		// A provisional account cannot be used. Its ID is a real domain-owned
+		// recipient reference for Notification Service.
 		candidate := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO business_accounts(id,email,display_name,status) VALUES($1,$2,$2,'INVITED') ON CONFLICT(email) DO NOTHING`, candidate, in.Email); err != nil {
 			return 0, nil, err
@@ -182,112 +181,111 @@ func (h *Handler) inviteStaff(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Token       string `json:"invitation_token"`
-		Password    string `json:"password,omitempty"`
-		DisplayName string `json:"display_name,omitempty"`
+		Token string `json:"invitation_token"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
-	if !strings.HasPrefix(in.Token, "cfbi_") || len(in.Token) > 128 {
-		reply(w, r, 0, nil, apperrors.InvalidRequest("Invalid invitation."))
+	if r.Header.Get("Authorization") == "" {
+		reply(w, r, 0, nil, apperrors.New(http.StatusGone, "ONE_SIGN_IN", "Sign in to Property Operations, then accept the invitation there."))
 		return
 	}
-	if err := h.Auth.Service.RateLimit(r.Context(), "invite-accept-client:"+r.Header.Get("X-Forwarded-For"), 20); err != nil {
-		reply(w, r, 0, nil, err)
-		return
+	h.Auth.Authenticate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, _ := businessauth.PrincipalFrom(r.Context())
+		result, err := h.AcceptInvitation(r.Context(), in.Token, r.Header.Get("X-Forwarded-For"), businessauth.Person{Account: p.ActorID})
+		reply(w, r, 200, result, err)
+	})).ServeHTTP(w, r)
+}
+
+// AcceptInvitation makes the signed-in person a member. The invitation went to
+// the invited address, so holding it is the proof. The membership joins the
+// person's company account; for somebody who has none, the account that the
+// invitation prepared becomes theirs.
+func (h *Handler) AcceptInvitation(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error) {
+	if !strings.HasPrefix(token, "cfbi_") || len(token) > 128 || who.Account.IsZero() && (who.ID.IsZero() || who.DisplayName == "") {
+		return nil, apperrors.InvalidRequest("Invalid invitation.")
 	}
-	execute := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var passwordHash string
-		var err error
-		if in.Password != "" {
-			if passwords.DefaultPolicy.Validate(in.Password) != nil || len(strings.TrimSpace(in.DisplayName)) < 1 || len(in.DisplayName) > 200 {
-				reply(w, r, 0, nil, apperrors.InvalidRequest("A valid password and display name are required."))
-				return
-			}
-			passwordHash, err = h.Auth.Service.Passwords.Hash(r.Context(), in.Password)
-			if err != nil {
-				reply(w, r, 0, nil, err)
-				return
-			}
+	if err := h.Auth.Service.RateLimit(ctx, "invite-accept-client:"+client, 20); err != nil {
+		return nil, err
+	}
+	var result map[string]any
+	err := database.WithTx(ctx, h.Auth.Service.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		var invite, org, account, member, inviter ids.ID
+		var invitationState, accountState, memberState, orgState string
+		var expiry time.Time
+		var authorizationVersion, currentVersion int64
+		var roleActive bool
+		err := tx.QueryRow(ctx, `SELECT i.id,i.organisation_id,i.account_id,i.membership_id,i.invited_by,i.status,i.expires_at,i.authorization_version,o.authorization_version,a.status,m.status,o.state,rt.active FROM staff_invitations i JOIN business_accounts a ON a.id=i.account_id JOIN staff_memberships m ON m.id=i.membership_id AND m.organisation_id=i.organisation_id JOIN role_templates rt ON rt.id=i.role_id AND rt.organisation_id=i.organisation_id JOIN organisations o ON o.id=i.organisation_id WHERE i.token_hash=$1 FOR UPDATE OF i,a,m FOR SHARE OF o,rt`, security.SHA256Hex([]byte(token))).Scan(&invite, &org, &account, &member, &inviter, &invitationState, &expiry, &authorizationVersion, &currentVersion, &accountState, &memberState, &orgState, &roleActive)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.InvalidRequest("Invalid invitation.")
 		}
-		var result map[string]any
-		err = database.WithTx(r.Context(), h.Auth.Service.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-			var invite, org, account, member, inviter ids.ID
-			var invitationState, accountState, memberState, orgState string
-			var expiry time.Time
-			var authorizationVersion, currentVersion int64
-			var roleActive bool
-			err := tx.QueryRow(ctx, `SELECT i.id,i.organisation_id,i.account_id,i.membership_id,i.invited_by,i.status,i.expires_at,i.authorization_version,o.authorization_version,a.status,m.status,o.state,rt.active FROM staff_invitations i JOIN business_accounts a ON a.id=i.account_id JOIN staff_memberships m ON m.id=i.membership_id AND m.organisation_id=i.organisation_id JOIN role_templates rt ON rt.id=i.role_id AND rt.organisation_id=i.organisation_id JOIN organisations o ON o.id=i.organisation_id WHERE i.token_hash=$1 FOR UPDATE OF i,a,m FOR SHARE OF o,rt`, security.SHA256Hex([]byte(in.Token))).Scan(&invite, &org, &account, &member, &inviter, &invitationState, &expiry, &authorizationVersion, &currentVersion, &accountState, &memberState, &orgState, &roleActive)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return apperrors.InvalidRequest("Invalid invitation.")
-			}
-			if err != nil {
-				return err
-			}
-			now := h.Auth.Service.Now().UTC()
-			if invitationState != "PENDING" || !now.Before(expiry) || memberState != "INVITED" || !roleActive || authorizationVersion != currentVersion || orgState == "RESTRICTED" || orgState == "SUSPENDED" || orgState == "CLOSURE_PENDING" || orgState == "CLOSED" {
-				return apperrors.Conflict("INVITATION_UNAVAILABLE", "Invitation is expired, used, revoked or requires reissue after permission changes.")
-			}
-			var inviterActive bool
-			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM staff_memberships m JOIN role_templates r ON r.id=m.role_id AND r.organisation_id=m.organisation_id WHERE m.organisation_id=$1 AND m.account_id=$2 AND m.status='ACTIVE' AND r.active AND m.effective_at<=$3 AND (m.expires_at IS NULL OR m.expires_at>$3) AND EXISTS(SELECT 1 FROM role_permissions p WHERE p.role_id=m.role_id AND p.permission='staff:invite'))`, org, inviter, now).Scan(&inviterActive); err != nil {
-				return err
-			}
-			if !inviterActive {
-				return apperrors.PermissionDenied("The invitation issuer is no longer authorized.")
-			}
-			if accountState == "INVITED" {
-				if passwordHash == "" {
-					return apperrors.InvalidRequest("Set credentials to activate the invited account.")
-				}
-				if _, err := tx.Exec(ctx, `INSERT INTO business_credentials(account_id,password_hash) VALUES($1,$2)`, account, passwordHash); err != nil {
-					return err
-				}
-				if _, err := tx.Exec(ctx, `UPDATE business_accounts SET status='ACTIVE',display_name=$2,version=version+1,updated_at=$3 WHERE id=$1`, account, in.DisplayName, now); err != nil {
-					return err
-				}
-			} else if accountState == "ACTIVE" {
-				principal, ok := businessauth.PrincipalFrom(ctx)
-				if !ok || principal.ActorID != account {
-					return apperrors.AuthenticationRequired()
-				}
-				if in.Password != "" {
-					return apperrors.InvalidRequest("Existing accounts accept invitations using their authenticated session.")
-				}
-			} else {
+		if err != nil {
+			return err
+		}
+		now := h.Auth.Service.Now().UTC()
+		if invitationState != "PENDING" || !now.Before(expiry) || memberState != "INVITED" || !roleActive || authorizationVersion != currentVersion || orgState == "RESTRICTED" || orgState == "SUSPENDED" || orgState == "CLOSURE_PENDING" || orgState == "CLOSED" {
+			return apperrors.Conflict("INVITATION_UNAVAILABLE", "Invitation is expired, used, revoked or requires reissue after permission changes.")
+		}
+		var inviterActive bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM staff_memberships m JOIN role_templates r ON r.id=m.role_id AND r.organisation_id=m.organisation_id WHERE m.organisation_id=$1 AND m.account_id=$2 AND m.status='ACTIVE' AND r.active AND m.effective_at<=$3 AND (m.expires_at IS NULL OR m.expires_at>$3) AND EXISTS(SELECT 1 FROM role_permissions p WHERE p.role_id=m.role_id AND p.permission='staff:invite'))`, org, inviter, now).Scan(&inviterActive); err != nil {
+			return err
+		}
+		if !inviterActive {
+			return apperrors.PermissionDenied("The invitation issuer is no longer authorized.")
+		}
+		prepared := account
+		switch {
+		case !who.Account.IsZero() && who.Account == account:
+			if accountState != "ACTIVE" {
 				return apperrors.PermissionDenied("The invited account is unavailable.")
 			}
-			ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(platform.DomainBusinessOperations), ID: account})
-			ctx = requestcontext.WithOrganization(ctx, org)
-			if _, err := tx.Exec(ctx, `UPDATE staff_invitations SET status='ACCEPTED',accepted_at=$2,encrypted_delivery=''::bytea WHERE id=$1`, invite, now); err != nil {
+		case accountState != "INVITED":
+			return apperrors.Conflict("COMPANY_IDENTITY_EXISTS", "This invitation belongs to a separate company sign-in. Link it to your account first.")
+		case !who.Account.IsZero():
+			account = who.Account
+			var free bool
+			if err := tx.QueryRow(ctx, `SELECT a.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM staff_memberships m WHERE m.organisation_id=$2 AND m.account_id=a.id) FROM business_accounts a WHERE a.id=$1 FOR UPDATE`, account, org).Scan(&free); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `UPDATE staff_memberships SET status='ACTIVE',version=version+1,updated_at=$2 WHERE id=$1`, member, now); err != nil {
+			if !free {
+				return apperrors.Conflict("MEMBERSHIP_EXISTS", "You already have a membership of this company.")
+			}
+			if _, err := tx.Exec(ctx, `UPDATE staff_memberships SET account_id=$2 WHERE id=$1`, member, account); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO staff_membership_history(id,organisation_id,membership_id,actor_id,from_status,to_status,reason) VALUES($1,$2,$3,$4,'INVITED','ACTIVE','Invitation accepted')`, ids.New(), org, member, account); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE staff_invitations SET account_id=$2 WHERE id=$1`, invite, account); err != nil {
 				return err
 			}
-			t := tenant{Account: account, Organisation: org, Member: member}
-			if err := audit(ctx, tx, t, "STAFF_INVITATION_ACCEPTED", "staff_membership", member, map[string]any{"invitation_id": invite}); err != nil {
+		default:
+			if _, err := tx.Exec(ctx, `UPDATE business_accounts SET status='ACTIVE',display_name=$2,person_id=$4,version=version+1,updated_at=$3 WHERE id=$1`, account, who.DisplayName, now, who.ID); err != nil {
 				return err
 			}
-			if err := h.Auth.Service.RecordSecurity(ctx, tx, account, "STAFF_INVITATION_ACCEPTED", member); err != nil {
-				return err
-			}
-			if err := h.staffEvent(ctx, tx, org, member, account, "ACTIVE"); err != nil {
-				return err
-			}
-			result = map[string]any{"staff_id": member, "account_id": account, "organisation_id": org, "status": "ACTIVE", "login_required": true}
-			return nil
-		})
-		reply(w, r, 200, result, err)
+		}
+		ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(platform.DomainBusinessOperations), ID: account})
+		ctx = requestcontext.WithOrganization(ctx, org)
+		if _, err := tx.Exec(ctx, `UPDATE staff_invitations SET status='ACCEPTED',accepted_at=$2,encrypted_delivery=''::bytea WHERE id=$1`, invite, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE staff_memberships SET status='ACTIVE',version=version+1,updated_at=$2 WHERE id=$1`, member, now); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO staff_membership_history(id,organisation_id,membership_id,actor_id,from_status,to_status,reason) VALUES($1,$2,$3,$4,'INVITED','ACTIVE','Invitation accepted')`, ids.New(), org, member, account); err != nil {
+			return err
+		}
+		t := tenant{Account: account, Organisation: org, Member: member}
+		if err := audit(ctx, tx, t, "STAFF_INVITATION_ACCEPTED", "staff_membership", member, map[string]any{"invitation_id": invite, "invited_account_id": prepared}); err != nil {
+			return err
+		}
+		if err := h.Auth.Service.RecordSecurity(ctx, tx, account, "STAFF_INVITATION_ACCEPTED", member); err != nil {
+			return err
+		}
+		if err := h.staffEvent(ctx, tx, org, member, account, "ACTIVE"); err != nil {
+			return err
+		}
+		result = map[string]any{"staff_id": member, "account_id": account, "organisation_id": org, "status": "ACTIVE"}
+		return nil
 	})
-	if r.Header.Get("Authorization") != "" {
-		h.Auth.Authenticate(execute).ServeHTTP(w, r)
-	} else {
-		execute.ServeHTTP(w, r)
-	}
+	return result, err
 }
 
 func (h *Handler) staffEvent(ctx context.Context, tx pgx.Tx, org, member, account ids.ID, status string) error {

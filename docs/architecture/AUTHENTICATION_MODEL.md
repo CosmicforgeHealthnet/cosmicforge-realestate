@@ -4,11 +4,12 @@
 
 CosmicForge Real Estate has no central identity microservice.
 
-Each of the seven user-domain services owns its own account system and stores account/authentication state in its own database:
+Every service signs people in without a password: a one-time code goes to a verified email address or phone number ([ADR-0016](../adr/0016-one-passwordless-identity.md)).
+
+Each user-domain service owns its own account system and stores account/authentication state in its own database:
 
 - marketplace-service -> marketplace_db
-- individual-owner-service -> individual_owner_db
-- business-operations-service -> business_operations_db
+- property-operations-service -> property_operations_db (one identity for personal and company work)
 - property-manager-service -> property_manager_db
 - vendor-artisan-service (issuer and service audience `artisan-service`, account domain `artisan`) -> artisan_db
 - professional-services-service -> professional_services_db
@@ -17,11 +18,11 @@ Each of the seven user-domain services owns its own account system and stores ac
 ## Per-domain account capability
 
 Each domain implements as required:
-- registration
-- login/logout
-- password credentials
+- registration with an email address and a phone number
+- login by email or phone, and logout
+- one-time codes that expire, work once and are rate limited
 - email/phone verification
-- password recovery
+- account recovery through identity verification
 - sessions and rotating refresh tokens
 - device/session management
 - MFA
@@ -34,7 +35,6 @@ Each domain implements as required:
 Security primitives are reused through shared/go:
 - auth
 - jwt
-- passwords
 - sessions
 - permissions
 - security

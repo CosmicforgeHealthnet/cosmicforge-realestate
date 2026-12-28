@@ -13,7 +13,7 @@ import (
 )
 
 const claimDueClosures = `-- name: ClaimDueClosures :many
-SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts
+SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts
  WHERE status = 'CLOSURE_PENDING' AND closure_effective_at <= $1::timestamptz
  ORDER BY closure_effective_at
  LIMIT $2
@@ -43,8 +43,6 @@ func (q *Queries) ClaimDueClosures(ctx context.Context, db DBTX, arg ClaimDueClo
 			&i.PhoneVerifiedAt,
 			&i.DisplayName,
 			&i.Locale,
-			&i.PasswordHash,
-			&i.PasswordChangedAt,
 			&i.FailedLoginCount,
 			&i.LockedUntil,
 			&i.MfaEnabled,
@@ -68,20 +66,18 @@ func (q *Queries) ClaimDueClosures(ctx context.Context, db DBTX, arg ClaimDueClo
 }
 
 const createAccount = `-- name: CreateAccount :one
-INSERT INTO owner_accounts (account_id, status, email, phone_e164, display_name, locale, password_hash,
-    password_changed_at, status_changed_at, created_at, updated_at)
-VALUES ($1, 'PENDING_VERIFICATION', $2, $3, $4, $5, $6, $7, $7, $7, $7)
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+INSERT INTO owner_accounts (account_id, status, email, phone_e164, display_name, locale, status_changed_at, created_at, updated_at)
+VALUES ($1, 'PENDING_VERIFICATION', $2, $3, $4, $5, $6, $6, $6)
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type CreateAccountParams struct {
-	AccountID         ids.ID
-	Email             string
-	PhoneE164         *string
-	DisplayName       string
-	Locale            string
-	PasswordHash      string
-	PasswordChangedAt time.Time
+	AccountID   ids.ID
+	Email       string
+	PhoneE164   *string
+	DisplayName string
+	Locale      string
+	CreatedAt   time.Time
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, db DBTX, arg CreateAccountParams) (OwnerAccount, error) {
@@ -91,8 +87,7 @@ func (q *Queries) CreateAccount(ctx context.Context, db DBTX, arg CreateAccountP
 		arg.PhoneE164,
 		arg.DisplayName,
 		arg.Locale,
-		arg.PasswordHash,
-		arg.PasswordChangedAt,
+		arg.CreatedAt,
 	)
 	var i OwnerAccount
 	err := row.Scan(
@@ -104,8 +99,6 @@ func (q *Queries) CreateAccount(ctx context.Context, db DBTX, arg CreateAccountP
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -122,7 +115,7 @@ func (q *Queries) CreateAccount(ctx context.Context, db DBTX, arg CreateAccountP
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE account_id = $1
+SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE account_id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, db DBTX, accountID ids.ID) (OwnerAccount, error) {
@@ -137,8 +130,6 @@ func (q *Queries) GetAccount(ctx context.Context, db DBTX, accountID ids.ID) (Ow
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -155,7 +146,7 @@ func (q *Queries) GetAccount(ctx context.Context, db DBTX, accountID ids.ID) (Ow
 }
 
 const getAccountForUpdate = `-- name: GetAccountForUpdate :one
-SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE account_id = $1 FOR UPDATE
+SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE account_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetAccountForUpdate(ctx context.Context, db DBTX, accountID ids.ID) (OwnerAccount, error) {
@@ -170,8 +161,6 @@ func (q *Queries) GetAccountForUpdate(ctx context.Context, db DBTX, accountID id
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -188,7 +177,7 @@ func (q *Queries) GetAccountForUpdate(ctx context.Context, db DBTX, accountID id
 }
 
 const getOpenAccountByEmail = `-- name: GetOpenAccountByEmail :one
-SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE email = $1 AND status <> 'CLOSED'
+SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts WHERE email = $1 AND status <> 'CLOSED'
 `
 
 func (q *Queries) GetOpenAccountByEmail(ctx context.Context, db DBTX, email string) (OwnerAccount, error) {
@@ -203,8 +192,6 @@ func (q *Queries) GetOpenAccountByEmail(ctx context.Context, db DBTX, email stri
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -221,7 +208,7 @@ func (q *Queries) GetOpenAccountByEmail(ctx context.Context, db DBTX, email stri
 }
 
 const getOpenAccountByVerifiedPhone = `-- name: GetOpenAccountByVerifiedPhone :one
-SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts
+SELECT account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at FROM owner_accounts
  WHERE phone_e164 = $1::text AND phone_verified_at IS NOT NULL AND status <> 'CLOSED'
 `
 
@@ -237,8 +224,6 @@ func (q *Queries) GetOpenAccountByVerifiedPhone(ctx context.Context, db DBTX, ph
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -372,21 +357,6 @@ func (q *Queries) RecordLoginFailure(ctx context.Context, db DBTX, arg RecordLog
 	return i, err
 }
 
-const rehashPassword = `-- name: RehashPassword :exec
-UPDATE owner_accounts SET password_hash = $2, updated_at = $3 WHERE account_id = $1
-`
-
-type RehashPasswordParams struct {
-	AccountID    ids.ID
-	PasswordHash string
-	UpdatedAt    time.Time
-}
-
-func (q *Queries) RehashPassword(ctx context.Context, db DBTX, arg RehashPasswordParams) error {
-	_, err := db.Exec(ctx, rehashPassword, arg.AccountID, arg.PasswordHash, arg.UpdatedAt)
-	return err
-}
-
 const resetLoginFailures = `-- name: ResetLoginFailures :exec
 UPDATE owner_accounts SET failed_login_count = 0, locked_until = NULL, updated_at = $2
  WHERE account_id = $1 AND (failed_login_count <> 0 OR locked_until IS NOT NULL)
@@ -406,7 +376,7 @@ const setEmailVerified = `-- name: SetEmailVerified :one
 UPDATE owner_accounts
    SET email = $1, email_verified_at = $2::timestamptz, version = version + 1, updated_at = $2::timestamptz
  WHERE account_id = $3
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type SetEmailVerifiedParams struct {
@@ -427,8 +397,6 @@ func (q *Queries) SetEmailVerified(ctx context.Context, db DBTX, arg SetEmailVer
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -447,7 +415,7 @@ func (q *Queries) SetEmailVerified(ctx context.Context, db DBTX, arg SetEmailVer
 const setMFAEnabled = `-- name: SetMFAEnabled :one
 UPDATE owner_accounts SET mfa_enabled = $2, version = version + 1, updated_at = $3
  WHERE account_id = $1
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type SetMFAEnabledParams struct {
@@ -468,8 +436,6 @@ func (q *Queries) SetMFAEnabled(ctx context.Context, db DBTX, arg SetMFAEnabledP
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -489,7 +455,7 @@ const setPhoneVerified = `-- name: SetPhoneVerified :one
 UPDATE owner_accounts
    SET phone_e164 = $1::text, phone_verified_at = $2::timestamptz, version = version + 1, updated_at = $2::timestamptz
  WHERE account_id = $3
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type SetPhoneVerifiedParams struct {
@@ -510,8 +476,6 @@ func (q *Queries) SetPhoneVerified(ctx context.Context, db DBTX, arg SetPhoneVer
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -538,7 +502,7 @@ UPDATE owner_accounts
        version = version + 1,
        updated_at = $3
  WHERE account_id = $7 AND status = $8 AND version = $9
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type TransitionAccountStatusParams struct {
@@ -575,51 +539,6 @@ func (q *Queries) TransitionAccountStatus(ctx context.Context, db DBTX, arg Tran
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
-		&i.FailedLoginCount,
-		&i.LockedUntil,
-		&i.MfaEnabled,
-		&i.StatusReason,
-		&i.StatusChangedAt,
-		&i.ClosureRequestedAt,
-		&i.ClosureEffectiveAt,
-		&i.ClosedAt,
-		&i.Version,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const updatePassword = `-- name: UpdatePassword :one
-UPDATE owner_accounts
-   SET password_hash = $2, password_changed_at = $3, failed_login_count = 0, locked_until = NULL,
-       version = version + 1, updated_at = $3
- WHERE account_id = $1
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
-`
-
-type UpdatePasswordParams struct {
-	AccountID         ids.ID
-	PasswordHash      string
-	PasswordChangedAt time.Time
-}
-
-func (q *Queries) UpdatePassword(ctx context.Context, db DBTX, arg UpdatePasswordParams) (OwnerAccount, error) {
-	row := db.QueryRow(ctx, updatePassword, arg.AccountID, arg.PasswordHash, arg.PasswordChangedAt)
-	var i OwnerAccount
-	err := row.Scan(
-		&i.AccountID,
-		&i.Status,
-		&i.Email,
-		&i.EmailVerifiedAt,
-		&i.PhoneE164,
-		&i.PhoneVerifiedAt,
-		&i.DisplayName,
-		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,
@@ -639,7 +558,7 @@ const updateProfile = `-- name: UpdateProfile :one
 UPDATE owner_accounts
    SET display_name = $1, locale = $2, version = version + 1, updated_at = $3
  WHERE account_id = $4 AND version = $5
-RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, password_hash, password_changed_at, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
+RETURNING account_id, status, email, email_verified_at, phone_e164, phone_verified_at, display_name, locale, failed_login_count, locked_until, mfa_enabled, status_reason, status_changed_at, closure_requested_at, closure_effective_at, closed_at, version, created_at, updated_at
 `
 
 type UpdateProfileParams struct {
@@ -668,8 +587,6 @@ func (q *Queries) UpdateProfile(ctx context.Context, db DBTX, arg UpdateProfileP
 		&i.PhoneVerifiedAt,
 		&i.DisplayName,
 		&i.Locale,
-		&i.PasswordHash,
-		&i.PasswordChangedAt,
 		&i.FailedLoginCount,
 		&i.LockedUntil,
 		&i.MfaEnabled,

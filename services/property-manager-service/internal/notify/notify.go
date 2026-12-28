@@ -131,7 +131,7 @@ func (m *Module) send(ctx context.Context, r request) error {
 	if until, ok := quietUntil(quiet, tz, now); ok {
 		return m.set(ctx, r.id, "QUEUED", "QUIET_HOURS", nil, until, r.attempts)
 	}
-	nid, err := m.mailer.Send(ctx, identity.Mail{AccountID: r.account, Email: email, Template: r.template, Variables: r.vars, Reference: r.ref, Key: "pm-notify:" + r.id.String()})
+	nid, err := m.mailer.Send(ctx, identity.Mail{AccountID: r.account, Channel: "EMAIL", Destination: email, Template: r.template, Variables: r.vars, Reference: r.ref, Key: "pm-notify:" + r.id.String()})
 	switch {
 	case err == nil:
 		return m.set(ctx, r.id, "SENT", "", &nid, now.Add(30*time.Second), r.attempts+1)

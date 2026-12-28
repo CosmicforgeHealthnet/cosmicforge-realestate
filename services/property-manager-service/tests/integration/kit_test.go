@@ -73,7 +73,7 @@ func (k *kit) SignUp(email, accountType string) map[string]any {
 	k.T.Helper()
 	mailbox := strings.ToLower(strings.TrimSpace(email))
 	n := len(k.Mail.Messages(mailbox, identity.TemplateVerificationCode))
-	r := k.Public("POST", "/auth/register", map[string]any{"email": email, "display_name": "Test Manager", "account_type": accountType}, nil)
+	r := k.Public("POST", "/auth/register", map[string]any{"email": email, "phone": domaintest.Phone(email), "display_name": "Test Manager", "account_type": accountType}, nil)
 	if r.Status != 202 {
 		k.T.Fatalf("register %s: %d %s", email, r.Status, r.Raw)
 	}

@@ -5,43 +5,48 @@ import (
 	"errors"
 	"net/http"
 	"net/mail"
-	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
 )
 
 // Accounts is the domain's own account authority (one per service, tables
-// in that service's database). It reuses the shared token issuer, refresh
-// session manager and password hasher.
+// in that service's database). People sign in with one-time codes; it reuses
+// the shared token issuer and refresh session manager.
 type Accounts struct {
 	rt       *Runtime
 	issuer   *auth.Issuer
-	hasher   *passwords.Hasher
 	sessions *sessions.Manager
-	policy   passwords.Policy
-	dummy    string
+	codeKey  []byte
+	sending  sync.WaitGroup
+	// Codes delivers sign-in codes; nil makes sign-in unavailable.
+	Codes CodeSender
 	// DefaultRoles are granted to self-registered accounts (empty for
 	// domains whose roles must be granted, e.g. admin).
 	DefaultRoles []string
 	// SelfRegistration disables /auth/register when false.
 	SelfRegistration bool
 	// ExternalRoutes means the domain serves its own account routes
-	// (register, sign-in, refresh, /me, logout); the shared password-based
-	// routes are then not mounted. The zero value keeps the shared routes.
+	// (register, sign-in, refresh, /me, logout); the shared routes are then not mounted. The zero value keeps the shared routes.
 	ExternalRoutes bool
+	// OwnEmail means the domain mounts /auth/otp/verify itself, handing codes
+	// of the shared routes to SignIn, and has its own way to change an email
+	// address; /auth/contact then confirms phone numbers only.
+	OwnEmail bool
+	// Created completes a new account in the transaction that opens it.
+	Created func(ctx context.Context, tx pgx.Tx, account ids.ID, details map[string]string) error
+	// WrongCode hears of a wrong code for an account.
+	WrongCode func(ctx context.Context, account ids.ID)
 }
 
 // NewAccounts wires the account authority.
@@ -50,32 +55,9 @@ func NewAccounts(rt *Runtime) (*Accounts, error) {
 	if err != nil {
 		return nil, err
 	}
-	params := passwords.DefaultParams
-	if rt.Cfg.Environment == "test" {
-		params.MemoryKiB, params.Iterations = 8*1024, 1
-	}
-	hasher, err := passwords.NewHasher(params, 4)
-	if err != nil {
-		return nil, err
-	}
-	dummy, err := hasher.Hash(context.Background(), "dummy-password-for-timing-only")
-	if err != nil {
-		return nil, err
-	}
-	a := &Accounts{rt: rt, issuer: issuer, hasher: hasher, policy: passwords.DefaultPolicy, dummy: dummy, SelfRegistration: true}
+	a := &Accounts{rt: rt, issuer: issuer, SelfRegistration: true, Codes: codeSender(rt.Cfg), codeKey: codeKey(rt.Cfg)}
 	a.sessions = sessions.NewManager(&sessionStore{rt: rt}, sessions.Config{MaxSessionLifetime: rt.Cfg.SessionTTL, Now: rt.Now})
 	return a, nil
-}
-
-type registration struct {
-	Email       string `json:"email"`
-	Password    string `json:"password"`
-	DisplayName string `json:"display_name"`
-}
-
-type credentials struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
 }
 
 type refreshRequest struct {
@@ -97,80 +79,6 @@ func normalizeEmail(s string) (string, bool) {
 	s = strings.ToLower(strings.TrimSpace(s))
 	addr, err := mail.ParseAddress(s)
 	return s, err == nil && addr.Address == s && len(s) <= 254
-}
-
-func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
-	if !a.SelfRegistration {
-		httpx.WriteError(w, r, apperrors.PermissionDenied("Accounts in this domain are provisioned, not self-registered."))
-		return
-	}
-	var in registration
-	a.rt.Command(w, r, "accounts.register", &in, func(ctx context.Context, tx pgx.Tx) (Change, error) {
-		email, ok := normalizeEmail(in.Email)
-		name := strings.TrimSpace(in.DisplayName)
-		if !ok || len(name) < 2 || len(name) > 120 {
-			return Change{}, apperrors.InvalidRequest("A valid email and display name are required.")
-		}
-		if err := a.policy.Validate(in.Password); err != nil {
-			return Change{}, apperrors.InvalidRequest("The password does not meet the platform policy.")
-		}
-		hash, err := a.hasher.Hash(ctx, in.Password)
-		if err != nil {
-			return Change{}, err
-		}
-		roles := append([]string{}, a.DefaultRoles...)
-		for _, role := range a.rt.Cfg.BootstrapRoles[email] {
-			if !slices.Contains(roles, role) {
-				roles = append(roles, role)
-			}
-		}
-		id := ids.New()
-		if _, err = tx.Exec(ctx, `INSERT INTO domain_accounts(id,email,password_hash,display_name,roles,status) VALUES($1,$2,$3,$4,$5,'ACTIVE')`, id, email, hash, name, roles); err != nil {
-			if database.IsUniqueViolation(err, "") {
-				return Change{}, apperrors.Conflict("ACCOUNT_EXISTS", "An account with this email already exists.")
-			}
-			return Change{}, err
-		}
-		ev, err := a.rt.Event(ctx, a.rt.Cfg.Area+".account.registered.v1", "account", id, map[string]any{"account_id": id, "roles": roles})
-		if err != nil {
-			return Change{}, err
-		}
-		return Change{Status: http.StatusCreated, Body: Account{ID: id, Email: email, DisplayName: name, Roles: roles, Status: "ACTIVE"},
-			Audit:  &audit.Event{Action: "account.registered", TargetType: "account", TargetID: id, Changes: map[string]any{"roles": roles}},
-			Events: []events.Envelope{ev}}, nil
-	})
-}
-
-func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
-	var in credentials
-	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	email, _ := normalizeEmail(in.Email)
-	var id ids.ID
-	var hash, status string
-	err := a.rt.Pool.QueryRow(r.Context(), `SELECT id,password_hash,status FROM domain_accounts WHERE email=$1`, email).Scan(&id, &hash, &status)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && hash == "" {
-		_, _ = a.hasher.Verify(r.Context(), in.Password, a.dummy)
-		httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password."))
-		return
-	}
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	// Verify returns (needsRehash, nil) on match and ErrMismatch otherwise.
-	_, err = a.hasher.Verify(r.Context(), in.Password, hash)
-	if err != nil && !errors.Is(err, passwords.ErrMismatch) {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	if err != nil || status != "ACTIVE" {
-		httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password."))
-		return
-	}
-	a.StartVerifiedSession(w, r, id)
 }
 
 // StartVerifiedSession issues the usual domain tokens after a caller has

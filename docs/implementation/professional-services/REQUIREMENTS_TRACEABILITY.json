@@ -305,20 +305,20 @@
    ],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -360,12 +360,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -447,20 +444,20 @@
    ],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -502,12 +499,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -601,20 +595,20 @@
    ],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -656,12 +650,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -754,20 +745,20 @@
    ],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -809,12 +800,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -872,7 +860,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -1167,14 +1155,14 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     },
     {
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -7715,7 +7703,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -8395,20 +8383,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -8450,12 +8438,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -8506,7 +8491,7 @@
      "name": "TestPS02NativeAuthLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:19"
+      "services/professional-services-service/internal/service/identity_test.go:20"
      ]
     },
     {
@@ -8589,7 +8574,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -8676,7 +8661,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -9553,7 +9538,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -10023,7 +10008,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -10228,20 +10213,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -10283,12 +10268,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -10398,7 +10380,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -10520,7 +10502,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -10651,20 +10633,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -10728,12 +10710,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -10804,14 +10783,14 @@
      "name": "TestPS02NativeAuthLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:19"
+      "services/professional-services-service/internal/service/identity_test.go:20"
      ]
     },
     {
      "name": "TestPS02ThrottlingAndEmailChange",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:145"
+      "services/professional-services-service/internal/service/identity_test.go:152"
      ]
     },
     {
@@ -10837,20 +10816,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -10914,12 +10893,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -10997,7 +10973,7 @@
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
@@ -11023,20 +10999,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -11100,12 +11076,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -11176,14 +11149,14 @@
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:598"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:721"
      ]
     },
     {
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
@@ -11223,20 +11196,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -11300,12 +11273,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -11383,7 +11353,7 @@
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
@@ -11409,20 +11379,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -11486,12 +11456,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -11569,7 +11536,7 @@
      "name": "TestPS02NativeAuthLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:19"
+      "services/professional-services-service/internal/service/identity_test.go:20"
      ]
     },
     {
@@ -11832,7 +11799,7 @@
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
@@ -12101,14 +12068,14 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     },
     {
@@ -12589,20 +12556,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -12644,12 +12611,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -12700,7 +12664,7 @@
      "name": "TestPS02NativeAuthLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:19"
+      "services/professional-services-service/internal/service/identity_test.go:20"
      ]
     },
     {
@@ -14942,7 +14906,7 @@
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
@@ -14964,7 +14928,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -15089,7 +15053,7 @@
      "name": "TestProfessionalUnifiedIdentityRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_unified_test.go:98"
+      "tests/e2e/professional_unified_test.go:73"
      ]
     },
     {
@@ -15125,7 +15089,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
@@ -15378,7 +15342,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -15507,7 +15471,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -15525,20 +15489,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -15580,12 +15544,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -15650,7 +15611,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     },
     {
@@ -15823,7 +15784,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -16082,7 +16043,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -16100,20 +16061,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -16155,12 +16116,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -16218,7 +16176,7 @@
      "name": "TestPSMigrationInterruptionAndRestore",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/migration_test.go:161"
+      "services/professional-services-service/internal/service/migration_test.go:162"
      ]
     },
     {
@@ -16410,7 +16368,7 @@
      "name": "TestPSMigrationInterruptionAndRestore",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/migration_test.go:161"
+      "services/professional-services-service/internal/service/migration_test.go:162"
      ]
     }
    ]
@@ -16428,20 +16386,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -16483,12 +16441,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -16539,14 +16494,14 @@
      "name": "TestPS02NativeAuthLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:19"
+      "services/professional-services-service/internal/service/identity_test.go:20"
      ]
     },
     {
      "name": "TestPS02ThrottlingAndEmailChange",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:145"
+      "services/professional-services-service/internal/service/identity_test.go:152"
      ]
     }
    ]
@@ -16589,20 +16544,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -16650,12 +16605,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services",
     "GET /directory",
@@ -16736,20 +16688,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -16791,12 +16743,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -16865,20 +16814,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -16920,12 +16869,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -17008,20 +16954,20 @@
    "contract_terms": [],
    "operations": [
     "POST /account/close",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -17063,12 +17009,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -17133,7 +17076,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -17195,7 +17138,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     }
    ]
@@ -17348,7 +17291,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
@@ -17393,7 +17336,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
@@ -17432,21 +17375,21 @@
      "name": "TestProfessionalUnifiedIdentityRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_unified_test.go:98"
+      "tests/e2e/professional_unified_test.go:73"
      ]
     },
     {
      "name": "TestPSJ11CanonicalSignInAndProfessionalWork",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:363"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:455"
      ]
     },
     {
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:598"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:721"
      ]
     },
     {
@@ -17481,7 +17424,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -17823,7 +17766,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -18460,7 +18403,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     }
    ]
@@ -19637,7 +19580,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     },
     {
@@ -19766,7 +19709,7 @@
      "name": "TestProfessionalCustomerJourneyRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:322"
+      "tests/e2e/professional_services_test.go:324"
      ]
     },
     {
@@ -20196,20 +20139,20 @@
     "GET /assistants",
     "POST /assistants",
     "POST /assistants/{id}/end",
+    "POST /auth/contact",
+    "POST /auth/contact/verify",
     "GET /auth/devices",
     "DELETE /auth/devices/{id}",
-    "POST /auth/email/change",
-    "POST /auth/email/confirm",
     "POST /auth/logout",
     "POST /auth/mfa/confirm",
     "POST /auth/mfa/disable",
     "POST /auth/mfa/enrol",
     "POST /auth/mfa/recovery-codes",
-    "POST /auth/password/change",
     "GET /auth/security-events",
     "GET /auth/sessions",
     "DELETE /auth/sessions/{id}",
     "POST /auth/step-up",
+    "POST /auth/step-up/request",
     "GET /credentials",
     "POST /credentials",
     "GET /credentials/{id}",
@@ -20255,12 +20198,9 @@
     "POST /workspaces/{id}/select",
     "POST /auth/login",
     "POST /auth/mfa/verify",
-    "POST /auth/password/forgot",
-    "POST /auth/password/reset",
+    "POST /auth/otp/verify",
     "POST /auth/refresh",
     "POST /auth/register",
-    "POST /auth/resend-verification",
-    "POST /auth/verify-email",
     "GET /catalogue/professions",
     "GET /catalogue/services"
    ],
@@ -21069,14 +21009,14 @@
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/identity_test.go:174"
+      "services/professional-services-service/internal/service/identity_test.go:237"
      ]
     },
     {
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
@@ -21156,7 +21096,7 @@
      "name": "TestProfessionalSourcesRealProcess",
      "result": "pass",
      "at": [
-      "tests/e2e/professional_services_test.go:525"
+      "tests/e2e/professional_services_test.go:527"
      ]
     },
     {
@@ -21194,7 +21134,7 @@
      "name": "TestPSMigrationInterruptionAndRestore",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/migration_test.go:161"
+      "services/professional-services-service/internal/service/migration_test.go:162"
      ]
     }
    ]

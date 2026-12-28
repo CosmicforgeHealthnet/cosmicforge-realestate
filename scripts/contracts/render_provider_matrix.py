@@ -102,7 +102,7 @@ def trace_index(model, anchors, original):
         tokens = set(re.findall(r"\b[a-z_][a-z0-9_]+\b", texts))
         shared = "shared/go/domainkit/runtime.go" in paths
         if shared:
-            texts += read(ROOT / "shared/go/domainkit/accounts.go")
+            texts += read(ROOT / "shared/go/domainkit/accounts.go") + read(ROOT / "shared/go/domainkit/sign_in.go")
         texts = texts.replace('Cfg.Area+".account.registered.v1"', 'artisan.account.registered.v1')
         operations = {}
         for op, access, handler, internal in registered:

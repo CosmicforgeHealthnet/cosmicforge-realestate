@@ -11,7 +11,6 @@ const (
 	ActAccountUpdate           Action = "account.profile.update"
 	ActContactVerify           Action = "account.contact.verify"
 	ActContactChange           Action = "account.contact.change"
-	ActPasswordChange          Action = "account.password.change"
 	ActStepUp                  Action = "account.step_up"
 	ActLogout                  Action = "account.logout"
 	ActSessionsRead            Action = "account.sessions.read"
@@ -56,7 +55,6 @@ func AccountRules() []Rule {
 		self(ActAccountUpdate, false),
 		self(ActContactVerify, false),
 		self(ActContactChange, true),
-		self(ActPasswordChange, false), // requires the current password in the command itself
 		self(ActStepUp, false),
 		self(ActLogout, false),
 		self(ActSessionsRead, false),

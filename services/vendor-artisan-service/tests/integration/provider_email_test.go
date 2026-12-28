@@ -47,6 +47,7 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	t.Setenv("VENDOR_ARTISAN_OTP_KEY", base64.RawURLEncoding.EncodeToString(security.RandomBytes(32)))
 	k := domaintest.New(t, platform.ArtisanService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		rt.Cfg.Loader = config.New()
+		t.Setenv("ARTISAN_LEGACY_SELF_REGISTRATION", "false")
 		return usecases.New(rt)
 	})
 	call := func(path string, body any, want int) domaintest.Response {
@@ -80,15 +81,24 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 		}
 	}
 	const newEmail = "new-provider@example.test"
+	// An unknown address gets the usual answer and no message.
 	challenge := request(newEmail)
 	if request(newEmail) != challenge {
 		t.Fatal("request retry replaced the active challenge during cooldown")
 	}
+	if err := k.App.Sweep(t.Context()); err != nil || len(codes) != 0 {
+		t.Fatalf("a code went to an address without an account: %v", err)
+	}
+	registered := k.Actor(ids.Nil, http.MethodPost, "/auth/register", "", map[string]string{"email": newEmail, "phone": domaintest.Phone(newEmail), "display_name": "New Provider"})
+	if registered.Status != http.StatusAccepted {
+		t.Fatalf("register %d %s", registered.Status, registered.Raw)
+	}
+	challenge = registered.Data()["challenge_id"].(string)
 	var before int
 	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT count(*) FROM domain_accounts WHERE email=$1`, newEmail).Scan(&before); err != nil || before != 0 {
 		t.Fatalf("an unverified address reserved an account: %v", err)
 	}
-	code := deliver()
+	code := k.Code(newEmail)
 	input := map[string]string{"challenge_id": challenge, "code": code}
 	var created domaintest.Response
 	rejected := 0
@@ -117,8 +127,11 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	if err := k.RT.Pool.QueryRow(t.Context(), `SELECT roles FROM domain_accounts WHERE id=$1 AND email_verified_at IS NOT NULL`, newID).Scan(&roles); err != nil || len(roles) != 0 {
 		t.Fatalf("new account verification or role isolation failed: %v", err)
 	}
-	if r := k.Actor(ids.Nil, http.MethodPost, "/auth/login", "", map[string]string{"email": newEmail, "password": "dummy-password-for-timing-only"}); r.Status != http.StatusUnauthorized {
-		t.Fatalf("passwordless account accepted password login: %d", r.Status)
+	if r := k.Actor(ids.Nil, http.MethodPost, "/auth/login", "", map[string]string{"email": newEmail, "password": "dummy-password-for-timing-only"}); r.Status != http.StatusBadRequest {
+		t.Fatalf("a password was accepted as input: %d", r.Status)
+	}
+	for _, email := range []string{"attempts@example.test", "retry@example.test", "expired@example.test"} {
+		k.Account(email)
 	}
 
 	const legacyEmail = "existing-artisan@example.test"
@@ -207,7 +220,7 @@ func TestProviderEmailAccessCreatesOrReusesIdentity(t *testing.T) {
 	check := func(want int) {
 		t.Helper()
 		var n int
-		if e := k.RT.Pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM auth_sessions WHERE account_id=a.id AND revoked_at IS NULL) FROM domain_accounts a WHERE a.email=$1 AND a.id=$2 AND password_hash='' AND email_verified_at IS NOT NULL", nextEmail, legacy).Scan(&n); e != nil || n != want {
+		if e := k.RT.Pool.QueryRow(ctx, "SELECT (SELECT count(*) FROM auth_sessions WHERE account_id=a.id AND revoked_at IS NULL) FROM domain_accounts a WHERE a.email=$1 AND a.id=$2 AND email_verified_at IS NOT NULL", nextEmail, legacy).Scan(&n); e != nil || n != want {
 			t.Fatalf("session count %d want %d %v", n, want, e)
 		}
 	}

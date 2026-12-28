@@ -72,7 +72,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 9)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 10)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -90,8 +90,8 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		return domainkit.App{}, err
 	}
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
-		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 41)},
-		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 58)})
+		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 42)},
+		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 59)})
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
 	if worker {

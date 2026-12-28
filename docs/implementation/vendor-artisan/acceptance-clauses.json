@@ -124,6 +124,14 @@
           "access": "Account",
           "handler": "Shared domain runtime"
         },
+        "POST /api/v1/vendor-artisan/auth/contact": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/contact/verify": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
         "POST /api/v1/vendor-artisan/auth/email-change": {
           "access": "Account",
           "handler": "mailboxRequest"
@@ -8839,9 +8847,7 @@
         "provider_staff": "00052_staff.sql",
         "provider_workspace_memberships": "00007_provider_onboarding.sql"
       },
-      "provider_event_references": [
-        "artisan.account.registered.v1"
-      ],
+      "provider_event_references": [],
       "provider_sweeps": [
         "checkRequestAlerts",
         "sendProviderEmailCodes",
@@ -9175,7 +9181,6 @@
         "vendor_commerce_quotes": "00026_commerce_quotes.sql"
       },
       "provider_event_references": [
-        "artisan.account.registered.v1",
         "artisan.command.committed.v1",
         "artisan.commerce_quote.updated.v1"
       ],

@@ -81,11 +81,11 @@ func TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation(t *tes
 	f, access := identityFixture(t)
 	person, os, bs := ids.New(), ids.New(), ids.New()
 	f.exec(`INSERT INTO po_owner.owner_accounts
-	 (account_id,status,email,email_verified_at,display_name,password_hash,password_changed_at,mfa_enabled,status_changed_at,created_at,updated_at)
-	 VALUES($1,'ACTIVE','test@example.invalid',now(),'Local fixture','$argon2id$fixture',now(),true,now(),now(),now())`, person)
+	 (account_id,status,email,email_verified_at,display_name,mfa_enabled,status_changed_at,created_at,updated_at)
+	 VALUES($1,'ACTIVE','test@example.invalid',now(),'Local fixture',true,now(),now(),now())`, person)
 	f.exec(`INSERT INTO po_owner.auth_sessions
 	 (id,account_id,created_at,expires_at,last_refreshed_at,auth_method,authenticated_at)
-	 VALUES($1,$2,now(),now()+interval '1 hour',now(),'PASSWORD',now())`, os, person)
+	 VALUES($1,$2,now(),now()+interval '1 hour',now(),'EMAIL_OTP',now())`, os, person)
 	f.exec("INSERT INTO po_business.business_accounts(id,email,display_name) VALUES($1,'test@example.invalid','Different alias')", person)
 	f.exec(`INSERT INTO po_business.business_sessions(id,account_id,created_at,expires_at,last_refreshed_at,mfa_at)
 	 VALUES($1,$2,now(),now()+interval '1 hour',now(),now())`, bs, person)

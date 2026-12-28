@@ -25,7 +25,10 @@ func TestProviderOriginRecoveryAcrossRestore(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	k := domaintest.New(t, platform.ArtisanService, artisanV4(t), usecases.New)
-	actor := k.Account("restore-worker@provider.test")
+	actor := ids.New()
+	if _, err := k.RT.Pool.Exec(ctx, `INSERT INTO domain_accounts(id,email,password_hash,display_name,roles) VALUES($1,'restore-worker@provider.test','$argon2id$legacy','Test restore-worker',ARRAY['ARTISAN'])`, actor); err != nil {
+		t.Fatal(err)
+	}
 	b := k.Broker()
 	prefix := k.RT.Cfg.SubjectPrefix
 	ownerStream := jetstream.StreamName(prefix, "owner")
@@ -119,9 +122,8 @@ func TestProviderOriginRecoveryAcrossRestore(t *testing.T) {
 	if err := k.RT.Pool.QueryRow(ctx, snapshot, id).Scan(&before, &pending); err != nil {
 		t.Fatal(err)
 	}
-	// Registration also enqueues its account event and command receipt.
 	var original map[string]string
-	if err := k.RT.Pool.QueryRow(ctx, `SELECT jsonb_object_agg(event_id,event_type) FROM outbox_events WHERE published_at IS NULL AND dead_at IS NULL`).Scan(&original); err != nil || len(original) != 3 || original[pending.String()] != "artisan.work_request.updated.v1" {
+	if err := k.RT.Pool.QueryRow(ctx, `SELECT jsonb_object_agg(event_id,event_type) FROM outbox_events WHERE published_at IS NULL AND dead_at IS NULL`).Scan(&original); err != nil || len(original) != 1 || original[pending.String()] != "artisan.work_request.updated.v1" {
 		t.Fatalf("incorrect original publication set: %v", err)
 	}
 	latest := ownerMaintenance(t, "maintenance.request.updated.v1", id, maintenancePayload(id, personal, "ASSIGNED", 6, &job, &actor))

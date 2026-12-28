@@ -25,31 +25,28 @@ import (
 // the real notification-service (dev provider capture file).
 func (p *platformEnv) capturedCode(destination string) string {
 	p.t.Helper()
-	re := regexp.MustCompile(`\b(\d{6})\b`)
 	var code string
-	testkit.Eventually(p.t, 20*time.Second, func() bool {
-		if p.smtp != nil {
-			if c := p.smtp.latestMatch(destination, re); c != nil {
+	testkit.Eventually(p.t, 20*time.Second, func() bool { code = p.lastCode(destination); return code != "" }, "verification code delivered")
+	return code
+}
+
+var codePattern = regexp.MustCompile(`\b(\d{6})\b`)
+
+func (p *platformEnv) scanCode(destination string) (code string) {
+	f, err := os.Open(p.captureFile)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		var m map[string]string
+		if json.Unmarshal(sc.Bytes(), &m) == nil && m["destination"] == destination {
+			if c := codePattern.FindStringSubmatch(m["body"]); c != nil {
 				code = c[1]
 			}
-			return code != ""
 		}
-		f, err := os.Open(p.captureFile)
-		if err != nil {
-			return false
-		}
-		defer f.Close()
-		sc := bufio.NewScanner(f)
-		for sc.Scan() {
-			var m map[string]string
-			if json.Unmarshal(sc.Bytes(), &m) == nil && m["destination"] == destination {
-				if c := re.FindStringSubmatch(m["body"]); c != nil {
-					code = c[1]
-				}
-			}
-		}
-		return code != ""
-	}, "verification code delivered")
+	}
 	return code
 }
 
@@ -77,31 +74,9 @@ func (p *platformEnv) ifMatch(token, method, path string, version int64, body an
 func TestOwnerDomainJourneyThroughGateway(t *testing.T) {
 	p := startOwnerPlatform(t)
 	email := "domain-" + ids.New().String()[24:] + "@example.com"
-	r := send(t, "POST", p.gateway+"/api/v1/owner/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery",
-		"display_name": "Domain Owner"}, "")
-	if r.status != 201 {
-		t.Fatalf("register: %d %s", r.status, r.body)
-	}
-	var reg struct {
-		Tokens struct {
-			AccessToken string `json:"access_token"`
-		} `json:"tokens"`
-		EmailVerification struct {
-			ChallengeID ids.ID `json:"challenge_id"`
-		} `json:"email_verification"`
-	}
-	r.data(t, &reg)
-	tok := reg.Tokens.AccessToken
-	if r := p.asUser(tok, "POST", "/api/v1/owner/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "Pending home",
-		"address": map[string]any{"line1": "1 E2E Road", "city": "Lagos", "state_region": "Lagos", "country_code": "NG"}}, ids.New().String()); r.status != 403 {
-		t.Fatalf("pending account created a property: %d %s", r.status, r.body)
-	}
-	code := p.capturedCode(email)
-	if r := p.asUser(tok, "POST", "/api/v1/owner/me/email/verification/confirm", map[string]any{"challenge_id": reg.EmailVerification.ChallengeID, "code": code}, ""); r.status != 200 {
-		t.Fatalf("activate: %d %s", r.status, r.body)
-	}
+	tok, _, _ := p.ownerRegister(email, "Domain Owner")
 
-	r = p.asUser(tok, "POST", "/api/v1/owner/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "E2E home",
+	r := p.asUser(tok, "POST", "/api/v1/owner/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "E2E home",
 		"address": map[string]any{"line1": "1 E2E Road", "city": "Lagos", "state_region": "Lagos", "country_code": "NG", "latitude": 6.45, "longitude": 3.39}},
 		ids.New().String())
 	if r.status != 201 {

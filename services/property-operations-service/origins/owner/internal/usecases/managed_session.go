@@ -6,53 +6,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/domain"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/repositories/db"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
 )
-
-// OpenManaged opens a session for an owner who signed in to Property
-// Operations with their linked company identity. Its token is discarded, so
-// only the server can use it. It has no step-up: every sensitive owner action
-// still asks for this account's own second factor.
-func (s *Service) OpenManaged(ctx context.Context, account ids.ID, method string, at, expires time.Time, ci ClientInfo) (ids.ID, error) {
-	var id ids.ID
-	err := s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		acc, err := s.lockAccount(ctx, tx, account)
-		if err != nil {
-			return err
-		}
-		now := s.now()
-		if !domain.AccountStatus(acc.Status).CanAuthenticate() || !acc.MfaEnabled || acc.EmailVerifiedAt == nil || at.After(now) || !expires.After(now) {
-			return domain.ErrAccountUnavailable()
-		}
-		if err := s.checkLock(acc); err != nil {
-			return err
-		}
-		// OAUTH records that another verified sign-in vouched for this one.
-		create := &db.CreateSessionParams{AuthMethod: "OAUTH", MfaMethod: &method, AuthenticatedAt: at,
-			UserAgent: strp(truncate(ci.UserAgent, 512)), IpAddress: ci.IP}
-		cfg := s.Sessions
-		if left := expires.Sub(now); cfg.MaxSessionLifetime <= 0 || left < cfg.MaxSessionLifetime {
-			cfg.MaxSessionLifetime = left
-		}
-		issued, err := sessions.NewManager(&sessionStore{q: s.q, db: tx, create: create}, cfg).Start(ctx, account, sessions.Device{})
-		if err != nil {
-			return err
-		}
-		id = issued.Session.ID
-		ctx = withAccountActor(ctx, account)
-		md := map[string]any{"via": "LINKED_IDENTITY"}
-		if err := s.securityEvent(ctx, tx, account, "LOGIN_SUCCEEDED", id, ids.Nil, ci, md); err != nil {
-			return err
-		}
-		return s.auditTx(ctx, tx, "owner.account.session_started", account, audit.ResultSuccess, nil, md)
-	})
-	return id, err
-}
 
 // CloseManaged ends sessions that canonical sign-in opened.
 func (s *Service) CloseManaged(ctx context.Context, account ids.ID, sessionIDs []ids.ID, ci ClientInfo) error {
@@ -73,22 +30,29 @@ func (s *Service) CloseManaged(ctx context.Context, account ids.ID, sessionIDs [
 	})
 }
 
-// PasswordMatches tells canonical sign-in which identity an address and
-// password belong to. It signs nobody in: the caller always follows with
-// Login, which applies the lock and counts a failure.
-func (s *Service) PasswordMatches(ctx context.Context, email, password string) (bool, error) {
-	stored := s.dummyPW
-	acc, err := s.q.GetOpenAccountByEmail(ctx, s.Pool, NormalizeEmail(email))
-	known := err == nil
-	if err != nil && !isNoRows(err) {
-		return false, err
+// Known reports whether an open account has this address.
+func (s *Service) Known(ctx context.Context, email string) (bool, error) {
+	_, err := s.q.GetOpenAccountByEmail(ctx, s.Pool, NormalizeEmail(email))
+	if isNoRows(err) {
+		return false, nil
 	}
-	if known {
-		stored = acc.PasswordHash
+	return err == nil, err
+}
+
+// Contact returns the account's address, once verified, and its holder's name.
+func (s *Service) Contact(ctx context.Context, account ids.ID) (email, name string, err error) {
+	acc, err := s.q.GetAccount(ctx, s.Pool, account)
+	if err == nil && acc.EmailVerifiedAt != nil {
+		email = acc.Email
 	}
-	_, err = s.Passwords.Verify(ctx, password, stored)
-	if err != nil && err != passwords.ErrMismatch {
-		return false, err
+	return email, acc.DisplayName, err
+}
+
+// Access issues an access token for a live session of the account.
+func (s *Service) Access(ctx context.Context, account, session ids.ID) (string, time.Time, error) {
+	if _, err := s.AuthenticateSession(ctx, account, session); err != nil {
+		return "", time.Time{}, err
 	}
-	return known && err == nil, nil
+	token, claims, err := s.Issuer.Issue(auth.IssueRequest{Subject: account, SessionID: session})
+	return token, claims.ExpiresAt.Time(), err
 }

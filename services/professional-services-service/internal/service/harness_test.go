@@ -18,8 +18,6 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/totp"
 )
 
-const password = "correct horse battery"
-
 // world runs the composed service. Notification, Verification and the other
 // counterparts are signed recording doubles here: these tests prove this
 // service's own rules. Cross-service journeys run real processes in
@@ -152,29 +150,57 @@ func (w *world) public(method, path string, body any) domaintest.Response {
 	return w.Actor(ids.Nil, method, path, "", body)
 }
 
-// code waits for the emailed code.
-func (w *world) code(email string) string {
+// code is the latest code sent to an address or number.
+func (w *world) code(destination string) string {
 	w.T.Helper()
-	for range 200 {
-		if c := domaintest.LastCode(w.mail.Calls(), email); c != "" {
-			return c
-		}
-		time.Sleep(10 * time.Millisecond)
+	return w.Kit.Code(destination)
+}
+
+func phoneOf(email string) string { return domaintest.Phone(email) }
+
+// rested forgets the codes sent to p before, as if some time had passed.
+func (w *world) rested(p *person) {
+	w.T.Helper()
+	if _, err := w.RT.Pool.Exec(w.T.Context(), `DELETE FROM sign_in_codes WHERE destination=$1`, p.email); err != nil {
+		w.T.Fatal(err)
 	}
-	w.T.Fatalf("no code for %s", email)
-	return ""
 }
 
 // signUp registers and confirms through the public API.
 func (w *world) signUp(name string) *person {
 	w.T.Helper()
-	p := &person{w: w, email: name + "@pro.test"}
-	res := w.public("POST", "/auth/register", map[string]any{"email": p.email, "password": password, "display_name": "Pro " + name})
-	want(w.T, res, 201, "")
-	res = w.public("POST", "/auth/verify-email", map[string]any{"email": p.email, "password": password, "code": w.code(p.email)})
+	p := &person{w: w, email: strings.ToLower(name) + "@pro.test"}
+	res := w.public("POST", "/auth/register", map[string]any{"email": p.email, "phone": phoneOf(p.email), "display_name": "Pro " + name})
+	want(w.T, res, 202, "")
+	res = w.answer(res, w.code(p.email))
 	want(w.T, res, 200, "")
 	p.adopt(res)
 	return p
+}
+
+// answer returns the code of a challenge.
+func (w *world) answer(challenge domaintest.Response, code string) domaintest.Response {
+	w.T.Helper()
+	return w.public("POST", "/auth/otp/verify", map[string]any{"challenge_id": challenge.Data()["challenge_id"], "code": code})
+}
+
+// session2 is a second session of p on the same device.
+func (w *world) session2(p *person) *person {
+	w.T.Helper()
+	q := &person{w: w, email: p.email, secret: p.secret}
+	q.adopt(w.signIn(p))
+	return q
+}
+
+// signIn asks for a code and returns it.
+func (w *world) signIn(p *person) domaintest.Response {
+	w.T.Helper()
+	w.rested(p)
+	res := w.public("POST", "/auth/login", map[string]any{"email": p.email})
+	want(w.T, res, 202, "")
+	res = w.answer(res, w.code(p.email))
+	want(w.T, res, 200, "")
+	return res
 }
 
 func (p *person) adopt(r domaintest.Response) {
@@ -211,7 +237,9 @@ func (p *person) refused(status int, code, method, path string, body any) {
 func (p *person) stepUp() {
 	p.w.T.Helper()
 	if p.secret == nil {
-		p.ok("POST", "/auth/step-up", map[string]any{"password": password})
+		p.w.rested(p)
+		id := p.ok("POST", "/auth/step-up/request", nil)["challenge_id"]
+		p.ok("POST", "/auth/step-up", map[string]any{"challenge_id": id, "code": p.w.code(p.email)})
 		return
 	}
 	p.ok("POST", "/auth/step-up", map[string]any{"code": p.totp()})
@@ -361,8 +389,7 @@ func (p *person) refusedEligibility(service, region string) {
 // session signs p in again after the kit clock moved past the token life.
 func (w *world) session(p *person) {
 	w.T.Helper()
-	res := w.public("POST", "/auth/login", map[string]any{"email": p.email, "password": password})
-	want(w.T, res, 200, "")
+	res := w.signIn(p)
 	if res.Data()["mfa_required"] == true {
 		res = w.public("POST", "/auth/mfa/verify", map[string]any{"mfa_token": res.Data()["mfa_token"], "code": p.totp()})
 		want(w.T, res, 200, "")

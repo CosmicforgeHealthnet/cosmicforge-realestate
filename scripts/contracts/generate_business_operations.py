@@ -68,13 +68,9 @@ for p in (SERVICE/'internal').rglob('*.go'):
 def command(name,required=(),**kw):S[name]=obj({k:typ(v) for k,v in kw.items()},required,True)
 command('DeviceLabel',('label','version'),label='string',version='int64')
 command('RenewKYB',('previous_verification_id',),previous_verification_id='ids.ID')
-command('Password',('password',),password='string')
-command('PasswordChange',('current_password','new_password'),current_password='string',new_password='string')
 command('Refresh',('refresh_token',),refresh_token='string')
-command('Code',('code',),code='string')
-command('MFAVerify',('code',),code='string',mfa_token='string',recovery='bool')
 command('SelectOrganisation',('organisation_id',),organisation_id='ids.ID')
-command('AcceptInvitation',('invitation_token',),invitation_token='string',password='string',display_name='string')
+command('AcceptInvitation',('invitation_token',),invitation_token='string')
 command('Evidence',('media_id','evidence_type'),media_id='ids.ID',evidence_type='string')
 command('HandoverFinish',('version','reason'),version='int64',reason='string')
 command('Activation',('active','version'),active='bool',version='int64',approval_id='ids.ID')
@@ -95,7 +91,6 @@ S['Organisation']=fields(organisation_id='ids.ID',name='string',registered_name=
 S['Hierarchy']=fields(id='ids.ID',organisation_id='ids.ID',name='string',status='string',version='int64',created_at='time.Time',updated_at='time.Time',region_id='ids.ID',branch_id='ids.ID',department_id='ids.ID',timezone='string',currency='string')
 S['Session']=fields(session_id='ids.ID',device_id='ids.ID',organisation_id='ids.ID',created_at='time.Time',expires_at='time.Time',last_refreshed_at='time.Time',revoked_at='time.Time',mfa_at='time.Time')
 S['Device']=fields(device_id='ids.ID',label='string',platform='string',risk_flags='[]string',created_at='time.Time',last_seen_at='time.Time',version='int64',retired_at='time.Time')
-S['MFAMethod']=fields(method_id='ids.ID',kind='string',status='string',created_at='time.Time',confirmed_at='time.Time')
 S['Membership']=fields(membership_id='ids.ID',organisation_id='ids.ID',name='string',status='string',role_id='ids.ID',effective_at='time.Time',expires_at='time.Time')
 S['Role']=fields(role_id='ids.ID',role_key='ids.ID',name='string',version='int64',active='bool',senior_emergency_eligible='bool',created_at='time.Time',capabilities='[]string')
 S['Permission']=fields(code='string',description='string')
@@ -112,7 +107,6 @@ S['Emergency']=fields(break_glass_id='ids.ID',membership_id='ids.ID',scope_kind=
 S['Audit']=fields(id='ids.ID',actor_id='ids.ID',action='string',target_type='string',target_id='ids.ID',correlation_id='string',change_context='json.RawMessage',occurred_at='time.Time')
 S['BooleanResult']=fields(logged_out='bool',revoked='bool',removed='bool',verified='bool',changed='bool',sessions_revoked='bool',reviewed='bool')
 S['Acceptance']=fields(account_id='ids.ID',organisation_id='ids.ID',staff_id='ids.ID',login_required='bool')
-S['Recovery']=fields(recovery_codes='[]string')
 S['TokenSelection']=fields(access_token='string',expires_at='time.Time')
 S['Handover']=fields(handover_id='ids.ID',staff_id='ids.ID',successor_membership_id='ids.ID',status='string',reason='string',evidence_ids='[]ids.ID',version='int64',staff_version='int64',initiated_by='ids.ID',acknowledged_by='ids.ID',acknowledged_at='time.Time',completed_by='ids.ID',completed_at='time.Time',completion_reason='string',created_at='time.Time')
 S['EffectiveCapacity']=fields(code='string',status='string',supported='bool',authorizes='bool',expires_at='time.Time')
@@ -137,20 +131,14 @@ for name in ('Session','Hierarchy','Device','Staff','Invitation','Capacity','Ver
   if k in ('revoked_at','mfa_at','last_refreshed_at','expires_at','restricted_at','verification_link_id','provider_updated_at','region_id','branch_id','department_id','team_id','amount_limit_minor','currency','reviewed_by','review_reason','reviewed_at','accepted_at','organisation_id'):
    v['type']=[v.get('type','string'),'null']
 R=[]
+MOVED='Companies have no separate sign-in. Always 410 ONE_SIGN_IN. A person signs in once at /api/v1/property-operations/auth, with a code sent to their email address or phone, and creates or joins companies there.'
 def route(method,path,cap='',req=None,res='BooleanResult',status=200,idem=False,mfa=False,public=False,notes=''):
  R.append(dict(method=method,path='/api/v1/business'+path,capability=cap,request=req,response=res,status=status,idempotent=idem,step_up=mfa,public=public,notes=notes))
-route('POST','/auth/register',req='Registration',res='Registered',status=201,idem=True,public=True,notes='Registration creates a DRAFT organisation. Retry fingerprint is peppered; no token response is cached.')
-route('POST','/auth/login',req='Login',res='LoginResult',public=True,notes='Returns tokens OR a short lived single use MFA challenge. Generic credential errors; account/client rate limits.')
 route('POST','/auth/refresh',req='Refresh',res='Tokens',public=True,notes='Rotates once. Reuse invalidates the entire token family, including access tokens. A concurrent loser triggers family revocation.')
 for path in ('logout','logout-all'):route('POST','/auth/'+path)
-route('POST','/auth/password/change',req='PasswordChange',mfa=True,notes='Requires the current password; when MFA is configured, recent step-up is required. Revokes all sessions.')
+for method,path in (('POST','register'),('POST','login'),('POST','password/change'),('POST','mfa/enrol'),('POST','mfa/confirm'),('POST','mfa/verify'),('GET','mfa'),('POST','mfa/challenge'),('DELETE','mfa')):
+ route(method,'/auth/'+path,res='Error',status=410,public=True,notes=MOVED);R[-1]['moved']=True
 route('GET','/account',res='Account')
-route('POST','/auth/mfa/enrol',req='enrolMFABody',res='Enrolment',status=201,notes='kind defaults to TOTP; EMAIL uses the account email, SMS requires phone in E.164 form. TOTP returns its seed only during enrolment; EMAIL/SMS queue an encrypted Notification challenge and return no secret or code. Confirm possession before activation; only one method may be pending/active per account.')
-route('POST','/auth/mfa/confirm',req='Code',res='Recovery',notes='Single confirmation returns eight one-time recovery codes; store securely. Other sessions are revoked.')
-route('POST','/auth/mfa/verify',req='MFAVerify',res='Tokens',public=True,notes='With mfa_token completes login and returns Tokens; without it requires account authentication and returns {verified:true}. Recovery=true accepts one unused recovery code; TOTP replay is rejected.')
-route('GET','/auth/mfa',res='List:MFAMethod')
-route('POST','/auth/mfa/challenge',res='DeliveryChallenge',status=202,idem=True,notes='Authenticated EMAIL/SMS step-up challenge, bound to this live session; five-minute expiry and five attempts. TOTP uses its authenticator app. Idempotent retries replay the original queue acceptance, not delivery; expired challenges require a new key.')
-route('DELETE','/auth/mfa',req='Password',mfa=True,notes='Recent MFA plus password; removes method and revokes all sessions.')
 route('GET','/sessions',res='List:Session')
 route('DELETE','/sessions/{session_id}')
 route('GET','/devices',res='List:Device')
@@ -158,7 +146,7 @@ route('PATCH','/devices/{id}',req='DeviceLabel',res='Device')
 route('DELETE','/devices/{id}',res='BooleanResult',notes='Revokes all sessions associated with this account-owned device; client labels never establish trust.')
 route('GET','/memberships',res='List:Membership')
 route('POST','/auth/organisation',req='SelectOrganisation',res='TokenSelection',notes='Validates a live membership and changes only this session. Use returned access token. The signed Gateway organisation must match the account token.')
-route('POST','/staff/invitations/accept',req='AcceptInvitation',res='Acceptance',public=True,notes='Token from secure Notification delivery is single use and expires. Existing active accounts must authenticate as the invited account. New provisional accounts set a password; no credentials are reset for existing accounts.')
+route('POST','/staff/invitations/accept',req='AcceptInvitation',res='Acceptance',public=True,notes='Accepts with the signed-in person named in the invitation. The token from secure Notification delivery is single use and expires. Without a session the answer is 410 ONE_SIGN_IN: sign in at /api/v1/property-operations/auth, then accept at /auth/invitations/accept there.')
 # Annex D.36 partner API: partner key (X-CF-Partner-Key, SHA-256 fingerprint of a secret held in the partner secret manager), integration-client scopes, per-credential one-minute rate windows shared by every replica, and SANDBOX credentials that only ever see synthetic fixtures.
 route('GET','/partner/v1/me',res='PartnerIdentity',public=True,notes='Returns the authenticated integration client, environment, scopes and the remaining requests in the current one-minute window. 401 for unknown, expired, revoked or suspended-client keys; 429 with Retry-After once the client rate limit is reached.');R[-1]['transport']='partner'
 route('GET','/partner/v1/reservations','reservations:read',res='PartnerReservationList',public=True,notes='Partner-safe reservation projection without guest identity, contact or payment data, keyset-paged by updated_at (next_updated_since). PRODUCTION credentials read the owning organisation only; SANDBOX credentials receive fixed synthetic fixtures flagged sandbox=true. Requires the reservations:read client scope.');R[-1]['transport']='partner'
@@ -474,11 +462,10 @@ for r in R:
  if r['response']=='Evidence':r['response']='EvidenceResponse'
 # Provider case contract includes a nested subject.
 S['Case']=obj({'verification_id':typ('ids.ID'),'verification_type':{'type':'string'},'subject':ref('Subject'),'status':{'type':'string'},'reason_code':{'type':'string'},'decided_at':{'type':['string','null'],'format':'date-time'},'expires_at':{'type':['string','null'],'format':'date-time'},'updated_at':typ('time.Time'),'supersedes_verification_id':typ('ids.ID')})
-for n in ('Tokens','LoginResult','Enrolment','Registered','Policy','View','Decision','Level','Subject'):
+for n in ('Tokens','Registered','Policy','View','Decision','Level','Subject'):
  if n not in S:raise RuntimeError('missing actual Go schema '+n)
 # Representative safe request examples; IDs are placeholders for real created records.
 EXAMPLES={
- 'Registration':{'email':'owner@example.test','password':'{{business_password}}','display_name':'Business Owner','organisation_name':'Example Business'},
  'hierarchyCommand':{'name':'Regional office'},
  'roleCommand':{'name':'Branch Reader','capabilities':['hierarchy:read','staff:read']},
  'policyCommand':{'action':'STAFF_ROLE_CHANGE','risk':'HIGH','scope_kind':'COMPANY','levels':[{'capability':'staff:approve','count':1,'require_mfa':True}]},
@@ -494,7 +481,6 @@ EXAMPLES={
  'Reason':{'reason':'Independent security review completed'},
  'ApprovalCancel':{'version':1,'reason':'Requester withdrew the proposed operation'},
  'staffPatch':{'version':1,'status':'SUSPENDED','reason':'Immediate security containment'},
- 'enrolMFABody':{'password':'{{business_password}}','kind':'TOTP'},
  'ProfilePatch':{'version':1,'registered_name':'Example Business Limited','registration_number':'EXAMPLE-001','jurisdiction':'NG','currency':'NGN','timezone':'Africa/Lagos'},
 }
 EXAMPLES.update({
@@ -547,11 +533,10 @@ for r in R:
  if collection=='phases':collection='development-phases'
  graph_kind=node_kinds[collection][0] if collection else None
  response=r['response'];schema=ref(response) if not response.startswith('List:') else obj({'items':arr(ref(response[5:])),'limit':{'type':'integer'},'offset':{'type':'integer'},'next_offset':{'type':'integer'}},('items',))
- if path.endswith('/auth/mfa/verify'):schema={'oneOf':[ref('Tokens'),obj({'verified':{'type':'boolean'}},('verified',),True)]}
  wrapped=obj({'data':schema},('data',))
  parameters=[]
  for param in re.findall(r'\{([^}]+)\}',path):parameters.append({'name':param,'in':'path','required':True,'schema':typ('ids.ID')})
- if response.startswith('List:') and response!='List:MFAMethod':
+ if response.startswith('List:'):
   parameters +=[{'name':'limit','in':'query','schema':{'type':'integer','minimum':1,'maximum':100,'default':50}},{'name':'offset','in':'query','schema':{'type':'integer','minimum':0,'maximum':100000,'default':0}}]
  if path in ('/api/v1/business/branches','/api/v1/business/regions','/api/v1/business/departments','/api/v1/business/teams','/api/v1/business/staff') and method=='GET':parameters.append({'name':'status','in':'query','schema':{'type':'string'}})
  if path=='/api/v1/business/approvals' and method=='GET':parameters.append({'name':'state','in':'query','schema':{'type':'string','enum':['DRAFT','PENDING','APPROVED','REJECTED','EXPIRED','CANCELLED']}})
@@ -587,11 +572,17 @@ for r in R:
  for code,override in r.get('success_example_overrides',{}).items():responses[str(code)]['content']['application/json']['example']['data'].update(override)
  for code,description in r.get('success_description_overrides',{}).items():responses[str(code)]['description']=description
  for code,(err,msg) in error_defs.items():responses[code]={'description':msg,'content':{'application/json':{'schema':ref('Error'),'example':{'error':{'code':err,'message':msg,'request_id':'example-request'}}}}}
+ if r.get('moved'):
+  body={'code':'ONE_SIGN_IN','message':'Companies have no separate sign-in. Use /api/v1/property-operations/auth.','request_id':'example-request'}
+  responses={'410':{'description':body['message'],'content':{'application/json':{'schema':ref('Error'),'example':{'error':body}}}}}
+  parameters=[q for q in parameters if q['name']=='X-Request-ID']
+  desc=MOVED
  operation_id=re.sub('[^a-zA-Z0-9]+','_',name).strip('_')
  if operation_id in USED_OPERATION_IDS:operation_id=re.sub('[^a-zA-Z0-9]+','_',r['method']+' '+r['path'].replace('-','_dash_')).strip('_')
  USED_OPERATION_IDS.add(operation_id)
  op={'operationId':operation_id,'summary':name,'description':desc,'x-permission':r['capability'] or 'self','x-step-up':r['step_up'],'x-idempotency-key':r['idempotent'],'parameters':parameters,'responses':responses}
  if r['public']:op['security']=[]
+ if r.get('moved'):op['deprecated']=True;op['x-permission']='none'
  if r.get('transport')=='internal':
   O['components']['securitySchemes']['ServiceBearer']={'type':'http','scheme':'bearer','bearerFormat':'Short-lived signed service JWT'}
   op['security']=[{'ServiceBearer':[]}];op['description']='Private service network only. '+r['capability']+'. Signed organisation delegation must match the owning connection. '+r['notes']
@@ -644,7 +635,7 @@ for r in R:
  if body is not None:
   body=copy.deepcopy(body)
   for k in list(body):
-   if k in ('password','current_password','new_password','invitation_token','refresh_token','mfa_token','key_base64') or (k=='code' and r['request'] in ('Code','MFAVerify')):body[k]='{{business_'+k+'}}'
+   if k in ('invitation_token','refresh_token','key_base64'):body[k]='{{business_'+k+'}}'
   if 'email' in body:body['email']='{{business_payer_email}}' if r['request']=='ReservationCollectionCommand' else '{{business_email}}'
   def interpolate(value):
    if isinstance(value,dict):
@@ -740,10 +731,8 @@ for r in R:
  if response=='CommercialReceiptResult':tests.append('if(pm.response.code<300) pm.test("No fabricated reservation acceptance",()=>pm.expect(body.data.canonical_reservation_accepted).to.eql(false));')
  if response=='Node':tests.append('if(pm.response.code<300){pm.environment.set("business_node_id",body.data.id);pm.environment.set("business_tree_version",body.data.tree_version);}')
  if resource and method=='POST':tests.append(f'if (pm.response.code===201) {{ pm.test("Created identifier",()=>pm.expect(body.data.id).to.match(/^[0-9a-f-]{{36}}$/)); pm.environment.set("business_{resource}",body.data.id); }}')
- if path.endswith('/auth/register'):tests.append('if (pm.response.code===201) pm.test("Draft organisation only",()=>{ pm.expect(body.data.organisation_state).to.eql("DRAFT"); pm.expect(body.data.account_id).to.be.a("string"); pm.expect(body.data.organisation_id).to.be.a("string"); });')
  if response=='ApprovalResult':tests.append('if (pm.response.code<300) pm.test("Approval identity and state",()=>{pm.expect(body.data.approval.id).to.be.a("string");pm.expect(["DRAFT","PENDING","APPROVED","REJECTED","CANCELLED","EXPIRED"]).to.include(body.data.approval.state);pm.environment.set("business_approval_version",body.data.version);});')
  if response=='Role':tests.append('if (pm.response.code<300 && body.data.role_id) pm.test("Role version",()=>pm.expect(body.data.version).to.be.above(0));')
- if path.endswith('/auth/login'):tests.append('if (pm.response.code===200) pm.test("MFA or access credentials",()=>{if(body.data.mfa_required) pm.expect(body.data.mfa_token).to.be.a("string");else pm.expect(body.data.tokens.access_token).to.be.a("string");});')
  if path.endswith('/staff') and method=='POST':tests.append('if(pm.response.code===201) pm.test("Invitation reference",()=>pm.expect(body.data.invitation_id).to.be.a("string"));')
  examples=[]
  for code,res in responses.items():examples.append({'name':res['description'],'originalRequest':copy.deepcopy(request),'status':res['description'],'code':int(code),'header':[{'key':'Content-Type','value':'application/json'}],'body':json.dumps(res['content']['application/json']['example'],indent=2)})
@@ -789,7 +778,7 @@ folders['_Internal']['description']='Signed service-only supply receipts and aut
 folders['_Webhooks']['description']='Gateway-authenticated Marketplace business-supply.v1 HMAC callbacks. Exact raw body/path/timestamp signature and configured connection required. Booking.com and Airbnb callback signature contracts remain unavailable.'
 folders['_Admin']['description']='No frontend administration bypass. Provider certification and least-privilege provisioning remain authorised operator actions.'
 existing={v['key'] for v in collection.setdefault('variable',[])}
-for key,value in {'business_access_token':'','business_refresh_token':'','business_email':'','business_password':'','business_current_password':'','business_new_password':'','business_mfa_token':'','business_code':'','business_invitation_token':'','business_idempotency_key':'','business_id':'','business_session_id':'','business_organisation_id':'','business_role_id':'','business_approval_id':'','business_policy_id':'','business_version':'','business_internal_url':'http://localhost:8080','business_service_token':'','business_key_base64':'','business_callback_timestamp':'','business_callback_signature':'','business_partner_key':'','business_digest':''}.items():
+for key,value in {'business_access_token':'','business_refresh_token':'','business_email':'','business_code':'','business_invitation_token':'','business_idempotency_key':'','business_id':'','business_session_id':'','business_organisation_id':'','business_role_id':'','business_approval_id':'','business_policy_id':'','business_version':'','business_internal_url':'http://localhost:8080','business_service_token':'','business_key_base64':'','business_callback_timestamp':'','business_callback_signature':'','business_partner_key':'','business_digest':''}.items():
  if key not in existing:collection['variable'].append({'key':key,'value':value,'type':'string'})
 outputs={ROOT/'contracts/public/openapi/business-operations.yaml':json.dumps(O,indent=2)+'\n',collection_path:json.dumps(collection,indent=2,ensure_ascii=False)+'\n',SERVICE/'contracts/routes.json':json.dumps(R,indent=2)+'\n'}
 changed=[]

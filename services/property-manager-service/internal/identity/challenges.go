@@ -25,12 +25,14 @@ const (
 	PurposeLogin       = "LOGIN"
 	PurposeStepUp      = "STEP_UP"
 	PurposeEmailChange = "EMAIL_CHANGE"
+	PurposePhoneChange = "PHONE_CHANGE"
 )
 
 // ChallengeView is returned when a code is requested. It never says whether
 // a code was actually sent.
 type ChallengeView struct {
 	ChallengeID        ids.ID    `json:"challenge_id"`
+	Channel            string    `json:"channel"`
 	ExpiresAt          time.Time `json:"expires_at"`
 	DestinationHint    string    `json:"destination_hint"`
 	ResendAfterSeconds int       `json:"resend_after_seconds"`
@@ -58,8 +60,12 @@ func (m *Module) pseudonym(kind, v string) string {
 	return security.HMACSHA256Hex(m.codeKey, []byte(kind+"|"+v))[:32]
 }
 
-func maskEmail(email string) string {
-	local, domain, ok := strings.Cut(email, "@")
+// mask shows enough of an address or phone number to recognise it.
+func mask(contact string) string {
+	if strings.HasPrefix(contact, "+") && len(contact) > 6 {
+		return contact[:4] + strings.Repeat("*", len(contact)-6) + contact[len(contact)-2:]
+	}
+	local, domain, ok := strings.Cut(contact, "@")
 	if !ok || local == "" {
 		return "***"
 	}
@@ -118,11 +124,11 @@ func (m *Module) limitIP(ctx context.Context, kind string, c client) error {
 }
 
 type newChallenge struct {
-	accountID ids.ID
-	purpose   string
-	email     string
-	sessionID ids.ID
-	client    client
+	accountID            ids.ID
+	purpose              string
+	channel, destination string
+	sessionID            ids.ID
+	client               client
 }
 
 // issue creates a challenge inside tx unless the account is inside its resend
@@ -130,17 +136,17 @@ type newChallenge struct {
 // caller must deliver the returned code after commit.
 func (m *Module) issue(ctx context.Context, tx pgx.Tx, c newChallenge) (ChallengeView, string, error) {
 	now := m.rt.Now()
-	view := ChallengeView{ChallengeID: ids.New(), ExpiresAt: now.Add(m.policy.CodeTTL), DestinationHint: maskEmail(c.email), ResendAfterSeconds: int(m.policy.ResendCooldown.Seconds())}
+	view := ChallengeView{ChallengeID: ids.New(), Channel: c.channel, ExpiresAt: now.Add(m.policy.CodeTTL), DestinationHint: mask(c.destination), ResendAfterSeconds: int(m.policy.ResendCooldown.Seconds())}
 	var recent int
 	var last *time.Time
-	if err := tx.QueryRow(ctx, `SELECT count(*), max(created_at) FROM email_otp_challenges WHERE account_id=$1 AND purpose=$2 AND created_at>$3`,
+	if err := tx.QueryRow(ctx, `SELECT count(*), max(created_at) FROM otp_challenges WHERE account_id=$1 AND purpose=$2 AND created_at>$3`,
 		c.accountID, c.purpose, now.Add(-m.policy.SendWindow)).Scan(&recent, &last); err != nil {
 		return view, "", err
 	}
 	if recent >= m.policy.SendLimit || last != nil && now.Sub(*last) < m.policy.ResendCooldown {
 		return view, "", nil // silently not sent: identical response
 	}
-	if _, err := tx.Exec(ctx, `UPDATE email_otp_challenges SET superseded_at=$3 WHERE account_id=$1 AND purpose=$2 AND consumed_at IS NULL AND superseded_at IS NULL`, c.accountID, c.purpose, now); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE otp_challenges SET superseded_at=$3 WHERE account_id=$1 AND purpose=$2 AND consumed_at IS NULL AND superseded_at IS NULL`, c.accountID, c.purpose, now); err != nil {
 		return view, "", err
 	}
 	code := numericCode()
@@ -148,8 +154,8 @@ func (m *Module) issue(ctx context.Context, tx pgx.Tx, c newChallenge) (Challeng
 	if !c.sessionID.IsZero() {
 		session = &c.sessionID
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO email_otp_challenges(id,account_id,purpose,email,code_hash,session_id,max_attempts,expires_at,ip_hash,user_agent,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-		view.ChallengeID, c.accountID, c.purpose, c.email, m.hashCode(c.purpose, view.ChallengeID, code), session, m.policy.MaxAttempts, view.ExpiresAt, nullable(c.client.IPHash), c.client.UserAgent, now)
+	_, err := tx.Exec(ctx, `INSERT INTO otp_challenges(id,account_id,purpose,channel,destination,code_hash,session_id,max_attempts,expires_at,ip_hash,user_agent,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+		view.ChallengeID, c.accountID, c.purpose, c.channel, c.destination, m.hashCode(c.purpose, view.ChallengeID, code), session, m.policy.MaxAttempts, view.ExpiresAt, nullable(c.client.IPHash), c.client.UserAgent, now)
 	return view, code, err
 }
 
@@ -163,7 +169,7 @@ func nullable(s string) *string {
 // deliver sends a code in the background so that responses take the same
 // time whether or not a code was issued. The outcome is recorded on the
 // challenge; failures are retried by the sweep with a fresh code.
-func (m *Module) deliver(accountID, challengeID ids.ID, email, code string) {
+func (m *Module) deliver(accountID, challengeID ids.ID, channel, destination, code string) {
 	if code == "" {
 		return
 	}
@@ -172,12 +178,12 @@ func (m *Module) deliver(accountID, challengeID ids.ID, email, code string) {
 		defer m.bg.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		m.send(ctx, accountID, challengeID, email, code)
+		m.send(ctx, accountID, challengeID, channel, destination, code)
 	}()
 }
 
-func (m *Module) send(ctx context.Context, accountID, challengeID ids.ID, email, code string) {
-	nid, err := m.mailer.Send(ctx, Mail{AccountID: accountID, Email: email, Template: TemplateVerificationCode, Variables: map[string]string{"code": code},
+func (m *Module) send(ctx context.Context, accountID, challengeID ids.ID, channel, destination, code string) {
+	nid, err := m.mailer.Send(ctx, Mail{AccountID: accountID, Channel: channel, Destination: destination, Template: TemplateVerificationCode, Variables: map[string]string{"code": code},
 		Key: "pm-otp:" + challengeID.String() + ":" + m.pseudonym("code", code)[:8], Reference: "pm-otp:" + challengeID.String()})
 	state := "ACCEPTED"
 	switch {
@@ -190,7 +196,7 @@ func (m *Module) send(ctx context.Context, accountID, challengeID ids.ID, email,
 	if !nid.IsZero() {
 		notification = &nid
 	}
-	if _, uerr := m.rt.Pool.Exec(ctx, `UPDATE email_otp_challenges SET delivery_state=$2,delivery_attempts=delivery_attempts+1,notification_id=coalesce($3,notification_id) WHERE id=$1`, challengeID, state, notification); uerr != nil {
+	if _, uerr := m.rt.Pool.Exec(ctx, `UPDATE otp_challenges SET delivery_state=$2,delivery_attempts=delivery_attempts+1,notification_id=coalesce($3,notification_id) WHERE id=$1`, challengeID, state, notification); uerr != nil {
 		m.rt.Log.Error("record code delivery", "challenge_id", challengeID, "error", uerr)
 	}
 	if err != nil {
@@ -208,7 +214,7 @@ func (m *Module) alert(accountID ids.ID, email, event, key string) {
 		defer m.bg.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		if _, err := m.mailer.Send(ctx, Mail{AccountID: accountID, Email: email, Template: TemplateSecurityAlert, Variables: map[string]string{"event": event}, Key: key, Reference: key}); err != nil {
+		if _, err := m.mailer.Send(ctx, Mail{AccountID: accountID, Channel: "EMAIL", Destination: email, Template: TemplateSecurityAlert, Variables: map[string]string{"event": event}, Key: key, Reference: key}); err != nil {
 			m.rt.Log.Warn("security alert not accepted", "key", key, "error", err)
 		}
 	}()
@@ -217,7 +223,8 @@ func (m *Module) alert(accountID ids.ID, email, event, key string) {
 type challenge struct {
 	ID, AccountID ids.ID
 	Purpose       string
-	Email         string
+	Channel       string
+	Destination   string
 	CodeHash      string
 	SessionID     *ids.ID
 	Attempts, Max int
@@ -234,8 +241,8 @@ func (m *Module) consume(ctx context.Context, id ids.ID, code string, purposes .
 	var wrong bool
 	err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var consumed, superseded, locked *time.Time
-		err := tx.QueryRow(ctx, `SELECT id,account_id,purpose,email,code_hash,session_id,attempts,max_attempts,expires_at,consumed_at,superseded_at,locked_at FROM email_otp_challenges WHERE id=$1 FOR UPDATE`, id).
-			Scan(&ch.ID, &ch.AccountID, &ch.Purpose, &ch.Email, &ch.CodeHash, &ch.SessionID, &ch.Attempts, &ch.Max, &ch.ExpiresAt, &consumed, &superseded, &locked)
+		err := tx.QueryRow(ctx, `SELECT id,account_id,purpose,channel,destination,code_hash,session_id,attempts,max_attempts,expires_at,consumed_at,superseded_at,locked_at FROM otp_challenges WHERE id=$1 FOR UPDATE`, id).
+			Scan(&ch.ID, &ch.AccountID, &ch.Purpose, &ch.Channel, &ch.Destination, &ch.CodeHash, &ch.SessionID, &ch.Attempts, &ch.Max, &ch.ExpiresAt, &consumed, &superseded, &locked)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errInvalidCode
 		}
@@ -251,13 +258,13 @@ func (m *Module) consume(ctx context.Context, id ids.ID, code string, purposes .
 		}
 		if len(code) != 6 || !security.ConstantTimeEqual(m.hashCode(ch.Purpose, ch.ID, code), ch.CodeHash) {
 			wrong = true
-			_, err = tx.Exec(ctx, `UPDATE email_otp_challenges SET attempts=attempts+1, locked_at=CASE WHEN attempts+1>=max_attempts THEN now() END WHERE id=$1`, ch.ID)
+			_, err = tx.Exec(ctx, `UPDATE otp_challenges SET attempts=attempts+1, locked_at=CASE WHEN attempts+1>=max_attempts THEN now() END WHERE id=$1`, ch.ID)
 			if err == nil && ch.Attempts+1 >= ch.Max {
 				err = m.securityEvent(ctx, tx, ch.AccountID, "CODE_LOCKED", nil, nil, "", map[string]any{"purpose": ch.Purpose, "challenge_id": ch.ID})
 			}
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE email_otp_challenges SET consumed_at=now() WHERE id=$1`, ch.ID)
+		_, err = tx.Exec(ctx, `UPDATE otp_challenges SET consumed_at=now() WHERE id=$1`, ch.ID)
 		return err
 	})
 	if err == nil && wrong {
@@ -273,7 +280,7 @@ func (m *Module) Sweep(ctx context.Context) error {
 	if m.mailer == nil {
 		return nil
 	}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT id,account_id,purpose,email FROM email_otp_challenges
+	rows, err := m.rt.Pool.Query(ctx, `SELECT id,account_id,purpose,channel,destination FROM otp_challenges
 		WHERE consumed_at IS NULL AND superseded_at IS NULL AND locked_at IS NULL AND expires_at>now()+interval '1 minute' AND delivery_attempts<$1
 		  AND (delivery_state='PENDING_CHANNEL' OR delivery_state='PENDING' AND created_at<now()-interval '30 seconds')
 		ORDER BY created_at LIMIT 50`, m.policy.DeliveryRetries)
@@ -281,13 +288,13 @@ func (m *Module) Sweep(ctx context.Context) error {
 		return err
 	}
 	type due struct {
-		id, account   ids.ID
-		purpose, mail string
+		id, account                   ids.ID
+		purpose, channel, destination string
 	}
 	var list []due
 	for rows.Next() {
 		var d due
-		if err = rows.Scan(&d.id, &d.account, &d.purpose, &d.mail); err != nil {
+		if err = rows.Scan(&d.id, &d.account, &d.purpose, &d.channel, &d.destination); err != nil {
 			rows.Close()
 			return err
 		}
@@ -296,12 +303,12 @@ func (m *Module) Sweep(ctx context.Context) error {
 	rows.Close()
 	for _, d := range list {
 		code := numericCode()
-		tag, err := m.rt.Pool.Exec(ctx, `UPDATE email_otp_challenges SET code_hash=$2 WHERE id=$1 AND consumed_at IS NULL AND superseded_at IS NULL`, d.id, m.hashCode(d.purpose, d.id, code))
+		tag, err := m.rt.Pool.Exec(ctx, `UPDATE otp_challenges SET code_hash=$2 WHERE id=$1 AND consumed_at IS NULL AND superseded_at IS NULL`, d.id, m.hashCode(d.purpose, d.id, code))
 		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 1 {
-			m.send(ctx, d.account, d.id, d.mail, code)
+			m.send(ctx, d.account, d.id, d.channel, d.destination, code)
 		}
 	}
 	_, err = m.rt.Pool.Exec(ctx, `DELETE FROM auth_rate_events WHERE created_at<now()-interval '1 day'`)

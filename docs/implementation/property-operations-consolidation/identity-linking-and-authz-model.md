@@ -10,15 +10,16 @@ Features use the signed workspace claim and require explicit property access. A 
 
 ## Canonical sign-in
 
-A person can register, sign in, finish set-up, repeat a second factor, link their other identity and sign out through `/api/v1/property-operations/auth/*`. The earlier Owner and Business sign-in routes and the token exchange keep working.
+A person has one identity and one sign-in, through `/api/v1/property-operations/auth/*`. It has an email address, a phone number, one-time codes and a second factor. There are no passwords. The decision and the migration are in [ADR-0016](../../adr/0016-one-passwordless-identity.md).
 
-- The origins remain the only owners of passwords, second factors, locks and code limits. Canonical sign-in calls the origin's own account route in the same process, through a closed list of paths. Origin tokens stay in the process and are discarded.
-- A correct password without a second factor returns a set-up token, never a session. The token is stored as a hash, lives 30 minutes, works for the listed set-up steps only and closes when set-up ends.
-- A canonical session still needs an origin session with a second factor. Creating or linking a canonical account needs explicit consent. Linking a second identity also needs that identity's own password and second factor, and a recent second factor of the first.
-- After sign-in the service opens one *managed* origin session for each company in which the person has an active membership (at most 25), and one for a linked personal identity. No client holds a token for these. They end with the canonical session.
-- A managed session opened on the strength of the *other* identity never counts as a recent second factor. Accepting terms, approving or paying still asks for the factor of the identity behind the selected workspace (`/auth/step-up`).
-- A managed session that an origin revoked stays revoked. Only that identity's own credentials open it again.
-- A company identity has no password recovery, before or now. The canonical route says so.
+- The Owner origin keeps the identity: contacts, codes, second factor, locks and rate limits. Canonical sign-in calls that origin's own account route in the same process, through a closed list of paths. Origin tokens stay in the process and are discarded.
+- Companies have no credentials. A company account belongs to the person who created the company, accepted an invitation, or proved an earlier company sign-in. It keeps its own ID, so memberships, approvals and history stay as they were.
+- A correct code without a second factor returns a set-up token, never a session. The token is stored as a hash, lives 30 minutes, works for the listed set-up steps only and closes when set-up ends.
+- A person whose address already had a company sign-in decides whether to attach it, after proving that address and that sign-in's own second factor if it had one. Nothing is attached because two addresses, names or numbers look alike.
+- After sign-in the service opens one *managed* origin session for each company in which the person has an active membership (at most 25). No client holds its refresh token. It ends with the canonical session.
+- One step-up (`/auth/step-up`) counts for all the person's workspaces, because it proves the same person. Company permissions, independent approval and payment rules still apply separately in each workspace.
+- A managed session that an origin revoked stays revoked until the next sign-in.
+- `/auth/origin-access` gives the signed-in person a short access token for the earlier `/owner` or `/business` paths.
 
 ## Professional work under a canonical session
 
@@ -39,8 +40,8 @@ Company colleagues work on properties that their representative imported. The re
 
 ## Candidate route coverage
 
-- Exchange, refresh, link and logout use existing Owner and Business credential proof. Wrong issuer, password-only proof, quarantined alias and replay paths are covered.
+- Exchange, refresh, link and logout use existing Owner and Business credential proof. Wrong issuer, proof without a second factor, quarantined alias and replay paths are covered.
 - Workspace list, switch and property reads bind signed session and workspace claims. Revoked membership and grants take effect on the next request.
 - Origin workspace and property adoption require eligible local evidence and a matching authenticated Verification readback.
 
-Workspace adoption and canonical feature coverage remain subject to the live-process evidence matrix. Contact changes, removing a second factor and account closure remain on the original authenticated paths.
+Workspace adoption and canonical feature coverage remain subject to the live-process evidence matrix. Removing a second factor and account closure remain on the original authenticated paths.

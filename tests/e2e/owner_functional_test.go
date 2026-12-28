@@ -242,13 +242,8 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 	if !owner.Verified || owner.Email == "" {
 		t.Fatal("owner email was not confirmed")
 	}
-	challenge := dataOf[struct {
-		Status string
-		MFA    struct {
-			Token string `json:"mfa_token"`
-		}
-	}](t, call("", "POST", "/api/v1/owner/auth/login", map[string]string{"email": owner.Email, "password": "correct horse battery"}, 200))
-	if challenge.Status != "MFA_REQUIRED" || challenge.MFA.Token == "" {
+	first := p.ownerSignIn(owner.Email)
+	if first["status"] != "MFA_REQUIRED" {
 		t.Fatal("expected a fresh MFA challenge")
 	}
 	type token struct {
@@ -261,7 +256,7 @@ func (p *platformEnv) verifyPersonalWorkspace(tok, recovery string, ownerID, sou
 			ID ids.ID `json:"account_id"`
 		}
 	}](t, call("", "POST", "/api/v1/owner/auth/mfa/verify", map[string]string{
-		"method": "RECOVERY_CODE", "mfa_token": challenge.MFA.Token, "code": recovery,
+		"method": "RECOVERY_CODE", "mfa_token": first["mfa"].(map[string]any)["mfa_token"].(string), "code": recovery,
 	}, 200))
 	if login.Status != "AUTHENTICATED" || login.Tokens.Access == "" || login.Account.ID != ownerID {
 		t.Fatal("owner MFA session mismatch")

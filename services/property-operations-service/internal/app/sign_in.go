@@ -8,10 +8,12 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/mail"
 	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -23,21 +25,37 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// Canonical sign-in. The origins stay the only owners of passwords, second
-// factors, locks and rate limits: every credential goes to the origin's own
-// route in this process and its tokens never leave it. What a client gets is
-// one canonical session, or a set-up token that reaches these steps only.
+// Canonical sign-in. A person has one identity, kept by the Owner origin: an
+// email address, a phone number, one-time codes, a second factor, locks and rate
+// limits. Every code goes to that origin's own route in this process and its
+// tokens never leave it. Companies have no sign-in: a company account belongs to
+// the person who created it, accepted an invitation, or proved an earlier one.
+// What a client gets is one canonical session, or a set-up token that reaches
+// the set-up steps only.
 
 type personalIdentity interface {
 	ServeSignIn(w http.ResponseWriter, r *http.Request, path string, account, session ids.ID)
-	PasswordMatches(ctx context.Context, email, password string) (bool, error)
-	OpenManaged(r *http.Request, account ids.ID, method string, at, expires time.Time) (ids.ID, error)
+	Known(ctx context.Context, email string) (bool, error)
+	Provision(r *http.Request, email, name string) error
+	Contact(ctx context.Context, account ids.ID) (email, name string, err error)
+	StartCompanyLink(ctx context.Context, account, session ids.ID, email string, known bool, about map[string]any) (any, error)
+	ConfirmCompanyLink(ctx context.Context, account, session, challenge ids.ID, code string) (map[string]any, error)
+	Access(ctx context.Context, account, session ids.ID) (string, time.Time, error)
 	CloseManaged(r *http.Request, account ids.ID, sessions []ids.ID) error
 }
 
 type companyIdentity interface {
-	ServeSignIn(w http.ResponseWriter, r *http.Request, path string, account, session ids.ID)
-	OpenManaged(ctx context.Context, account ids.ID, companies []ids.ID, at time.Time, sameIdentity bool, expires time.Time) (map[ids.ID]ids.ID, error)
+	Holder(ctx context.Context, email string) (ids.ID, string, error)
+	Created(ctx context.Context, person ids.ID) (ids.ID, error)
+	CreateCompany(ctx context.Context, who business.Person, name, key string) (business.Registered, error)
+	AcceptInvitation(ctx context.Context, token, client string, who business.Person) (map[string]any, error)
+	BeginFactor(ctx context.Context, account ids.ID) (*business.FactorChallenge, error)
+	CompleteFactor(ctx context.Context, token, code string, recovery bool) (ids.ID, error)
+	OpenProven(ctx context.Context, account ids.ID, at time.Time) (ids.ID, error)
+	OpenManaged(ctx context.Context, account ids.ID, companies []ids.ID, email string, at, expires time.Time) (map[ids.ID]ids.ID, error)
+	Contacted(ctx context.Context, account ids.ID, email string) error
+	Confirmed(ctx context.Context, account ids.ID, sessions []ids.ID, at time.Time) error
+	Access(ctx context.Context, account, session ids.ID) (string, time.Time, error)
 	CloseManaged(ctx context.Context, account ids.ID, sessions []ids.ID) error
 }
 
@@ -55,22 +73,31 @@ func mountSignIn(r chi.Router, rt *domainkit.Runtime, s API, personal personalId
 		for path, serve := range map[string]http.HandlerFunc{
 			"/auth/register":            h.register,
 			"/auth/login":               h.login,
+			"/auth/otp/verify":          h.verifyCode,
 			"/auth/mfa/send":            h.sendCode,
 			"/auth/mfa/verify":          h.verify,
 			"/auth/setup/email/send":    h.sendEmail,
 			"/auth/setup/email/confirm": h.confirmEmail,
 			"/auth/setup/mfa/start":     h.startFactor,
 			"/auth/setup/mfa/confirm":   h.confirmFactor,
+			"/auth/setup/company/start": h.startCompany,
+			"/auth/setup/company":       h.confirmCompany,
 			"/auth/setup/complete":      h.complete,
 			"/auth/step-up/challenge":   h.challenge,
 			"/auth/step-up":             h.stepUp,
-			"/auth/password/forgot":     h.forgotPassword,
-			"/auth/password/reset":      h.resetPassword,
-			"/auth/password/change":     h.changePassword,
+			"/auth/password/forgot":     passwordGone,
+			"/auth/password/reset":      passwordGone,
+			"/auth/password/change":     passwordGone,
+			"/auth/phone/start":         h.contact("/me/phone/verification"),
+			"/auth/phone/confirm":       h.contact("/me/phone/verification/confirm"),
+			"/auth/email/start":         h.contact("/me/email/change"),
+			"/auth/email/confirm":       h.contact("/me/email/verification/confirm"),
 			"/auth/identities/login":    h.identityLogin,
 			"/auth/identities/verify":   h.identityVerify,
 			"/auth/invitations/accept":  h.acceptInvitation,
+			"/auth/origin-access":       h.originAccess,
 			"/auth/logout":              h.logout,
+			"/companies":                h.createCompany,
 		} {
 			r.Post(Prefix+path, serve)
 		}
@@ -118,10 +145,8 @@ func (a *answer) relay(w http.ResponseWriter) {
 	_, _ = w.Write(a.body.Bytes())
 }
 
-type identity struct {
-	origin           authority.Origin
-	account, session ids.ID
-}
+// identity is the person's own account and its live session.
+type identity struct{ account, session ids.ID }
 
 // atOrigin drops the canonical actor and workspace, which mean nothing to an
 // origin, before any of its code runs. The signed caller stays.
@@ -147,39 +172,29 @@ func (h identities) call(r *http.Request, who identity, path string, body any) *
 	if req.Header.Get("Idempotency-Key") == "" {
 		req.Header.Set("Idempotency-Key", ids.New().String())
 	}
-	if who.origin == authority.Business {
-		h.company.ServeSignIn(a, req, path, who.account, who.session)
-	} else {
-		h.personal.ServeSignIn(a, req, path, who.account, who.session)
-	}
+	h.personal.ServeSignIn(a, req, path, who.account, who.session)
 	return a
 }
 
-type credentials struct {
-	Origin   authority.Origin `json:"origin,omitempty"`
-	Email    string           `json:"email"`
-	Password string           `json:"password"`
-}
-
 type setupView struct {
-	Status    string           `json:"status"`
-	Origin    authority.Origin `json:"origin"`
-	Token     string           `json:"setup_token,omitempty"`
-	ExpiresAt *time.Time       `json:"expires_at,omitempty"`
-	Required  []string         `json:"required"`
+	Status    string     `json:"status"`
+	Token     string     `json:"setup_token,omitempty"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Required  []string   `json:"required"`
 }
 
 type signedIn struct {
 	Status string           `json:"status"`
-	Origin authority.Origin `json:"origin"`
 	Tokens domainkit.Tokens `json:"tokens"`
 }
 
-func validOrigin(o authority.Origin) error {
-	if o != authority.Owner && o != authority.Business {
-		return apperrors.InvalidRequest("origin must be OWNER or BUSINESS.")
-	}
-	return nil
+func noStore(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Cache-Control", "no-store")
+	domainkit.Data(w, status, body)
+}
+
+func passwordGone(w http.ResponseWriter, r *http.Request) {
+	domainkit.Fail(w, r, apperrors.New(http.StatusGone, "PASSWORDS_NOT_USED", "Passwords are no longer used. Sign in with a code sent to your email address or phone number."))
 }
 
 func (h identities) read(w http.ResponseWriter, r *http.Request, in any) bool {
@@ -190,83 +205,61 @@ func (h identities) read(w http.ResponseWriter, r *http.Request, in any) bool {
 	return err == nil
 }
 
+// register starts one identity for a person, whatever they will use it for.
 func (h identities) register(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		credentials
-		DisplayName  string `json:"display_name"`
-		Phone        string `json:"phone,omitempty"`
-		Locale       string `json:"locale,omitempty"`
-		Organisation string `json:"organisation_name,omitempty"`
+		Email       string `json:"email"`
+		Phone       string `json:"phone"`
+		DisplayName string `json:"display_name"`
+		Locale      string `json:"locale,omitempty"`
 	}
-	if !h.read(w, r, &in) {
-		return
+	if h.read(w, r, &in) {
+		h.call(r, identity{}, "/auth/register", in).relay(w)
 	}
-	err := validOrigin(in.Origin)
-	if err == nil && (in.Origin == authority.Owner) == (in.Organisation != "") {
-		err = apperrors.InvalidRequest("Send organisation_name for a BUSINESS identity only.")
-	}
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	if in.Origin == authority.Owner {
-		h.signIn(w, r, in.Origin, h.call(r, identity{origin: in.Origin}, "/auth/register", map[string]any{
-			"email": in.Email, "password": in.Password, "phone": in.Phone, "display_name": in.DisplayName, "locale": in.Locale}), false)
-		return
-	}
-	made := h.call(r, identity{origin: in.Origin}, "/auth/register", map[string]any{
-		"email": in.Email, "password": in.Password, "display_name": in.DisplayName, "organisation_name": in.Organisation})
-	if !made.ok() {
-		made.relay(w)
-		return
-	}
-	h.signIn(w, r, in.Origin, h.passwordLogin(r, in.credentials), false)
 }
 
-func (h identities) passwordLogin(r *http.Request, in credentials) *answer {
-	return h.call(r, identity{origin: in.Origin}, "/auth/login", map[string]any{"email": in.Email, "password": in.Password})
-}
-
+// login sends a code. Somebody who so far only had a company sign-in gets their
+// own identity here; it stays empty until they prove the address.
 func (h identities) login(w http.ResponseWriter, r *http.Request) {
-	var in credentials
+	var in struct {
+		Email string `json:"email,omitempty"`
+		Phone string `json:"phone,omitempty"`
+	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	if in.Origin != "" {
-		if err := validOrigin(in.Origin); err != nil {
+	if email := strings.ToLower(strings.TrimSpace(in.Email)); email != "" && in.Phone == "" {
+		if err := h.adoptCompanyPerson(r, email); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
-		h.signIn(w, r, in.Origin, h.passwordLogin(r, in), false)
-		return
 	}
-	// One form serves both identities. The check signs nobody in and is always
-	// followed by a login that counts a failure against its account.
-	matches, err := h.personal.PasswordMatches(r.Context(), in.Email, in.Password)
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	if !matches {
-		in.Origin = authority.Business
-		company := h.passwordLogin(r, in)
-		if company.ok() {
-			h.signIn(w, r, in.Origin, company, false)
-			return
-		}
-		in.Origin = authority.Owner
-		personal := h.passwordLogin(r, in)
-		if company.status == http.StatusTooManyRequests || company.status >= 500 {
-			personal = company
-		}
-		h.signIn(w, r, in.Origin, personal, false)
-		return
-	}
-	in.Origin = authority.Owner
-	h.signIn(w, r, in.Origin, h.passwordLogin(r, in), false)
+	h.call(r, identity{}, "/auth/login", in).relay(w)
 }
 
-// sessionAnswer covers the login answers of both origins.
+func (h identities) adoptCompanyPerson(r *http.Request, email string) error {
+	known, err := h.personal.Known(r.Context(), email)
+	if err != nil || known {
+		return err
+	}
+	id, name, err := h.company.Holder(r.Context(), email)
+	if err != nil || id.IsZero() {
+		return err
+	}
+	return h.personal.Provision(atOrigin(r), email, name)
+}
+
+func (h identities) verifyCode(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Challenge ids.ID `json:"challenge_id"`
+		Code      string `json:"code"`
+	}
+	if h.read(w, r, &in) {
+		h.signIn(w, r, h.call(r, identity{}, "/auth/otp/verify", in))
+	}
+}
+
+// sessionAnswer covers the origin's sign-in answers.
 type sessionAnswer struct {
 	Tokens *struct {
 		AccessToken string `json:"access_token"`
@@ -275,71 +268,67 @@ type sessionAnswer struct {
 		Token   string   `json:"mfa_token"`
 		Methods []string `json:"methods"`
 	} `json:"mfa"`
-	// A company's second factor answers with the session itself.
-	AccessToken    string `json:"access_token"`
-	MFAToken       string `json:"mfa_token"`
-	MFAKind        string `json:"mfa_kind"`
-	DeliveryQueued bool   `json:"delivery_queued"`
 }
 
-// source answers with the next step and reports false, or returns the proof
-// of the origin session that a password or second factor just opened.
-func (h identities) source(w http.ResponseWriter, r *http.Request, origin authority.Origin, a *answer) (authority.OriginProof, bool) {
-	var none authority.OriginProof
+// signIn answers with the second-factor step, or continues with the origin
+// session that a code or second factor just opened.
+func (h identities) signIn(w http.ResponseWriter, r *http.Request, a *answer) {
 	if !a.ok() {
 		a.relay(w)
-		return none, false
+		return
 	}
 	var in sessionAnswer
 	if err := a.decode(&in); err != nil {
 		domainkit.Fail(w, r, err)
-		return none, false
+		return
 	}
-	token, methods := in.MFAToken, []string{in.MFAKind, "RECOVERY_CODE"}
 	if in.MFA != nil {
-		token, methods = in.MFA.Token, in.MFA.Methods
+		noStore(w, http.StatusOK, map[string]any{"status": "MFA_REQUIRED", "mfa_token": in.MFA.Token, "methods": in.MFA.Methods})
+		return
 	}
-	if token != "" {
-		w.Header().Set("Cache-Control", "no-store")
-		domainkit.Data(w, http.StatusOK, map[string]any{"status": "MFA_REQUIRED", "origin": origin,
-			"mfa_token": string(origin) + "." + token, "methods": methods, "delivery_queued": in.DeliveryQueued})
-		return none, false
-	}
-	if in.Tokens != nil {
-		in.AccessToken = in.Tokens.AccessToken
-	}
-	if in.AccessToken == "" {
+	if in.Tokens == nil || in.Tokens.AccessToken == "" {
 		domainkit.Fail(w, r, apperrors.Internal(errors.New("origin answered without a session")))
-		return none, false
+		return
 	}
-	proof, err := h.proof(r, originProofRequest{Origin: origin, AccessToken: in.AccessToken})
+	proof, err := h.proof(r, originProofRequest{Origin: authority.Owner, AccessToken: in.Tokens.AccessToken})
 	if err != nil {
 		domainkit.Fail(w, r, err)
-		return none, false
+		return
 	}
 	proof.Managed = true
-	return proof, true
+	h.finish(w, r, proof, authority.Setup{})
 }
 
-func (h identities) signIn(w http.ResponseWriter, r *http.Request, origin authority.Origin, a *answer, create bool) {
-	if proof, ok := h.source(w, r, origin, a); ok {
-		h.finish(w, r, proof, create)
+// steps adds the decision about an earlier company sign-in with the person's
+// address, once a second factor protects their identity.
+func (h identities) steps(ctx context.Context, proof authority.OriginProof, setup authority.Setup) ([]string, error) {
+	steps, err := h.store.SignInSteps(ctx, proof)
+	if err != nil || len(steps) > 0 || setup.Separate || !setup.CompanySession.IsZero() {
+		return steps, err
 	}
+	earlier, err := h.store.EarlierCompany(ctx, proof)
+	if err == nil && !earlier.IsZero() {
+		steps = []string{authority.StepCompany}
+	}
+	return steps, err
 }
 
 // finish opens the canonical session, or explains what is still missing.
-func (h identities) finish(w http.ResponseWriter, r *http.Request, proof authority.OriginProof, create bool) {
-	steps, err := h.store.SignInSteps(r.Context(), proof)
-	if err == nil && len(steps) > 0 && (!create || len(steps) > 1 || steps[0] != authority.StepAccount) {
+func (h identities) finish(w http.ResponseWriter, r *http.Request, proof authority.OriginProof, setup authority.Setup) {
+	steps, err := h.steps(r.Context(), proof, setup)
+	if err == nil && len(steps) > 0 {
 		h.pending(w, r, proof, steps)
 		return
 	}
 	var issued sessions.Issued
 	if err == nil {
-		issued, err = h.store.Exchange(r.Context(), proof, h.sessionLifetime, create)
+		issued, err = h.store.ExchangeWith(r.Context(), proof, setup.Company(), h.sessionLifetime, true)
+	}
+	if !setup.CompanySession.IsZero() {
+		h.closeCompany(r, setup.CompanyAccount, setup.CompanySession)
 	}
 	if err != nil {
-		h.close(r, proof.Origin, proof.AccountID, proof.SessionID)
+		h.closePersonal(r, proof.AccountID, proof.SessionID)
 		h.sessionResponse(w, r, issued, err)
 		return
 	}
@@ -349,15 +338,14 @@ func (h identities) finish(w http.ResponseWriter, r *http.Request, proof authori
 		domainkit.Fail(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, signedIn{"AUTHENTICATED", proof.Origin, tokens})
+	noStore(w, http.StatusOK, signedIn{"AUTHENTICATED", tokens})
 }
 
 // pending hands out a set-up token while there is a step it can complete.
 func (h identities) pending(w http.ResponseWriter, r *http.Request, proof authority.OriginProof, steps []string) {
-	view := setupView{Status: "SETUP_REQUIRED", Origin: proof.Origin, Required: steps}
+	view := setupView{Status: "SETUP_REQUIRED", Required: steps}
 	if steps[0] == authority.StepSignIn {
-		h.close(r, proof.Origin, proof.AccountID, proof.SessionID)
+		h.closePersonal(r, proof.AccountID, proof.SessionID)
 		view.Status = "SIGN_IN_REQUIRED"
 	} else {
 		setup, raw, err := h.store.OpenSetup(r.Context(), proof)
@@ -367,19 +355,17 @@ func (h identities) pending(w http.ResponseWriter, r *http.Request, proof author
 		}
 		view.Token, view.ExpiresAt = raw, &setup.ExpiresAt
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, view)
+	noStore(w, http.StatusOK, view)
 }
 
-func (h identities) close(r *http.Request, origin authority.Origin, account, session ids.ID) {
+func (h identities) closePersonal(r *http.Request, account, session ids.ID) {
 	r = atOrigin(r)
-	var err error
-	if origin == authority.Business {
-		err = h.company.CloseManaged(r.Context(), account, []ids.ID{session})
-	} else {
-		err = h.personal.CloseManaged(r, account, []ids.ID{session})
-	}
-	h.warn(r, "close source session", err)
+	h.warn(r, "close source session", h.personal.CloseManaged(r, account, []ids.ID{session}))
+}
+
+func (h identities) closeCompany(r *http.Request, account, session ids.ID) {
+	r = atOrigin(r)
+	h.warn(r, "close company session", h.company.CloseManaged(r.Context(), account, []ids.ID{session}))
 }
 
 func (h identities) warn(r *http.Request, what string, err error) {
@@ -388,27 +374,33 @@ func (h identities) warn(r *http.Request, what string, err error) {
 	}
 }
 
-// attach opens the sessions of the person's companies and linked identity. A
-// failure leaves those workspaces unavailable until the next sign-in; it
-// never widens access, so it does not undo the sign-in.
+// attach opens the sessions of the person's companies. A failure leaves those
+// workspaces unavailable until the next sign-in; it never widens access, so it
+// does not undo the sign-in.
 func (h identities) attach(r *http.Request, session authority.Session) {
 	r = atOrigin(r)
+	created, err := h.company.Created(r.Context(), session.AccountID)
+	if err == nil && !created.IsZero() {
+		err = h.store.LinkCreated(r.Context(), session, created)
+	}
+	h.warn(r, "attach company account", err)
 	missing, err := h.store.MissingSessions(r.Context(), session)
 	h.warn(r, "list workspaces to open", err)
+	if len(missing) == 0 {
+		return
+	}
+	var email string
+	if scope, err := h.store.IdentityScope(r.Context(), session, authority.Owner); err == nil {
+		email, _, err = h.personal.Contact(r.Context(), scope.AccountID)
+		h.warn(r, "read contact", err)
+	}
 	for _, m := range missing {
-		var opened []authority.ManagedSession
-		if m.Origin == authority.Business {
-			var found map[ids.ID]ids.ID
-			found, err = h.company.OpenManaged(r.Context(), m.AccountID, m.Organizations, m.SecondFactor, m.SameIdentity, m.ExpiresAt)
+		found, err := h.company.OpenManaged(r.Context(), m.AccountID, m.Organizations, email, m.SecondFactor, m.ExpiresAt)
+		if err == nil {
+			var opened []authority.ManagedSession
 			for organization, id := range found {
 				opened = append(opened, authority.ManagedSession{Origin: m.Origin, AccountID: m.AccountID, SessionID: id, Organization: organization})
 			}
-		} else {
-			var id ids.ID
-			id, err = h.personal.OpenManaged(r, m.AccountID, m.Method, m.SecondFactor, m.ExpiresAt)
-			opened = append(opened, authority.ManagedSession{Origin: m.Origin, AccountID: m.AccountID, SessionID: id})
-		}
-		if err == nil {
 			if err = h.store.BindManaged(r.Context(), session, opened); err != nil {
 				h.closeAll(r, opened)
 			}
@@ -456,65 +448,25 @@ func (h identities) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-type codeInput struct {
-	Token         string `json:"mfa_token"`
-	Method        string `json:"method"`
-	Code          string `json:"code"`
-	CreateAccount bool   `json:"create_account,omitempty"`
-}
-
-func splitToken(raw string) (authority.Origin, string, error) {
-	origin, token, ok := strings.Cut(raw, ".")
-	if !ok || token == "" || validOrigin(authority.Origin(origin)) != nil {
-		return "", "", apperrors.InvalidToken()
-	}
-	return authority.Origin(origin), token, nil
-}
-
 func (h identities) sendCode(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Token  string `json:"mfa_token"`
 		Method string `json:"method"`
 	}
-	if !h.read(w, r, &in) {
-		return
+	if h.read(w, r, &in) {
+		h.call(r, identity{}, "/auth/mfa/send", in).relay(w)
 	}
-	origin, token, err := splitToken(in.Token)
-	if err == nil && origin == authority.Business {
-		err = apperrors.InvalidRequest("A company code is sent when you sign in. Sign in again for a new one.")
-	}
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	h.call(r, identity{origin: origin}, "/auth/mfa/send", map[string]any{"mfa_token": token, "method": in.Method}).relay(w)
-}
-
-func (h identities) secondFactor(r *http.Request, in codeInput) (authority.Origin, *answer, error) {
-	origin, token, err := splitToken(in.Token)
-	if err != nil {
-		return origin, nil, err
-	}
-	body := map[string]any{"mfa_token": token, "code": in.Code}
-	if origin == authority.Business {
-		body["recovery"] = in.Method == "RECOVERY_CODE"
-	} else {
-		body["method"] = in.Method
-	}
-	return origin, h.call(r, identity{origin: origin}, "/auth/mfa/verify", body), nil
 }
 
 func (h identities) verify(w http.ResponseWriter, r *http.Request) {
-	var in codeInput
-	if !h.read(w, r, &in) {
-		return
+	var in struct {
+		Token  string `json:"mfa_token"`
+		Method string `json:"method"`
+		Code   string `json:"code"`
 	}
-	origin, a, err := h.secondFactor(r, in)
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
+	if h.read(w, r, &in) {
+		h.signIn(w, r, h.call(r, identity{}, "/auth/mfa/verify", in))
 	}
-	h.signIn(w, r, origin, a, in.CreateAccount)
 }
 
 func (h identities) setup(w http.ResponseWriter, r *http.Request, raw string) (authority.Setup, identity, bool) {
@@ -522,19 +474,18 @@ func (h identities) setup(w http.ResponseWriter, r *http.Request, raw string) (a
 	if errors.Is(err, authority.ErrUnavailable) {
 		err = apperrors.InvalidToken()
 	}
+	if err == nil && setup.Origin != authority.Owner {
+		err = apperrors.InvalidToken() // begun before company sign-ins ended
+	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
 	}
-	return setup, identity{setup.Origin, setup.AccountID, setup.SessionID}, err == nil
+	return setup, identity{setup.AccountID, setup.SessionID}, err == nil
 }
 
 func (h identities) emailStep(w http.ResponseWriter, r *http.Request, raw, path string, body any) {
 	_, who, ok := h.setup(w, r, raw)
 	if !ok {
-		return
-	}
-	if who.origin != authority.Owner {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("This identity has no email verification step."))
 		return
 	}
 	h.call(r, who, path, body).relay(w)
@@ -562,27 +513,14 @@ func (h identities) confirmEmail(w http.ResponseWriter, r *http.Request) {
 
 func (h identities) startFactor(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Token    string `json:"setup_token"`
-		Password string `json:"password,omitempty"`
-		Kind     string `json:"kind,omitempty"`
-		Phone    string `json:"phone,omitempty"`
+		Token string `json:"setup_token"`
 	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	_, who, ok := h.setup(w, r, in.Token)
-	if !ok {
-		return
+	if _, who, ok := h.setup(w, r, in.Token); ok {
+		h.call(r, who, "/me/mfa/totp/setup", struct{}{}).relay(w)
 	}
-	if who.origin == authority.Business {
-		h.call(r, who, "/auth/mfa/enrol", map[string]any{"password": in.Password, "kind": in.Kind, "phone": in.Phone}).relay(w)
-		return
-	}
-	if in.Kind != "" && in.Kind != "TOTP" {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Enrol an authenticator app (TOTP) first."))
-		return
-	}
-	h.call(r, who, "/me/mfa/totp/setup", struct{}{}).relay(w)
 }
 
 // confirmFactor returns the recovery codes once, with the steps that remain.
@@ -598,11 +536,7 @@ func (h identities) confirmFactor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	path := "/me/mfa/totp/confirm"
-	if who.origin == authority.Business {
-		path = "/auth/mfa/confirm"
-	}
-	a := h.call(r, who, path, map[string]any{"code": in.Code})
+	a := h.call(r, who, "/me/mfa/totp/confirm", map[string]any{"code": in.Code})
 	if !a.ok() {
 		a.relay(w)
 		return
@@ -613,20 +547,20 @@ func (h identities) confirmFactor(w http.ResponseWriter, r *http.Request) {
 	err := a.decode(&out)
 	var steps []string
 	if err == nil {
-		steps, err = h.store.SignInSteps(r.Context(), setup.Proof())
+		steps, err = h.steps(r.Context(), setup.Proof(), setup)
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, map[string]any{"recovery_codes": out.Codes, "required": append([]string{}, steps...)})
+	noStore(w, http.StatusOK, map[string]any{"recovery_codes": out.Codes, "required": append([]string{}, steps...)})
 }
 
-func (h identities) complete(w http.ResponseWriter, r *http.Request) {
+// startCompany asks for the second factor that the earlier company sign-in had.
+// The person already proved its address when they signed in.
+func (h identities) startCompany(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Token         string `json:"setup_token"`
-		CreateAccount bool   `json:"create_account,omitempty"`
+		Token string `json:"setup_token"`
 	}
 	if !h.read(w, r, &in) {
 		return
@@ -635,7 +569,116 @@ func (h identities) complete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	steps, err := h.store.SignInSteps(r.Context(), setup.Proof())
+	earlier, err := h.earlierCompany(r, setup)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	h.askFactor(w, r, earlier, map[string]any{"status": "CONSENT_REQUIRED"})
+}
+
+func (h identities) earlierCompany(r *http.Request, setup authority.Setup) (ids.ID, error) {
+	steps, err := h.steps(r.Context(), setup.Proof(), setup)
+	if err != nil {
+		if errors.Is(err, authority.ErrUnavailable) {
+			err = apperrors.InvalidToken()
+		}
+		return ids.Nil, err
+	}
+	if len(steps) != 1 || steps[0] != authority.StepCompany {
+		return ids.Nil, apperrors.Conflict("STEP_NOT_REQUIRED", "There is no earlier company sign-in to decide about now.")
+	}
+	return h.store.EarlierCompany(r.Context(), setup.Proof())
+}
+
+// askFactor reports whether the account's own factor was asked for. Otherwise it
+// answers with fallback, if there is one.
+func (h identities) askFactor(w http.ResponseWriter, r *http.Request, account ids.ID, fallback any) bool {
+	factor, err := h.company.BeginFactor(atOrigin(r).Context(), account)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return true
+	}
+	if factor != nil {
+		noStore(w, http.StatusOK, map[string]any{"status": "MFA_REQUIRED", "mfa_token": factor.Token, "methods": []string{factor.Kind, "RECOVERY_CODE"},
+			"delivery_queued": factor.Queued, "expires_at": factor.ExpiresAt})
+		return true
+	}
+	if fallback != nil {
+		noStore(w, http.StatusOK, fallback)
+	}
+	return false
+}
+
+func (h identities) confirmCompany(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token    string `json:"setup_token"`
+		Factor   string `json:"mfa_token,omitempty"`
+		Method   string `json:"method,omitempty"`
+		Code     string `json:"code,omitempty"`
+		Decision string `json:"decision"`
+	}
+	if !h.read(w, r, &in) {
+		return
+	}
+	setup, _, ok := h.setup(w, r, in.Token)
+	if !ok {
+		return
+	}
+	earlier, err := h.earlierCompany(r, setup)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	switch in.Decision {
+	case "KEEP_SEPARATE":
+		setup.Separate = true
+	case "ATTACH":
+		if in.Factor == "" {
+			if h.askFactor(w, r, earlier, nil) {
+				return
+			}
+		} else if err = h.proveFactor(r, in.Factor, in.Method, in.Code, earlier); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if setup.CompanySession, err = h.company.OpenProven(atOrigin(r).Context(), earlier, time.Now().UTC()); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		setup.CompanyAccount = earlier
+	default:
+		domainkit.Fail(w, r, apperrors.InvalidRequest("decision must be ATTACH or KEEP_SEPARATE."))
+		return
+	}
+	if err := h.store.DecideCompany(r.Context(), setup); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	noStore(w, http.StatusOK, map[string]any{"decision": in.Decision, "required": []string{}})
+}
+
+// proveFactor checks the earlier second factor, for expected if it is given.
+func (h identities) proveFactor(r *http.Request, token, method, code string, expected ids.ID) error {
+	account, err := h.company.CompleteFactor(atOrigin(r).Context(), token, code, method == "RECOVERY_CODE")
+	if err == nil && account != expected {
+		err = apperrors.InvalidToken()
+	}
+	return err
+}
+
+func (h identities) complete(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token string `json:"setup_token"`
+	}
+	if !h.read(w, r, &in) {
+		return
+	}
+	setup, _, ok := h.setup(w, r, in.Token)
+	if !ok {
+		return
+	}
+	steps, err := h.steps(r.Context(), setup.Proof(), setup)
 	if err != nil {
 		if errors.Is(err, authority.ErrUnavailable) {
 			err = apperrors.InvalidToken()
@@ -643,258 +686,334 @@ func (h identities) complete(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if len(steps) > 0 && steps[0] != authority.StepSignIn && (len(steps) > 1 || !in.CreateAccount) {
-		w.Header().Set("Cache-Control", "no-store")
-		domainkit.Data(w, http.StatusOK, setupView{Status: "SETUP_REQUIRED", Origin: setup.Origin, Required: steps})
+	if len(steps) > 0 && steps[0] != authority.StepSignIn {
+		noStore(w, http.StatusOK, setupView{Status: "SETUP_REQUIRED", Required: steps})
 		return
 	}
 	if err := h.store.CloseSetup(r.Context(), setup.ID); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	h.finish(w, r, setup.Proof(), in.CreateAccount)
+	h.finish(w, r, setup.Proof(), setup)
 }
 
-// selected is the identity behind the selected workspace, or the one the
-// person signed in with when none is selected.
-func (h identities) selected(w http.ResponseWriter, r *http.Request) (identity, bool) {
-	session, workspace, ok := h.actor(w, r)
+// person is the signed-in person's own identity. It is the same in every
+// workspace.
+func (h identities) person(w http.ResponseWriter, r *http.Request) (authority.Session, identity, bool) {
+	session, _, ok := h.actor(w, r)
 	if !ok {
-		return identity{}, false
+		return session, identity{}, false
 	}
-	var scope authority.OriginScope
-	var origin authority.Origin
-	var err error
-	if workspace.IsZero() {
-		origin, scope, err = h.store.PrimaryScope(r.Context(), session)
-	} else {
-		for _, origin = range []authority.Origin{authority.Owner, authority.Business} {
-			if scope, err = h.store.WorkspaceScope(r.Context(), session, workspace, origin); !errors.Is(err, authority.ErrUnavailable) {
-				break
-			}
-		}
+	scope, err := h.store.IdentityScope(r.Context(), session, authority.Owner)
+	if errors.Is(err, authority.ErrUnavailable) {
+		err = apperrors.Conflict("SIGN_IN_AGAIN", "Sign in again to continue.")
 	}
 	if err != nil {
-		h.inaccessible(w, r, err)
-		return identity{}, false
+		domainkit.Fail(w, r, err)
+		return session, identity{}, false
 	}
-	return identity{origin, scope.AccountID, scope.SessionID}, true
+	return session, identity{scope.AccountID, scope.SessionID}, true
+}
+
+// contact proves or changes a contact of the signed-in person. Replacing a
+// proven one needs a recent second factor.
+func (h identities) contact(path string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Phone     string  `json:"phone,omitempty"`
+			Email     string  `json:"email,omitempty"`
+			Challenge *ids.ID `json:"challenge_id,omitempty"`
+			Code      string  `json:"code,omitempty"`
+		}
+		if !h.read(w, r, &in) {
+			return
+		}
+		session, who, ok := h.person(w, r)
+		if !ok {
+			return
+		}
+		a := h.call(r, who, path, in)
+		a.relay(w)
+		if a.ok() && path == "/me/email/verification/confirm" {
+			// Company notices go to the new address too.
+			email, _, err := h.personal.Contact(r.Context(), who.account)
+			if err == nil {
+				var company ids.ID
+				if company, err = h.store.CompanyAccount(r.Context(), session); err == nil && !company.IsZero() {
+					err = h.company.Contacted(atOrigin(r).Context(), company, email)
+				}
+			}
+			h.warn(r, "update company contact", err)
+		}
+	}
 }
 
 func (h identities) challenge(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Method string `json:"method,omitempty"`
+		Method string `json:"method"`
 	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	who, ok := h.selected(w, r)
-	if !ok {
-		return
+	if _, who, ok := h.person(w, r); ok {
+		h.call(r, who, "/auth/step-up/challenge", in).relay(w)
 	}
-	if who.origin == authority.Business {
-		h.call(r, who, "/auth/mfa/challenge", struct{}{}).relay(w)
-		return
-	}
-	h.call(r, who, "/auth/step-up/challenge", map[string]any{"method": in.Method}).relay(w)
 }
 
+// stepUp confirms the person's second factor once, for all their workspaces.
 func (h identities) stepUp(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Method    string  `json:"method,omitempty"`
-		Password  string  `json:"password,omitempty"`
-		Code      string  `json:"code,omitempty"`
+		Method    string  `json:"method"`
+		Code      string  `json:"code"`
 		Challenge *ids.ID `json:"challenge_id,omitempty"`
 	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	who, ok := h.selected(w, r)
+	session, who, ok := h.person(w, r)
 	if !ok {
 		return
 	}
-	var a *answer
-	if who.origin == authority.Business {
-		a = h.call(r, who, "/auth/mfa/verify", map[string]any{"code": in.Code, "recovery": in.Method == "RECOVERY_CODE"})
-	} else {
-		body := map[string]any{"method": in.Method, "password": in.Password, "code": in.Code}
-		if in.Challenge != nil {
-			body["challenge_id"] = in.Challenge
-		}
-		a = h.call(r, who, "/auth/step-up", body)
-	}
+	a := h.call(r, who, "/auth/step-up", in)
 	if !a.ok() {
 		a.relay(w)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, map[string]any{"verified": true, "origin": who.origin})
-}
-
-func (h identities) forgotPassword(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Origin authority.Origin `json:"origin,omitempty"`
-		Email  string           `json:"email,omitempty"`
-		Phone  string           `json:"phone,omitempty"`
+	var out struct {
+		At        time.Time `json:"step_up_at"`
+		ExpiresAt time.Time `json:"expires_at"`
 	}
-	if !h.read(w, r, &in) || !h.recoverable(w, r, in.Origin) {
+	err := a.decode(&out)
+	if err == nil {
+		err = h.confirmCompanies(r, session, out.At)
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
 		return
 	}
-	h.call(r, identity{origin: authority.Owner}, "/auth/password/forgot", map[string]any{"email": in.Email, "phone": in.Phone}).relay(w)
+	noStore(w, http.StatusOK, map[string]any{"verified": true, "expires_at": out.ExpiresAt})
 }
 
-func (h identities) resetPassword(w http.ResponseWriter, r *http.Request) {
+func (h identities) confirmCompanies(r *http.Request, session authority.Session, at time.Time) error {
+	opened, err := h.store.ManagedSessions(r.Context(), session)
+	if err != nil {
+		return err
+	}
+	by := map[ids.ID][]ids.ID{}
+	for _, o := range opened {
+		if o.Origin == authority.Business {
+			by[o.AccountID] = append(by[o.AccountID], o.SessionID)
+		}
+	}
+	for account, list := range by {
+		if err := h.company.Confirmed(atOrigin(r).Context(), account, list, at); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// identityLogin starts attaching an earlier company sign-in to the signed-in
+// person. The code goes to that sign-in's own address.
+func (h identities) identityLogin(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Origin    authority.Origin `json:"origin,omitempty"`
-		Challenge string           `json:"challenge_id"`
-		Code      string           `json:"code"`
-		Password  string           `json:"new_password"`
-	}
-	if !h.read(w, r, &in) || !h.recoverable(w, r, in.Origin) {
-		return
-	}
-	h.call(r, identity{origin: authority.Owner}, "/auth/password/reset", map[string]any{"challenge_id": in.Challenge, "code": in.Code, "new_password": in.Password}).relay(w)
-}
-
-// The company identity has never had password recovery. Say so rather than
-// answer as if a message were on its way.
-func (h identities) recoverable(w http.ResponseWriter, r *http.Request, origin authority.Origin) bool {
-	if origin == "" || origin == authority.Owner {
-		return true
-	}
-	domainkit.Fail(w, r, apperrors.New(http.StatusUnprocessableEntity, "RECOVERY_UNAVAILABLE", "Password recovery is not available for a company identity."))
-	return false
-}
-
-func (h identities) changePassword(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Current string `json:"current_password"`
-		Next    string `json:"new_password"`
+		Email string `json:"email"`
 	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	who, ok := h.selected(w, r)
+	session, who, ok := h.person(w, r)
 	if !ok {
 		return
 	}
-	path := "/me/password"
-	if who.origin == authority.Business {
-		path = "/auth/password/change"
+	attached, err := h.store.CompanyAccount(r.Context(), session)
+	if err == nil && !attached.IsZero() {
+		err = apperrors.Conflict("COMPANY_IDENTITY_ATTACHED", "Your account already has a company sign-in attached.")
 	}
-	h.call(r, who, path, map[string]any{"current_password": in.Current, "new_password": in.Next}).relay(w)
-}
-
-// identityLogin starts linking a second identity to a signed-in person.
-func (h identities) identityLogin(w http.ResponseWriter, r *http.Request) {
-	if _, _, ok := h.actor(w, r); !ok {
-		return
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if parsed, perr := mail.ParseAddress(email); err == nil && (perr != nil || parsed.Address != email || len(email) > 254) {
+		err = apperrors.InvalidRequest("Send the email address of the company sign-in.")
 	}
-	var in credentials
-	if !h.read(w, r, &in) {
-		return
+	var earlier ids.ID
+	if err == nil {
+		earlier, _, err = h.company.Holder(r.Context(), email)
 	}
-	if err := validOrigin(in.Origin); err != nil {
+	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	// A password alone never links an identity.
-	if proof, ok := h.source(w, r, in.Origin, h.passwordLogin(r, in)); ok {
-		h.unlinked(w, r, proof)
+	about := map[string]any{}
+	if !earlier.IsZero() {
+		about["account"] = earlier.String()
 	}
-}
-
-func (h identities) unlinked(w http.ResponseWriter, r *http.Request, proof authority.OriginProof) {
-	steps, err := h.store.SignInSteps(r.Context(), proof)
-	if err == nil && len(steps) > 0 && steps[len(steps)-1] == authority.StepAccount {
-		steps = steps[:len(steps)-1]
-	}
-	if err != nil || len(steps) == 0 {
-		h.close(r, proof.Origin, proof.AccountID, proof.SessionID)
-		if err == nil || errors.Is(err, authority.ErrUnavailable) {
-			err = apperrors.PermissionDenied("This identity could not be linked.")
-		}
+	view, err := h.personal.StartCompanyLink(atOrigin(r).Context(), who.account, who.session, email, !earlier.IsZero(), about)
+	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	h.pending(w, r, proof, steps)
+	noStore(w, http.StatusAccepted, view)
 }
 
 func (h identities) identityVerify(w http.ResponseWriter, r *http.Request) {
-	session, _, ok := h.actor(w, r)
-	if !ok {
-		return
-	}
 	var in struct {
-		Token   string `json:"mfa_token"`
-		Method  string `json:"method"`
-		Code    string `json:"code"`
-		Consent bool   `json:"consent"`
+		Challenge ids.ID `json:"challenge_id,omitzero"`
+		Factor    string `json:"mfa_token,omitempty"`
+		Method    string `json:"method,omitempty"`
+		Code      string `json:"code"`
+		Consent   bool   `json:"consent"`
 	}
 	if !h.read(w, r, &in) {
+		return
+	}
+	session, who, ok := h.person(w, r)
+	if !ok {
 		return
 	}
 	if !in.Consent {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Account linking requires explicit consent."))
 		return
 	}
-	origin, a, err := h.secondFactor(r, codeInput{Token: in.Token, Method: in.Method, Code: in.Code})
+	var earlier ids.ID
+	var err error
+	if in.Factor != "" {
+		earlier, err = h.company.CompleteFactor(atOrigin(r).Context(), in.Factor, in.Code, in.Method == "RECOVERY_CODE")
+	} else {
+		var about map[string]any
+		if about, err = h.personal.ConfirmCompanyLink(atOrigin(r).Context(), who.account, who.session, in.Challenge, in.Code); err == nil {
+			raw, _ := about["account"].(string)
+			if earlier, err = ids.ParseV7(raw); err != nil {
+				err = apperrors.InvalidToken()
+			}
+		}
+		if err == nil && h.askFactor(w, r, earlier, nil) {
+			return
+		}
+	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	proof, ok := h.source(w, r, origin, a)
-	if !ok {
+	proven, err := h.company.OpenProven(atOrigin(r).Context(), earlier, time.Now().UTC())
+	if err != nil {
+		domainkit.Fail(w, r, err)
 		return
 	}
-	replaced, err := h.store.LinkReplacing(r.Context(), session, proof)
+	replaced, err := h.store.LinkReplacing(r.Context(), session, authority.OriginProof{Origin: authority.Business, AccountID: earlier, SessionID: proven,
+		TokenID: ids.New(), ExpiresAt: time.Now().Add(time.Minute), Managed: true})
 	if err != nil {
-		h.close(r, proof.Origin, proof.AccountID, proof.SessionID)
+		h.closeCompany(r, earlier, proven)
 		if errors.Is(err, authority.ErrUnavailable) {
-			err = apperrors.PermissionDenied("This identity could not be linked. Confirm the identity you signed in with by a recent second factor, then try again.")
+			err = apperrors.PermissionDenied("This identity could not be linked. Confirm your second factor, then try again.")
 		}
 		domainkit.Fail(w, r, err)
 		return
 	}
 	h.closeAll(r, replaced)
 	h.attach(r, session)
-	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, map[string]any{"status": "LINKED", "origin": origin})
+	noStore(w, http.StatusOK, map[string]any{"status": "LINKED"})
 }
 
-// acceptInvitation joins a company with the signed-in company identity, or
-// activates a new one that then signs in here.
-func (h identities) acceptInvitation(w http.ResponseWriter, r *http.Request) {
+// member is the signed-in person as the company origin knows them.
+func (h identities) member(w http.ResponseWriter, r *http.Request) (authority.Session, business.Person, bool) {
+	session, who, ok := h.person(w, r)
+	if !ok {
+		return session, business.Person{}, false
+	}
+	out := business.Person{ID: session.AccountID}
+	var err error
+	if out.Email, out.DisplayName, err = h.personal.Contact(r.Context(), who.account); err == nil {
+		out.Account, err = h.store.CompanyAccount(r.Context(), session)
+	}
+	if err != nil {
+		domainkit.Fail(w, r, err)
+	}
+	return session, out, err == nil
+}
+
+// createCompany adds a company to the signed-in person's own identity.
+func (h identities) createCompany(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Token       string `json:"invitation_token"`
-		Password    string `json:"password,omitempty"`
-		DisplayName string `json:"display_name,omitempty"`
+		Name string `json:"name"`
 	}
 	if !h.read(w, r, &in) {
 		return
 	}
-	who := identity{origin: authority.Business}
-	var session authority.Session
-	p, _ := serviceauth.PrincipalFrom(r.Context())
-	signedIn := p.Delegation.HasActor()
-	if signedIn {
-		var ok bool
-		if session, _, ok = h.actor(w, r); !ok {
+	session, who, ok := h.member(w, r)
+	if !ok {
+		return
+	}
+	made, err := h.company.CreateCompany(atOrigin(r).Context(), who, in.Name, r.Header.Get("Idempotency-Key"))
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	h.attach(r, session)
+	noStore(w, http.StatusCreated, map[string]any{"organisation_id": made.OrganisationID, "organisation_state": made.OrganisationState})
+}
+
+// acceptInvitation joins a company with the signed-in person's own identity.
+func (h identities) acceptInvitation(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token string `json:"invitation_token"`
+	}
+	if !h.read(w, r, &in) {
+		return
+	}
+	session, who, ok := h.member(w, r)
+	if !ok {
+		return
+	}
+	joined, err := h.company.AcceptInvitation(atOrigin(r).Context(), in.Token, r.Header.Get("X-Forwarded-For"), who)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	h.attach(r, session)
+	noStore(w, http.StatusOK, joined)
+}
+
+// originAccess gives the signed-in person a short access token for the earlier
+// personal or company API, so that nothing there needs a sign-in of its own.
+func (h identities) originAccess(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Origin       authority.Origin `json:"origin"`
+		Organisation ids.ID           `json:"organisation_id,omitzero"`
+	}
+	if !h.read(w, r, &in) {
+		return
+	}
+	if in.Origin != authority.Owner && in.Origin != authority.Business || (in.Origin == authority.Business) == in.Organisation.IsZero() {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Send origin OWNER, or BUSINESS with an organisation_id."))
+		return
+	}
+	session, who, ok := h.person(w, r)
+	if !ok {
+		return
+	}
+	var token string
+	var expires time.Time
+	var err error
+	if in.Origin == authority.Owner {
+		token, expires, err = h.personal.Access(r.Context(), who.account, who.session)
+	} else {
+		scope, serr := h.store.CompanyScope(r.Context(), session, in.Organisation)
+		if errors.Is(serr, authority.ErrUnavailable) {
+			h.attach(r, session) // the membership may be newer than this session
+			scope, serr = h.store.CompanyScope(r.Context(), session, in.Organisation)
+		}
+		if serr != nil {
+			h.inaccessible(w, r, serr)
 			return
 		}
-		scope, err := h.store.IdentityScope(r.Context(), session, authority.Business)
-		if err != nil {
-			if errors.Is(err, authority.ErrUnavailable) {
-				err = apperrors.Conflict("COMPANY_IDENTITY_REQUIRED", "Link your company identity, then accept the invitation.")
-			}
-			domainkit.Fail(w, r, err)
-			return
-		}
-		who.account, who.session = scope.AccountID, scope.SessionID
+		token, expires, err = h.company.Access(r.Context(), scope.AccountID, scope.SessionID)
 	}
-	a := h.call(r, who, "/staff/invitations/accept", in)
-	if a.ok() && signedIn {
-		h.attach(r, session)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
-	a.relay(w)
+	out := map[string]any{"origin": in.Origin, "access_token": token, "token_type": "Bearer", "expires_at": expires}
+	if !in.Organisation.IsZero() {
+		out["organisation_id"] = in.Organisation
+	}
+	noStore(w, http.StatusOK, out)
 }

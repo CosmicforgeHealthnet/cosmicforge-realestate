@@ -17,14 +17,14 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/validation"
 )
 
 // Authentication methods.
 const (
-	AuthPassword = "PASSWORD"
+	AuthEmailOTP = "EMAIL_OTP"
 	AuthPhoneOTP = "PHONE_OTP"
 
 	MFATOTP     = "TOTP"
@@ -94,15 +94,8 @@ func (s *Service) startSessionTx(ctx context.Context, tx pgx.Tx, acc db.OwnerAcc
 	suspicious := known > 0 && !recognized
 	create := &db.CreateSessionParams{AuthMethod: m.auth, MfaMethod: strp(m.mfa), AuthenticatedAt: now,
 		UserAgent: strp(truncate(ci.UserAgent, 512)), IpAddress: ci.IP, StepUpAt: &now}
-	stepMethod := ""
-	if m.auth == AuthPassword {
-		stepMethod = AuthPassword
-	}
 	if m.mfa != "" {
-		stepMethod = m.mfa
-	}
-	if stepMethod != "" {
-		create.StepUpMethod = &stepMethod
+		create.StepUpMethod = &m.mfa
 	}
 	var devID ids.ID
 	if device != nil {
@@ -160,7 +153,7 @@ func (s *Service) mfaMethods(ctx context.Context, q db.DBTX, acc db.OwnerAccount
 	if slices.Contains(s.Policy.MFAFallbackMethods, MFASMS) && acc.PhoneVerifiedAt != nil && firstFactor != AuthPhoneOTP {
 		out = append(out, MFASMS)
 	}
-	if slices.Contains(s.Policy.MFAFallbackMethods, MFAEmail) && acc.EmailVerifiedAt != nil {
+	if slices.Contains(s.Policy.MFAFallbackMethods, MFAEmail) && acc.EmailVerifiedAt != nil && firstFactor != AuthEmailOTP {
 		out = append(out, MFAEmail)
 	}
 	return out, nil
@@ -184,72 +177,6 @@ func (s *Service) beginMFA(ctx context.Context, tx pgx.Tx, acc db.OwnerAccount, 
 		return AuthResult{}, err
 	}
 	return AuthResult{Status: "MFA_REQUIRED", MFA: &MFAChallengeView{MFAToken: chv.ChallengeID.String() + "." + secret, Methods: methods, ExpiresAt: chv.ExpiresAt}}, nil
-}
-
-// Login authenticates email + password.
-func (s *Service) Login(ctx context.Context, email, password string, ci ClientInfo) (AuthResult, error) {
-	email = NormalizeEmail(email)
-	if email == "" || password == "" {
-		return AuthResult{}, apperrors.InvalidRequest("email and password are required.")
-	}
-	acc, err := s.q.GetOpenAccountByEmail(ctx, s.Pool, email)
-	if isNoRows(err) {
-		_, _ = s.Passwords.Verify(ctx, password, s.dummyPW) // equalize timing
-		return AuthResult{}, domain.ErrInvalidCredentials()
-	}
-	if err != nil {
-		return AuthResult{}, err
-	}
-	if err := s.checkLock(acc); err != nil {
-		return AuthResult{}, err
-	}
-	rehash, err := s.Passwords.Verify(ctx, password, acc.PasswordHash)
-	if errors.Is(err, passwords.ErrMismatch) {
-		return AuthResult{}, s.recordFailure(ctx, acc, "LOGIN_FAILED", ci)
-	}
-	if err != nil {
-		return AuthResult{}, err
-	}
-	if !domain.AccountStatus(acc.Status).CanAuthenticate() {
-		return AuthResult{}, s.denyUnavailable(ctx, acc, ci)
-	}
-	var upgradedHash string
-	if rehash {
-		upgradedHash, err = s.Passwords.Hash(ctx, password)
-		if err != nil {
-			return AuthResult{}, err
-		}
-	}
-	var res AuthResult
-	err = s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		locked, err := s.lockAccount(ctx, tx, acc.AccountID)
-		if err != nil {
-			return err
-		}
-		// A concurrent reset must not allow a session from the old password.
-		if locked.PasswordHash != acc.PasswordHash {
-			return domain.ErrInvalidCredentials()
-		}
-		if !domain.AccountStatus(locked.Status).CanAuthenticate() {
-			return domain.ErrAccountUnavailable()
-		}
-		if err := s.checkLock(locked); err != nil {
-			return err
-		}
-		if upgradedHash != "" {
-			if err := s.q.RehashPassword(ctx, tx, db.RehashPasswordParams{AccountID: acc.AccountID, PasswordHash: upgradedHash, UpdatedAt: s.now()}); err != nil {
-				return err
-			}
-			locked.PasswordHash = upgradedHash
-		}
-		if locked.MfaEnabled {
-			res, err = s.beginMFA(ctx, tx, locked, AuthPassword)
-			return err
-		}
-		res, err = s.startSessionTx(ctx, tx, locked, loginMethod{auth: AuthPassword}, ci)
-		return err
-	})
-	return res, err
 }
 
 func (s *Service) checkLock(acc db.OwnerAccount) error {
@@ -297,30 +224,58 @@ func (s *Service) denyUnavailable(ctx context.Context, acc db.OwnerAccount, ci C
 	return domain.ErrAccountUnavailable()
 }
 
-// RequestLoginOTP starts phone sign-in. The response never reveals whether
-// the phone belongs to an account: a challenge ID is always returned and the
-// SMS is dispatched in the background.
-func (s *Service) RequestLoginOTP(ctx context.Context, phone string) (ChallengeView, error) {
-	if !e164Pattern.MatchString(phone) {
-		return ChallengeView{}, apperrors.InvalidRequest("phone must be E.164.", apperrors.Detail{Field: "phone", Code: "INVALID_PHONE", Message: "must be E.164"})
+// RequestLoginOTP starts a sign-in with an email address or a verified phone
+// number. The response never reveals whether the contact belongs to an
+// account: a challenge ID is always returned and the code is dispatched in the
+// background.
+func (s *Service) RequestLoginOTP(ctx context.Context, email, phone string) (ChallengeView, error) {
+	email = NormalizeEmail(email)
+	if (email == "") == (phone == "") {
+		return ChallengeView{}, apperrors.InvalidRequest("Send either email or phone.")
 	}
-	decoy := ChallengeView{ChallengeID: ids.New(), Channel: notification.ChannelSMS, DestinationHint: maskPhone(phone), ExpiresAt: s.now().Add(s.Policy.CodeTTL)}
-	acc, err := s.q.GetOpenAccountByVerifiedPhone(ctx, s.Pool, phone)
-	if isNoRows(err) {
-		return decoy, nil
+	var acc db.OwnerAccount
+	var err error
+	if email != "" {
+		v := &validation.Validator{}
+		v.Email("email", email)
+		v.MaxLen("email", email, 254)
+		if err := v.Err(); err != nil {
+			return ChallengeView{}, err
+		}
+		acc, err = s.q.GetOpenAccountByEmail(ctx, s.Pool, email)
+	} else {
+		if !e164Pattern.MatchString(phone) {
+			return ChallengeView{}, apperrors.InvalidRequest("phone must be E.164.", apperrors.Detail{Field: "phone", Code: "INVALID_PHONE", Message: "must be E.164"})
+		}
+		acc, err = s.q.GetOpenAccountByVerifiedPhone(ctx, s.Pool, phone)
 	}
-	if err != nil {
+	if err != nil && !isNoRows(err) {
 		return ChallengeView{}, err
+	}
+	return s.sendLoginCode(ctx, acc, email, phone)
+}
+
+// sendLoginCode issues a sign-in code to the contact when acc may sign in, and
+// otherwise answers exactly as if it had.
+func (s *Service) sendLoginCode(ctx context.Context, acc db.OwnerAccount, email, phone string) (ChallengeView, error) {
+	c := newChallenge{accountID: acc.AccountID, purpose: PurposeLoginOTP, channel: notification.ChannelEmail, destination: email, ttl: s.Policy.CodeTTL, rateLimited: true}
+	decoy := ChallengeView{ChallengeID: ids.New(), Channel: c.channel, DestinationHint: maskEmail(email), ExpiresAt: s.now().Add(s.Policy.CodeTTL)}
+	if phone != "" {
+		c.channel, c.destination = notification.ChannelSMS, phone
+		decoy.Channel, decoy.DestinationHint = c.channel, maskPhone(phone)
 	}
 	if !domain.AccountStatus(acc.Status).CanAuthenticate() || s.checkLock(acc) != nil {
 		return decoy, nil
 	}
 	var chv ChallengeView
 	var code string
-	err = s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := s.tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		// The lock makes the send limit hold for concurrent requests.
+		if _, err := s.lockAccount(ctx, tx, acc.AccountID); err != nil {
+			return err
+		}
 		var err error
-		chv, code, err = s.issueChallenge(ctx, tx, newChallenge{accountID: acc.AccountID, purpose: PurposeLoginOTP, channel: notification.ChannelSMS,
-			destination: phone, ttl: s.Policy.CodeTTL, rateLimited: true})
+		chv, code, err = s.issueChallenge(ctx, tx, c)
 		return err
 	})
 	var ae *apperrors.Error
@@ -331,12 +286,14 @@ func (s *Service) RequestLoginOTP(ctx context.Context, phone string) (ChallengeV
 		return ChallengeView{}, err
 	}
 	sent := chv // the background delivery owns its copy
-	s.background(ctx, func(ctx context.Context) { _ = s.deliverCode(ctx, acc.AccountID, &sent, phone, code) })
+	s.background(ctx, func(ctx context.Context) { _ = s.deliverCode(ctx, acc.AccountID, &sent, c.destination, code) })
 	chv.DeliveryStatus = ""
 	return chv, nil
 }
 
-// VerifyLoginOTP completes phone sign-in (then MFA if enabled).
+// VerifyLoginOTP completes a sign-in code (then MFA if enabled). A code sent to
+// the account's email address also proves that address, which activates a new
+// account.
 func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code string, ci ClientInfo) (AuthResult, error) {
 	var res AuthResult
 	err := s.txKeepingAttempts(ctx, func(ctx context.Context, tx pgx.Tx) error {
@@ -348,8 +305,13 @@ func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code s
 		if err != nil {
 			return err
 		}
-		if acc.PhoneVerifiedAt == nil || acc.PhoneE164 == nil || ch.Destination == nil || *acc.PhoneE164 != *ch.Destination {
-			return domain.ErrInvalidCode()
+		first := AuthEmailOTP
+		if ch.Channel == notification.ChannelSMS {
+			first = AuthPhoneOTP
+		}
+		if ch.Destination == nil || first == AuthEmailOTP && acc.Email != *ch.Destination ||
+			first == AuthPhoneOTP && (acc.PhoneVerifiedAt == nil || acc.PhoneE164 == nil || *acc.PhoneE164 != *ch.Destination) {
+			return domain.ErrInvalidCode() // the contact changed since the code was sent
 		}
 		if !domain.AccountStatus(acc.Status).CanAuthenticate() {
 			return domain.ErrAccountUnavailable()
@@ -360,14 +322,36 @@ func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code s
 		if err := s.consumeChallenge(ctx, tx, ch.ChallengeID); err != nil {
 			return err
 		}
+		if first == AuthEmailOTP && acc.EmailVerifiedAt == nil {
+			if acc, err = s.proveEmail(ctx, tx, acc, ci); err != nil {
+				return err
+			}
+		}
 		if acc.MfaEnabled {
-			res, err = s.beginMFA(ctx, tx, acc, AuthPhoneOTP)
+			res, err = s.beginMFA(ctx, tx, acc, first)
 			return err
 		}
-		res, err = s.startSessionTx(ctx, tx, acc, loginMethod{auth: AuthPhoneOTP}, ci)
+		res, err = s.startSessionTx(ctx, tx, acc, loginMethod{auth: first}, ci)
 		return err
 	})
 	return res, err
+}
+
+// proveEmail records that the person controls the account's email address.
+func (s *Service) proveEmail(ctx context.Context, tx pgx.Tx, acc db.OwnerAccount, ci ClientInfo) (db.OwnerAccount, error) {
+	ctx = withAccountActor(ctx, acc.AccountID)
+	acc, err := s.q.SetEmailVerified(ctx, tx, db.SetEmailVerifiedParams{Email: acc.Email, Now: s.now(), AccountID: acc.AccountID})
+	if err != nil {
+		return acc, err
+	}
+	if err := s.auditTx(ctx, tx, "owner.account.contact_verified", acc.AccountID, audit.ResultSuccess,
+		map[string]any{"purpose": PurposeLoginOTP, "version": acc.Version}, nil); err != nil {
+		return acc, err
+	}
+	if err := s.securityEvent(ctx, tx, acc.AccountID, "EMAIL_VERIFIED", ids.Nil, ids.Nil, ci, nil); err != nil {
+		return acc, err
+	}
+	return s.maybeActivate(ctx, tx, acc)
 }
 
 func parseMFAToken(tok string) (ids.ID, string, error) {

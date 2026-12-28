@@ -17,8 +17,7 @@ func (j *plumbingJourney) staffShift(name, email string) plumbingEmployee {
 	t.Helper()
 	var worker plumbingEmployee
 	worker.member = j.request(j.owner, "POST", providerPrefix+"/workspaces/"+j.workspace+"/invitations", map[string]any{"email": email, "permissions": []string{"ARTISAN_FIELD"}}, 201)["id"].(string)
-	req := j.request("", "POST", providerPrefix+"/auth/otp/request", map[string]any{"email": email, "purpose": "ACCESS"}, 202)
-	worker.token = j.request("", "POST", providerPrefix+"/auth/otp/verify", map[string]any{"challenge_id": req["challenge_id"], "code": j.capturedCode(email)}, 200)["access_token"].(string)
+	worker.token, _ = j.codeSignUp(providerPrefix, email)
 	j.request(worker.token, "POST", providerPrefix+"/invitations/"+worker.member+"/accept", map[string]int{"version": 1}, 200)
 	credential := func(kind string) ids.ID {
 		raw := append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(name+" "+kind+" fixture\n"), 50)...)

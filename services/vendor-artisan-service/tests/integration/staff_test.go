@@ -146,6 +146,8 @@ func TestCompanyStaffAccess(t *testing.T) {
 	path := "/memberships/" + id
 	accept := "/invitations/" + id + "/accept"
 	version := map[string]int{"version": 1}
+	// An account from before sign-in codes has no confirmed address.
+	exec("UPDATE domain_accounts SET email_verified_at=NULL WHERE id=$1", employee)
 	expect(k.Actor(employee, "POST", accept, ids.New().String(), version), 404)
 	exec("UPDATE domain_accounts SET email_verified_at=now() WHERE id=$1", employee)
 	expect(k.Actor(other, "POST", accept, ids.New().String(), version), 404)

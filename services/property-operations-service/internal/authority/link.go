@@ -60,7 +60,7 @@ func aliasForUpdate(ctx context.Context, tx pgx.Tx, proof OriginProof) (string, 
 	return state, account, err
 }
 
-func findOrEnroll(ctx context.Context, tx pgx.Tx, proof OriginProof, enroll bool) (ids.ID, error) {
+func findOrEnroll(ctx context.Context, tx pgx.Tx, proof OriginProof, company *OriginProof, enroll bool) (ids.ID, error) {
 	state, existing, err := aliasForUpdate(ctx, tx, proof)
 	if err != nil {
 		return ids.Nil, err
@@ -77,10 +77,41 @@ func findOrEnroll(ctx context.Context, tx pgx.Tx, proof OriginProof, enroll bool
 		return ids.Nil, ErrUnavailable
 	}
 	account := ids.New()
-	if _, err = tx.Exec(ctx, "INSERT INTO property_operations.accounts(id,state) VALUES($1,'ACTIVE')", account); err != nil {
+	decision := "SELF_ENROLLED"
+	var attached *ids.ID
+	if company != nil {
+		if _, _, err = freshOrigin(ctx, tx, *company); err != nil {
+			return ids.Nil, err
+		}
+		var state string
+		if state, attached, err = aliasForUpdate(ctx, tx, *company); err != nil {
+			return ids.Nil, err
+		}
+		if state == "QUARANTINED" {
+			return ids.Nil, ErrUnavailable
+		}
+	}
+	if attached == nil {
+		if _, err = tx.Exec(ctx, "INSERT INTO property_operations.accounts(id,state) VALUES($1,'ACTIVE')", account); err != nil {
+			return ids.Nil, err
+		}
+	} else {
+		account, decision = *attached, "BOTH_IDENTITIES_VERIFIED"
+		var active bool
+		if err = tx.QueryRow(ctx, `SELECT state='ACTIVE' FROM property_operations.accounts WHERE id=$1 FOR SHARE`, account).Scan(&active); err != nil {
+			return ids.Nil, err
+		}
+		if !active {
+			return ids.Nil, ErrUnavailable
+		}
+	}
+	if err = recordLink(ctx, tx, account, proof, decision); err != nil {
 		return ids.Nil, err
 	}
-	return account, recordLink(ctx, tx, account, proof, "SELF_ENROLLED")
+	if company != nil && attached == nil {
+		err = recordLink(ctx, tx, account, *company, "BOTH_IDENTITIES_VERIFIED")
+	}
+	return account, err
 }
 
 func recordLink(ctx context.Context, tx pgx.Tx, account ids.ID, proof OriginProof, decision string) error {

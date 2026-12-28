@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-527 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+529 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -271,9 +271,11 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /artisan/timesheets/{id}/review | Account | [reviewTimesheet](../../../services/vendor-artisan-service/internal/usecases/timesheets.go) | 200 | Required |
 | POST /artisan/workforce/leave | Account | [workerLeave](../../../services/vendor-artisan-service/internal/usecases/worker_leave.go) | 201 | Required |
 | POST /artisan/workforce/leave/{id}/cancel | Account | [cancelWorkerLeave](../../../services/vendor-artisan-service/internal/usecases/worker_leave.go) | 200 | Required |
+| POST /auth/contact | Account | Shared domain runtime | 202 | Declared |
+| POST /auth/contact/verify | Account | Shared domain runtime | 204 | Declared |
 | POST /auth/email-change | Account | [mailboxRequest](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
 | POST /auth/email-change/verify | Account | [mailboxVerify](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 204 | Declared |
-| POST /auth/login | Public | Shared domain runtime | 200 | Declared |
+| POST /auth/login | Public | Shared domain runtime | 202 | Declared |
 | POST /auth/logout | Account | Shared domain runtime | 200 | Required |
 | POST /auth/logout-all | Account | [revokeAllProviderSessions](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |
 | POST /auth/otp/request | Public | [requestEmailCode](../../../services/vendor-artisan-service/internal/usecases/email_access.go) | 202 | Declared |
@@ -281,7 +283,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /auth/recovery | Public | [mailboxRequest](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
 | POST /auth/recovery/verify | Public | [mailboxVerify](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 200 | Declared |
 | POST /auth/refresh | Public | Shared domain runtime | 200 | Declared |
-| POST /auth/register | Public | Shared domain runtime | 201 | Required |
+| POST /auth/register | Public | Shared domain runtime | 202 | Declared |
 | POST /auth/step-up/request | Account | [requestProviderStepUp](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 202 | Declared |
 | POST /auth/step-up/verify | Account | [verifyProviderStepUp](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 200 | Declared |
 | POST /categories/{id}/validate | Account | [categorySchema](../../../services/vendor-artisan-service/internal/usecases/taxonomy.go) | 200 | Required |

@@ -18,7 +18,6 @@ import (
 	sharedcfg "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
-	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/passwords"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
@@ -52,8 +51,6 @@ type Config struct {
 	SessionLifetime  time.Duration
 	RefreshIdleTTL   time.Duration
 	StepUpWindow     time.Duration
-	PasswordWorkers  int
-	PasswordParams   passwords.Params
 	CodePepper       security.Secret
 	MFAKeyID         string
 	MFAKey           []byte
@@ -129,14 +126,6 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	c.SessionLifetime = l.Duration("OWNER_SESSION_MAX_LIFETIME", 30*24*time.Hour)
 	c.RefreshIdleTTL = l.Duration("OWNER_REFRESH_TOKEN_IDLE_TTL", 30*24*time.Hour)
 	c.StepUpWindow = l.Duration("OWNER_STEP_UP_WINDOW", 5*time.Minute)
-	c.PasswordWorkers = l.Int("OWNER_PASSWORD_HASH_CONCURRENCY", 4)
-	c.PasswordParams = passwords.DefaultParams
-	memory := l.Int("OWNER_ARGON2_MEMORY_KIB", int(passwords.DefaultParams.MemoryKiB))
-	iterations := l.Int("OWNER_ARGON2_ITERATIONS", int(passwords.DefaultParams.Iterations))
-	parallelism := l.Int("OWNER_ARGON2_PARALLELISM", int(passwords.DefaultParams.Parallelism))
-	c.PasswordParams.MemoryKiB = uint32(memory)
-	c.PasswordParams.Iterations = uint32(iterations)
-	c.PasswordParams.Parallelism = uint8(parallelism)
 	c.CodePepper = l.Secret("OWNER_CODE_PEPPER", true)
 	c.MFAKeyID = l.Required("OWNER_MFA_ENCRYPTION_KEY_ID")
 	mfaKey := l.Secret("OWNER_MFA_ENCRYPTION_KEY", true)
@@ -157,7 +146,6 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	p.ClosureCoolingOff = l.Duration("OWNER_CLOSURE_COOLING_OFF", p.ClosureCoolingOff)
 	p.Activation = usecases.ActivationRule(l.OneOf("OWNER_ACTIVATION_REQUIRES", string(p.Activation),
 		string(usecases.ActivateOnEmail), string(usecases.ActivateOnPhone), string(usecases.ActivateOnEmailOrPhone), string(usecases.ActivateOnEmailAndPhn)))
-	p.PasswordPolicy.MinLength = l.Int("OWNER_PASSWORD_MIN_LENGTH", p.PasswordPolicy.MinLength)
 	d := &p.Domain
 	d.IdentityRequiredFor = l.List("OWNER_IDENTITY_REQUIRED_FOR", d.IdentityRequiredFor)
 	d.CoOwnerConsentThreshold = l.OneOf("OWNER_COOWNER_CONSENT_THRESHOLD", d.CoOwnerConsentThreshold, "ALL", "MAJORITY_SHARE")
@@ -299,11 +287,8 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		// No OAuth/OIDC adapter is implemented or certified (Appendix D).
 		problems = append(problems, "OWNER_OAUTH_PROVIDERS must be empty: no OAuth provider adapter is available")
 	}
-	if p.MaxLoginFailures < 1 || p.CodeMaxAttempts < 1 || p.CodeMaxAttempts > 10 || p.CodeSendLimit < 1 || p.ClosureCoolingOff <= 0 || p.PasswordPolicy.MinLength < usecases.DefaultPolicy().PasswordPolicy.MinLength || p.PasswordPolicy.MinLength > p.PasswordPolicy.MaxLength {
+	if p.MaxLoginFailures < 1 || p.CodeMaxAttempts < 1 || p.CodeMaxAttempts > 10 || p.CodeSendLimit < 1 || p.ClosureCoolingOff <= 0 {
 		problems = append(problems, "security policy values are out of range")
-	}
-	if memory < int(passwords.DefaultParams.MemoryKiB) || memory > 256*1024 || iterations < int(passwords.DefaultParams.Iterations) || iterations > 10 || parallelism < int(passwords.DefaultParams.Parallelism) || parallelism > 8 || c.PasswordWorkers < 1 || c.PasswordWorkers > 8 {
-		problems = append(problems, "Argon2 work factors must preserve the platform baseline and bounded resource ceiling")
 	}
 	if c.SessionLifetime <= 0 || c.RefreshIdleTTL <= 0 || c.StepUpWindow <= 0 || c.StepUpWindow > 30*time.Minute {
 		problems = append(problems, "session lifetime, refresh idle TTL and step-up window (<=30m) must be positive")

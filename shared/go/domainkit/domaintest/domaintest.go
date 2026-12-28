@@ -8,6 +8,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"hash/fnv"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -43,6 +45,8 @@ type Kit struct {
 	// replaces Reply for other answers.
 	Media    *FakeBusiness
 	Provider *FakeBusiness
+	// Codes records the sign-in codes that would go to notification-service.
+	Codes    *Codes
 	signers  map[platform.Service]*serviceauth.Signer
 	registry *serviceauth.Registry
 }
@@ -96,7 +100,9 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 		t.Cleanup(provider.server.Close)
 		cfg.Loader = config.FromMap(map[string]string{"VENDOR_ARTISAN_SERVICE_URL": provider.server.URL})
 	}
-	k := &Kit{T: t, RT: rt, Business: fb, Owner: fo, Media: fm, Provider: provider, signers: signers, registry: registry}
+	codes := &Codes{}
+	rt.Accounts.Codes = codes
+	k := &Kit{T: t, RT: rt, Codes: codes, Business: fb, Owner: fo, Media: fm, Provider: provider, signers: signers, registry: registry}
 	for _, s := range setup {
 		s(k)
 	}
@@ -242,14 +248,75 @@ func (k *Kit) ServiceAs(caller platform.Service, d serviceauth.Delegation, metho
 	return k.do(method, "/internal/v1"+path, serviceauth.HeaderAuthorization, tok, key, body, nil)
 }
 
+// Codes is a recording double of notification-service for account messages.
+type Codes struct {
+	mu   sync.Mutex
+	sent []domainkit.CodeMessage
+	// Fail is returned instead of accepting a message.
+	Fail error
+}
+
+// SendCode implements domainkit.CodeSender.
+func (c *Codes) SendCode(_ context.Context, m domainkit.CodeMessage) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.Fail != nil {
+		return c.Fail
+	}
+	c.sent = append(c.sent, m)
+	return nil
+}
+
+// Sent returns the messages for destination, oldest first.
+func (c *Codes) Sent(destination string) []domainkit.CodeMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []domainkit.CodeMessage
+	for _, m := range c.sent {
+		if m.Destination == destination {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// Code returns the newest code for destination ("" when none was sent).
+func (k *Kit) Code(destination string) string {
+	k.RT.Accounts.Drain()
+	sent := k.Codes.Sent(destination)
+	for i := len(sent) - 1; i >= 0; i-- {
+		if code := sent[i].Variables["code"]; code != "" {
+			return code
+		}
+	}
+	return ""
+}
+
+// Phone derives a distinct, well-formed test number from an address.
+func Phone(email string) string {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(email))
+	return fmt.Sprintf("+23480%08d", h.Sum32()%100_000_000)
+}
+
+// Session registers email with a one-time code and returns the tokens.
+func (k *Kit) Session(email string) Response {
+	k.T.Helper()
+	res := k.Actor(ids.Nil, "POST", "/auth/register", "reg-"+email, map[string]any{"email": email, "phone": Phone(email), "display_name": "Test " + strings.Split(email, "@")[0]})
+	if res.Status != 202 {
+		k.T.Fatalf("register %s %d %s", email, res.Status, res.Raw)
+	}
+	res = k.Actor(ids.Nil, "POST", "/auth/otp/verify", "", map[string]any{"challenge_id": res.Data()["challenge_id"], "code": k.Code(email)})
+	if res.Status != 200 {
+		k.T.Fatalf("verify %s %d %s", email, res.Status, res.Raw)
+	}
+	return res
+}
+
 // Account registers and returns an account id.
 func (k *Kit) Account(email string) ids.ID {
 	k.T.Helper()
-	res := k.Actor(ids.Nil, "POST", "/auth/register", "reg-"+email, map[string]any{"email": email, "password": "correct horse battery", "display_name": "Test " + strings.Split(email, "@")[0]})
-	if res.Status != 201 {
-		k.T.Fatalf("register %s %d %s", email, res.Status, res.Raw)
-	}
-	id, err := ids.Parse(res.Data()["id"].(string))
+	id, err := ids.Parse(k.Session(email).Data()["account_id"].(string))
 	if err != nil {
 		k.T.Fatal(err)
 	}

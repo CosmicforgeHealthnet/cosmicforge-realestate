@@ -26,6 +26,8 @@ type App struct {
 	Professionals func(prefix string) http.Handler
 	// Accounts opens and closes the company sessions of canonical sign-in.
 	Accounts *businessauth.Service
+	// Invitations accepts a staff invitation for a signed-in person.
+	Invitations func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
 }
 
 // Bind never creates or closes a second database. NewRouter is installed
