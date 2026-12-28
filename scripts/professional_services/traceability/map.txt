@@ -149,7 +149,7 @@ V5-I05 | | TestProfessionalServicesOversight TestPS19QuarantineDecisions |
 # Security, data, interface and flow rules.
 PS-SEC-01 | | TestPS02NativeAuthLifecycle TestPS02ThrottlingAndEmailChange TestPS01ProfessionEligibilityAndScope |
 PS-SEC-02 | | TestPS02WorkspacesFirmsAndSuccession TestPSSECActorAndServiceBoundary TestProfessionalRemoteOwnerRealProcess |
-PS-SEC-03 | | TestPSSECActorAndServiceBoundary TestPS01ProfessionEligibilityAndScope TestPS05DataRoomIsolationAndEvidence TestPS16FinancialLifecycleAndIsolation |
+PS-SEC-03 | | TestPSJ11ColleagueWorksWithinCompanyPermissions TestPSSECActorAndServiceBoundary TestPS01ProfessionEligibilityAndScope TestPS05DataRoomIsolationAndEvidence TestPS16FinancialLifecycleAndIsolation |
 PS-SEC-04 | | TestPS02WorkspacesFirmsAndSuccession TestPSSECActorAndServiceBoundary TestPSAPIRoutesAreUnique |
 PS-SEC-05 | | TestPSMigrationPopulatedUpgrade TestPS02NativeAuthLifecycle TestPS02WorkspacesFirmsAndSuccession |
 PS-DATA-01 | | TestPSStateMachinesMatchTriggers TestGuardedUpdatesAdvanceTheVersion TestPSMigrationPopulatedUpgrade |
@@ -196,7 +196,7 @@ PS-32 | | TestPS32ScaleRecoveryAndConsistency TestPS32OperationsShowAndRetry Tes
 
 # Integrations.
 PS-INT-00 | | TestPSSECActorAndServiceBoundary TestRejections TestPS32ScaleRecoveryAndConsistency TestProfessionalSourcesRealProcess |
-PS-INT-01 | | TestOwnerWorksWithProfessionals TestCompanyWorksWithProfessionals TestOwnerReportEvidenceScope TestPartnerProfessionalAppointmentFindingCertificationAndGrant TestProfessionalSourcesRealProcess TestProfessionalRemoteOwnerRealProcess |
+PS-INT-01 | | TestProfessionalUnifiedIdentityRealProcess TestOwnerWorksWithProfessionals TestCompanyWorksWithProfessionals TestOwnerReportEvidenceScope TestPartnerProfessionalAppointmentFindingCertificationAndGrant TestProfessionalSourcesRealProcess TestProfessionalRemoteOwnerRealProcess |
 PS-INT-02 | | TestManagerWorksWithProfessionalsUnderMandate TestProfessionalRemoteOwnerRealProcess TestPMJ11LandFitOutProfessionalRealProcess |
 PS-INT-03 | | TestProjectSupply TestProjectMaterialCompletion TestConflictProjectAwards TestProjectEquipmentHire TestVendorArtisanPublicRouteCompatibility |
 PS-INT-04 | | TestCustomersReachProfessionals TestProfessionalCustomerJourneyRealProcess |

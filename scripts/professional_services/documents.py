@@ -135,7 +135,7 @@ def certification():
     bad = [(s, t, p, r[0]) for s, e in results["suites"].items() for t, where in e["tests"].items() for p, r in where.items() if r[0] != "pass"]
     broken = [(s, p) for s, e in results["suites"].items() for p, a in e["packages"].items() if a == "fail"]
     stock = results["inventory"]
-    text = [HEAD, "# Test and certification report\n", f"Commit under test: `{results['commit']}`. Local runs against real PostgreSQL, Redis and\nNATS. Process suites start the built services and call them through the gateway;\npayment, mail and AI providers are doubles.\n",
+    text = [HEAD, "# Test and certification report\n", f"Commit under test: `{results['commit']}`. Runs against real PostgreSQL, Redis and\nNATS. Process suites start the built services and call them through the gateway;\npayment, mail and AI providers are doubles.\n",
             "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped | Packages |", "|---|---:|---:|---:|---:|---:|"]
     for s, e in sorted(results["suites"].items()):
         text.append(f"| {s} | {sum(len(w) for w in e['tests'].values())} | {e['totals'].get('pass', 0)} | {e['totals'].get('fail', 0)} | {e['totals'].get('skip', 0)} | {len(e['packages'])} |")

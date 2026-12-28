@@ -2,7 +2,7 @@
 
 # Test and certification report
 
-Commit under test: `bb002514213bf98c33a924308dadb602407c39f4`. Local runs against real PostgreSQL, Redis and
+Commit under test: `bb002514213bf98c33a924308dadb602407c39f4`. Runs against real PostgreSQL, Redis and
 NATS. Process suites start the built services and call them through the gateway;
 payment, mail and AI providers are doubles.
 

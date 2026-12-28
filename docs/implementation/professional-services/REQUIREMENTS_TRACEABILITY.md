@@ -16,8 +16,8 @@ ready for production.
 | Status | Lines |
 |---|---:|
 | EQUIVALENT_IMPLEMENTATION_VERIFIED | 3 |
-| IN_PROGRESS | 3 |
-| PASS_VERIFIED | 252 |
+| IN_PROGRESS | 5 |
+| PASS_VERIFIED | 250 |
 
 ## Original feature list
 
@@ -176,7 +176,7 @@ ready for production.
 |---|---|---|---|---|
 | PS-SEC-01 | Canonical native identity |  | TestPS02NativeAuthLifecycle<br>TestPS02ThrottlingAndEmailChange<br>TestPS01ProfessionEligibilityAndScope | PASS_VERIFIED |
 | PS-SEC-02 | Workspace session |  | TestPS02WorkspacesFirmsAndSuccession<br>TestPSSECActorAndServiceBoundary<br>TestProfessionalRemoteOwnerRealProcess | PASS_VERIFIED |
-| PS-SEC-03 | Authorization intersection |  | TestPSSECActorAndServiceBoundary<br>TestPS01ProfessionEligibilityAndScope<br>TestPS05DataRoomIsolationAndEvidence<br>TestPS16FinancialLifecycleAndIsolation | PASS_VERIFIED |
+| PS-SEC-03 | Authorization intersection |  | TestPSJ11ColleagueWorksWithinCompanyPermissions (NOT_RUN)<br>TestPSSECActorAndServiceBoundary<br>TestPS01ProfessionEligibilityAndScope<br>TestPS05DataRoomIsolationAndEvidence<br>TestPS16FinancialLifecycleAndIsolation | IN_PROGRESS |
 | PS-SEC-04 | Design permissions and role matrix (create explicit permissions with deny-by-default |  | TestPS02WorkspacesFirmsAndSuccession<br>TestPSSECActorAndServiceBoundary<br>TestPSAPIRoutesAreUnique | PASS_VERIFIED |
 | PS-SEC-05 | Migration and account recovery |  | TestPSMigrationPopulatedUpgrade<br>TestPS02NativeAuthLifecycle<br>TestPS02WorkspacesFirmsAndSuccession | PASS_VERIFIED |
 | PS-DATA-01 | Model database entities as normalized, service-owned data |  | TestPSStateMachinesMatchTriggers<br>TestGuardedUpdatesAdvanceTheVersion<br>TestPSMigrationPopulatedUpgrade | PASS_VERIFIED |
@@ -229,7 +229,7 @@ ready for production.
 | ID | Requirement | Terms proven | Tests | Status |
 |---|---|---|---|---|
 | PS-INT-00 | Common protocol |  | TestPSSECActorAndServiceBoundary<br>TestRejections<br>TestPS32ScaleRecoveryAndConsistency<br>TestProfessionalSourcesRealProcess | PASS_VERIFIED |
-| PS-INT-01 | Property Operations |  | TestOwnerWorksWithProfessionals<br>TestCompanyWorksWithProfessionals<br>TestOwnerReportEvidenceScope<br>TestPartnerProfessionalAppointmentFindingCertificationAndGrant<br>TestProfessionalSourcesRealProcess<br>TestProfessionalRemoteOwnerRealProcess | PASS_VERIFIED |
+| PS-INT-01 | Property Operations |  | TestProfessionalUnifiedIdentityRealProcess (NOT_RUN)<br>TestOwnerWorksWithProfessionals<br>TestCompanyWorksWithProfessionals<br>TestOwnerReportEvidenceScope<br>TestPartnerProfessionalAppointmentFindingCertificationAndGrant<br>TestProfessionalSourcesRealProcess<br>TestProfessionalRemoteOwnerRealProcess | IN_PROGRESS |
 | PS-INT-02 | Property Manager |  | TestManagerWorksWithProfessionalsUnderMandate<br>TestProfessionalRemoteOwnerRealProcess<br>TestPMJ11LandFitOutProfessionalRealProcess | PASS_VERIFIED |
 | PS-INT-03 | Vendor & Artisan |  | TestProjectSupply<br>TestProjectMaterialCompletion<br>TestConflictProjectAwards<br>TestProjectEquipmentHire<br>TestVendorArtisanPublicRouteCompatibility | PASS_VERIFIED |
 | PS-INT-04 | Marketplace |  | TestCustomersReachProfessionals<br>TestProfessionalCustomerJourneyRealProcess | PASS_VERIFIED |

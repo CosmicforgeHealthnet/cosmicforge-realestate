@@ -7,7 +7,7 @@ Reads the five push workflows, the test logs and the image digests of that
 commit and judges every requirement line of the same commit by them. Writes
 acceptance.json and acceptance.md to the folder and exits with an error when
 anything is missing, failed or skipped. It changes no run. --record also writes
-the summary that documents.py reads. The checked-out files must be the commit's.
+the results that documents.py reads. The checked-out files must be the commit's.
 """
 import argparse
 import hashlib
@@ -85,6 +85,7 @@ def fetch(run, wanted, folder):
 
 def judge(sha, found, waiting):
     problems = [f"{n} has no finished run" for n in waiting]
+    suites = {}
     evidence = {"repository": REPO, "commit": sha, "workflows": {}, "images": {}, "suites": {}, "logs_sha256": {}}
     for name, run in found.items():
         jobs = pages(f"actions/runs/{run['id']}/jobs?filter=latest", "jobs")
@@ -106,7 +107,6 @@ def judge(sha, found, waiting):
                     evidence["images"][key.lower().replace("_", "-")] = IMAGES + key.lower().replace("_", "-") + "@" + digest
         if sorted(evidence["images"]) != sorted(SERVICES):
             problems.append("the image digests do not name exactly the eleven components")
-        suites = {}
         if "backend" in found:
             fetch(found["backend"]["id"], lambda n: n.startswith("backend-tests-"), tmp)
             for log in sorted(tmp.glob("backend-tests-*/**/test-results.jsonl")):
@@ -141,7 +141,7 @@ def judge(sha, found, waiting):
     evidence["requirements"] = lines
     evidence["problems"] = problems
     evidence["verdict"] = "INTERNAL_BLOCKER_REMAINS" if problems else "INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING"
-    return evidence
+    return evidence, suites
 
 
 def report(e):
@@ -171,11 +171,12 @@ def main():
     a = p.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", a.sha) or git("rev-parse", "HEAD") != a.sha or git("status", "--porcelain"):
         sys.exit("Check out exactly that commit first")
-    evidence = judge(a.sha, *gates(a.sha, a.wait))
+    evidence, suites = judge(a.sha, *gates(a.sha, a.wait))
     a.folder.mkdir(parents=True, exist_ok=True)
     (a.folder / "acceptance.json").write_text(json.dumps(evidence, indent=1, ensure_ascii=False) + "\n")
     (a.folder / "acceptance.md").write_text(report(evidence))
     if a.record:
+        results.OUT.write_text(json.dumps({"commit": a.sha, "inventory": evidence["inventory"], "suites": suites}, indent=1, sort_keys=True) + "\n")
         keep = {k: evidence[k] for k in ("commit", "verdict", "problems", "workflows", "images", "suites", "inventory", "migration_heads", "logs_sha256")}
         (DOCS / "ci-results.json").write_text(json.dumps(keep, indent=1, ensure_ascii=False) + "\n")
     print(evidence["verdict"], *evidence["problems"], sep="\n")

@@ -1,8 +1,8 @@
 {
  "tested_commit": "bb002514213bf98c33a924308dadb602407c39f4",
  "status": {
-  "PASS_VERIFIED": 252,
-  "IN_PROGRESS": 3,
+  "PASS_VERIFIED": 250,
+  "IN_PROGRESS": 5,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 3
  },
  "requirements": [
@@ -11013,7 +11013,7 @@
   {
    "id": "PS-SEC-03",
    "requirement": "Authorization intersection",
-   "status": "PASS_VERIFIED",
+   "status": "IN_PROGRESS",
    "external": null,
    "note": "",
    "workflows": false,
@@ -11173,6 +11173,13 @@
     "Verification"
    ],
    "tests": [
+    {
+     "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
+     "result": "NOT_RUN",
+     "at": [
+      "services/property-operations-service/tests/integration/canonical_work_test.go:598"
+     ]
+    },
     {
      "name": "TestPSSECActorAndServiceBoundary",
      "result": "pass",
@@ -14966,7 +14973,7 @@
   {
    "id": "PS-INT-01",
    "requirement": "Property Operations",
-   "status": "PASS_VERIFIED",
+   "status": "IN_PROGRESS",
    "external": null,
    "note": "",
    "workflows": false,
@@ -15079,6 +15086,13 @@
     "Property Operations"
    ],
    "tests": [
+    {
+     "name": "TestProfessionalUnifiedIdentityRealProcess",
+     "result": "NOT_RUN",
+     "at": [
+      "tests/e2e/professional_unified_test.go:98"
+     ]
+    },
     {
      "name": "TestOwnerWorksWithProfessionals",
      "result": "pass",
