@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.account.status_changed.v1.schema.json",
+  "title": "professional.account.status_changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.account.status_changed.v1. Aggregate: account.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.account.status_changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "account"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "status"
+      ]
+    }
+  }
+}

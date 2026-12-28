@@ -1290,6 +1290,11 @@
       "key": "cost_share_version",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "institution_api_key",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -780572,186 +780577,6 @@
       "description": "Frontend-facing Professional Property Services APIs.",
       "item": [
         {
-          "name": "POST /auth/register",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/auth/register",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "auth",
-                "register"
-              ]
-            },
-            "description": "Register an account of this domain (no privileged role is self-granted).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\",\n  \"display_name\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /auth/login",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/auth/login",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "auth",
-                "login"
-              ]
-            },
-            "description": "Log in; returns access and refresh tokens.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /auth/refresh",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/auth/refresh",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "auth",
-                "refresh"
-              ]
-            },
-            "description": "Rotate the refresh token (reuse revokes the session).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"refresh_token\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "GET /me",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/me",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "me"
-              ]
-            },
-            "description": "The authenticated account of this domain."
-          }
-        },
-        {
-          "name": "POST /auth/logout",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/auth/logout",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "auth",
-                "logout"
-              ]
-            },
-            "description": "Revoke the current session."
-          }
-        },
-        {
           "name": "GET /profile",
           "request": {
             "method": "GET",
@@ -782989,6 +782814,2345 @@
               }
             }
           }
+        },
+        {
+          "name": "Identity",
+          "item": [
+            {
+              "name": "POST /account/close",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account/close",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account",
+                    "close"
+                  ]
+                },
+                "description": "Close the account; records that must be kept stay",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /auth/devices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/devices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "devices"
+                  ]
+                },
+                "description": "List known devices"
+              }
+            },
+            {
+              "name": "DELETE /auth/devices/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/devices/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "devices",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Revoke a device and its sessions"
+              }
+            },
+            {
+              "name": "POST /auth/email/change",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/email/change",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "email",
+                    "change"
+                  ]
+                },
+                "description": "Send a code to a new email address",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/email/confirm",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/email/confirm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "email",
+                    "confirm"
+                  ]
+                },
+                "description": "Confirm the new email address and end other sessions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/logout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/logout",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "logout"
+                  ]
+                },
+                "description": "End every session of the account"
+              }
+            },
+            {
+              "name": "POST /auth/mfa/confirm",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/mfa/confirm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "mfa",
+                    "confirm"
+                  ]
+                },
+                "description": "Confirm the authenticator app and receive recovery codes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/mfa/disable",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/mfa/disable",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "mfa",
+                    "disable"
+                  ]
+                },
+                "description": "Remove the second factor"
+              }
+            },
+            {
+              "name": "POST /auth/mfa/enrol",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/mfa/enrol",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "mfa",
+                    "enrol"
+                  ]
+                },
+                "description": "Start enrolling an authenticator app"
+              }
+            },
+            {
+              "name": "POST /auth/mfa/recovery-codes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/mfa/recovery-codes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "mfa",
+                    "recovery-codes"
+                  ]
+                },
+                "description": "Replace the recovery codes"
+              }
+            },
+            {
+              "name": "POST /auth/password/change",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/password/change",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "password",
+                    "change"
+                  ]
+                },
+                "description": "Change the password and end other sessions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"new_password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /auth/security-events",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/security-events",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "security-events"
+                  ]
+                },
+                "description": "List security events"
+              }
+            },
+            {
+              "name": "GET /auth/sessions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/sessions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "sessions"
+                  ]
+                },
+                "description": "List live sessions"
+              }
+            },
+            {
+              "name": "DELETE /auth/sessions/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/sessions/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "sessions",
+                    "{{id}}"
+                  ]
+                },
+                "description": "End one session"
+              }
+            },
+            {
+              "name": "POST /auth/step-up",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/step-up",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "step-up"
+                  ]
+                },
+                "description": "Confirm it is you before sensitive work",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /me",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/me",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "me"
+                  ]
+                },
+                "description": "The signed-in account, its workspaces and permissions"
+              }
+            },
+            {
+              "name": "POST /me",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/me",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "me"
+                  ]
+                },
+                "description": "Change the display name, language or timezone",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"display_name\": \"\",\n  \"locale\": \"\",\n  \"timezone\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/login",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/login",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in with email and password",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/mfa/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/mfa/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "mfa",
+                    "verify"
+                  ]
+                },
+                "description": "Finish signing in with the second factor",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"mfa_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/password/forgot",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/password/forgot",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "password",
+                    "forgot"
+                  ]
+                },
+                "description": "Email a password reset code",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/password/reset",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/password/reset",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "password",
+                    "reset"
+                  ]
+                },
+                "description": "Set a new password and end every session",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"email\": \"\",\n  \"new_password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "refresh"
+                  ]
+                },
+                "description": "Rotate the refresh token",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refresh_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/register",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/register",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Create a professional account; a code is emailed to confirm it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"display_name\": \"\",\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/resend-verification",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/resend-verification",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "resend-verification"
+                  ]
+                },
+                "description": "Send another confirmation code",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/verify-email",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/verify-email",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "verify-email"
+                  ]
+                },
+                "description": "Confirm the email address and sign in",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"email\": \"\",\n  \"password\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Qualifications",
+          "item": [
+            {
+              "name": "GET /credentials",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials"
+                  ]
+                },
+                "description": "List my qualifications"
+              }
+            },
+            {
+              "name": "POST /credentials",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials"
+                  ]
+                },
+                "description": "Add a qualification in one jurisdiction",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"issuing_body\": \"\",\n  \"jurisdiction\": \"\",\n  \"licence_number\": \"\",\n  \"practice_address\": \"\",\n  \"profession\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /credentials/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One qualification with evidence versions and proofs"
+              }
+            },
+            {
+              "name": "PUT /credentials/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Correct a qualification that is not under review or verified",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"issuing_body\": \"\",\n  \"jurisdiction\": \"\",\n  \"licence_number\": \"\",\n  \"practice_address\": \"\",\n  \"profession\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /credentials/{id}/proofs",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}/proofs",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}",
+                    "proofs"
+                  ]
+                },
+                "description": "Submit professional indemnity or disciplinary evidence",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"issuer\": \"\",\n  \"kind\": \"PROFESSIONAL_INDEMNITY\",\n  \"media_id\": \"{{id}}\",\n  \"reference\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /credentials/{id}/proofs/{proof_id}/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}/proofs/{{proof_id}}/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}",
+                    "proofs",
+                    "{{proof_id}}",
+                    "refresh"
+                  ]
+                },
+                "description": "Read the decision on insurance or disciplinary evidence"
+              }
+            },
+            {
+              "name": "POST /credentials/{id}/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}",
+                    "refresh"
+                  ]
+                },
+                "description": "Read the verification decision back"
+              }
+            },
+            {
+              "name": "POST /credentials/{id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/credentials/{{id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "credentials",
+                    "{{id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Submit evidence, or renew a verified qualification",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"evidence\": [],\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /eligibility",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/eligibility",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "eligibility"
+                  ]
+                },
+                "description": "Whether I may do a service in a jurisdiction now, and why not"
+              }
+            },
+            {
+              "name": "GET /catalogue/professions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/catalogue/professions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "catalogue",
+                    "professions"
+                  ]
+                },
+                "description": "Professions this platform supports; not a statement about any regulator"
+              }
+            },
+            {
+              "name": "GET /catalogue/services",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/catalogue/services",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "catalogue",
+                    "services"
+                  ]
+                },
+                "description": "Service types, the professions they need and whether sign-off is regulated"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspaces and firms",
+          "item": [
+            {
+              "name": "GET /firm",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm"
+                  ]
+                },
+                "description": "The firm of the current workspace"
+              }
+            },
+            {
+              "name": "PUT /firm",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm"
+                  ]
+                },
+                "description": "Change trading name, regions and workforce",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/close",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/close",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "close"
+                  ]
+                },
+                "description": "Close the firm; records that must be kept stay",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firm/invitations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "invitations"
+                  ]
+                },
+                "description": "List invitations"
+              }
+            },
+            {
+              "name": "POST /firm/invitations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "invitations"
+                  ]
+                },
+                "description": "Invite a person by their confirmed email address",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\",\n  \"roles\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /firm/invitations/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/invitations/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "invitations",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Withdraw an invitation"
+              }
+            },
+            {
+              "name": "POST /firm/leave",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/leave",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "leave"
+                  ]
+                },
+                "description": "Leave the current firm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firm/members",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/members",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "members"
+                  ]
+                },
+                "description": "List members"
+              }
+            },
+            {
+              "name": "PUT /firm/members/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/members/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "members",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a member's roles, unit, capacity or approval limit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"roles\": [],\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/members/{id}/reactivate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/members/{{id}}/reactivate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "members",
+                    "{{id}}",
+                    "reactivate"
+                  ]
+                },
+                "description": "Reactivate a suspended member",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/members/{id}/remove",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/members/{{id}}/remove",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "members",
+                    "{{id}}",
+                    "remove"
+                  ]
+                },
+                "description": "End a membership; the person keeps their own account and history",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/members/{id}/suspend",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/members/{{id}}/suspend",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "members",
+                    "{{id}}",
+                    "suspend"
+                  ]
+                },
+                "description": "Suspend a member at once",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firm/people",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/people",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "people"
+                  ]
+                },
+                "description": "List partners, directors, beneficial owners and signatories"
+              }
+            },
+            {
+              "name": "POST /firm/people",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/people",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "people"
+                  ]
+                },
+                "description": "Declare a partner, director, beneficial owner or signatory",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"capacity\": \"PARTNER\",\n  \"full_name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /firm/people/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/people/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "people",
+                    "{{id}}"
+                  ]
+                },
+                "description": "End a declaration; history is kept"
+              }
+            },
+            {
+              "name": "PUT /firm/policy",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/policy",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "policy"
+                  ]
+                },
+                "description": "Remove permissions from every role of the firm",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/succession",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/succession",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "succession"
+                  ]
+                },
+                "description": "Ask verification to approve a new representative",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"registration_media_id\": \"{{id}}\",\n  \"signatory_media_id\": \"{{id}}\",\n  \"successor_membership_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /firm/units",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/units",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "units"
+                  ]
+                },
+                "description": "List branches and departments"
+              }
+            },
+            {
+              "name": "POST /firm/units",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/units",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "units"
+                  ]
+                },
+                "description": "Add a branch or department",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"BRANCH\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /firm/units/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/units/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "units",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Rename, move or deactivate a branch or department",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"BRANCH\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/verification",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/verification",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "verification"
+                  ]
+                },
+                "description": "Submit registration and signatory evidence for verification",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"registration_media_id\": \"{{id}}\",\n  \"signatory_media_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /firm/verification/refresh",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firm/verification/refresh",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firm",
+                    "verification",
+                    "refresh"
+                  ]
+                },
+                "description": "Read the verification decision back"
+              }
+            },
+            {
+              "name": "POST /firms",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/firms",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "firms"
+                  ]
+                },
+                "description": "Register a firm and its workspace",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"SOLO\",\n  \"legal_name\": \"\",\n  \"registered_address\": \"\",\n  \"registration_country\": \"\",\n  \"registration_number\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /invitations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/invitations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "invitations"
+                  ]
+                },
+                "description": "Invitations addressed to me"
+              }
+            },
+            {
+              "name": "POST /invitations/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/invitations/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "invitations",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept the offered roles and join the firm"
+              }
+            },
+            {
+              "name": "POST /invitations/{id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/invitations/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "invitations",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline an invitation"
+              }
+            },
+            {
+              "name": "GET /workspaces",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/workspaces",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "workspaces"
+                  ]
+                },
+                "description": "List the workspaces this account may act in"
+              }
+            },
+            {
+              "name": "POST /workspaces/{id}/select",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/workspaces/{{id}}/select",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "workspaces",
+                    "{{id}}",
+                    "select"
+                  ]
+                },
+                "description": "Switch this session to another workspace without signing in again"
+              }
+            }
+          ]
         }
       ]
     },

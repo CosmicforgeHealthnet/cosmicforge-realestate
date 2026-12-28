@@ -1,0 +1,5882 @@
+{
+ "events": {
+  "professional.account.status_changed.v1": {
+   "aggregate": "account",
+   "payload": {
+    "account_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "status": {
+     "maxLength": 200,
+     "type": "string"
+    }
+   },
+   "required": [
+    "account_id",
+    "status"
+   ]
+  },
+  "professional.firm.changed.v1": {
+   "aggregate": "firm",
+   "payload": {
+    "firm_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "representative_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "firm_id",
+    "representative_id",
+    "state",
+    "workspace_id"
+   ]
+  },
+  "professional.membership.changed.v1": {
+   "aggregate": "membership",
+   "payload": {
+    "account_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "membership_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "roles": {
+     "items": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "account_id",
+    "membership_id",
+    "roles",
+    "state",
+    "workspace_id"
+   ]
+  },
+  "professional.qualification.updated.v1": {
+   "aggregate": "credential",
+   "payload": {
+    "account_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "credential_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "expires_at": {
+     "format": "date-time",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "jurisdiction": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "profession": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "verification_id": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "account_id",
+    "credential_id",
+    "jurisdiction",
+    "profession",
+    "state"
+   ]
+  },
+  "professional.restriction.changed.v1": {
+   "aggregate": "restriction",
+   "payload": {
+    "effect": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "reason_code": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "restriction_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "scope": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "target_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "effect",
+    "reason_code",
+    "restriction_id",
+    "scope",
+    "state",
+    "target_id"
+   ]
+  }
+ },
+ "operations": [
+  {
+   "method": "POST",
+   "path": "/account/close",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Close the account; records that must be kept stay",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/auth/devices",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "List known devices",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "first_seen_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "last_seen_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "platform": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/auth/devices/{id}",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Revoke a device and its sessions",
+   "status": 204
+  },
+  {
+   "method": "POST",
+   "path": "/auth/email/change",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Send a code to a new email address",
+   "step_up": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/email/confirm",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Confirm the new email address and end other sessions",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/logout",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "End every session of the account",
+   "status": 204
+  },
+  {
+   "method": "POST",
+   "path": "/auth/mfa/confirm",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Confirm the authenticator app and receive recovery codes",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "recovery_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/mfa/disable",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Remove the second factor",
+   "step_up": true,
+   "mfa": true,
+   "status": 204
+  },
+  {
+   "method": "POST",
+   "path": "/auth/mfa/enrol",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Start enrolling an authenticator app",
+   "step_up": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "otpauth_uri": {
+      "type": "string"
+     },
+     "secret": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/mfa/recovery-codes",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Replace the recovery codes",
+   "step_up": true,
+   "mfa": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "recovery_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/password/change",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Change the password and end other sessions",
+   "step_up": true,
+   "status": 204,
+   "request": {
+    "properties": {
+     "new_password": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "new_password"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/auth/security-events",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "List security events",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "metadata": {
+         "type": "object"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/auth/sessions",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "List live sessions",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "current": {
+         "type": "boolean"
+        },
+        "device_name": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "last_refreshed_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "platform": {
+         "type": "string"
+        },
+        "step_up_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "user_agent": {
+         "nullable": true,
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/auth/sessions/{id}",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "End one session",
+   "status": 204
+  },
+  {
+   "method": "POST",
+   "path": "/auth/step-up",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Confirm it is you before sensitive work",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "maxLength": 40,
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "method": {
+      "type": "string"
+     },
+     "until": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/credentials",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "List my qualifications",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_version": {
+         "type": "integer"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issuing_body": {
+         "type": "string"
+        },
+        "jurisdiction": {
+         "type": "string"
+        },
+        "legacy": {
+         "type": "boolean"
+        },
+        "licence_number": {
+         "type": "string"
+        },
+        "number_scope": {
+         "type": "string"
+        },
+        "pending_submission": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "practice_address": {
+         "type": "string"
+        },
+        "profession": {
+         "type": "string"
+        },
+        "professional_references": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "qualifications": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "quarantined": {
+         "type": "boolean"
+        },
+        "specialisations": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "verification_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "verified_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "years_experience": {
+         "nullable": true,
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/credentials",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Add a qualification in one jurisdiction",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "issued_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "issuing_body": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "jurisdiction": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "licence_number": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "number_scope": {
+      "enum": [
+       "PERSONAL",
+       "SHARED_FIRM"
+      ],
+      "type": "string"
+     },
+     "practice_address": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "profession": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "specialisations": {
+      "items": {
+       "maxLength": 100,
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "years_experience": {
+      "maximum": 80,
+      "minimum": 0,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "profession",
+     "licence_number",
+     "issuing_body",
+     "jurisdiction",
+     "practice_address"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_version": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "legacy": {
+      "type": "boolean"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "number_scope": {
+      "type": "string"
+     },
+     "pending_submission": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "practice_address": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "quarantined": {
+      "type": "boolean"
+     },
+     "specialisations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "years_experience": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/credentials/{id}",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "One qualification with evidence versions and proofs",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_version": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "legacy": {
+      "type": "boolean"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "number_scope": {
+      "type": "string"
+     },
+     "open_conflicts": {
+      "type": "integer"
+     },
+     "pending_submission": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "practice_address": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "proofs": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credential_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issuer": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "verification_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "quarantined": {
+      "type": "boolean"
+     },
+     "specialisations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "submissions": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "details": {
+         "type": "object"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "evidence_version": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "outcome": {
+         "type": "string"
+        },
+        "verification_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "years_experience": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/credentials/{id}",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Correct a qualification that is not under review or verified",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "issued_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "issuing_body": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "jurisdiction": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "licence_number": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "number_scope": {
+      "enum": [
+       "PERSONAL",
+       "SHARED_FIRM"
+      ],
+      "type": "string"
+     },
+     "practice_address": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "profession": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "specialisations": {
+      "items": {
+       "maxLength": 100,
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "years_experience": {
+      "maximum": 80,
+      "minimum": 0,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "profession",
+     "licence_number",
+     "issuing_body",
+     "jurisdiction",
+     "practice_address"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_version": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "legacy": {
+      "type": "boolean"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "number_scope": {
+      "type": "string"
+     },
+     "pending_submission": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "practice_address": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "quarantined": {
+      "type": "boolean"
+     },
+     "specialisations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "years_experience": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/credentials/{id}/proofs",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Submit professional indemnity or disciplinary evidence",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "issuer": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "PROFESSIONAL_INDEMNITY",
+       "DISCIPLINARY_STATUS"
+      ],
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "issuer",
+     "reference",
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credential_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issuer": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/credentials/{id}/proofs/{proof_id}/refresh",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Read the decision on insurance or disciplinary evidence",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credential_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issuer": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/credentials/{id}/refresh",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Read the verification decision back",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_version": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "legacy": {
+      "type": "boolean"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "number_scope": {
+      "type": "string"
+     },
+     "pending_submission": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "practice_address": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "quarantined": {
+      "type": "boolean"
+     },
+     "specialisations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "years_experience": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/credentials/{id}/submit",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Submit evidence, or renew a verified qualification",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "evidence": {
+      "items": {
+       "properties": {
+        "kind": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "required": [
+        "media_id",
+        "kind"
+       ],
+       "type": "object"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "evidence"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_version": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "legacy": {
+      "type": "boolean"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "number_scope": {
+      "type": "string"
+     },
+     "pending_submission": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "practice_address": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "professional_references": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "qualifications": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "quarantined": {
+      "type": "boolean"
+     },
+     "specialisations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "years_experience": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/eligibility",
+   "audience": "actor",
+   "tag": "Qualifications",
+   "summary": "Whether I may do a service in a jurisdiction now, and why not",
+   "query": [
+    {
+     "name": "service",
+     "description": "Service code."
+    },
+    {
+     "name": "jurisdiction",
+     "description": "ISO 3166 region."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credential_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "credential_version": {
+      "type": "integer"
+     },
+     "eligible": {
+      "type": "boolean"
+     },
+     "insured": {
+      "type": "boolean"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "regulated": {
+      "type": "boolean"
+     },
+     "service": {
+      "type": "string"
+     },
+     "valid_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "The firm of the current workspace",
+   "permission": "workspace.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/firm",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Change trading name, regions and workforce",
+   "permission": "firm.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "service_regions": {
+      "items": {
+       "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+       "type": "string"
+      },
+      "maxItems": 60,
+      "type": "array"
+     },
+     "trading_name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "workforce_size": {
+      "maximum": 100000,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/close",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Close the firm; records that must be kept stay",
+   "permission": "account.close",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm/invitations",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "List invitations",
+   "permission": "firm.members.invite",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "firm_name": {
+         "type": "string"
+        },
+        "firm_state": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/invitations",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Invite a person by their confirmed email address",
+   "permission": "firm.members.invite",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "maxLength": 40,
+       "type": "string"
+      },
+      "maxItems": 6,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "roles"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "firm_name": {
+      "type": "string"
+     },
+     "firm_state": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/firm/invitations/{id}",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Withdraw an invitation",
+   "permission": "firm.members.invite",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/leave",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Leave the current firm",
+   "permission": "workspace.view",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm/members",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "List members",
+   "permission": "workspace.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "approval_currency": {
+         "nullable": true,
+         "type": "string"
+        },
+        "approval_limit_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "display_name": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "weekly_capacity_hours": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/firm/members/{id}",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Change a member's roles, unit, capacity or approval limit",
+   "permission": "firm.members.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approval_currency": {
+      "nullable": true,
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "minimum": 0,
+      "nullable": true,
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "maxLength": 40,
+       "type": "string"
+      },
+      "maxItems": 6,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "maximum": 100,
+      "minimum": 0,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "roles"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/members/{id}/reactivate",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Reactivate a suspended member",
+   "permission": "firm.members.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/members/{id}/remove",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "End a membership; the person keeps their own account and history",
+   "permission": "firm.members.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/members/{id}/suspend",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Suspend a member at once",
+   "permission": "firm.members.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm/people",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "List partners, directors, beneficial owners and signatories",
+   "permission": "firm.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "capacity": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "ended_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "full_name": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ownership_bps": {
+         "nullable": true,
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/people",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Declare a partner, director, beneficial owner or signatory",
+   "permission": "firm.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "capacity": {
+      "enum": [
+       "PARTNER",
+       "DIRECTOR",
+       "BENEFICIAL_OWNER",
+       "SIGNATORY"
+      ],
+      "type": "string"
+     },
+     "full_name": {
+      "maxLength": 150,
+      "minLength": 3,
+      "type": "string"
+     },
+     "ownership_bps": {
+      "maximum": 10000,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "full_name",
+     "capacity"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "capacity": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "firm_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "full_name": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ownership_bps": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/firm/people/{id}",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "End a declaration; history is kept",
+   "permission": "firm.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/firm/policy",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Remove permissions from every role of the firm",
+   "permission": "firm.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "denied_permissions": {
+      "items": {
+       "maxLength": 60,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/succession",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Ask verification to approve a new representative",
+   "permission": "firm.succession",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "legal_name": {
+      "maxLength": 150,
+      "minLength": 3,
+      "type": "string"
+     },
+     "registered_address": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "registration_country": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+     },
+     "registration_media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "registration_number": {
+      "maxLength": 60,
+      "minLength": 3,
+      "type": "string"
+     },
+     "signatory_media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "successor_membership_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "registration_media_id",
+     "signatory_media_id",
+     "successor_membership_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm/units",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "List branches and departments",
+   "permission": "workspace.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "active": {
+         "type": "boolean"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "parent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "region": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/units",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Add a branch or department",
+   "permission": "firm.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "active": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "BRANCH",
+       "DEPARTMENT"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "type": "string"
+     },
+     "parent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "region": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "firm_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "parent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/firm/units/{id}",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Rename, move or deactivate a branch or department",
+   "permission": "firm.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "active": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "BRANCH",
+       "DEPARTMENT"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "type": "string"
+     },
+     "parent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "region": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "firm_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "parent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/verification",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Submit registration and signatory evidence for verification",
+   "permission": "firm.verify",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "legal_name": {
+      "maxLength": 150,
+      "minLength": 3,
+      "type": "string"
+     },
+     "registered_address": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "registration_country": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+     },
+     "registration_media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "registration_number": {
+      "maxLength": 60,
+      "minLength": 3,
+      "type": "string"
+     },
+     "signatory_media_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "registration_media_id",
+     "signatory_media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firm/verification/refresh",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Read the verification decision back",
+   "permission": "firm.verify",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/firms",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Register a firm and its workspace",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "SOLO",
+       "PARTNERSHIP",
+       "CONSULTANCY",
+       "MULTIDISCIPLINARY",
+       "PRINCIPAL_CONTRACTOR"
+      ],
+      "type": "string"
+     },
+     "legal_name": {
+      "maxLength": 150,
+      "minLength": 3,
+      "type": "string"
+     },
+     "registered_address": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "registration_country": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+     },
+     "registration_number": {
+      "maxLength": 60,
+      "minLength": 3,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+       "type": "string"
+      },
+      "maxItems": 60,
+      "type": "array"
+     },
+     "trading_name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "workforce_size": {
+      "maximum": 100000,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "legal_name",
+     "registration_number",
+     "registration_country",
+     "registered_address"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contractor_company_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "denied_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "legal_name": {
+      "type": "string"
+     },
+     "policy_version": {
+      "type": "integer"
+     },
+     "registered_address": {
+      "type": "string"
+     },
+     "registration_country": {
+      "type": "string"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "representative_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "representative_verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "service_regions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trading_name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verified_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workforce_size": {
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/invitations",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Invitations addressed to me",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "firm_name": {
+         "type": "string"
+        },
+        "firm_state": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invitations/{id}/accept",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Accept the offered roles and join the firm",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approval_currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "approval_limit_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "weekly_capacity_hours": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invitations/{id}/decline",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Decline an invitation",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/me",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "The signed-in account, its workspaces and permissions",
+   "status": 200,
+   "response": {
+    "properties": {
+     "active_restrictions": {
+      "items": {
+       "properties": {
+        "effect": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason_code": {
+         "type": "string"
+        },
+        "scope": {
+         "type": "string"
+        },
+        "target_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "locale": {
+      "type": "string"
+     },
+     "membership_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "mfa_enabled": {
+      "type": "boolean"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "recovery_codes_left": {
+      "type": "integer"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     },
+     "step_up_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "workspace_kind": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/me",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Change the display name, language or timezone",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "display_name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "type": "string"
+     },
+     "locale": {
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "type": "string"
+     },
+     "timezone": {
+      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/workspaces",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "List the workspaces this account may act in",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/workspaces/{id}/select",
+   "audience": "actor",
+   "tag": "Workspaces and firms",
+   "summary": "Switch this session to another workspace without signing in again",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "firm_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "firm_state": {
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "membership_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/catalogue/services",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Publish a new version of a service type",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "active": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "case_kind": {
+      "enum": [
+       "LEGAL",
+       "TITLE",
+       "SURVEY",
+       "VALUATION",
+       "INSPECTION",
+       "COST",
+       "MONITORING",
+       "ASSESSMENT",
+       "DESIGN",
+       "PLANNING"
+      ],
+      "type": "string"
+     },
+     "changed_by": {
+      "maxLength": 120,
+      "minLength": 3,
+      "type": "string"
+     },
+     "code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "effective_from": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "independent": {
+      "type": "boolean"
+     },
+     "jurisdictions": {
+      "items": {
+       "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 3,
+      "type": "string"
+     },
+     "professions": {
+      "items": {
+       "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     },
+     "regulated": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "requires_insurance": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "code",
+     "name",
+     "professions",
+     "regulated",
+     "active",
+     "changed_by",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "case_kind": {
+      "nullable": true,
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "independent": {
+      "type": "boolean"
+     },
+     "jurisdictions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "name": {
+      "type": "string"
+     },
+     "professions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "regulated": {
+      "type": "boolean"
+     },
+     "requires_insurance": {
+      "type": "boolean"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/credential-conflicts",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Open licence conflicts found by migration or verification",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "basis": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credential_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "other_credential_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/credential-conflicts/{id}/resolve",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Record the evidenced decision on a licence conflict",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "UPHELD",
+       "CLEARED"
+      ],
+      "type": "string"
+     },
+     "decision_reference": {
+      "maxLength": 120,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision",
+     "decision_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "basis": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credential_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "other_credential_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/restrictions",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Apply a decided restriction to an account, credential, firm or listing",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service",
+    "verification-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "decision_reference": {
+      "maxLength": 120,
+      "minLength": 5,
+      "type": "string"
+     },
+     "decision_version": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "effect": {
+      "enum": [
+       "NO_NEW_WORK",
+       "NO_SIGNING",
+       "UNLISTED",
+       "FULL"
+      ],
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "reason_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "scope": {
+      "enum": [
+       "ACCOUNT",
+       "CREDENTIAL",
+       "FIRM",
+       "LISTING"
+      ],
+      "type": "string"
+     },
+     "target_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scope",
+     "target_id",
+     "effect",
+     "reason_code",
+     "reason",
+     "decision_reference",
+     "decision_version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "authority": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decision_reference": {
+      "type": "string"
+     },
+     "decision_version": {
+      "type": "integer"
+     },
+     "effect": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reason_code": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "target_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/restrictions/lift",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Lift a restriction by a later decision",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service",
+    "verification-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision_reference": {
+      "maxLength": 120,
+      "minLength": 5,
+      "type": "string"
+     },
+     "lifted_reference": {
+      "maxLength": 120,
+      "minLength": 5,
+      "type": "string"
+     },
+     "target_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision_reference",
+     "target_id",
+     "lifted_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "authority": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decision_reference": {
+      "type": "string"
+     },
+     "decision_version": {
+      "type": "integer"
+     },
+     "effect": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "reason_code": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "target_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/{id}/eligibility",
+   "audience": "internal",
+   "tag": "Oversight",
+   "summary": "Eligibility of a professional for a service in a jurisdiction",
+   "callers": [
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service",
+    "marketplace-service",
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "service",
+     "description": "Service code."
+    },
+    {
+     "name": "jurisdiction",
+     "description": "ISO 3166 region."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credential_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "credential_version": {
+      "type": "integer"
+     },
+     "eligible": {
+      "type": "boolean"
+     },
+     "insured": {
+      "type": "boolean"
+     },
+     "issuing_body": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "licence_number": {
+      "type": "string"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "regulated": {
+      "type": "boolean"
+     },
+     "service": {
+      "type": "string"
+     },
+     "valid_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/login",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Sign in with email and password",
+   "status": 200,
+   "request": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "password"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "access_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mfa_required": {
+      "type": "boolean"
+     },
+     "mfa_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "refresh_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/mfa/verify",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Finish signing in with the second factor",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "maxLength": 40,
+      "type": "string"
+     },
+     "mfa_token": {
+      "maxLength": 100,
+      "type": "string"
+     }
+    },
+    "required": [
+     "mfa_token",
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "access_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mfa_required": {
+      "type": "boolean"
+     },
+     "mfa_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "refresh_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/password/forgot",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Email a password reset code",
+   "status": 200,
+   "request": {
+    "properties": {
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/password/reset",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Set a new password and end every session",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string"
+     },
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     },
+     "new_password": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "code",
+     "new_password"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/refresh",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Rotate the refresh token",
+   "status": 200,
+   "request": {
+    "properties": {
+     "refresh_token": {
+      "maxLength": 200,
+      "type": "string"
+     }
+    },
+    "required": [
+     "refresh_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "access_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mfa_required": {
+      "type": "boolean"
+     },
+     "mfa_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "refresh_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/register",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Create a professional account; a code is emailed to confirm it",
+   "status": 201,
+   "request": {
+    "properties": {
+     "display_name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "type": "string"
+     },
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     },
+     "locale": {
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "type": "string"
+     },
+     "timezone": {
+      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "password",
+     "display_name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "display_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/resend-verification",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Send another confirmation code",
+   "status": 200,
+   "request": {
+    "properties": {
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/verify-email",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Confirm the email address and sign in",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "pattern": "^[0-9]{6}$",
+      "type": "string"
+     },
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     },
+     "password": {
+      "maxLength": 256,
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "password",
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "access_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mfa_required": {
+      "type": "boolean"
+     },
+     "mfa_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "refresh_token_expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token_type": {
+      "type": "string"
+     },
+     "workspaces": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "firm_state": {
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "membership_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "roles": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/catalogue/professions",
+   "audience": "public",
+   "tag": "Qualifications",
+   "summary": "Professions this platform supports; not a statement about any regulator",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "active": {
+         "type": "boolean"
+        },
+        "code": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "regulated": {
+         "type": "boolean"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/catalogue/services",
+   "audience": "public",
+   "tag": "Qualifications",
+   "summary": "Service types, the professions they need and whether sign-off is regulated",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "active": {
+         "type": "boolean"
+        },
+        "case_kind": {
+         "nullable": true,
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "independent": {
+         "type": "boolean"
+        },
+        "jurisdictions": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "name": {
+         "type": "string"
+        },
+        "professions": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "regulated": {
+         "type": "boolean"
+        },
+        "requires_insurance": {
+         "type": "boolean"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  }
+ ],
+ "permissions": {
+  "account.close": "Close the workspace.",
+  "ai.assist": "Request AI assistance.",
+  "ai.review": "Accept or reject AI suggestions.",
+  "analytics.view": "Read workspace analytics.",
+  "batch.run": "Import and run portfolio batches.",
+  "calendar.manage": "Manage availability, bookings and visits.",
+  "calendar.view": "See bookings.",
+  "case.edit": "Record specialist work.",
+  "case.view": "Read specialist case files.",
+  "certification.issue": "Issue an independent certificate.",
+  "client.manage": "Create and change clients, leads and opportunities.",
+  "client.view": "See clients and leads.",
+  "communication.manage": "Open and revoke communication contexts.",
+  "complaint.manage": "Handle complaints and protected reports.",
+  "conflict.declare": "Record conflict checks.",
+  "credential.submit": "Submit own credentials for verification.",
+  "credential.view": "See credentials.",
+  "engagement.manage": "Create engagements, team and scope.",
+  "engagement.quote": "Draft and issue quotes.",
+  "engagement.view": "See assigned engagements.",
+  "engagement.view_all": "See every engagement of the workspace.",
+  "evidence.contribute": "Upload and request evidence.",
+  "evidence.hold": "Apply and release legal holds.",
+  "evidence.share": "Grant and revoke evidence access.",
+  "evidence.view": "Read shared assignment evidence.",
+  "export.create": "Export workspace records.",
+  "finance.approve": "Approve firm payments, expenses and external records.",
+  "finance.view": "Read invoices and statements.",
+  "firm.manage": "Change firm details, branches, departments and policy.",
+  "firm.members.invite": "Invite staff.",
+  "firm.members.manage": "Change roles, suspend or remove staff, transfer work.",
+  "firm.succession": "Start or complete a change of firm representative.",
+  "firm.verify": "Submit firm registration and signatory evidence.",
+  "institution.manage": "Manage institutional clients, portfolios and API access.",
+  "invoice.draft": "Prepare invoices and credit notes.",
+  "invoice.issue": "Issue invoices.",
+  "learning.manage": "Publish programmes and record completion.",
+  "learning.view": "See learning and CPD records.",
+  "mandate.accept": "Accept and terminate mandates for the workspace.",
+  "offering.manage": "Create, publish and withdraw services and rate cards.",
+  "passport.publish": "Contribute records to a property passport.",
+  "payout.manage": "Choose the payout destination.",
+  "project.approve": "Approve baselines and change orders for the workspace.",
+  "project.edit": "Maintain schedules, diaries, RFIs and risks.",
+  "project.view": "Read project workbenches.",
+  "report.deliver": "Deliver signed reports.",
+  "report.draft": "Draft reports and case findings.",
+  "report.review": "Review drafts.",
+  "report.sign": "Sign own reports with a current credential.",
+  "report.view": "Read reports.",
+  "report.withdraw": "Withdraw a signed report.",
+  "review.respond": "Respond to and appeal reviews.",
+  "subscription.manage": "Manage subscriptions.",
+  "tender.award": "Award a tender.",
+  "tender.bid": "Prepare and submit bids.",
+  "tender.evaluate": "Score sealed bids.",
+  "tender.manage": "Publish and administer tenders.",
+  "tender.view": "See tenders.",
+  "time.approve": "Approve time and expenses of others.",
+  "time.record": "Record own time and expenses.",
+  "workspace.view": "See the workspace, its members and its policy."
+ },
+ "roles": {
+  "CLIENT_SUPPORT": [
+   "workspace.view",
+   "client.view",
+   "client.manage",
+   "calendar.view",
+   "communication.manage",
+   "time.record",
+   "learning.view"
+  ],
+  "FINANCE_APPROVER": [
+   "workspace.view",
+   "engagement.view",
+   "engagement.view_all",
+   "finance.view",
+   "finance.approve",
+   "time.approve",
+   "payout.manage",
+   "analytics.view",
+   "time.record",
+   "learning.view"
+  ],
+  "FINANCE_MAKER": [
+   "workspace.view",
+   "client.view",
+   "engagement.view",
+   "engagement.view_all",
+   "finance.view",
+   "invoice.draft",
+   "invoice.issue",
+   "time.record",
+   "learning.view"
+  ],
+  "INDEPENDENT_INSPECTOR": [
+   "workspace.view",
+   "credential.view",
+   "credential.submit",
+   "engagement.view",
+   "conflict.declare",
+   "calendar.view",
+   "calendar.manage",
+   "evidence.view",
+   "evidence.contribute",
+   "report.view",
+   "report.draft",
+   "report.review",
+   "report.sign",
+   "report.deliver",
+   "report.withdraw",
+   "case.view",
+   "case.edit",
+   "certification.issue",
+   "project.view",
+   "time.record",
+   "learning.view"
+  ],
+  "PRACTICE_LEAD": [
+   "workspace.view",
+   "credential.view",
+   "firm.members.invite",
+   "offering.manage",
+   "client.view",
+   "client.manage",
+   "engagement.view",
+   "engagement.view_all",
+   "engagement.manage",
+   "engagement.quote",
+   "conflict.declare",
+   "mandate.accept",
+   "calendar.view",
+   "calendar.manage",
+   "evidence.view",
+   "evidence.contribute",
+   "evidence.share",
+   "report.view",
+   "report.draft",
+   "report.review",
+   "report.deliver",
+   "case.view",
+   "case.edit",
+   "project.view",
+   "project.edit",
+   "project.approve",
+   "tender.view",
+   "tender.manage",
+   "tender.bid",
+   "tender.evaluate",
+   "time.record",
+   "time.approve",
+   "review.respond",
+   "complaint.manage",
+   "communication.manage",
+   "passport.publish",
+   "institution.manage",
+   "batch.run",
+   "learning.view",
+   "ai.assist",
+   "ai.review",
+   "analytics.view",
+   "export.create"
+  ],
+  "PRACTITIONER": [
+   "workspace.view",
+   "credential.view",
+   "credential.submit",
+   "client.view",
+   "engagement.view",
+   "engagement.quote",
+   "conflict.declare",
+   "calendar.view",
+   "calendar.manage",
+   "evidence.view",
+   "evidence.contribute",
+   "evidence.share",
+   "report.view",
+   "report.draft",
+   "report.review",
+   "report.sign",
+   "report.deliver",
+   "report.withdraw",
+   "case.view",
+   "case.edit",
+   "certification.issue",
+   "project.view",
+   "project.edit",
+   "tender.view",
+   "tender.bid",
+   "time.record",
+   "communication.manage",
+   "passport.publish",
+   "learning.view",
+   "ai.assist",
+   "ai.review",
+   "review.respond"
+  ],
+  "PRINCIPAL_CONTRACTOR": [
+   "workspace.view",
+   "credential.view",
+   "credential.submit",
+   "client.view",
+   "engagement.view",
+   "engagement.quote",
+   "conflict.declare",
+   "calendar.view",
+   "calendar.manage",
+   "evidence.view",
+   "evidence.contribute",
+   "report.view",
+   "case.view",
+   "project.view",
+   "project.edit",
+   "tender.view",
+   "tender.bid",
+   "time.record",
+   "communication.manage",
+   "learning.view"
+  ],
+  "PROPRIETOR": [
+   "account.close",
+   "ai.assist",
+   "ai.review",
+   "analytics.view",
+   "batch.run",
+   "calendar.manage",
+   "calendar.view",
+   "case.edit",
+   "case.view",
+   "certification.issue",
+   "client.manage",
+   "client.view",
+   "communication.manage",
+   "complaint.manage",
+   "conflict.declare",
+   "credential.submit",
+   "credential.view",
+   "engagement.manage",
+   "engagement.quote",
+   "engagement.view",
+   "engagement.view_all",
+   "evidence.contribute",
+   "evidence.hold",
+   "evidence.share",
+   "evidence.view",
+   "export.create",
+   "finance.approve",
+   "finance.view",
+   "firm.manage",
+   "firm.members.invite",
+   "firm.members.manage",
+   "firm.succession",
+   "firm.verify",
+   "institution.manage",
+   "invoice.draft",
+   "invoice.issue",
+   "learning.manage",
+   "learning.view",
+   "mandate.accept",
+   "offering.manage",
+   "passport.publish",
+   "payout.manage",
+   "project.approve",
+   "project.edit",
+   "project.view",
+   "report.deliver",
+   "report.draft",
+   "report.review",
+   "report.sign",
+   "report.view",
+   "report.withdraw",
+   "review.respond",
+   "subscription.manage",
+   "tender.award",
+   "tender.bid",
+   "tender.evaluate",
+   "tender.manage",
+   "tender.view",
+   "time.approve",
+   "time.record",
+   "workspace.view"
+  ],
+  "RECORDS_ADMIN": [
+   "workspace.view",
+   "engagement.view",
+   "engagement.view_all",
+   "evidence.hold",
+   "report.view",
+   "export.create",
+   "time.record",
+   "learning.view"
+  ],
+  "SCHEDULER": [
+   "workspace.view",
+   "client.view",
+   "engagement.view",
+   "engagement.view_all",
+   "calendar.view",
+   "calendar.manage",
+   "time.record",
+   "learning.view"
+  ],
+  "TRAINEE": [
+   "workspace.view",
+   "credential.view",
+   "credential.submit",
+   "engagement.view",
+   "calendar.view",
+   "evidence.view",
+   "evidence.contribute",
+   "report.view",
+   "report.draft",
+   "case.view",
+   "case.edit",
+   "project.view",
+   "time.record",
+   "learning.view"
+  ]
+ },
+ "service": "professional-services-service",
+ "state_machines": {
+  "credentials": "DRAFT\u003eSUBMITTED,DRAFT\u003eUNDER_REVIEW,SUBMITTED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,UNDER_REVIEW\u003eEXPIRED,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,EXPIRED\u003eVERIFIED,VERIFIED\u003eUNDER_REVIEW,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,VERIFIED\u003eREVOKED,EXPIRED\u003eREVOKED,SUSPENDED\u003eVERIFIED,SUSPENDED\u003eEXPIRED,SUSPENDED\u003eREVOKED",
+  "firm_invitations": "INVITED\u003eACCEPTED,INVITED\u003eDECLINED,INVITED\u003eREVOKED,INVITED\u003eEXPIRED",
+  "firms": "UNVERIFIED\u003eUNDER_REVIEW,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,VERIFIED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,SUSPENDED\u003eVERIFIED,UNVERIFIED\u003eCLOSED,REJECTED\u003eCLOSED,EXPIRED\u003eCLOSED,VERIFIED\u003eCLOSED",
+  "restrictions": "ACTIVE\u003eLIFTED",
+  "workspace_memberships": "ACTIVE\u003eSUSPENDED,SUSPENDED\u003eACTIVE,ACTIVE\u003eREVOKED,SUSPENDED\u003eREVOKED,ACTIVE\u003eLEFT,SUSPENDED\u003eLEFT,REVOKED\u003eACTIVE,LEFT\u003eACTIVE"
+ }
+}

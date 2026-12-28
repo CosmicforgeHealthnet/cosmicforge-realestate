@@ -44,15 +44,17 @@ type Kit struct {
 	Media    *FakeBusiness
 	Provider *FakeBusiness
 	signers  map[platform.Service]*serviceauth.Signer
+	registry *serviceauth.Registry
 }
 
 // New migrates a fresh database with migrations and starts the service.
-func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domainkit.Runtime) domainkit.App) *Kit {
+// setup runs before the service is built (extra doubles and configuration).
+func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domainkit.Runtime) domainkit.App, setup ...func(*Kit)) *Kit {
 	t.Helper()
 	db := testkit.NewDatabase(t, migrations)
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, platform.PropertyOperationsService, svc} {
+	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService, platform.AdminService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.PropertyManagerService, platform.PaymentService, platform.PropertyOperationsService, platform.VerificationService, svc} {
 		if signers[s] != nil {
 			continue
 		}
@@ -94,10 +96,14 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 		t.Cleanup(provider.server.Close)
 		cfg.Loader = config.FromMap(map[string]string{"VENDOR_ARTISAN_SERVICE_URL": provider.server.URL})
 	}
-	app := build(rt)
-	srv := httptest.NewServer(rt.Handler(app))
-	t.Cleanup(srv.Close)
-	return &Kit{T: t, RT: rt, App: app, Server: srv, Business: fb, Owner: fo, Media: fm, Provider: provider, signers: signers}
+	k := &Kit{T: t, RT: rt, Business: fb, Owner: fo, Media: fm, Provider: provider, signers: signers, registry: registry}
+	for _, s := range setup {
+		s(k)
+	}
+	k.App = build(rt)
+	k.Server = httptest.NewServer(rt.Handler(k.App))
+	t.Cleanup(k.Server.Close)
+	return k
 }
 
 // MediaOwnedBy answers Media metadata reads as a READY file owned by the

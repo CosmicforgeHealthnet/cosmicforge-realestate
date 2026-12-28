@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.restriction.changed.v1.schema.json",
+  "title": "professional.restriction.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.restriction.changed.v1. Aggregate: restriction.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.restriction.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "restriction"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "reason_code": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "restriction_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "scope": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "target_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect",
+        "reason_code",
+        "restriction_id",
+        "scope",
+        "state",
+        "target_id"
+      ]
+    }
+  }
+}

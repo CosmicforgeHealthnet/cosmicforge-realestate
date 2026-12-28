@@ -153,7 +153,7 @@ var typeDomains = map[Type][]platform.Domain{
 		platform.DomainBusinessOperations,
 	},
 	TypeInsuranceCover: {
-		platform.DomainPropertyManager, platform.DomainArtisan,
+		platform.DomainPropertyManager, platform.DomainArtisan, platform.DomainProfessionalServices,
 	},
 	TypeProviderCategory: {
 		platform.DomainArtisan,

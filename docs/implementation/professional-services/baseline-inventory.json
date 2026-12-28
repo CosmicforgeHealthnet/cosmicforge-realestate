@@ -1,0 +1,206 @@
+{
+ "commit": "9947be9d92d82f2e1f3d6aa8b5138105e4d7ea0b",
+ "tree": "3933b5dad63a776eec531caad77a3882f4b86edb",
+ "migration_head": 9,
+ "migrations": [
+  {
+   "file": "00001_platform.sql",
+   "sha256": "0ed1c721744f534e036bff4b4630305082fccd38c05f08757a5b4a015da7e73d"
+  },
+  {
+   "file": "00002_professional_practice.sql",
+   "sha256": "e77b53a36977f52bbb80750fff85f19c7859ac8fe53c371039177dda2ec2c06e"
+  },
+  {
+   "file": "00003_owner_engagements.sql",
+   "sha256": "ccc6792f927e6ad2e4387960e3b798f42e7e82dd227e49fbd70f6bb0f303102d"
+  },
+  {
+   "file": "00004_professional_directory.sql",
+   "sha256": "c15e25eae83c0e4e9fef889d37bb37007e2d94911e23bd9f5acc275eea14749f"
+  },
+  {
+   "file": "00005_project_supply.sql",
+   "sha256": "db5fb35f02ede7be368cf14cce2106b9e5c9c76d3eb1f1d649dd22315873778b"
+  },
+  {
+   "file": "00006_project_handover.sql",
+   "sha256": "fc5f5c41e94a145f78e5e60b2e95eaa01149defd5395d988d5b844c99f616ca0"
+  },
+  {
+   "file": "00007_project_progress.sql",
+   "sha256": "bf8b1501f81442f0e340dd80cedc50d4c81b79a43749e514b9f761001240fdce"
+  },
+  {
+   "file": "00008_contractor_engagements.sql",
+   "sha256": "9c4b26a5522d9e6a9d0cd8c9020224a7c9a0ff683562bfa76ecc2c35b11987b6"
+  },
+  {
+   "file": "00009_project_defects.sql",
+   "sha256": "f996aaf1ba54e1693e009621d81ed50253f5da5a13755666efb90aeedd80cd01"
+  }
+ ],
+ "tables": {
+  "domain_accounts": "00001_platform.sql",
+  "auth_sessions": "00001_platform.sql",
+  "auth_refresh_tokens": "00001_platform.sql",
+  "idempotency_records": "00001_platform.sql",
+  "outbox_events": "00001_platform.sql",
+  "processed_events": "00001_platform.sql",
+  "audit_events": "00001_platform.sql",
+  "professional_profiles": "00002_professional_practice.sql",
+  "appointments": "00002_professional_practice.sql",
+  "findings": "00002_professional_practice.sql",
+  "certification_requests": "00002_professional_practice.sql",
+  "owner_engagements": "00003_owner_engagements.sql",
+  "owner_engagement_updates": "00003_owner_engagements.sql",
+  "professional_supply_contracts": "00005_project_supply.sql",
+  "professional_supply_boq": "00005_project_supply.sql",
+  "professional_supply_reviews": "00005_project_supply.sql",
+  "professional_supply_handovers": "00006_project_handover.sql",
+  "professional_supply_observations": "00007_project_progress.sql",
+  "professional_progress_history": "00007_project_progress.sql",
+  "professional_contractor_companies": "00008_contractor_engagements.sql",
+  "professional_company_evidence": "00008_contractor_engagements.sql",
+  "professional_construction_tenders": "00008_contractor_engagements.sql",
+  "professional_tender_decisions": "00008_contractor_engagements.sql",
+  "professional_project_defects": "00009_project_defects.sql"
+ },
+ "public_operations": [
+  "GET /api/v1/professional-services/appointments",
+  "GET /api/v1/professional-services/appointments/{id}/documents/{grant}/authorization",
+  "GET /api/v1/professional-services/certifications",
+  "GET /api/v1/professional-services/communications/contexts",
+  "GET /api/v1/professional-services/communications/contexts/{id}",
+  "GET /api/v1/professional-services/construction-tenders/{id}",
+  "GET /api/v1/professional-services/contractor-companies/{id}",
+  "GET /api/v1/professional-services/contractor-engagements",
+  "GET /api/v1/professional-services/inspection-requests",
+  "GET /api/v1/professional-services/me",
+  "GET /api/v1/professional-services/owner-engagements",
+  "GET /api/v1/professional-services/owner-engagements/{id}",
+  "GET /api/v1/professional-services/profile",
+  "GET /api/v1/professional-services/project-contracts",
+  "GET /api/v1/professional-services/project-contracts/{id}/defects",
+  "GET /api/v1/professional-services/project-contracts/{id}/handover",
+  "GET /api/v1/professional-services/project-supply/{id}",
+  "POST /api/v1/professional-services/appointments/{id}/accept",
+  "POST /api/v1/professional-services/appointments/{id}/findings",
+  "POST /api/v1/professional-services/appointments/{id}/report",
+  "POST /api/v1/professional-services/appointments/{id}/start",
+  "POST /api/v1/professional-services/auth/login",
+  "POST /api/v1/professional-services/auth/logout",
+  "POST /api/v1/professional-services/auth/refresh",
+  "POST /api/v1/professional-services/auth/register",
+  "POST /api/v1/professional-services/certifications/{id}/certify",
+  "POST /api/v1/professional-services/certifications/{id}/reject",
+  "POST /api/v1/professional-services/certifications/{id}/review",
+  "POST /api/v1/professional-services/communications/contexts",
+  "POST /api/v1/professional-services/communications/contexts/{id}/consent",
+  "POST /api/v1/professional-services/communications/contexts/{id}/participants/revoke",
+  "POST /api/v1/professional-services/construction-tenders",
+  "POST /api/v1/professional-services/construction-tenders/{id}/accept",
+  "POST /api/v1/professional-services/construction-tenders/{id}/decline",
+  "POST /api/v1/professional-services/contractor-companies",
+  "POST /api/v1/professional-services/contractor-companies/{id}/submit",
+  "POST /api/v1/professional-services/owner-engagements/{id}/updates",
+  "POST /api/v1/professional-services/profile/verification",
+  "POST /api/v1/professional-services/profile/verification/refresh",
+  "POST /api/v1/professional-services/project-contracts",
+  "POST /api/v1/professional-services/project-contracts/{id}/boq",
+  "POST /api/v1/professional-services/project-contracts/{id}/defects/repair",
+  "POST /api/v1/professional-services/project-contracts/{id}/defects/review",
+  "POST /api/v1/professional-services/project-contracts/{id}/handover",
+  "POST /api/v1/professional-services/project-contracts/{id}/handover/review",
+  "POST /api/v1/professional-services/project-contracts/{id}/review",
+  "POST /api/v1/professional-services/project-supply/evidence",
+  "POST /api/v1/professional-services/project-supply/requests",
+  "POST /api/v1/professional-services/project-supply/work-packages",
+  "POST /api/v1/professional-services/project-supply/{id}/accept",
+  "POST /api/v1/professional-services/project-supply/{id}/awards",
+  "POST /api/v1/professional-services/project-supply/{id}/cancel",
+  "POST /api/v1/professional-services/project-supply/{id}/declarations",
+  "POST /api/v1/professional-services/project-supply/{id}/match-invoice",
+  "POST /api/v1/professional-services/project-supply/{id}/receipts",
+  "POST /api/v1/professional-services/project-supply/{id}/usage",
+  "POST /api/v1/professional-services/project-supply/{id}/visit/accept",
+  "POST /api/v1/professional-services/project-supply/{id}/visit/authorize",
+  "POST /api/v1/professional-services/project-supply/{id}/visit/revoke",
+  "POST /api/v1/professional-services/project-supply/{id}/visit/rework",
+  "PUT /api/v1/professional-services/profile",
+  "PUT /api/v1/professional-services/profile/listing"
+ ],
+ "internal_operations": [
+  "GET /internal/v1/professionals/owner-engagements/{id}/updates/{update_id}/evidence",
+  "GET /internal/v1/professionals/project-contracts/{id}/defects",
+  "GET /internal/v1/professionals/project-contracts/{id}/handover",
+  "GET /internal/v1/professionals/project-contracts/{id}/schedule",
+  "GET /internal/v1/professionals/search",
+  "GET /internal/v1/professionals/{id}/credential",
+  "POST /internal/v1/accounts/{id}/status",
+  "POST /internal/v1/professionals/project-contracts/{id}/defects"
+ ],
+ "event_schemas": [
+  "professional.account.registered.v1",
+  "professional.appointment.updated.v1",
+  "professional.certification.updated.v1",
+  "professional.contractor_engagement.changed.v1",
+  "professional.credential.updated.v1",
+  "professional.engagement.updated.v1",
+  "professional.project_defect.changed.v1",
+  "professional.project_handover.changed.v1",
+  "professional.project_progress.changed.v1",
+  "professional.project_supply.changed.v1"
+ ],
+ "tests": [
+  "TestCommunicationProxyScope",
+  "TestIndependentProjectApproval",
+  "TestIndependentProjectVariation",
+  "TestOwnerEngagementProjectionAndProviderUpdates",
+  "TestOwnerEngagementsOverRealJetStream",
+  "TestOwnerReportEvidenceScope",
+  "TestPrincipalContractorCompany",
+  "TestProfessionalDirectoryListsOnlyVerifiedListed",
+  "TestProfessionalPropertyOperations",
+  "TestProfessionalVerifiedCredentialAppointmentFindingsCertificationAndDocuments",
+  "TestPropertyOperationsBinding",
+  "TestPropertyOperationsProjectSources"
+ ],
+ "dependency_call_sites": {
+  "verification": [
+   "services/professional-services-service/internal/usecases/contractor_companies.go",
+   "services/professional-services-service/internal/usecases/practice.go",
+   "services/professional-services-service/internal/usecases/project_authority.go"
+  ],
+  "media": [
+   "services/professional-services-service/internal/usecases/contractor_companies.go",
+   "services/professional-services-service/internal/usecases/owner_report.go"
+  ],
+  "business": [
+   "services/professional-services-service/internal/usecases/practice.go",
+   "services/professional-services-service/internal/usecases/property_receipts.go"
+  ],
+  "owner": [
+   "services/professional-services-service/internal/usecases/project_authority.go",
+   "services/professional-services-service/internal/usecases/property_operations.go"
+  ],
+  "vendor_artisan": [
+   "services/professional-services-service/internal/usecases/practice.go",
+   "services/professional-services-service/internal/usecases/project_commands.go",
+   "services/professional-services-service/internal/usecases/project_handover.go",
+   "services/professional-services-service/internal/usecases/project_photo.go",
+   "services/professional-services-service/internal/usecases/project_progress.go",
+   "services/professional-services-service/internal/usecases/project_variations.go"
+  ],
+  "payment": [],
+  "notification": []
+ },
+ "counts": {
+  "migrations": 9,
+  "tables": 24,
+  "public_operations": 62,
+  "internal_operations": 8,
+  "event_schemas": 10,
+  "tests": 12
+ }
+}

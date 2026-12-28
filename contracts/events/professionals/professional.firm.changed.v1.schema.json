@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.firm.changed.v1.schema.json",
+  "title": "professional.firm.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.firm.changed.v1. Aggregate: firm.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.firm.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "firm"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "firm_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "representative_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "firm_id",
+        "representative_id",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}

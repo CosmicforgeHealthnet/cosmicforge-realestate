@@ -66,6 +66,407 @@
         ]
       }
     },
+    "/internal/v1/professionals/catalogue/services": {
+      "post": {
+        "summary": "Publish a new version of a service type",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_catalogue_services",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "case_kind": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "independent": {
+                          "type": "boolean"
+                        },
+                        "jurisdictions": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "professions": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "regulated": {
+                          "type": "boolean"
+                        },
+                        "requires_insurance": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "active": {
+                    "nullable": true,
+                    "type": "boolean"
+                  },
+                  "case_kind": {
+                    "enum": [
+                      "LEGAL",
+                      "TITLE",
+                      "SURVEY",
+                      "VALUATION",
+                      "INSPECTION",
+                      "COST",
+                      "MONITORING",
+                      "ASSESSMENT",
+                      "DESIGN",
+                      "PLANNING"
+                    ],
+                    "type": "string"
+                  },
+                  "changed_by": {
+                    "maxLength": 120,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                    "type": "string"
+                  },
+                  "effective_from": {
+                    "format": "date-time",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "independent": {
+                    "type": "boolean"
+                  },
+                  "jurisdictions": {
+                    "items": {
+                      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "professions": {
+                    "items": {
+                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                      "type": "string"
+                    },
+                    "maxItems": 30,
+                    "type": "array"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "regulated": {
+                    "nullable": true,
+                    "type": "boolean"
+                  },
+                  "requires_insurance": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "professions",
+                  "regulated",
+                  "active",
+                  "changed_by",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/credential-conflicts": {
+      "get": {
+        "summary": "Open licence conflicts found by migration or verification",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_credential_conflicts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "basis": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "credential_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "other_credential_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/credential-conflicts/{id}/resolve": {
+      "post": {
+        "summary": "Record the evidenced decision on a licence conflict",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_credential_conflicts_id_resolve",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "basis": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "credential_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "other_credential_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "UPHELD",
+                      "CLEARED"
+                    ],
+                    "type": "string"
+                  },
+                  "decision_reference": {
+                    "maxLength": 120,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "decision_reference"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/owner-engagements/{id}/updates/{update_id}/evidence": {
       "get": {
         "summary": "Read the recorded report digest and freshly checked restricted file metadata. No file access grant or download. Caller individual-owner-service only.",
@@ -301,6 +702,313 @@
         ]
       }
     },
+    "/internal/v1/professionals/restrictions": {
+      "post": {
+        "summary": "Apply a decided restriction to an account, credential, firm or listing",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_restrictions",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decision_reference": {
+                          "type": "string"
+                        },
+                        "decision_version": {
+                          "type": "integer"
+                        },
+                        "effect": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "reason_code": {
+                          "type": "string"
+                        },
+                        "scope": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "target_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service, verification-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision_reference": {
+                    "maxLength": 120,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "decision_version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "effect": {
+                    "enum": [
+                      "NO_NEW_WORK",
+                      "NO_SIGNING",
+                      "UNLISTED",
+                      "FULL"
+                    ],
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "format": "date-time",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 1000,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "reason_code": {
+                    "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "enum": [
+                      "ACCOUNT",
+                      "CREDENTIAL",
+                      "FIRM",
+                      "LISTING"
+                    ],
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "target_id",
+                  "effect",
+                  "reason_code",
+                  "reason",
+                  "decision_reference",
+                  "decision_version"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/restrictions/lift": {
+      "post": {
+        "summary": "Lift a restriction by a later decision",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_restrictions_lift",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "authority": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decision_reference": {
+                          "type": "string"
+                        },
+                        "decision_version": {
+                          "type": "integer"
+                        },
+                        "effect": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "reason_code": {
+                          "type": "string"
+                        },
+                        "scope": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "target_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service, verification-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision_reference": {
+                    "maxLength": 120,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "lifted_reference": {
+                    "maxLength": 120,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision_reference",
+                  "target_id",
+                  "lifted_reference"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/search": {
       "get": {
         "summary": "Directory search of verified, listed professionals (query: profession, region, language, limit); no contact details (property-manager-service, individual-owner-service, business-operations-service).",
@@ -373,6 +1081,126 @@
           }
         ]
       }
+    },
+    "/internal/v1/professionals/{id}/eligibility": {
+      "get": {
+        "summary": "Eligibility of a professional for a service in a jurisdiction",
+        "tags": [
+          "Oversight"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_id_eligibility",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "account_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "credential_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "credential_version": {
+                          "type": "integer"
+                        },
+                        "eligible": {
+                          "type": "boolean"
+                        },
+                        "insured": {
+                          "type": "boolean"
+                        },
+                        "issuing_body": {
+                          "type": "string"
+                        },
+                        "jurisdiction": {
+                          "type": "string"
+                        },
+                        "licence_number": {
+                          "type": "string"
+                        },
+                        "profession": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "regulated": {
+                          "type": "boolean"
+                        },
+                        "service": {
+                          "type": "string"
+                        },
+                        "valid_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: individual-owner-service, business-operations-service, property-operations-service, property-manager-service, marketplace-service, admin-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "required": false,
+            "description": "Service code.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jurisdiction",
+            "in": "query",
+            "required": false,
+            "description": "ISO 3166 region.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -381,6 +1209,34 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "service JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
       }
     }
   }

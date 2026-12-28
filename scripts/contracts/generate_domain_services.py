@@ -1845,6 +1845,82 @@ def check_unique_keys(source):
                 first[key.value] = key.lineno
 
 
+def registry(domain):
+    """Typed route and event registry exported by the service itself."""
+    path = ROOT / "contracts/registry" / (domain + ".json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def registry_operation(domain, op):
+    ids = lambda name: UUID if name == "id" or name.endswith("_id") else S
+    text = []
+    if op["audience"] == "actor":
+        text.append("Requires an ACTIVE account" + (" and the workspace permission " + op["permission"] if op.get("permission") else "") + ".")
+    if op["audience"] == "client":
+        text.append("Requires an institution API credential.")
+    if op.get("mfa"):
+        text.append("Requires a step-up proved with the authenticator app within the last ten minutes.")
+    elif op.get("step_up"):
+        text.append("Requires a step-up within the last ten minutes.")
+    if op.get("callers"):
+        text.append("Callers: " + ", ".join(op["callers"]) + ".")
+    success = {"description": "Success"}
+    if op["status"] != 204:
+        success["content"] = {"application/json": {"schema": {"type": "object", "properties": {"data": op.get("response", {"type": "object"})}, "required": ["data"]}}}
+    out = {"summary": op["summary"], "tags": [op["tag"]], "operationId": (("internal" if op["audience"] == "internal" else "") + domain + op["method"] + op["path"]).replace("/", "_").replace("{", "").replace("}", "").replace("-", "_"),
+           "responses": {str(op["status"]): success, "default": {"description": "Platform error envelope", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}},
+           "security": {"actor": [{"bearerAuth": []}], "public": [], "client": [{"institutionKey": []}], "internal": [{"serviceToken": []}]}[op["audience"]]}
+    if text:
+        out["description"] = " ".join(text)
+    if op.get("permission"):
+        out["x-permission"] = op["permission"]
+    params = [{"name": p, "in": "path", "required": True, "schema": ids(p)} for p in re.findall(r"\{(\w+)\}", op["path"])]
+    params += [{"name": q["name"], "in": "query", "required": q.get("required", False), "description": q["description"], "schema": S} for q in op.get("query", [])]
+    if op.get("idempotency_key"):
+        params.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": S})
+    if params:
+        out["parameters"] = params
+    if op.get("request"):
+        out["requestBody"] = {"required": True, "content": {"application/json": {"schema": op["request"]}}}
+    return out
+
+
+def example(s):
+    if "enum" in s:
+        return s["enum"][0]
+    kind = s.get("type")
+    if kind == "object":
+        return {k: example(v) for k, v in s.get("properties", {}).items() if k in s.get("required", s.get("properties", {}))}
+    return {"array": [], "integer": s.get("minimum", 1), "number": 1, "boolean": False}.get(kind, "{{id}}" if s.get("format") == "uuid" else "2030-01-01T09:00:00Z" if s.get("format") == "date-time" else "")
+
+
+def merge_registry(domain, reg, public, internal, folder):
+    error = public["components"]["schemas"]["Error"]
+    internal["components"].setdefault("schemas", {})["Error"] = error
+    public["components"]["securitySchemes"]["institutionKey"] = {"type": "http", "scheme": "bearer", "bearerFormat": "cfps_<client>.<secret>"}
+    groups = {}
+    for op in reg["operations"]:
+        doc, prefix = (internal, "/internal/v1") if op["audience"] == "internal" else (public, "/api/v1/" + domain)
+        paths = doc["paths"].setdefault(prefix + op["path"], {})
+        paths[op["method"].lower()] = registry_operation(domain, op)
+        if op["audience"] == "internal":
+            continue
+        var = re.sub(r"\{(\w+)\}", r"{{\1}}", op["path"])
+        headers = [{"key": "Content-Type", "value": "application/json"}]
+        if op["audience"] != "public":
+            headers.append({"key": "Authorization", "value": "Bearer {{" + ("institution_api_key" if op["audience"] == "client" else domain.replace("-", "_") + "_access_token") + "}}"})
+        if op.get("idempotency_key"):
+            headers.append({"key": "Idempotency-Key", "value": "{{$guid}}"})
+        req = {"method": op["method"], "header": headers, "url": {"raw": "{{gateway_url}}/api/v1/" + domain + var, "host": ["{{gateway_url}}"], "path": ["api", "v1", domain] + [p for p in var.split("/") if p]}, "description": op["summary"]}
+        if op.get("request"):
+            req["body"] = {"mode": "raw", "raw": json.dumps(example(op["request"]), indent=2), "options": {"raw": {"language": "json"}}}
+        groups.setdefault(op["tag"], []).append({"name": op["method"] + " " + op["path"], "request": req})
+    owned = {op["method"] + " " + op["path"] for op in reg["operations"]}
+    folder["item"] = [i for i in folder["item"] if i["name"] not in owned] + [{"name": k, "item": v} for k, v in sorted(groups.items())]
+    for doc in (public, internal):
+        doc["paths"] = dict(sorted(doc["paths"].items()))
+
+
 def main():
     check_unique_keys(Path(__file__).read_text(encoding="utf-8-sig"))
     check = "--check" in sys.argv
@@ -1867,9 +1943,12 @@ def main():
         if events != set(cfg["events"]):
             problems.append(f"{domain} events: emitted {sorted(events)} documented {sorted(cfg['events'])}")
         cfg["events"][AREAS[domain] + ".account.registered.v1"] = ("account", {"account_id": UUID, "roles": {"type": "array", "items": S}}, ["account_id", "roles"])
-        outputs[ROOT / "contracts/public/openapi" / (domain + ".yaml")] = json.dumps(openapi(domain, cfg), indent=2) + "\n"
+        reg = registry(domain)
+        public_doc, internal_doc = openapi(domain, cfg), internal_openapi(domain, cfg) if cfg["internal"] else None
+        for etype, spec in (reg or {}).get("events", {}).items():
+            cfg["events"][etype] = (spec["aggregate"], spec["payload"], spec["required"])
         if cfg["internal"]:
-            outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_openapi(domain, cfg), indent=2) + "\n"
+            outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = internal_doc
         for etype, spec in sorted(cfg["events"].items()):
             outputs[ROOT / "contracts/events" / EVENT_DIRS[domain] / (etype + ".schema.json")] = json.dumps(event_schema(domain, cfg, etype, spec), indent=2) + "\n"
         folder_names = (cfg["folder"], cfg.get("legacy_folder", cfg["folder"]))
@@ -1879,8 +1958,15 @@ def main():
         if cfg.get("public_alias"):
             folder["item"].append({"name": "Legacy Artisan routes", "item": postman(domain, cfg)})
         total += len(ACCOUNT) + len(cfg["routes"]) + len(cfg["internal"])
+        if reg:
+            merge_registry(domain, reg, public_doc, internal_doc, folder)
+            documented = {(m, p) for m, p, *_ in ACCOUNT + cfg["routes"]}
+            total += sum(op["audience"] == "internal" or (op["method"], op["path"]) not in documented for op in reg["operations"])
+        outputs[ROOT / "contracts/public/openapi" / (domain + ".yaml")] = json.dumps(public_doc, indent=2) + "\n"
+        if internal_doc:
+            outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_doc, indent=2) + "\n"
     existing = {v["key"] for v in collection.setdefault("variable", [])}
-    for key in ["gateway_url", "marketplace_access_token", "property_manager_access_token", "artisan_access_token", "professional_services_access_token", "admin_access_token", "admin_totp_code"]:
+    for key in ["gateway_url", "marketplace_access_token", "property_manager_access_token", "artisan_access_token", "professional_services_access_token", "admin_access_token", "admin_totp_code", "institution_api_key"]:
         if key not in existing:
             collection["variable"].append({"key": key, "value": "http://localhost:8080" if key == "gateway_url" else "", "type": "string"})
     outputs[collection_path] = json.dumps(collection, indent=2, ensure_ascii=False) + "\n"

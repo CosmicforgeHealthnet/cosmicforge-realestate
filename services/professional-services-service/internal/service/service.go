@@ -1,0 +1,139 @@
+// Package service composes professional-services-service: the original
+// practice routes and the modules of the full specification run on one
+// router, one database and one account authority.
+package service
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/accounts"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/totp"
+)
+
+// callers may use the internal API; every route also names its own callers.
+var callers = []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService,
+	platform.PropertyOperationsService, platform.MarketplaceService, platform.VerificationService, platform.PaymentService}
+
+// modules are the parts of the service; they share one database and router.
+type modules struct {
+	accounts    *accounts.Module
+	workspaces  *workspaces.Module
+	credentials *credentials.Module
+}
+
+func build(a *accounts.Module) modules {
+	m := modules{accounts: a, workspaces: &workspaces.Module{}, credentials: &credentials.Module{}}
+	return m
+}
+
+func (m modules) routes() []core.Route {
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes())
+}
+
+// Routes declares every module route for the contract inventory.
+func Routes() []core.Route { return build(&accounts.Module{}).routes() }
+
+// Configure builds the application for the API and worker processes.
+func Configure(rt *domainkit.Runtime) (domainkit.App, error) {
+	legacy, err := usecases.Configure(rt)
+	if err != nil {
+		return domainkit.App{}, err
+	}
+	return Compose(rt, legacy)
+}
+
+func sealer(rt *domainkit.Runtime) *totp.Sealer {
+	if rt.Cfg.Loader == nil {
+		return nil
+	}
+	key, err := base64.StdEncoding.DecodeString(rt.Cfg.Loader.Secret("PROFESSIONAL_MFA_ENCRYPTION_KEY", false).Reveal())
+	if err == nil {
+		var s *totp.Sealer
+		if s, err = totp.NewSealer(rt.Cfg.Loader.String("PROFESSIONAL_MFA_ENCRYPTION_KEY_ID", "mfa-1"), key); err == nil {
+			return s
+		}
+	}
+	rt.Log.Error("PROFESSIONAL_MFA_ENCRYPTION_KEY is missing or invalid; signing and approvals that need a second factor are disabled")
+	return nil
+}
+
+// Compose adds the modules to the original application.
+func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error) {
+	e := core.NewEnv(rt)
+	app := legacy
+	mods := build(nil)
+	system := func(f func(*core.C) error) func(context.Context) error {
+		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
+	}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), e.DeliverNotices}
+	if rt.Accounts != nil { // API process
+		m, err := accounts.New(e, usecases.Role, sealer(rt))
+		if err != nil {
+			return app, err
+		}
+		rt.Accounts.ExternalRoutes = true
+		mods.accounts = m
+		routes := mods.routes()
+		app.ActorMiddleware = m.Guard
+		app.Public = func(r chi.Router) { core.Mount(e, r, routes, core.Public, core.Client) }
+		app.Actor = func(r chi.Router) {
+			r.Group(legacy.Actor)
+			core.Mount(e, r, routes, core.Actor)
+		}
+		app.InternalCallers = callers
+		app.Internal = func(r chi.Router) {
+			r.Group(func(r chi.Router) {
+				r.Use(serviceauth.RequireCaller(legacy.InternalCallers...))
+				legacy.Internal(r)
+			})
+			core.Mount(e, r, routes, core.Internal)
+		}
+		ctx, stop := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			t := time.NewTicker(20 * time.Second)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+				// Codes are hashed with the API's token key, so the API resends them.
+				if _, err := rt.Leased(ctx, "identity", m.Sweep); err != nil && !errors.Is(err, context.Canceled) {
+					rt.Log.Warn("identity sweep failed", "error", err)
+				}
+			}
+		}()
+		app.Close = func() {
+			stop()
+			<-done
+			m.Close()
+			if legacy.Close != nil {
+				legacy.Close()
+			}
+		}
+	}
+	app.Sweep = func(ctx context.Context) error {
+		var errs []error
+		for _, s := range sweeps {
+			errs = append(errs, s(ctx))
+		}
+		return errors.Join(errs...)
+	}
+	return app, nil
+}

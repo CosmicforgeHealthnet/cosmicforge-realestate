@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.qualification.updated.v1.schema.json",
+  "title": "professional.qualification.updated.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.qualification.updated.v1. Aggregate: credential.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.qualification.updated.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "credential"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "credential_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jurisdiction": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "profession": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "verification_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "account_id",
+        "credential_id",
+        "jurisdiction",
+        "profession",
+        "state"
+      ]
+    }
+  }
+}
