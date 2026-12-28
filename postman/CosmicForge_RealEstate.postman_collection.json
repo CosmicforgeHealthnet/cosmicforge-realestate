@@ -788293,6 +788293,391 @@
           ]
         },
         {
+          "name": "Commercial",
+          "item": [
+            {
+              "name": "POST /analytics/benchmark-consent",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/analytics/benchmark-consent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "analytics",
+                    "benchmark-consent"
+                  ]
+                },
+                "description": "Agree to be counted in benchmarks, or stop",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"consent\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /analytics/benchmarks",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/analytics/benchmarks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "analytics",
+                    "benchmarks"
+                  ]
+                },
+                "description": "Market figures of practices that agreed, never fewer than five"
+              }
+            },
+            {
+              "name": "GET /analytics/outcomes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/analytics/outcomes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "analytics",
+                    "outcomes"
+                  ]
+                },
+                "description": "Outcomes of the workspace, each with its definition"
+              }
+            },
+            {
+              "name": "GET /commercial/commission",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commercial/commission",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commercial",
+                    "commission"
+                  ]
+                },
+                "description": "The platform's share, read from Payment"
+              }
+            },
+            {
+              "name": "GET /commercial/plans",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commercial/plans",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commercial",
+                    "plans"
+                  ]
+                },
+                "description": "Plans on sale for this workspace; empty while none is enabled"
+              }
+            },
+            {
+              "name": "GET /subscription",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription"
+                  ]
+                },
+                "description": "Plan, open bill and this month's usage"
+              }
+            },
+            {
+              "name": "POST /subscription",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription"
+                  ]
+                },
+                "description": "Start a plan on its exact terms; nothing is charged",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan_id\": \"{{id}}\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /subscription/bills",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription/bills",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription",
+                    "bills"
+                  ]
+                },
+                "description": "Bills of the workspace's plans"
+              }
+            },
+            {
+              "name": "POST /subscription/bills/{id}/pay",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription/bills/{{id}}/pay",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription",
+                    "bills",
+                    "{{id}}",
+                    "pay"
+                  ]
+                },
+                "description": "Approve one exact bill and open Payment's checkout",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /subscription/bills/{id}/settle",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription/bills/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription",
+                    "bills",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Read from Payment whether a bill was paid"
+              }
+            },
+            {
+              "name": "POST /subscription/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/subscription/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "subscription",
+                    "cancel"
+                  ]
+                },
+                "description": "Stop the next renewal, or take that back; records stay",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Construction projects",
           "item": [
             {

@@ -14,6 +14,7 @@ import (
 // payments is a recording double of Payment. It holds no money and only
 // answers what a test sets; the real service is exercised in tests/e2e.
 type payments struct {
+	returned    int // what a locked quote got back
 	mu          sync.Mutex
 	rec         *domaintest.FakeBusiness
 	wallets     map[string]string
@@ -77,7 +78,7 @@ func (p *payments) reply(c domaintest.Call) (int, any) {
 		if q == nil {
 			return 404, nil
 		}
-		out := map[string]any{"quote": q, "intent_id": p.intents[parts[1]], "collection_state": p.collection, "funding_confirmed": p.collection == "VERIFIED_SUCCESS", "allocations": []any{}}
+		out := map[string]any{"quote": q, "intent_id": p.intents[parts[1]], "collection_state": p.collection, "funding_confirmed": p.collection == "VERIFIED_SUCCESS", "refunded_minor": p.returned, "allocations": []any{}}
 		for _, a := range p.allocations {
 			if a["quote_id"] == parts[1] {
 				out["allocations"] = []any{map[string]any{"allocation_id": a["allocation_id"], "quote_id": parts[1], "version": 1}}

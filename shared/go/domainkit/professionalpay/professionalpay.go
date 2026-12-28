@@ -272,3 +272,19 @@ func Sync(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.Ti
 	}
 	return r, err
 }
+
+// Commission is the platform's share that Payment's policy sets.
+type Commission struct {
+	PolicyID ids.ID `json:"policy_id"`
+	Version  string `json:"version"`
+	BPS      int    `json:"commission_bps"`
+}
+
+// CurrentCommission reads the policy that a new professional charge would get.
+func CurrentCommission(ctx context.Context, pay *httpx.Client, country, currency string, now time.Time) (Commission, error) {
+	if pay == nil {
+		return Commission{}, apperrors.Unavailable("Payment is not configured.")
+	}
+	p, err := resolve(ctx, pay, Terms{Charge: ids.New(), Country: country, Currency: currency}, now)
+	return Commission{p.ID, p.Version, p.CommissionBPS}, err
+}

@@ -1302,6 +1302,178 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/analytics/benchmark-consent",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Agree to be counted in benchmarks, or stop",
+   "permission": "subscription.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "statement": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "required": [
+     "consent"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/analytics/benchmarks",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Market figures of practices that agreed, never fewer than five",
+   "permission": "analytics.view",
+   "query": [
+    {
+     "name": "service",
+     "description": "Service code."
+    },
+    {
+     "name": "region",
+     "description": "Region."
+    },
+    {
+     "name": "currency",
+     "description": "Currency."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "figures": {
+      "items": {
+       "properties": {
+        "definition": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "of": {
+         "type": "integer"
+        },
+        "unit": {
+         "type": "string"
+        },
+        "value": {
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "measured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "practices": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/analytics/outcomes",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Outcomes of the workspace, each with its definition",
+   "permission": "analytics.view",
+   "query": [
+    {
+     "name": "from",
+     "description": "First day."
+    },
+    {
+     "name": "to",
+     "description": "Last day."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "figures": {
+      "items": {
+       "properties": {
+        "definition": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "of": {
+         "type": "integer"
+        },
+        "unit": {
+         "type": "string"
+        },
+        "value": {
+         "nullable": true,
+         "type": "number"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "from": {
+      "type": "string"
+     },
+     "measured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/analytics/practice",
    "audience": "actor",
@@ -23720,6 +23892,161 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commercial/commission",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "The platform's share, read from Payment",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "country",
+     "description": "ISO country."
+    },
+    {
+     "name": "currency",
+     "description": "ISO currency."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "policy": {
+      "nullable": true,
+      "properties": {
+       "commission_bps": {
+        "type": "integer"
+       },
+       "policy_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "version": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commercial/plans",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Plans on sale for this workspace; empty while none is enabled",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "audience": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "country": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "effective_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enabled": {
+         "type": "boolean"
+        },
+        "grace_days": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "limits": {
+         "type": "object"
+        },
+        "months": {
+         "type": "integer"
+        },
+        "moves_existing_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "published_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "tax_note": {
+         "type": "string"
+        },
+        "trial_days": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
       "type": "string"
      }
     },
@@ -68717,6 +69044,938 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/subscription",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Plan, open bill and this month's usage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "always": {
+      "type": "string"
+     },
+     "open_bill": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "due_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "paid_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_end": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_start": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "plan_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "subscription_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "plan": {
+      "nullable": true,
+      "properties": {
+       "audience": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "effective_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "enabled": {
+        "type": "boolean"
+       },
+       "grace_days": {
+        "type": "integer"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "limits": {
+        "type": "object"
+       },
+       "months": {
+        "type": "integer"
+       },
+       "moves_existing_on": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "published_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reference": {
+        "type": "string"
+       },
+       "revision": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "tax_note": {
+        "type": "string"
+       },
+       "trial_days": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "subscription": {
+      "nullable": true,
+      "properties": {
+       "cancel_at_end": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "period_end": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_start": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "plan_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "started_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "trialled": {
+        "type": "boolean"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "usage": {
+      "items": {
+       "properties": {
+        "feature": {
+         "type": "string"
+        },
+        "limit": {
+         "type": "integer"
+        },
+        "limited": {
+         "type": "boolean"
+        },
+        "used": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/subscription",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Start a plan on its exact terms; nothing is charged",
+   "permission": "subscription.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "plan_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "plan_id",
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "always": {
+      "type": "string"
+     },
+     "open_bill": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "due_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "paid_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_end": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_start": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "plan_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "subscription_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "plan": {
+      "nullable": true,
+      "properties": {
+       "audience": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "effective_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "enabled": {
+        "type": "boolean"
+       },
+       "grace_days": {
+        "type": "integer"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "limits": {
+        "type": "object"
+       },
+       "months": {
+        "type": "integer"
+       },
+       "moves_existing_on": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "published_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reference": {
+        "type": "string"
+       },
+       "revision": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "tax_note": {
+        "type": "string"
+       },
+       "trial_days": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "subscription": {
+      "nullable": true,
+      "properties": {
+       "cancel_at_end": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "period_end": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "period_start": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "plan_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "started_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "trialled": {
+        "type": "boolean"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "usage": {
+      "items": {
+       "properties": {
+        "feature": {
+         "type": "string"
+        },
+        "limit": {
+         "type": "integer"
+        },
+        "limited": {
+         "type": "boolean"
+        },
+        "used": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/subscription/bills",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Bills of the workspace's plans",
+   "permission": "subscription.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "due_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "paid_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "period_end": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "period_start": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "plan_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "subscription_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/subscription/bills/{id}/pay",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Approve one exact bill and open Payment's checkout",
+   "permission": "subscription.manage",
+   "step_up": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     }
+    },
+    "required": [
+     "digest"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "checkout_url": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "wallet_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/subscription/bills/{id}/settle",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Read from Payment whether a bill was paid",
+   "permission": "subscription.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "due_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "paid_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "period_end": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "period_start": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "plan_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subscription_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/subscription/cancel",
+   "audience": "actor",
+   "tag": "Commercial",
+   "summary": "Stop the next renewal, or take that back; records stay",
+   "permission": "subscription.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "resume": {
+      "type": "boolean"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "cancel_at_end": {
+      "type": "boolean"
+     },
+     "code": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "period_end": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "period_start": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "plan_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "started_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "trialled": {
+      "type": "boolean"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/sync/status",
    "audience": "actor",
@@ -71600,6 +72859,90 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/professionals/analytics",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Counts for administrators; small groups are not shown",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "from",
+     "description": "First day."
+    },
+    {
+     "name": "to",
+     "description": "Last day."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "properties": {
+        "count": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "demand": {
+      "items": {
+       "properties": {
+        "count": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "from": {
+      "type": "string"
+     },
+     "measured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "plans": {
+      "items": {
+       "properties": {
+        "count": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "source": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/professionals/approvals/{id}/decide",
    "audience": "internal",
@@ -72853,6 +74196,546 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/commercial/gates",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Limited features",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "feature": {
+         "type": "string"
+        },
+        "free_limit": {
+         "type": "integer"
+        },
+        "gated": {
+         "type": "boolean"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "updated_by": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/commercial/gates",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Limit a feature without a plan, or free it",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "feature": {
+      "enum": [
+       "AI_ASSIST",
+       "PARTNER_API",
+       "PORTFOLIO_BATCHES",
+       "BENCHMARKS"
+      ],
+      "type": "string"
+     },
+     "free_limit": {
+      "maximum": 1000000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "gated": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reference": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "feature",
+     "gated",
+     "reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "feature": {
+      "type": "string"
+     },
+     "free_limit": {
+      "type": "integer"
+     },
+     "gated": {
+      "type": "boolean"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "updated_by": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/commercial/plans",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Every plan revision",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "audience": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "country": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "effective_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enabled": {
+         "type": "boolean"
+        },
+        "grace_days": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "limits": {
+         "type": "object"
+        },
+        "months": {
+         "type": "integer"
+        },
+        "moves_existing_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "published_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "tax_note": {
+         "type": "string"
+        },
+        "trial_days": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/commercial/plans",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Publish a plan or its next revision; it starts disabled",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "audience": {
+      "enum": [
+       "PERSONAL",
+       "FIRM",
+       "INSTITUTION"
+      ],
+      "type": "string"
+     },
+     "code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "country": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "description": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "effective_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "grace_days": {
+      "maximum": 60,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "limits": {
+      "type": "object"
+     },
+     "months": {
+      "maximum": 36,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "moves_existing_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "price_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "reference": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     },
+     "tax_note": {
+      "maxLength": 500,
+      "minLength": 3,
+      "type": "string"
+     },
+     "trial_days": {
+      "maximum": 90,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "name",
+     "description",
+     "audience",
+     "country",
+     "currency",
+     "price_minor",
+     "tax_note",
+     "months",
+     "limits",
+     "reference",
+     "effective_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "audience": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "effective_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "grace_days": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "limits": {
+      "type": "object"
+     },
+     "months": {
+      "type": "integer"
+     },
+     "moves_existing_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "published_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_note": {
+      "type": "string"
+     },
+     "trial_days": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/commercial/plans/{id}/switch",
+   "audience": "internal",
+   "tag": "Commercial",
+   "summary": "Put a plan on sale or take it off",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "enabled": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reference": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "enabled",
+     "reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "audience": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "effective_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "grace_days": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "limits": {
+      "type": "object"
+     },
+     "months": {
+      "type": "integer"
+     },
+     "moves_existing_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "published_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_note": {
+      "type": "string"
+     },
+     "trial_days": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "nullable": true,
       "type": "string"
      }
     },
@@ -95792,6 +97675,7 @@
   "offerings": "DRAFT\u003ePUBLISHED,PUBLISHED\u003ePAUSED,PAUSED\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,PAUSED\u003eWITHDRAWN,DRAFT\u003eWITHDRAWN",
   "passport_components": "PROPOSED\u003eACCEPTED,PROPOSED\u003eREJECTED,PROPOSED\u003eWITHDRAWN,ACCEPTED\u003eREVOKED,ACCEPTED\u003eSUPERSEDED,ACCEPTED\u003eWITHDRAWN",
   "payouts": "REQUESTED\u003eAPPROVED,REQUESTED\u003eREJECTED,APPROVED\u003eREJECTED,APPROVED\u003eSUBMITTED,APPROVED\u003eUNKNOWN,UNKNOWN\u003eSUBMITTED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,SUBMITTED\u003ePAID,SUBMITTED\u003eFAILED,SUBMITTED\u003eUNKNOWN,PAID\u003eFAILED",
+  "plans": "CURRENT\u003eREPLACED",
   "portfolio_exports": "READY\u003eREVOKED",
   "portfolio_items": "REQUESTED\u003ePERMITTED,REQUESTED\u003eREFUSED,REQUESTED\u003eWITHDRAWN,PERMITTED\u003eWITHDRAWN",
   "portfolio_statements": "OPEN\u003eAPPROVED",
@@ -95804,6 +97688,8 @@
   "room_questions": "OPEN\u003eANSWERED",
   "service_requests": "OPEN\u003eQUOTED,OPEN\u003eDECLINED,OPEN\u003eREFERRED,OPEN\u003eWITHDRAWN,OPEN\u003eEXPIRED,QUOTED\u003eOPEN,QUOTED\u003eACCEPTED,QUOTED\u003eDECLINED,QUOTED\u003eREFERRED,QUOTED\u003eWITHDRAWN,QUOTED\u003eEXPIRED",
   "standing_agreements": "PROPOSED\u003eACTIVE,PROPOSED\u003eDECLINED,ACTIVE\u003eENDED,PROPOSED\u003eENDED",
+  "subscription_bills": "DUE\u003eCOLLECTING,DUE\u003eVOID,COLLECTING\u003ePAID,COLLECTING\u003eFAILED,PAID\u003eREVERSED",
+  "subscriptions": "TRIAL\u003eACTIVE,TRIAL\u003eEXPIRED,TRIAL\u003eCANCELLED,PENDING\u003eACTIVE,PENDING\u003eEXPIRED,PENDING\u003eCANCELLED,ACTIVE\u003ePAST_DUE,ACTIVE\u003eCANCELLED,PAST_DUE\u003eACTIVE,PAST_DUE\u003eCANCELLED,PAST_DUE\u003eEXPIRED",
   "tasks": "OPEN\u003eIN_PROGRESS,OPEN\u003eDONE,OPEN\u003eCANCELLED,IN_PROGRESS\u003eOPEN,IN_PROGRESS\u003eDONE,IN_PROGRESS\u003eCANCELLED,DONE\u003eOPEN",
   "tenders": "DRAFT\u003eOPEN,DRAFT\u003eCANCELLED,OPEN\u003eEVALUATION,OPEN\u003ePRICED,OPEN\u003eCANCELLED,EVALUATION\u003ePRICED,EVALUATION\u003eCANCELLED,PRICED\u003eAWARDED,PRICED\u003eCANCELLED",
   "webhook_deliveries": "PENDING\u003eDELIVERED,PENDING\u003eDEAD,PENDING\u003eCANCELLED",

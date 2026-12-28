@@ -43,6 +43,8 @@ type Module struct {
 	Reports     *reports.Module
 	Signer      *reports.Signer
 	hooks       sender
+	// Meter counts a feature once for each key and refuses it at its limit.
+	Meter func(c *core.C, workspace ids.ID, feature, key string, amount int) error
 }
 
 // New reads the webhook configuration. Without a key no webhook is sent.

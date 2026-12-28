@@ -260,6 +260,12 @@ func (m *Module) importRows(c *core.C, x Portfolio, inst Institution, in Import)
 		SELECT id,workspace_id,portfolio_id,batch_id,line,row_key,external_ref,service,region,data,errors,deadline::date,price_minor,state,next_attempt_at FROM jsonb_to_recordset($1::jsonb) AS r(id uuid,workspace_id uuid,portfolio_id uuid,batch_id uuid,line int,row_key text,external_ref text,service text,region text,data jsonb,errors jsonb,deadline timestamptz,price_minor bigint,state text,next_attempt_at timestamptz)`, string(raw)); err != nil {
 		return out, err
 	}
+	if err = m.Meter(c, b.WorkspaceID, "PORTFOLIO_BATCHES", b.ID.String(), 1); err == nil && b.ClientID != nil {
+		err = m.Meter(c, b.WorkspaceID, "PARTNER_API", b.ID.String(), 1)
+	}
+	if err != nil {
+		return out, err
+	}
 	c.Audit("batch.imported", "batch", b.ID, map[string]any{"digest": b.Digest, "rows": b.RowsTotal, "invalid": b.RowsInvalid})
 	return out, nil
 }

@@ -209,3 +209,23 @@ func (m *Module) Drop(c *core.C, id ids.ID, reason string) (x Charge, refund boo
 	}
 	return x, true, m.tell(c, x, "A cancelled booking may need a refund", "cancelled")
 }
+
+// Payer names the acting workspace as a payer with its own wallet.
+func (m *Module) Payer(c *core.C, account, workspace ids.ID, email, currency string) (professionalpay.Payer, error) {
+	var kind string
+	var firm *ids.ID
+	if ok, err := c.Scan([]any{&kind, &firm}, `SELECT kind,firm_id FROM workspaces WHERE id=$1`, workspace); err != nil || !ok {
+		return professionalpay.Payer{}, errors.Join(err, core.Missing("workspace"))
+	}
+	p := engagements.Party{Domain: platform.DomainProfessionalServices, ID: account}
+	if kind == "FIRM" {
+		p.Org = workspace
+	}
+	by, h, err := paying(c, p)
+	if err != nil {
+		return by, err
+	}
+	w, err := m.wallet(c, h, currency)
+	by.Wallet, by.Email = w.Wallet, email
+	return by, err
+}
