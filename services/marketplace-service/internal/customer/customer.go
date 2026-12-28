@@ -59,6 +59,10 @@ type Deps struct {
 	// Artisans reads the Provider directory and manages signed goods commitments.
 	Artisans      *httpx.Client
 	Notifications *httpx.Client
+	// Professionals is Professional Services, for customers who hire there.
+	Professionals *httpx.Client
+	// Properties is Property Operations, which holds property passports.
+	Properties *httpx.Client
 }
 
 type svc struct {
@@ -95,6 +99,18 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 			}
 		}
 	}
+	if l := rt.Cfg.Loader; l != nil && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
+		if u := l.String("PROFESSIONAL_SERVICES_SERVICE_URL", ""); u != "" {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.ProfessionalServicesService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 2, MaxResponseBytes: 8 << 20}); err == nil {
+				d.Professionals = c
+			}
+		}
+		if u := l.String("PROPERTY_OPERATIONS_SERVICE_URL", ""); u != "" {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PropertyOperationsService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 2, MaxResponseBytes: 8 << 20}); err == nil {
+				d.Properties = c
+			}
+		}
+	}
 	return NewWith(rt, d)
 }
 
@@ -113,10 +129,12 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		Public: func(r chi.Router) {
 			r.Get("/listings", s.search)
 			r.Get("/listings/{id}", s.listing)
+			r.Get("/listings/{id}/passport", s.listingPassport)
 			r.Post("/listings/{id}/views", listingOperation("BUSINESS", s.view))
 			r.Get("/managers", s.searchManagers)
 			r.Get("/managers/{id}", s.getManager)
 			r.Get("/artisans", s.searchArtisans)
+			r.Route("/professional-services", func(r chi.Router) { s.professionals().Mount(r, true) })
 			r.Get("/catalogue/services/{id}/slots", s.bookingList(true))
 			r.Get("/catalogue/services", s.catalogueServices)
 			r.Get("/catalogue/services/{id}", s.catalogueServices)
@@ -328,6 +346,9 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Post("/checkouts/{id}/cancel", listingOperation("BUSINESS", s.cancel))
 			r.Post("/checkouts/{id}/review", listingOperation("BUSINESS", s.review))
 			r.Post("/listings/{id}/reports", listingOperation("OWNER", s.reportListing))
+			r.Get("/passports/{grant_id}", s.sharedPassport)
+			r.Get("/passports/{grant_id}/components/{component_id}/report", s.sharedPassportReport)
+			r.Route("/professional-services/client", func(r chi.Router) { s.professionals().Mount(r, false) })
 		},
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			subscribeSourceChanges(ctx, rt, conn)
@@ -1168,7 +1189,7 @@ func (s *svc) sweep(ctx context.Context) error {
 		errs = append(errs, err)
 	}
 	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx))
-	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx))
+	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx), s.professionals().Finish(ctx))
 	return errors.Join(errs...)
 }
 

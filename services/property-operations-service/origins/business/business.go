@@ -8,16 +8,20 @@ import (
 	"fmt"
 	"log/slog"
 	"sync/atomic"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/app"
 	origin "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/config"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/workers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/professionalclient"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
+	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -44,7 +48,7 @@ func NewAPI(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, log 
 	if log != nil {
 		log.Info("Business API bound", "origin", platform.BusinessOperationsService, "schema", Schema)
 	}
-	return &API{router: a.Router}, nil
+	return &API{router: a.Router, professionals: a.Professionals}, nil
 }
 
 // Worker is single-use. Only the Property Operations worker calls Run after
@@ -56,6 +60,35 @@ type Worker struct {
 	log     *slog.Logger
 	started atomic.Bool
 	broker  atomic.Pointer[jetstream.Conn]
+}
+
+// FinishProfessionalPayments completes payments whose payer closed the app.
+// It is one run of the worker.
+func (w *Worker) FinishProfessionalPayments(ctx context.Context) error {
+	g, err := w.professionals()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	return g.Finish(ctx)
+}
+
+func (w *Worker) professionals() (g professionalclient.Gateway, err error) {
+	service, payment := w.loader.String("PROFESSIONAL_SERVICES_SERVICE_URL", ""), w.loader.String("PAYMENT_SERVICE_URL", "")
+	if service == "" || payment == "" {
+		return g, w.loader.Err()
+	}
+	identity, err := serviceauth.LoadIdentity(w.loader, platform.BusinessOperationsService)
+	if err != nil {
+		return g, err
+	}
+	g.Now = time.Now
+	g.Professionals, err = httpx.NewClient(httpx.ClientConfig{BaseURL: service, Tokens: identity.Signer, Audience: string(platform.ProfessionalServicesService), Timeout: 8 * time.Second})
+	if err == nil {
+		g.Payment, err = httpx.NewClient(httpx.ClientConfig{BaseURL: payment, Tokens: identity.Signer, Audience: string(platform.PaymentService), Timeout: 8 * time.Second})
+	}
+	return g, err
 }
 
 func NewWorker(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, log *slog.Logger) (*Worker, error) {

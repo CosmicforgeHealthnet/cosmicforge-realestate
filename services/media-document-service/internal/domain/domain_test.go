@@ -95,6 +95,13 @@ func TestDetectMIME(t *testing.T) {
 		{[]byte("#!/bin/sh\n"), "application/x-executable", true},
 		{[]byte("PK\x03\x04"), "application/zip", true},
 		{[]byte("hello"), "", false},
+		{[]byte("AC1032\x00\x00"), MimeDWG, false},
+		{[]byte("ACME drawings"), "", false},
+		{[]byte("  0\r\nSECTION\r\n  2\r\nHEADER\r\n"), MimeDXF, false},
+		{[]byte("999\nmade by hand\n0\nSECTION\n2\nHEADER\n"), MimeDXF, false},
+		{[]byte("AutoCAD Binary DXF\r\n\x1a\x00\x00"), MimeDXF, false},
+		{[]byte("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('x'),'2;1');\nFILE_SCHEMA(('IFC4'));\n"), MimeIFC, false},
+		{[]byte("ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\n"), "", false},
 	}
 	for _, c := range cases {
 		m, e := DetectMIME(c.head)

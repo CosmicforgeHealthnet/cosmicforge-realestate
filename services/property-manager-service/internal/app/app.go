@@ -116,7 +116,7 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 
 // Routes is the full route registry.
 func (s *Service) Routes() []api.Route {
-	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes(), s.Notify.Routes(), s.Trust.Routes(), s.Providers.Routes())
+	return concat(s.Identity.Routes(), s.Firms.Routes(), s.Verification.Routes(), s.Catalogue.Routes(), s.Appointments.Routes(), s.Delegation.Routes(), s.Commands.Routes(), s.Fieldwork.Routes(), s.Reports.Routes(), s.Fees.Routes(), s.Workspace.Routes(), s.Communication.Routes(), s.Notify.Routes(), s.Trust.Routes(), s.Providers.Routes(), s.Providers.ClientRoutes())
 }
 
 // Events is the full produced-event catalogue.

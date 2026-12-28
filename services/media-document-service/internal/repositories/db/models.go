@@ -189,10 +189,12 @@ type StorageObject struct {
 }
 
 type UploadSession struct {
-	UploadID    ids.ID
-	MediaID     ids.ID
-	Status      string
-	ExpiresAt   time.Time
-	CreatedAt   time.Time
-	CompletedAt *time.Time
+	UploadID        ids.ID
+	MediaID         ids.ID
+	Status          string
+	ExpiresAt       time.Time
+	CreatedAt       time.Time
+	CompletedAt     *time.Time
+	PartSize        *int64
+	StorageUploadID *string
 }

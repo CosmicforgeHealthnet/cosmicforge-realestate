@@ -52,3 +52,4 @@ dump.rdb
 scripts/contracts/__pycache__/
 scripts/ci/__pycache__/
 scripts/operations/property_operations/__pycache__/
+__pycache__/

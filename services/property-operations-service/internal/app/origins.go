@@ -109,6 +109,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit
 			pools.close()
 		}
 		a.WorkerLoops = []func(context.Context) error{ownerWorker.Run, businessWorker.Run}
+		finishProfessionalPayments(rt, &a, ownerWorker, businessWorker)
 		rt.AdditionalReadiness = append(rt.AdditionalReadiness,
 			health.Check{Name: "owner_broker", Fn: ownerWorker.WorkerReady},
 			health.Check{Name: "business_broker", Fn: businessWorker.Ready})
@@ -145,6 +146,8 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit
 		mount(r)
 		mountFeatureViews(r, rt, personal, enterprise)
 		mountWorkspaceImport(r, rt, ownerCase, businessCase)
+		mountProfessionals(r, personal, "/api/v1/owner"+professionalWork)
+		mountProfessionals(r, enterprise, "/api/v1/business"+professionalWork)
 		mountOrigin(r, personal, "/api/v1/owner", "/internal/v1/owner")
 		mountOrigin(r, enterprise, "/api/v1/business", "/api/v1/business-operations", "/internal/v1/business-supply", "/webhooks/v1/business-channels")
 		r.Get("/api/v1/owner/.well-known/jwks.json", func(w http.ResponseWriter, r *http.Request) {

@@ -229,3 +229,51 @@ func (m *Module) Payer(c *core.C, account, workspace ids.ID, email, currency str
 	by.Wallet, by.Email = w.Wallet, email
 	return by, err
 }
+
+// Collection is a started payment as its payer's service must finish it.
+type Collection struct {
+	professionalpay.Terms
+	State       string     `json:"state"`
+	Party       ids.ID     `json:"party_id"`
+	PartyOrg    *ids.ID    `json:"party_org"`
+	PartyDomain string     `json:"party_domain"`
+	Intent      *ids.ID    `json:"intent_id"`
+	Allocation  *ids.ID    `json:"allocation_id"`
+	Checked     *time.Time `json:"checked_at"`
+}
+
+func (m *Module) collection(c *core.C, x Charge, v engagements.Mandate) (Collection, error) {
+	if x.AuthorityUntil == nil || v.PartyID == nil {
+		return Collection{}, core.Refuse("CHARGE_NOT_COLLECTING", "No payment was started for this charge.")
+	}
+	t, err := m.exact(c, x, v)
+	return Collection{Terms: t, State: x.State, Party: *v.PartyID, PartyOrg: v.PartyOrg, PartyDomain: v.PartyDomain, Intent: x.IntentID, Allocation: x.AllocationID, Checked: x.CheckedAt}, err
+}
+
+func (m *Module) oneCollection(c *core.C, p engagements.Party) (Collection, error) {
+	x, v, err := party(c, p, c.ID("id"))
+	if err != nil {
+		return Collection{}, err
+	}
+	return m.collection(c, x, v)
+}
+
+// openCollections tells a payer's service which payments of its own users
+// it still has to finish, least recently checked first.
+func (m *Module) openCollections(c *core.C) (core.Page[Collection], error) {
+	out := core.Page[Collection]{Items: []Collection{}}
+	list, err := core.All[Charge](c, `charges x WHERE state IN ('COLLECTING','UNKNOWN') AND intent_id IS NOT NULL AND EXISTS(SELECT 1 FROM mandates v WHERE v.id=x.mandate_id AND v.party_domain=ANY($1)) ORDER BY checked_at LIMIT 50`, engagements.Domains(c.P.Service))
+	for _, x := range list {
+		if err != nil {
+			break
+		}
+		var v engagements.Mandate
+		if v, err = core.One[engagements.Mandate](c, "mandate", `mandates WHERE id=$1`, x.MandateID); err == nil {
+			var k Collection
+			if k, err = m.collection(c, x, v); err == nil {
+				out.Items = append(out.Items, k)
+			}
+		}
+	}
+	return out, err
+}

@@ -150,11 +150,11 @@ func (m *Module) check(c *core.C, p engagements.Party, in *Input) error {
 	return nil
 }
 
-// files reads the documents that the issuer uploaded in its own service.
+// files reads the documents that the issuer uploaded.
 func (m *Module) files(c *core.C, p engagements.Party, in Input) ([]Document, error) {
 	out := []Document{}
 	for _, d := range in.Documents {
-		f, err := c.File(d.MediaID, p.Domain, p.ID, p.Org)
+		f, err := p.File(c, d.MediaID)
 		if err != nil {
 			return nil, err
 		}

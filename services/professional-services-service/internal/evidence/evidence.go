@@ -151,13 +151,9 @@ func (m *Module) own(c *core.C, in FileInput) (core.File, error) {
 	return c.File(in.MediaID, platform.DomainProfessionalServices, c.P.Account)
 }
 
-// partyFile checks a client's file in the client's own domain, or one the
-// client uploaded here through the private link.
+// partyFile checks a file that the client uploaded here, or one of its own.
 func (m *Module) partyFile(c *core.C, p engagements.Party, in FileInput) (core.File, error) {
-	if p.Domain == "" {
-		return c.File(in.MediaID, platform.DomainProfessionalServices, p.Client)
-	}
-	return c.File(in.MediaID, p.Domain, p.ID, p.Org)
+	return p.File(c, in.MediaID)
 }
 
 func (m *Module) provide(c *core.C, i Item, in FileInput, f core.File, source, by string) (Item, error) {
@@ -669,51 +665,19 @@ type Detail struct {
 	Versions []Version `json:"versions"`
 }
 
-// UploadInput announces a file an off-platform client will upload.
-type UploadInput struct {
-	Filename  string `json:"filename" schema:"required,min=1,max=200"`
-	MIME      string `json:"mime_type" schema:"required,max=100"`
-	SizeBytes int64  `json:"size_bytes" schema:"required,min=1"`
-	SHA256    string `json:"checksum_sha256" schema:"required,min=64,max=64"`
-}
-
-// Upload is where the client sends the bytes.
-type Upload struct {
-	MediaID ids.ID            `json:"media_id"`
-	URL     string            `json:"url"`
-	Method  string            `json:"method"`
-	Headers map[string]string `json:"headers"`
-}
-
-func (m *Module) startUpload(c *core.C, in engagements.WithToken[UploadInput]) (Upload, error) {
+func (m *Module) startUpload(c *core.C, in engagements.WithToken[engagements.UploadInput]) (engagements.Upload, error) {
 	p, err := engagements.FromToken(c, in.Token)
 	if err != nil {
-		return Upload{}, err
+		return engagements.Upload{}, err
 	}
 	i, _, err := forParty(c, p, c.ID("id"), false)
 	if err != nil {
-		return Upload{}, err
+		return engagements.Upload{}, err
 	}
 	if i.RequestedFrom != "CLIENT" {
-		return Upload{}, apperrors.PermissionDenied("This document was not requested from you.")
+		return engagements.Upload{}, apperrors.PermissionDenied("This document was not requested from you.")
 	}
-	var out struct {
-		Media  core.File `json:"media"`
-		Upload Upload    `json:"upload"`
-	}
-	class := "DOCUMENT"
-	if strings.HasPrefix(in.Input.MIME, "image/") {
-		class = "IMAGE"
-	}
-	body := map[string]any{"owner": map[string]any{"owner_domain": platform.DomainProfessionalServices, "owner_type": "CLIENT", "owner_id": p.Client}, "media_class": class, "filename": in.Input.Filename, "mime_type": in.Input.MIME, "size_bytes": in.Input.SizeBytes, "checksum_sha256": in.Input.SHA256, "access_classification": "PRIVATE"}
-	if class == "DOCUMENT" {
-		body["document_type"] = "CLIENT_EVIDENCE"
-	}
-	if err = c.E.Call(c, core.Remote{Client: c.E.RT.Media, Name: "Media & Document", Method: http.MethodPost, Path: "/internal/v1/media/uploads", Key: "client-upload:" + i.ID.String() + ":" + in.Input.SHA256, Body: body}, &out); err != nil {
-		return Upload{}, httpx.ToAppError(err)
-	}
-	out.Upload.MediaID = out.Media.ID
-	return out.Upload, nil
+	return engagements.StartUpload(c, p, in.Input)
 }
 
 // Finished tells Media that an off-platform client's upload is complete.
@@ -726,18 +690,8 @@ func (m *Module) finishUpload(c *core.C, in engagements.WithToken[Finished]) (co
 	if err != nil {
 		return core.None{}, err
 	}
-	var f core.File
-	path := "/internal/v1/media/" + url.PathEscape(in.Input.MediaID.String())
-	if err = c.E.Call(c, core.Remote{Client: c.E.RT.Media, Name: "Media & Document", Method: http.MethodGet, Path: path}, &f); err != nil {
-		return core.None{}, httpx.ToAppError(err)
-	}
-	if f.OwnerID != p.Client {
-		return core.None{}, core.ErrFile
-	}
-	if err = c.E.Call(c, core.Remote{Client: c.E.RT.Media, Name: "Media & Document", Method: http.MethodPost, Path: path + "/complete", Key: "client-complete:" + in.Input.MediaID.String(), Body: map[string]any{}}, nil); err != nil {
-		return core.None{}, httpx.ToAppError(err)
-	}
-	return core.None{}, nil
+	_, err = engagements.FinishUpload(c, p, in.Input.MediaID)
+	return core.None{}, err
 }
 
 // Decision is an Admin finding about one file or report.

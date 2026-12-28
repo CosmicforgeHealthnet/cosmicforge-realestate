@@ -43,15 +43,15 @@ type Runtime struct {
 	// BodyLimit raises MaxBody for a service that itself bounds the routes
 	// that do not need more.
 	BodyLimit int64
-	Cfg      *Config
-	Log      *slog.Logger
-	Pool     *pgxpool.Pool
-	Idem     *idempotency.Store
-	Outbox   *outbox.Store
-	Audit    *audit.Recorder
-	Health   *health.Handler
-	Accounts *Accounts
-	Business *httpx.Client
+	Cfg       *Config
+	Log       *slog.Logger
+	Pool      *pgxpool.Pool
+	Idem      *idempotency.Store
+	Outbox    *outbox.Store
+	Audit     *audit.Recorder
+	Health    *health.Handler
+	Accounts  *Accounts
+	Business  *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
 	// Media is media-document-service (nil when not configured).

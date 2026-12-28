@@ -40,7 +40,7 @@
     "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
   },
   "activated": false,
-  "current_compose_sha256": "258b3cd1b9ebad9143f329958256e63a56bcaa39a3ebe0f4d7ae8e292e8a7417",
+  "current_compose_sha256": "7619e0af317bc843e0d216689334e1e43b2a8745805bccd0b9eae739674b7ba3",
   "current_env_template_sha256": "e65879d1f0add06cb0fb6301141fcc5135d226a68ed0dbfdca237470dab83bb3",
   "evidence_plan": {
     "mixed_release_allowed": false,

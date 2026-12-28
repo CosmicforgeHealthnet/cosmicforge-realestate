@@ -92,7 +92,7 @@ func init() {
 		})
 		return slices.Concat(
 			header[DesignData]("DESIGN", "design", nil),
-			kindOf[Drawing]{kase: "DESIGN", path: "drawings", kind: "DRAWING", summary: "a drawing or model revision", proof: true, check: func(c *core.C, k Case, v *Drawing) error {
+			kindOf[Drawing]{kase: "DESIGN", path: "drawings", kind: "DRAWING", summary: "a drawing or model revision", proof: true, proven: inFormat, check: func(c *core.C, k Case, v *Drawing) error {
 				dup, err := c.Exists(`case_entries WHERE mandate_id=$1 AND kind='DRAWING' AND data->>'number'=$2 AND data->>'revision'=$3 AND state<>'REMOVED' AND id IS DISTINCT FROM $4`, k.MandateID, v.Number, v.Revision, c.ID("entry_id"))
 				if err != nil {
 					return err
@@ -372,4 +372,19 @@ func assessPlanning(f File) (r Result) {
 	r.Computed = out
 	r.judge("PERMITTED", "NOT_PERMITTED")
 	return r
+}
+
+// formats are the content types that Media finds in a file of each format.
+var formats = map[string][]string{
+	"PDF": {"application/pdf"}, "IMAGE": {"image/jpeg", "image/png", "image/webp", "image/heic"},
+	"DWG": {"image/vnd.dwg"}, "DXF": {"image/vnd.dxf"}, "IFC": {"application/x-step"},
+}
+
+// inFormat finds the drawing itself among the attached files.
+func inFormat(c *core.C, v Drawing, evidence []ids.ID) error {
+	ok, err := c.Exists(`evidence_items WHERE id=ANY($1) AND mime_type=ANY($2)`, evidence, formats[v.Format])
+	if err == nil && !ok {
+		err = core.Bad("DRAWING_FILE_MISSING", "Attach the file of this revision in the stated format.")
+	}
+	return err
 }

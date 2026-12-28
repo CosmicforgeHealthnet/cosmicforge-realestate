@@ -90,6 +90,16 @@ paths:
                       rejection_reason: {type: [string, "null"]}
                       updated_at: {type: string, format: date-time}
         "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/media/{media_id}/upload-parts:
+    post:
+      operationId: nextUploadParts
+      summary: What storage has of an upload in parts, and links for the next missing parts
+      parameters: [{$ref: "#/components/parameters/MediaID"}]
+      responses:
+        "200": {$ref: "#/components/responses/Parts"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /internal/v1/media/{media_id}/complete:
     post:
       operationId: completeUpload
@@ -243,10 +253,20 @@ components:
             properties:
               data:
                 type: object
-                required: [media, upload]
+                required: [media]
+                oneOf: [{required: [upload]}, {required: [parts]}]
                 properties:
                   media: {$ref: "#/components/schemas/Media"}
                   upload: {$ref: "#/components/schemas/SignedURL"}
+                  parts: {$ref: "#/components/schemas/Parts"}
+    Parts:
+      description: Progress of an upload in parts.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: {$ref: "#/components/schemas/Parts"}
     Download:
       description: Signed download URL.
       content:
@@ -278,14 +298,34 @@ components:
       type: object
       required: [media_class, filename, mime_type, size_bytes, checksum_sha256]
       properties:
-        media_class: {enum: [IMAGE, VIDEO, DOCUMENT, VERIFICATION_DOCUMENT]}
+        media_class: {enum: [IMAGE, VIDEO, DOCUMENT, VERIFICATION_DOCUMENT, DESIGN_MODEL]}
         filename: {type: string, maxLength: 255}
-        mime_type: {type: string, description: "IMAGE: image/jpeg|png|webp|heic (15 MiB); VIDEO: video/mp4 (200 MiB); DOCUMENT and VERIFICATION_DOCUMENT: application/pdf, image/jpeg, image/png (25/15 MiB)"}
+        mime_type: {type: string, description: "IMAGE: image/jpeg|png|webp|heic (15 MiB); VIDEO: video/mp4 (200 MiB); DOCUMENT and VERIFICATION_DOCUMENT: application/pdf, image/jpeg, image/png (25/15 MiB); DESIGN_MODEL: image/vnd.dwg (.dwg), image/vnd.dxf (.dxf), application/x-step (.ifc), application/pdf (500 MiB)"}
         size_bytes: {type: integer, minimum: 1}
         checksum_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
         access_classification: {$ref: "#/components/schemas/Classification"}
         document_type: {type: string, description: Required for DOCUMENT and VERIFICATION_DOCUMENT.}
         title: {type: string, maxLength: 200}
+        resumable: {type: boolean, default: false, description: "Send the file in parts, which may continue after a broken connection for 24 hours. The answer then holds `parts` in place of `upload`; ask `/{media_id}/upload-parts` for links."}
+    Parts:
+      type: object
+      required: [part_size_bytes, part_count, received, next, expires_at]
+      properties:
+        part_size_bytes: {type: integer}
+        part_count: {type: integer}
+        received: {type: array, items: {type: integer}, description: Parts that storage already has with the right length.}
+        next:
+          type: array
+          description: Links for the next missing parts, at most 20. Ask again for more, or when a link has expired.
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/SignedURL"}
+              - type: object
+                required: [number, size_bytes]
+                properties:
+                  number: {type: integer}
+                  size_bytes: {type: integer}
+        expires_at: {type: string, format: date-time}
     SignedURL:
       type: object
       required: [url, method, expires_at]
@@ -305,7 +345,7 @@ components:
         owner_domain: {$ref: "#/components/schemas/Domain"}
         owner_type: {type: string}
         owner_id: {$ref: "#/components/schemas/UUIDv7"}
-        media_class: {enum: [IMAGE, VIDEO, DOCUMENT, VERIFICATION_DOCUMENT]}
+        media_class: {enum: [IMAGE, VIDEO, DOCUMENT, VERIFICATION_DOCUMENT, DESIGN_MODEL]}
         filename: {type: string}
         mime_type: {type: string}
         size_bytes: {type: integer}

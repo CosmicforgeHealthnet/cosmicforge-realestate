@@ -28,6 +28,20 @@ archives and type/extension mismatches are rejected.
 | VIDEO | mp4 | 200 MiB | PUBLIC, PRIVATE, DOMAIN_RESTRICTED (PRIVATE) |
 | DOCUMENT | pdf, jpeg, png | 25 MiB | PRIVATE, DOMAIN_RESTRICTED, ADMIN_RESTRICTED (PRIVATE) |
 | VERIFICATION_DOCUMENT | pdf, jpeg, png | 15 MiB | DOMAIN_RESTRICTED, ADMIN_RESTRICTED (ADMIN_RESTRICTED) |
+| DESIGN_MODEL | dwg, dxf, ifc, pdf | 500 MiB | PRIVATE, DOMAIN_RESTRICTED, ADMIN_RESTRICTED (PRIVATE) |
+
+Drawings and models are stored and handed out; the service never opens or
+converts them. Viewers and converters run outside, on the caller's side.
+
+With `resumable: true` a file is sent in parts of 8 MiB within 24 hours.
+`POST .../{media_id}/upload-parts` says which parts storage has and signs links
+for the next missing ones, so a client continues after a broken connection. The
+parts are joined on completion and the whole file is then scanned and compared
+with the declared SHA-256. Parts of abandoned uploads are removed by the worker.
+
+`clamd` refuses streams above its `StreamMaxLength` (25 to 100 MiB by default,
+by version). Set it, `MaxScanSize` and `MaxFileSize` to at least the largest
+class limit; until then larger files end as `REJECTED` with `SCAN_FAILED`.
 
 Size limits are configurable (`MEDIA_MAX_BYTES_<CLASS>`). Storage keys are generated
 server-side (`<domain>/<class>/<yyyy>/<mm>/<media_id>`); filenames are sanitized display

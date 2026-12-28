@@ -60,6 +60,15 @@ var callerDomains = map[platform.Service][]platform.Domain{
 	platform.PropertyManagerService:    {platform.DomainPropertyManager},
 }
 
+// Domains are the user domains a service speaks for.
+func Domains(s platform.Service) []string {
+	out := []string{}
+	for _, d := range callerDomains[s] {
+		out = append(out, string(d))
+	}
+	return out
+}
+
 // Sources are the services whose users can be clients.
 var Sources = core.From(platform.MarketplaceService, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService, platform.PropertyManagerService)
 
@@ -68,6 +77,11 @@ func FromService(c *core.C) (Party, error) {
 	d := c.P.Delegated
 	for _, ok := range callerDomains[c.P.Service] {
 		if d.ActorDomain == ok && !d.ActorID.IsZero() {
+			// A manager has no authority of their own. The signed organisation is
+			// the live management mandate, which also owns the records.
+			if ok == platform.DomainPropertyManager && d.OrganizationID.IsZero() {
+				return Party{}, core.Denied("MANAGEMENT_MANDATE_REQUIRED", "A manager acts under a current management mandate.")
+			}
 			return Party{Domain: d.ActorDomain, ID: d.ActorID, Org: d.OrganizationID}, nil
 		}
 	}

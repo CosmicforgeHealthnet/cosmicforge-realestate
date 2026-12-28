@@ -1086,6 +1086,183 @@
         }
       }
     },
+    "/internal/v1/professionals/charges/{id}": {
+      "get": {
+        "summary": "One exact charge of an issued invoice",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_charges_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/charges/{id}/answer": {
       "post": {
         "summary": "Approve or decline one exact charge; approval pays nothing",
@@ -1298,6 +1475,135 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/professionals/charges/{id}/collection": {
+      "get": {
+        "summary": "One started payment of the caller's user",
+        "tags": [
+          "Invoices and payments"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_charges_id_collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "agreement_digest": {
+                          "type": "string"
+                        },
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "authority_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "charge_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "invoice_number": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/internal/v1/professionals/charges/{id}/dispute": {
@@ -1945,6 +2251,136 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/professionals/collections": {
+      "get": {
+        "summary": "Started payments that the calling service has to finish",
+        "tags": [
+          "Invoices and payments"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_collections",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "agreement_digest": {
+                                "type": "string"
+                              },
+                              "allocation_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "authority_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "charge_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "checked_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "component": {
+                                "type": "string"
+                              },
+                              "country": {
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "intent_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "invoice_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "invoice_number": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "party_domain": {
+                                "type": "string"
+                              },
+                              "party_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "party_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service."
       }
     },
     "/internal/v1/professionals/commercial/gates": {
@@ -4524,6 +4960,403 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/professionals/files": {
+      "post": {
+        "summary": "Start to upload a file for professional work",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_files",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "headers": {
+                          "type": "object"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "nullable": true,
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "next": {
+                              "items": {
+                                "properties": {
+                                  "expires_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "size_bytes": {
+                                    "type": "integer"
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "part_count": {
+                              "type": "integer"
+                            },
+                            "part_size_bytes": {
+                              "type": "integer"
+                            },
+                            "received": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "checksum_sha256": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "filename": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "resumable": {
+                    "type": "boolean"
+                  },
+                  "size_bytes": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "filename",
+                  "mime_type",
+                  "size_bytes",
+                  "checksum_sha256"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/files/{media_id}": {
+      "get": {
+        "summary": "Whether my uploaded file has been scanned",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_files_media_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/files/{media_id}/complete": {
+      "post": {
+        "summary": "Say that all parts of my file were sent",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_files_media_id_complete",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/files/{media_id}/parts": {
+      "get": {
+        "summary": "Parts of my upload that are still missing, with links",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_files_media_id_parts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "next": {
+                          "items": {
+                            "properties": {
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "headers": {
+                                "type": "object"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "type": "integer"
+                              },
+                              "size_bytes": {
+                                "type": "integer"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "part_count": {
+                          "type": "integer"
+                        },
+                        "part_size_bytes": {
+                          "type": "integer"
+                        },
+                        "received": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/internal/v1/professionals/holds": {

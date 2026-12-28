@@ -370,10 +370,16 @@ func (w *world) mediaReply(c domaintest.Call) (int, any) {
 	defer w.mu.Unlock()
 	if parts[0] == "uploads" {
 		id := ids.New().String()
-		w.media[id] = map[string]any{"owner_id": c.Body["owner"].(map[string]any)["owner_id"], "checksum_sha256": c.Body["checksum_sha256"]}
+		w.media[id] = map[string]any{"owner_id": c.Body["owner"].(map[string]any)["owner_id"], "checksum_sha256": c.Body["checksum_sha256"], "mime_type": c.Body["mime_type"], "request": c.Body}
+		if c.Body["resumable"] == true {
+			return 201, map[string]any{"media": map[string]any{"media_id": id}, "parts": map[string]any{"part_size_bytes": 8 << 20, "part_count": 3, "received": []int{}, "next": []any{}, "expires_at": w.RT.Now().Add(time.Hour)}}
+		}
 		return 201, map[string]any{"media": map[string]any{"media_id": id}, "upload": map[string]any{"url": "https://media.test/put/" + id, "method": "PUT"}}
 	}
 	if len(parts) == 2 {
+		if parts[1] == "upload-parts" {
+			return 200, map[string]any{"part_size_bytes": 8 << 20, "part_count": 3, "received": []int{1, 3}, "next": []any{map[string]any{"number": 2, "size_bytes": 8 << 20, "url": "https://media.test/part/2", "method": "PUT", "expires_at": w.RT.Now().Add(time.Hour)}}, "expires_at": w.RT.Now().Add(time.Hour)}
+		}
 		if parts[1] == "download-url" {
 			return 200, map[string]any{"url": "https://media.test/get/" + parts[0], "method": "GET", "expires_at": w.RT.Now().Add(5 * time.Minute)}
 		}

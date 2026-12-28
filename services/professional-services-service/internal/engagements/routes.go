@@ -96,13 +96,14 @@ func BothX[In, X, Out any](path, summary string, pre func(*core.C, Party, In) (X
 			if err != nil {
 				return out, err
 			}
-			return out, c.InTx(func() error {
+			err = c.InTx(func() error {
 				// The link may have been withdrawn while other services answered.
 				if p, err = FromToken(c, in.Token); err == nil {
 					out, err = fn(c, p, in.Input, x)
 				}
 				return err
 			})
+			return out, err
 		}, append(slices.Clone(opts), core.Anonymous())...),
 	}
 }
@@ -154,7 +155,7 @@ func (m *Module) Routes() []core.Route {
 		}
 		return m.detail(c, r, true)
 	}
-	out := slices.Concat(core.Tagged("Clients and leads",
+	out := slices.Concat(fileRoutes(), core.Tagged("Clients and leads",
 		core.Get("/clients", "client.view", "List clients", filter[Client]("clients", ""), state, core.Paging()),
 		core.Get("/clients/{id}", "client.view", "One client", func(c *core.C) (Client, error) { return core.Own[Client](c, "clients", "client", c.ID("id")) }),
 		core.Post("/clients", "client.manage", "Add an off-platform client; no platform identity is created", m.createClient, core.Status(201)),

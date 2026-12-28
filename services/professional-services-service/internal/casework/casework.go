@@ -278,6 +278,7 @@ type kindOf[T any] struct {
 	kase, path, kind, summary string
 	proof                     bool // needs at least one document
 	check                     func(c *core.C, k Case, v *T) error
+	proven                    func(c *core.C, v T, evidence []ids.ID) error // whether the documents fit the record
 	severity                  func(T) string
 	added                     func(c *core.C, m *Module, k Case, e Entry, v T) error
 }
@@ -308,6 +309,11 @@ func (d kindOf[T]) routes(m *Module) []core.Route {
 		}
 		if err := proofs(c, k, in.EvidenceIDs); err != nil {
 			return err
+		}
+		if d.proven != nil {
+			if err := d.proven(c, in.Data, in.EvidenceIDs); err != nil {
+				return err
+			}
 		}
 		if d.check == nil {
 			return nil

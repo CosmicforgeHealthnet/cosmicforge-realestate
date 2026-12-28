@@ -493,6 +493,9 @@ func TestPS22DesignEngineeringRevisionControl(t *testing.T) {
 	dwg := func(rev, note string) obj {
 		return obj{"number": "S-101", "revision": rev, "title": "Roof beam", "discipline": "STRUCTURE", "kind": "DRAWING", "format": "PDF", "release": "ISSUED_FOR_CONSTRUCTION", "change_note": note}
 	}
+	model := dwg("A", "")
+	model["format"] = "IFC"
+	lead.refused(422, "DRAWING_FILE_MISSING", "POST", "/cases/"+k+"/drawings", obj{"data": model, "evidence_ids": []string{pdf}})
 	d1 := lead.record(k, "drawings", dwg("A", ""), ev(pdf))
 	lead.refused(409, "REVISION_EXISTS", "POST", "/cases/"+k+"/drawings", obj{"data": dwg("A", ""), "evidence_ids": []string{pdf}})
 	rec := "/cases/" + k + "/records/"

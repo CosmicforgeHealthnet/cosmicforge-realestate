@@ -193,6 +193,11 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	first, second := charge(d, 0), charge(d, 1)
 	path := "/charges/" + first["id"].(string)
 	stranger.refused(404, "CHARGE_NOT_FOUND", "POST", path+"/answer", approve(first, true))
+	stranger.refused(404, "CHARGE_NOT_FOUND", "GET", path, nil)
+	if x := buyer.ok("GET", path, nil); x["digest"] != first["digest"] || x["state"] != "PROPOSED" {
+		t.Fatalf("charge %v", x)
+	}
+	buyer.refused(409, "CHARGE_NOT_COLLECTING", "GET", path+"/collection", nil)
 	buyer.refused(409, "CHARGE_NOT_APPROVED", "POST", path+"/payment-terms", nil)
 	buyer.refused(409, "TERMS_CHANGED", "POST", path+"/answer", approve(second, true))
 	buyer.ok("POST", path+"/answer", approve(first, true))
@@ -225,6 +230,18 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	if s := buyer.ok("POST", path+"/payment", report("UNKNOWN", nil))["state"]; s != "UNKNOWN" {
 		t.Fatalf("unknown result: %v", s)
 	}
+	// The payer's service finds what it still has to finish; no other one does.
+	open := func(u *customer) []any { return u.ok("GET", "/collections", nil)["items"].([]any) }
+	if own := open(buyer); len(own) != 1 || own[0].(map[string]any)["charge_id"] != first["id"] || own[0].(map[string]any)["intent_id"] != intent || own[0].(map[string]any)["party_id"] != buyer.id.String() {
+		t.Fatalf("collections %v", own)
+	}
+	if n := len(open(w.customer(platform.IndividualOwnerService))); n != 0 {
+		t.Fatalf("%d foreign collections", n)
+	}
+	stranger.refused(404, "CHARGE_NOT_FOUND", "GET", path+"/collection", nil)
+	if k := buyer.ok("GET", path+"/collection", nil); k["amount_minor"].(float64) != 1000000 || k["state"] != "UNKNOWN" {
+		t.Fatalf("collection %v", k)
+	}
 	buyer.refused(422, "ALLOCATION_REQUIRED", "POST", path+"/payment", report("ALLOCATED", nil))
 	_, foreign := pay.pays(second["id"].(string), 4000000, 4000000)
 	buyer.refused(409, "PAYMENT_MISMATCH", "POST", path+"/payment", report("ALLOCATED", foreign))
@@ -232,6 +249,10 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	buyer.ok("POST", path+"/payment", report("ALLOCATED", allocation))
 	if paid["state"] != "PAID" || paid["net_minor"].(float64) != 950000 || law.ok("GET", "/invoices/"+id, nil)["state"] != "PARTIALLY_PAID" {
 		t.Fatalf("paid %v", paid)
+	}
+
+	if n := len(open(buyer)); n != 0 {
+		t.Fatalf("%d collections after the payment", n)
 	}
 
 	// The second charge was never approved: paying the first moved nothing else.

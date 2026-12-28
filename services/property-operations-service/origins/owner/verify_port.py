@@ -22,7 +22,8 @@ COMPOSITION = {
 }
 ADDITIONS = {"owner.go", "tests/propertyfixture/view.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
              "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go",
-             "internal/http/routes_passport.go", "internal/usecases/passport.go"}
+             "internal/http/routes_passport.go", "internal/usecases/passport.go",
+             "internal/http/professional_client.go", "internal/usecases/professional_client.go"}
 
 
 def normalize(data):

@@ -293,3 +293,37 @@ func TestPS05OffPlatformUpload(t *testing.T) {
 		t.Fatalf("evidence %v", v)
 	}
 }
+
+// A signed-in client sends a file here; nobody else can use or finish it.
+func TestPS05ClientUploads(t *testing.T) {
+	w := newWorld(t)
+	p := w.signUp("architect")
+	p.qualify("ARCHITECT", "NG")
+	u, other := w.customer(platform.IndividualOwnerService), w.customer(platform.IndividualOwnerService)
+	m := p.engage(u, p.offer("ARCHITECTURAL_DESIGN", "NG"), "ARCHITECTURAL_DESIGN", "NG-LA", nil)
+	doc := items(p.ok("POST", "/mandates/"+m+"/evidence/requests", map[string]any{"from": "CLIENT", "items": []any{map[string]any{"category": "DRAWING", "label": "Old plans", "confidentiality": "STANDARD"}}}))[0].(map[string]any)["id"].(string)
+	in := map[string]any{"filename": "plans.dwg", "mime_type": "image/vnd.dwg", "size_bytes": 20 << 20, "checksum_sha256": strings.Repeat("d", 64), "resumable": true}
+	up := u.ok("POST", "/files", in)
+	id := up["media_id"].(string)
+	sent := w.media[id]["request"].(map[string]any)
+	if sent["media_class"] != "DESIGN_MODEL" || sent["resumable"] != true || sent["access_classification"] != "PRIVATE" || up["parts"].(map[string]any)["part_count"].(float64) != 3 {
+		t.Fatalf("upload %v as %v", up, sent)
+	}
+	other.refused(422, "", "GET", "/files/"+id+"/parts", nil)
+	other.refused(422, "", "POST", "/files/"+id+"/complete", nil)
+	if v := u.ok("GET", "/files/"+id+"/parts", nil); len(v["next"].([]any)) != 1 || len(v["received"].([]any)) != 2 {
+		t.Fatalf("parts %v", v)
+	}
+	u.ok("POST", "/files/"+id+"/complete", nil)
+	if s := u.ok("GET", "/files/"+id, nil)["status"]; s != "READY" {
+		t.Fatalf("status %v", s)
+	}
+	give := map[string]any{"media_id": id, "provenance": "From the builder"}
+	if v := u.ok("POST", "/evidence/"+doc+"/file", give); v["state"] != "PROVIDED" {
+		t.Fatalf("evidence %v", v)
+	}
+	// The same file is of no use to someone else.
+	m2 := p.engage(other, p.offer("ARCHITECTURAL_DESIGN", "NG"), "ARCHITECTURAL_DESIGN", "NG-LA", nil)
+	doc2 := items(p.ok("POST", "/mandates/"+m2+"/evidence/requests", map[string]any{"from": "CLIENT", "items": []any{map[string]any{"category": "DRAWING", "label": "Old plans", "confidentiality": "STANDARD"}}}))[0].(map[string]any)["id"].(string)
+	other.refused(422, "", "POST", "/evidence/"+doc2+"/file", give)
+}

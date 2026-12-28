@@ -2669,7 +2669,25 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/catalogue/services": {
@@ -2807,7 +2825,16 @@
                   "requires_insurance": {
                     "type": "boolean"
                   }
-                }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "professions",
+                  "regulated",
+                  "active",
+                  "changed_by",
+                  "reason"
+                ]
               }
             }
           }
@@ -2893,7 +2920,10 @@
                     "format": "uuid",
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "refund_id"
+                ]
               }
             }
           }
@@ -3029,7 +3059,12 @@
                     "minLength": 5,
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "feature",
+                  "gated",
+                  "reference"
+                ]
               }
             }
           }
@@ -3217,7 +3252,21 @@
                     "nullable": true,
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "description",
+                  "audience",
+                  "country",
+                  "currency",
+                  "price_minor",
+                  "tax_note",
+                  "months",
+                  "limits",
+                  "reference",
+                  "effective_on"
+                ]
               }
             }
           }
@@ -3312,7 +3361,12 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "version",
+                  "enabled",
+                  "reference"
+                ]
               }
             }
           }
@@ -3358,7 +3412,25 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/credential-conflicts/{id}/resolve": {
@@ -3448,7 +3520,11 @@
                     "minLength": 5,
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "decision",
+                  "decision_reference"
+                ]
               }
             }
           }
@@ -3535,7 +3611,12 @@
                     "minLength": 3,
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "mandate_id",
+                  "reason",
+                  "reference"
+                ]
               }
             }
           }
@@ -3650,7 +3731,17 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/institutions/{id}/decision": {
@@ -3760,7 +3851,13 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "version",
+                  "outcome",
+                  "reason",
+                  "decision_reference"
+                ]
               }
             }
           }
@@ -3865,7 +3962,15 @@
                     ],
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "subject_type",
+                  "subject_id",
+                  "action",
+                  "reason",
+                  "decision_reference",
+                  "decision_version"
+                ]
               }
             }
           }
@@ -3911,7 +4016,33 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/learning/courses/{id}/accreditation": {
@@ -4007,7 +4138,13 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "version",
+                  "approve",
+                  "reason",
+                  "decision_reference"
+                ]
               }
             }
           }
@@ -4053,7 +4190,33 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/learning/cpd-claims/{id}/decide": {
@@ -4153,7 +4316,13 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "version",
+                  "outcome",
+                  "reason",
+                  "decision_reference"
+                ]
               }
             }
           }
@@ -4261,7 +4430,17 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "code",
+                  "body",
+                  "profession",
+                  "region",
+                  "required_tenths",
+                  "period_months",
+                  "reference",
+                  "effective_on"
+                ]
               }
             }
           }
@@ -4394,7 +4573,12 @@
                     "minLength": 5,
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "queue",
+                  "id",
+                  "reason"
+                ]
               }
             }
           }
@@ -4482,7 +4666,25 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/payouts/{id}": {
@@ -4638,7 +4840,33 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/quality/complaints": {
@@ -4680,7 +4908,33 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/quality/decisions": {
@@ -4798,7 +5052,15 @@
                     "minimum": 1,
                     "type": "integer"
                   }
-                }
+                },
+                "required": [
+                  "subject_type",
+                  "subject_id",
+                  "subject_version",
+                  "outcome",
+                  "reason",
+                  "decision_reference"
+                ]
               }
             }
           }
@@ -4844,7 +5106,33 @@
             "bearerAuth": []
           }
         ],
-        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER)."
+        "description": "Requires an ACTIVE account with role REVIEWER|SUPERVISOR (financial policies: FINANCE_POLICY_AUTHOR|FINANCE_POLICY_APPROVER).",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/admin/professional-services/quality/protected-reports/{id}": {
@@ -5011,7 +5299,16 @@
                     "format": "uuid",
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "scope",
+                  "target_id",
+                  "effect",
+                  "reason_code",
+                  "reason",
+                  "decision_reference",
+                  "decision_version"
+                ]
               }
             }
           }
@@ -5098,7 +5395,12 @@
                     "format": "uuid",
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "decision_reference",
+                  "target_id",
+                  "lifted_reference"
+                ]
               }
             }
           }

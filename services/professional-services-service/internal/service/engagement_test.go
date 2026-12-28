@@ -22,7 +22,11 @@ type customer struct {
 
 func (w *world) customer(s platform.Service) *customer {
 	d, _ := platform.DomainForService(s)
-	return &customer{w: w, service: s, domain: d, id: ids.New()}
+	u := &customer{w: w, service: s, domain: d, id: ids.New()}
+	if d == platform.DomainPropertyManager {
+		u.org = ids.New() // the management mandate they act under
+	}
+	return u
 }
 
 func (u *customer) do(method, path string, body any) domaintest.Response {
@@ -347,6 +351,12 @@ func TestPS15CalendarConcurrencyAndVisit(t *testing.T) {
 	off := p.offer("BUILDING_INSPECTION", "NG")
 	a, b := w.customer(platform.MarketplaceService), w.customer(platform.PropertyManagerService)
 	ma, mb := p.engage(a, off, "BUILDING_INSPECTION", "NG-LA", nil), p.engage(b, off, "BUILDING_INSPECTION", "NG-LA", nil)
+	// Without a mandate a manager is nobody; under another one they see nothing.
+	ended := *b
+	ended.org = ids.Nil
+	ended.refused(403, "MANAGEMENT_MANDATE_REQUIRED", "GET", "/mandates/"+mb, nil)
+	ended.org = ids.New()
+	ended.refused(404, "MANDATE_NOT_FOUND", "GET", "/mandates/"+mb, nil)
 	day := w.RT.Now().AddDate(0, 0, 3)
 	local := func(h string) string { return day.Format(time.DateOnly) + "T" + h }
 	visit := func(m, at string) map[string]any {
@@ -368,7 +378,7 @@ func TestPS15CalendarConcurrencyAndVisit(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			res[i] = w.ServiceAs(x.u.service, serviceauth.Delegation{ActorDomain: x.u.domain, ActorID: x.u.id}, "POST", "/professionals/bookings/"+x.b["id"].(string)+"/answer", "slot-"+ids.New().String(), map[string]any{"version": x.b["version"], "state": "CONFIRMED", "allows_access": true, "scope": "Ground floor and roof"})
+			res[i] = w.ServiceAs(x.u.service, serviceauth.Delegation{ActorDomain: x.u.domain, ActorID: x.u.id, OrganizationID: x.u.org}, "POST", "/professionals/bookings/"+x.b["id"].(string)+"/answer", "slot-"+ids.New().String(), map[string]any{"version": x.b["version"], "state": "CONFIRMED", "allows_access": true, "scope": "Ground floor and roof"})
 		}()
 	}
 	wg.Wait()

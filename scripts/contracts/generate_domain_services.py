@@ -150,6 +150,9 @@ SERVICES = {
         "routes": [
             ("GET", "/listings", "public", "Search Business supply by default or verified personal listings with source=OWNER.", None, 200),
             ("GET", "/listings/{id}", "public", "Read a Business listing and projected calendar or an Owner publication with a current signed authority check.", None, 200),
+            ("GET", "/listings/{id}/passport", "public", "Verified public records of the property behind a live listing, read from its holder's service now. A record is no guarantee of title.", None, 200),
+            ("GET", "/passports/{grant_id}", "actor", "Read a property passport whose holder gave you access. Access ends with the grant.", None, 200),
+            ("GET", "/passports/{grant_id}/components/{component_id}/report", "actor", "Open the signed report behind a record of a shared passport.", None, 200),
             ("POST", "/listings/{id}/views", "public", "Record a listing view (client UUIDv7 view_id) for delivery to Business funnel analytics.", {"view_id": UUID}, 202),
             ("GET", "/managers", "public", "Search verified property managers projected from property-manager-service (query: region_code, service_code, language, max_from_price_minor, limit). Prices are indicative 'from' prices; Marketplace never authors them.", None, 200),
             ("GET", "/saved-items", "actor", "Read private selections. Fetch current product details before checkout.", None, 200),
@@ -1379,6 +1382,9 @@ SERVICES = {
 }
 
 
+PROFESSIONAL = {}  # (domain, method, path) -> the operation in the registry
+
+
 # Admin's window on Professional Services passes bodies through, so their
 # schemas are read from that service's own generated registry.
 def professional_admin_routes():
@@ -1392,11 +1398,32 @@ def professional_admin_routes():
         op = registry[(method.upper(), "/professionals" + path)]
         body = op.get("request")
         note = " A fresh X-MFA-Code is required." if handler == "decideProfessionals" else ""
+        PROFESSIONAL[("admin", method.upper(), "/professional-services" + path)] = op
         out.append((method.upper(), "/professional-services" + path, "actor", op["summary"] + "." + note, dict(body["properties"]) if body else None, 200))
     return out
 
 
 SERVICES["admin"]["routes"] += professional_admin_routes()
+
+# Client services offer Professional Services through the shared client.
+sys.path.insert(0, str(ROOT / "scripts/professional_services"))
+import client_operations  # noqa: E402
+
+def professional_client_routes(domain, public, client, pays):
+    out = []
+    for method, path, kind, op in client_operations.operations():
+        discover = kind == "Discover"
+        full = (public if discover else client) + path
+        PROFESSIONAL[(domain, method, full)] = op
+        body = op.get("request")
+        out.append((method, full, "public" if discover else "actor", op["summary"] + ".", dict(body["properties"]) if body else None, 200))
+    if pays:
+        out.append(("POST", client + "/charges/{id}/pay", "actor", "Start or resume the payment of one charge you approved. Payment holds the money; repeating this returns the same checkout.", None, 200))
+        out.append(("POST", client + "/charges/{id}/sync-payment", "actor", "Read the payment from Payment and pass its result to the professional's invoice.", None, 200))
+    return out
+
+
+SERVICES["marketplace"]["routes"] += professional_client_routes("marketplace", "/professional-services", "/professional-services/client", True)
 EVENT_DIRS = {"marketplace": "marketplace", "artisan": "artisans", "professional-services": "professionals", "admin": "admin"}
 AREAS = {"marketplace": "marketplace", "artisan": "artisan", "professional-services": "professional", "admin": "admin"}
 # Service-specific subject families beyond <area>.> (shared/go/domainkit ExtraSubjects).
@@ -1414,7 +1441,12 @@ def scanned(cfg):
     for kind in ("Public", "Actor", "Internal"):
         m = re.search(kind + r": func\(r chi\.Router\) \{(.*?)\n\t\t\},", src, re.S)
         if m:
-            out[kind] = sorted((meth.upper(), path) for meth, path in re.findall(r'r\.(Get|Post|Put|Patch|Delete)\("([^"]+)"', m.group(1)))
+            out[kind] = [(meth.upper(), path) for meth, path in re.findall(r'r\.(Get|Post|Put|Patch|Delete)\("([^"]+)"', m.group(1))]
+            for prefix, discovery in re.findall(r'r\.Route\("([^"]+)", func\(r chi\.Router\) \{ s\.professionals\(\)\.Mount\(r, (true|false)\) \}\)', m.group(1)):
+                out[kind] += [(meth, prefix + path) for meth, path, k, _ in client_operations.operations() if (k == "Discover") == (discovery == "true")]
+                if discovery == "false":
+                    out[kind] += [("POST", prefix + "/charges/{id}/pay"), ("POST", prefix + "/charges/{id}/sync-payment")]
+            out[kind].sort()
     return out
 
 
@@ -1467,6 +1499,10 @@ def openapi(domain, cfg):
         if domain == "artisan" and status == 204:
             op["responses"]["204"].pop("content", None)
         params = [{"name": p, "in": "path", "required": True, "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]} if p == "role" else UUID} for p in re.findall(r"\{(\w+)\}", path)]
+        source = PROFESSIONAL.get((domain, method, path))
+        if source:
+            params = [{**p, "schema": S} if p["name"] == "section" else p for p in params]
+            params += [{"name": q["name"], "in": "query", "description": q["description"], "schema": S} for q in source.get("query", [])]
         if domain == "marketplace" and method == "GET" and path in ("/listings", "/listings/{id}"):
             params.append({"name": "source", "in": "query", "schema": {"type": "string", "enum": ["BUSINESS", "OWNER"], "default": "BUSINESS"}})
             op["description"] = ("The listing_id identifies a Business connection by default. For source=OWNER it identifies a personal listing. "
@@ -1600,6 +1636,8 @@ def openapi(domain, cfg):
             op["parameters"] = params
         if body:
             op["requestBody"] = {"required": True, "content": {"application/json": {"schema": schema(body)}}}
+            if source and source["request"].get("required"):
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = source["request"]["required"]
             if domain == "artisan" and path in ("/artisan/jobs/{id}/assign-crew", "/artisan/jobs/{id}/replace-worker", "/artisan/jobs/{id}/timesheets", "/artisan/manpower/requests/{id}/accept", "/vendor/promotions", "/artisan/assignments/{id}/timesheets", "/artisan/timesheets/{id}/review", "/memberships/{id}/qualifications", "/memberships/{id}/shifts", "/artisan/bookings/{id}/assign-crew", "/artisan/assignments/{id}/arrive", "/artisan/assignments/{id}/depart", "/workspaces/{id}/invitations", "/invitations/{id}/accept", "/invitations/{id}/decline", "/memberships/{id}/revoke"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "warehouse_id"]
             if path == "/service-requests/safety-check":

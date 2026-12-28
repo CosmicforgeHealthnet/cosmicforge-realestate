@@ -17,8 +17,12 @@ import (
 // API keeps network authentication separate from the two in-process entry
 // points. The parent resolves the operation and live identity mapping first.
 type API struct {
-	router http.Handler
+	router        http.Handler
+	professionals func(prefix string) http.Handler
 }
+
+// Professionals serves the company's work with Professional Services.
+func (a *API) Professionals(prefix string) http.Handler { return a.professionals(prefix) }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	a.router.ServeHTTP(w, r)

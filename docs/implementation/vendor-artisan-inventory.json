@@ -17,7 +17,7 @@
       "business-operations-service": 58,
       "individual-owner-service": 41,
       "marketplace-service": 21,
-      "media-document-service": 2,
+      "media-document-service": 3,
       "notification-service": 17,
       "payment-service": 15,
       "professional-services-service": 23,
@@ -1525,6 +1525,10 @@
       {
         "file": "00002_case_evidence.sql",
         "sha256_lf": "95080cb685e0ccad5020df457c9f9c8e983e2c0abf4676e345ed93d5cc5e92af"
+      },
+      {
+        "file": "00003_design_models.sql",
+        "sha256_lf": "309a597da4573df4afa3eaceab2abb9874570fe77d131d277b3e0ae4393e1a86"
       }
     ],
     "notification-service": [

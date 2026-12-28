@@ -40,6 +40,9 @@ def adapt(name, data):
         "internal/app/identity.go": [
             (b"\tdomain.CapacityAuthority = verify",
              b"\tdomain.CapacityAuthority = verify\n\tif endpoint := loader.String(\"ADMIN_SERVICE_URL\", \"\"); endpoint != \"\" {\n\t\tclient, e := httpx.NewClient(httpx.ClientConfig{BaseURL: endpoint, Tokens: identity.Signer, Audience: string(platform.AdminService), Timeout: 8 * time.Second})\n\t\tif e != nil {\n\t\t\treturn e\n\t\t}\n\t\tdomain.CompanyReviews = client\n\t}"),
+            (b'\t"time"\n)', b'\t"net/http"\n\t"time"\n)'),
+            (b"\ta.Router = NewRouter(a.Health,",
+             b"\ta.Professionals = func(prefix string) http.Handler { return domain.ProfessionalRouter(identity.Verifier, prefix) }\n\ta.Router = NewRouter(a.Health,"),
         ],
         "internal/integrations/verification/client.go": [
             (b'type Case struct {\n',

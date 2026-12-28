@@ -15,6 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"net/http"
 	"time"
 )
 
@@ -117,6 +118,7 @@ func (a *App) EnableIdentity(loader *config.Loader) error {
 	}
 	domain.Messaging = map[string]messaging.Adapter{"MARKETPLACE": messaging.Disabled{Name: "MARKETPLACE"}, "BOOKING_COM": messaging.Disabled{Name: "BOOKING_COM"}, "AIRBNB": messaging.Disabled{Name: "AIRBNB"}, "DIRECT_WEB": messaging.Disabled{Name: "DIRECT_WEB"}}
 	domain.ReviewAdapters = map[string]messaging.ReviewAdapter{"MARKETPLACE_VERIFIED_STAY": messaging.DisabledReviews{}, "BOOKING_COM": messaging.DisabledReviews{}, "AIRBNB": messaging.DisabledReviews{}}
+	a.Professionals = func(prefix string) http.Handler { return domain.ProfessionalRouter(identity.Verifier, prefix) }
 	a.Router = NewRouter(a.Health, handler.Router, domain.InternalDistributionRouter(identity.Verifier), domain.DistributionWebhookRouter(identity.Verifier))
 	return nil
 }

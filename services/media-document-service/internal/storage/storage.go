@@ -57,4 +57,29 @@ type Storage interface {
 	DeleteObject(ctx context.Context, key string) error
 	CopyObject(ctx context.Context, srcKey, dstKey string) error
 	Ready(ctx context.Context) error
+
+	// An upload in parts can continue after a broken connection.
+	StartParts(ctx context.Context, key, contentType string) (uploadID string, err error)
+	CreatePartURL(ctx context.Context, req PartRequest) (SignedURL, error)
+	// Parts lists what storage has received. ErrNotFound: no such upload.
+	Parts(ctx context.Context, key, uploadID string) ([]Part, error)
+	// JoinParts makes the object; the upload is over afterwards.
+	JoinParts(ctx context.Context, key, uploadID string, parts []Part) error
+	// AbortParts is idempotent and frees the space of received parts.
+	AbortParts(ctx context.Context, key, uploadID string) error
+}
+
+// PartRequest describes one expected part of an upload.
+type PartRequest struct {
+	Key, UploadID string
+	Number        int32
+	ContentLength int64
+	TTL           time.Duration
+}
+
+// Part is a received part.
+type Part struct {
+	Number int32
+	Size   int64
+	ETag   string
 }

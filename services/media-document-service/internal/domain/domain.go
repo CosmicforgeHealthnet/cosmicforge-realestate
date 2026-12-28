@@ -6,6 +6,7 @@ package domain
 import (
 	"bytes"
 	"path"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -62,6 +63,14 @@ const (
 	ClassVideo                Class = "VIDEO"
 	ClassDocument             Class = "DOCUMENT"
 	ClassVerificationDocument Class = "VERIFICATION_DOCUMENT"
+	ClassDesignModel          Class = "DESIGN_MODEL" // drawings and building models
+)
+
+// Drawing and model formats. They are stored and handed out, never opened.
+const (
+	MimeDWG = "image/vnd.dwg"
+	MimeDXF = "image/vnd.dxf"
+	MimeIFC = "application/x-step" // IFC as a STEP physical file
 )
 
 // ClassPolicy constrains uploads of a class.
@@ -86,6 +95,8 @@ func DefaultPolicies() map[Class]ClassPolicy {
 		ClassDocument: {MimeTypes: doc, MaxBytes: 25 << 20, Classifications: []Classification{Private, DomainRestricted, AdminRestricted}, Default: Private},
 		ClassVerificationDocument: {MimeTypes: doc, MaxBytes: 15 << 20,
 			Classifications: []Classification{DomainRestricted, AdminRestricted}, Default: AdminRestricted},
+		ClassDesignModel: {MimeTypes: map[string][]string{MimeDWG: {".dwg"}, MimeDXF: {".dxf"}, MimeIFC: {".ifc"}, "application/pdf": {".pdf"}},
+			MaxBytes: 500 << 20, Classifications: []Classification{Private, DomainRestricted, AdminRestricted}, Default: Private},
 	}
 }
 
@@ -101,6 +112,7 @@ const (
 	CodeUploadIncomplete         = "UPLOAD_NOT_RECEIVED"
 	CodeUploadMismatch           = "UPLOAD_MISMATCH"
 	CodeUploadExpired            = "UPLOAD_SESSION_EXPIRED"
+	CodeNotResumable             = "UPLOAD_NOT_RESUMABLE"
 	CodeNotReady                 = "MEDIA_NOT_READY"
 	CodeRetentionActive          = "RETENTION_PERIOD_ACTIVE"
 	CodeOwnerDomain              = "OWNER_DOMAIN_MISMATCH"
@@ -298,6 +310,14 @@ func Privileged(c Classification) bool { return c == DomainRestricted || c == Ad
 
 // Content inspection --------------------------------------------------------
 
+// HeadBytes is how much of a file DetectMIME needs to see: the header of a
+// building model names its schema after free text.
+const HeadBytes = 16 << 10
+
+var dwgVersion = regexp.MustCompile(`^AC10\d\d`)
+var dxfStart = regexp.MustCompile(`^(?:\s*999\r?\n[^\r\n]*\r?\n)*\s*0\r?\nSECTION\r?\n`)
+var ifcStart = regexp.MustCompile(`(?s)^\s*ISO-10303-21;.*FILE_SCHEMA\s*\(\s*\(\s*'IFC`)
+
 // DetectMIME identifies the real content type from leading bytes. It returns
 // "" for unknown content and reports executables/archives explicitly.
 func DetectMIME(head []byte) (mime string, executable bool) {
@@ -311,6 +331,12 @@ func DetectMIME(head []byte) (mime string, executable bool) {
 		return "application/zip", true
 	case bytes.HasPrefix(head, []byte("%PDF-")):
 		return "application/pdf", false
+	case dwgVersion.Match(head):
+		return MimeDWG, false
+	case bytes.HasPrefix(head, []byte("AutoCAD Binary DXF\r\n\x1a\x00")), dxfStart.Match(head):
+		return MimeDXF, false
+	case ifcStart.Match(head):
+		return MimeIFC, false
 	case bytes.HasPrefix(head, []byte("\xff\xd8\xff")):
 		return "image/jpeg", false
 	case bytes.HasPrefix(head, []byte("\x89PNG\r\n\x1a\n")):

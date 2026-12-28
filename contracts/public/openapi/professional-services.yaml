@@ -35484,6 +35484,198 @@
         }
       }
     },
+    "/api/v1/professional-services/client-access/charges/{id}/read": {
+      "post": {
+        "summary": "One exact charge of an issued invoice (private link)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_client_access_charges_id_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/professional-services/client-access/complaints/read": {
       "post": {
         "summary": "My complaints (private link)",
@@ -36538,6 +36730,55 @@
                         "method": {
                           "type": "string"
                         },
+                        "parts": {
+                          "nullable": true,
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "next": {
+                              "items": {
+                                "properties": {
+                                  "expires_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "size_bytes": {
+                                    "type": "integer"
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "part_count": {
+                              "type": "integer"
+                            },
+                            "part_size_bytes": {
+                              "type": "integer"
+                            },
+                            "received": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
                         "url": {
                           "type": "string"
                         }
@@ -36601,6 +36842,9 @@
                       "mime_type": {
                         "maxLength": 100,
                         "type": "string"
+                      },
+                      "resumable": {
+                        "type": "boolean"
                       },
                       "size_bytes": {
                         "minimum": 1,
@@ -36772,6 +37016,442 @@
                       "approve"
                     ],
                     "type": "object"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/client-access/files": {
+      "post": {
+        "summary": "Start to upload a file for professional work (private link)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_client_access_files",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "headers": {
+                          "type": "object"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "nullable": true,
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "next": {
+                              "items": {
+                                "properties": {
+                                  "expires_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "size_bytes": {
+                                    "type": "integer"
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "part_count": {
+                              "type": "integer"
+                            },
+                            "part_size_bytes": {
+                              "type": "integer"
+                            },
+                            "received": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  },
+                  "input": {
+                    "properties": {
+                      "checksum_sha256": {
+                        "maxLength": 64,
+                        "minLength": 64,
+                        "type": "string"
+                      },
+                      "filename": {
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "mime_type": {
+                        "maxLength": 100,
+                        "type": "string"
+                      },
+                      "resumable": {
+                        "type": "boolean"
+                      },
+                      "size_bytes": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "filename",
+                      "mime_type",
+                      "size_bytes",
+                      "checksum_sha256"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/client-access/files/{media_id}/complete": {
+      "post": {
+        "summary": "Say that all parts of my file were sent (private link)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_client_access_files_media_id_complete",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  },
+                  "input": {
+                    "properties": {},
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/client-access/files/{media_id}/parts/read": {
+      "post": {
+        "summary": "Parts of my upload that are still missing, with links (private link)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_client_access_files_media_id_parts_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "next": {
+                          "items": {
+                            "properties": {
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "headers": {
+                                "type": "object"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "type": "integer"
+                              },
+                              "size_bytes": {
+                                "type": "integer"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "part_count": {
+                          "type": "integer"
+                        },
+                        "part_size_bytes": {
+                          "type": "integer"
+                        },
+                        "received": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/client-access/files/{media_id}/read": {
+      "post": {
+        "summary": "Whether my uploaded file has been scanned (private link)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_client_access_files_media_id_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -46337,6 +47017,184 @@
         }
       }
     },
+    "/api/v1/professional-services/commissions/charges/{id}": {
+      "get": {
+        "summary": "One exact charge of an issued invoice (as a commissioning firm)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesGET_commissions_charges_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/professional-services/commissions/charges/{id}/answer": {
       "post": {
         "summary": "Approve or decline one exact charge; approval pays nothing (as a commissioning firm)",
@@ -48544,6 +49402,407 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/professional-services/commissions/files": {
+      "post": {
+        "summary": "Start to upload a file for professional work (as a commissioning firm)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_commissions_files",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "headers": {
+                          "type": "object"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "nullable": true,
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "next": {
+                              "items": {
+                                "properties": {
+                                  "expires_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "headers": {
+                                    "type": "object"
+                                  },
+                                  "method": {
+                                    "type": "string"
+                                  },
+                                  "number": {
+                                    "type": "integer"
+                                  },
+                                  "size_bytes": {
+                                    "type": "integer"
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "part_count": {
+                              "type": "integer"
+                            },
+                            "part_size_bytes": {
+                              "type": "integer"
+                            },
+                            "received": {
+                              "items": {
+                                "type": "integer"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "checksum_sha256": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "filename": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  "resumable": {
+                    "type": "boolean"
+                  },
+                  "size_bytes": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "filename",
+                  "mime_type",
+                  "size_bytes",
+                  "checksum_sha256"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/commissions/files/{media_id}": {
+      "get": {
+        "summary": "Whether my uploaded file has been scanned (as a commissioning firm)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesGET_commissions_files_media_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/commissions/files/{media_id}/complete": {
+      "post": {
+        "summary": "Say that all parts of my file were sent (as a commissioning firm)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesPOST_commissions_files_media_id_complete",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/commissions/files/{media_id}/parts": {
+      "get": {
+        "summary": "Parts of my upload that are still missing, with links (as a commissioning firm)",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "professional_servicesGET_commissions_files_media_id_parts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "next": {
+                          "items": {
+                            "properties": {
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "headers": {
+                                "type": "object"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "type": "integer"
+                              },
+                              "size_bytes": {
+                                "type": "integer"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "part_count": {
+                          "type": "integer"
+                        },
+                        "part_size_bytes": {
+                          "type": "integer"
+                        },
+                        "received": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/professional-services/commissions/invoices/{id}": {

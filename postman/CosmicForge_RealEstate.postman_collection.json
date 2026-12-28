@@ -1769,6 +1769,96 @@
           }
         },
         {
+          "name": "GET /listings/{id}/passport",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/listings/{{id}}/passport",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "listings",
+                "{{id}}",
+                "passport"
+              ]
+            },
+            "description": "Verified public records of the property behind a live listing, read from its holder's service now. A record is no guarantee of title."
+          }
+        },
+        {
+          "name": "GET /passports/{grant_id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/passports/{{grant_id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "passports",
+                "{{grant_id}}"
+              ]
+            },
+            "description": "Read a property passport whose holder gave you access. Access ends with the grant."
+          }
+        },
+        {
+          "name": "GET /passports/{grant_id}/components/{component_id}/report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/passports/{{grant_id}}/components/{{component_id}}/report",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "passports",
+                "{{grant_id}}",
+                "components",
+                "{{component_id}}",
+                "report"
+              ]
+            },
+            "description": "Open the signed report behind a record of a shared passport."
+          }
+        },
+        {
           "name": "POST /listings/{id}/views",
           "request": {
             "method": "POST",
@@ -9959,6 +10049,3102 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/approvals/{id}/decide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/approvals/{{id}}/decide",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "approvals",
+                "{{id}}",
+                "decide"
+              ]
+            },
+            "description": "Approve or decline one exact request; this does not authorise a payment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approve\": true,\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/bids/{id}/score",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/bids/{{id}}/score",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "bids",
+                "{{id}}",
+                "score"
+              ]
+            },
+            "description": "Score one exact bid.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conflict_of_interest\": true,\n  \"digest\": \"\",\n  \"scores\": [],\n  \"statement\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/bookings",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "bookings"
+              ]
+            },
+            "description": "My appointments with professionals."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/bookings/{id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/bookings/{{id}}/answer",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "bookings",
+                "{{id}}",
+                "answer"
+              ]
+            },
+            "description": "Confirm or cancel a time, and permit entry for a visit.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allows_access\": true,\n  \"reason\": \"\",\n  \"scope\": \"\",\n  \"state\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/charges/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/charges/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "charges",
+                "{{id}}"
+              ]
+            },
+            "description": "One exact charge of an issued invoice."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/charges/{id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/charges/{{id}}/answer",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "charges",
+                "{{id}}",
+                "answer"
+              ]
+            },
+            "description": "Approve or decline one exact charge; approval pays nothing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approve\": true,\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/charges/{id}/dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/charges/{{id}}/dispute",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "charges",
+                "{{id}}",
+                "dispute"
+              ]
+            },
+            "description": "Dispute a charge, or withdraw the dispute.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"open\": true,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/complaints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/complaints",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "complaints"
+              ]
+            },
+            "description": "My complaints."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/complaints/{id}/appeal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/complaints/{{id}}/appeal",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "complaints",
+                "{{id}}",
+                "appeal"
+              ]
+            },
+            "description": "Appeal a dismissed complaint once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\",\n  \"statement\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/complaints/{id}/settle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/complaints/{{id}}/settle",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "complaints",
+                "{{id}}",
+                "settle"
+              ]
+            },
+            "description": "Accept the proposal, withdraw or escalate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"\",\n  \"note\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/conversations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/conversations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "conversations"
+              ]
+            },
+            "description": "Open the conversation of a matter and say how I may be reached.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messages\": true,\n  \"subject_id\": \"{{subject_id}}\",\n  \"subject_type\": \"\",\n  \"video\": true,\n  \"voice\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/conversations/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/conversations/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "conversations",
+                "{{id}}"
+              ]
+            },
+            "description": "My access to a conversation and how to join in CF Meet."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/conversations/{id}/consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/conversations/{{id}}/consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "conversations",
+                "{{id}}",
+                "consent"
+              ]
+            },
+            "description": "Change how I may be reached.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"messages\": true,\n  \"video\": true,\n  \"voice\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/conversations/{id}/leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/conversations/{{id}}/leave",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "conversations",
+                "{{id}}",
+                "leave"
+              ]
+            },
+            "description": "Leave a conversation."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/escalations/{id}/acknowledge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/escalations/{{id}}/acknowledge",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "escalations",
+                "{{id}}",
+                "acknowledge"
+              ]
+            },
+            "description": "Confirm that I read a safety warning."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/evidence/{id}/download",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/evidence/{{id}}/download",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "evidence",
+                "{{id}}",
+                "download"
+              ]
+            },
+            "description": "Open a shared document; the access is recorded.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/evidence/{id}/file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/evidence/{{id}}/file",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "evidence",
+                "{{id}}",
+                "file"
+              ]
+            },
+            "description": "Provide a requested document from my own files.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document_date\": \"\",\n  \"expires_on\": \"\",\n  \"media_id\": \"{{media_id}}\",\n  \"provenance\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/external-payments/{id}/confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/external-payments/{{id}}/confirm",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "external-payments",
+                "{{id}}",
+                "confirm"
+              ]
+            },
+            "description": "Confirm or reject a payment recorded as made elsewhere.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approve\": true,\n  \"reason\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/files",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/files",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "files"
+              ]
+            },
+            "description": "Start to upload a file for professional work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checksum_sha256\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"resumable\": true,\n  \"size_bytes\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/files/{media_id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/files/{{media_id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "files",
+                "{{media_id}}"
+              ]
+            },
+            "description": "Whether my uploaded file has been scanned."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/files/{media_id}/complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/files/{{media_id}}/complete",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "files",
+                "{{media_id}}",
+                "complete"
+              ]
+            },
+            "description": "Say that all parts of my file were sent."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/files/{media_id}/parts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/files/{{media_id}}/parts",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "files",
+                "{{media_id}}",
+                "parts"
+              ]
+            },
+            "description": "Parts of my upload that are still missing, with links."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/invoices/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/invoices/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "invoices",
+                "{{id}}"
+              ]
+            },
+            "description": "One issued invoice with its charges."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates"
+              ]
+            },
+            "description": "List my mandates."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}"
+              ]
+            },
+            "description": "One mandate with its team and changes."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/ai-consent",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/ai-consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "ai-consent"
+              ]
+            },
+            "description": "Whether the client agrees to assistance."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/ai-consent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/ai-consent",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "ai-consent"
+              ]
+            },
+            "description": "Agree to assistance on this mandate, or end it and delete what was made.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allow\": true,\n  \"statement\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/approvals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/approvals",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "approvals"
+              ]
+            },
+            "description": "What I am asked to approve."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/changes/{change_id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/changes/{{change_id}}/answer",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "changes",
+                "{{change_id}}",
+                "answer"
+              ]
+            },
+            "description": "Accept or decline one exact change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accept\": true,\n  \"digest\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/complaints",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/complaints",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "complaints"
+              ]
+            },
+            "description": "Complain about a mandate; its records are then kept.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"evidence_ids\": [],\n  \"kind\": \"\",\n  \"statement\": \"\",\n  \"wanted\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/escalations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/escalations",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "escalations"
+              ]
+            },
+            "description": "Safety warnings about my property."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/evidence",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "evidence"
+              ]
+            },
+            "description": "Documents shared with me or requested from me."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/handover",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/handover",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "handover"
+              ]
+            },
+            "description": "Give my file to the professional who takes over.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"evidence_ids\": [],\n  \"reason\": \"\",\n  \"report_ids\": [],\n  \"to_mandate\": \"{{to_mandate}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/invoices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/invoices",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "invoices"
+              ]
+            },
+            "description": "Issued invoices of a mandate."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/mandates/{id}/questions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/questions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "questions"
+              ]
+            },
+            "description": "Questions in the data room."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/questions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/questions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "questions"
+              ]
+            },
+            "description": "Ask the professional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": \"{{item_id}}\",\n  \"question\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/questions/{question_id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/questions/{{question_id}}/answer",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "questions",
+                "{{question_id}}",
+                "answer"
+              ]
+            },
+            "description": "Answer the professional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answer\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/review",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "review"
+              ]
+            },
+            "description": "Review finished work, or change the review.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clarity\": 1,\n  \"comment\": \"\",\n  \"communication\": 1,\n  \"professionalism\": 1,\n  \"quality\": 1,\n  \"show_comment\": true,\n  \"timeliness\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/review/object",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/review/object",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "review",
+                "object"
+              ]
+            },
+            "description": "Object to the hiding of my review.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\",\n  \"statement\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/review/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/review/withdraw",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "review",
+                "withdraw"
+              ]
+            },
+            "description": "Withdraw my review."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/mandates/{id}/terminate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/mandates/{{id}}/terminate",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "mandates",
+                "{{id}}",
+                "terminate"
+              ]
+            },
+            "description": "End a mandate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/my-data/{section}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/my-data/{{section}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "my-data",
+                "{{section}}"
+              ]
+            },
+            "description": "A copy of my own data as a client."
+          }
+        },
+        {
+          "name": "GET /professional-services/offerings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/offerings",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "offerings"
+              ]
+            },
+            "description": "Signed directory search."
+          }
+        },
+        {
+          "name": "GET /professional-services/offerings/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/offerings/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "offerings",
+                "{{id}}"
+              ]
+            },
+            "description": "Signed readback of a listed service; not found once it is no longer eligible."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/passport-consents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/passport-consents",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "passport-consents"
+              ]
+            },
+            "description": "Reports about my property that ask to join its passport."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/passport-consents/{id}",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/passport-consents/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "passport-consents",
+                "{{id}}"
+              ]
+            },
+            "description": "Allow or refuse that my report joins a passport.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allow\": true,\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/portfolio-requests/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/portfolio-requests/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "portfolio-requests",
+                "{{id}}"
+              ]
+            },
+            "description": "The exact text a professional wants to show."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/portfolio-requests/{id}/answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/portfolio-requests/{{id}}/answer",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "portfolio-requests",
+                "{{id}}",
+                "answer"
+              ]
+            },
+            "description": "Permit or refuse it, or take the permission back.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allow\": true,\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/practices/{id}/reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/practices/{{id}}/reviews",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "practices",
+                "{{id}}",
+                "reviews"
+              ]
+            },
+            "description": "Signed read of published reviews."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/quotes/{id}/accept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/quotes/{{id}}/accept",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "quotes",
+                "{{id}}",
+                "accept"
+              ]
+            },
+            "description": "Accept one exact quote; this does not authorise a payment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authority_reference\": \"\",\n  \"capacity\": \"\",\n  \"digest\": \"\",\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/quotes/{id}/decline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/quotes/{{id}}/decline",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "quotes",
+                "{{id}}",
+                "decline"
+              ]
+            },
+            "description": "Decline a quote.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/reports",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "reports"
+              ]
+            },
+            "description": "Reports delivered to me."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/reports/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/reports/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "reports",
+                "{{id}}"
+              ]
+            },
+            "description": "A delivered report with its proof; the reading is recorded."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/reports/{id}/acknowledge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/reports/{{id}}/acknowledge",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "reports",
+                "{{id}}",
+                "acknowledge"
+              ]
+            },
+            "description": "Confirm receipt of exact bytes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"manifest_digest\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/reports/{id}/files/{evidence_id}/download",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/reports/{{id}}/files/{{evidence_id}}/download",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "reports",
+                "{{id}}",
+                "files",
+                "{{evidence_id}}",
+                "download"
+              ]
+            },
+            "description": "Open an attachment of a delivered report.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purpose\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/reports/{id}/query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/reports/{{id}}/query",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "reports",
+                "{{id}}",
+                "query"
+              ]
+            },
+            "description": "Ask for a clarification or correction.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests"
+              ]
+            },
+            "description": "List my requests."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/requests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests"
+              ]
+            },
+            "description": "Ask a listed professional or firm for a quote.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authority_reference\": \"\",\n  \"confidential\": true,\n  \"currency\": \"\",\n  \"deadline\": \"\",\n  \"deliverables\": [],\n  \"joint_group\": \"{{joint_group}}\",\n  \"joint_lead\": true,\n  \"jurisdiction\": \"\",\n  \"offering_id\": \"{{offering_id}}\",\n  \"origin_id\": \"{{origin_id}}\",\n  \"origin_type\": \"\",\n  \"party_role\": \"\",\n  \"project_ref\": \"{{project_ref}}\",\n  \"property_label\": \"\",\n  \"property_ref\": \"{{property_ref}}\",\n  \"purpose\": \"\",\n  \"requester_name\": \"\",\n  \"sale_ref\": \"{{sale_ref}}\",\n  \"scope\": \"\",\n  \"service\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/requests/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests",
+                "{{id}}"
+              ]
+            },
+            "description": "One request with its issued quotes."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/requests/{id}/conflict",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests/{{id}}/conflict",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests",
+                "{{id}}",
+                "conflict"
+              ]
+            },
+            "description": "The conflict disclosure of a request."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/requests/{id}/conflict/waive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests/{{id}}/conflict/waive",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests",
+                "{{id}}",
+                "conflict",
+                "waive"
+              ]
+            },
+            "description": "Consent to a disclosed conflict that may be waived.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"digest\": \"\",\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/requests/{id}/messages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests/{{id}}/messages",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests",
+                "{{id}}",
+                "messages"
+              ]
+            },
+            "description": "Ask or answer a clarification.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/requests/{id}/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/requests/{{id}}/withdraw",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "requests",
+                "{{id}}",
+                "withdraw"
+              ]
+            },
+            "description": "Withdraw a request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/tenders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders"
+              ]
+            },
+            "description": "My tenders."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders"
+              ]
+            },
+            "description": "Draft a tender.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authority_reference\": \"\",\n  \"budget_minor\": 1,\n  \"closes_at\": \"\",\n  \"confidentiality\": \"\",\n  \"conflict_policy\": \"\",\n  \"criteria\": [],\n  \"currency\": \"\",\n  \"deliverables\": [],\n  \"documents\": [],\n  \"invite\": [],\n  \"issuer_name\": \"\",\n  \"jurisdiction\": \"\",\n  \"minimum_score\": 1,\n  \"note\": \"\",\n  \"party_role\": \"\",\n  \"project_ref\": \"{{project_ref}}\",\n  \"property_label\": \"\",\n  \"property_ref\": \"{{property_ref}}\",\n  \"requirements\": \"\",\n  \"scope\": \"\",\n  \"services\": [],\n  \"show_budget\": true,\n  \"subcontracting\": true,\n  \"title\": \"\",\n  \"two_envelope\": true,\n  \"version\": 1,\n  \"visibility\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/tenders/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}"
+              ]
+            },
+            "description": "One of my tenders; bids stay sealed until the deadline."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/award",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/award",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "award"
+              ]
+            },
+            "description": "Award to one exact bid; the contract and any payment are decided separately.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bid_id\": \"{{bid_id}}\",\n  \"digest\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/tenders/{id}/bids",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/bids",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "bids"
+              ]
+            },
+            "description": "Opened bids in order of merit."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancel a tender with a reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/open",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/open",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "open"
+              ]
+            },
+            "description": "Open the bids after the deadline."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/prices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/prices",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "prices"
+              ]
+            },
+            "description": "Open the price envelopes after every bid was scored."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/publish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/publish",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "publish"
+              ]
+            },
+            "description": "Open a tender for bids."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/repeat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/repeat",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "repeat"
+              ]
+            },
+            "description": "Draft the same tender again."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/reply",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "reply"
+              ]
+            },
+            "description": "Answer a question for all bidders, or an appeal for its author.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"\",\n  \"message_id\": \"{{message_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /professional-services/client/tenders/{id}/terms",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/tenders/{{id}}/terms",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "tenders",
+                "{{id}}",
+                "terms"
+              ]
+            },
+            "description": "Change a draft, or amend an open tender for all bidders.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"authority_reference\": \"\",\n  \"budget_minor\": 1,\n  \"closes_at\": \"\",\n  \"confidentiality\": \"\",\n  \"conflict_policy\": \"\",\n  \"criteria\": [],\n  \"currency\": \"\",\n  \"deliverables\": [],\n  \"documents\": [],\n  \"invite\": [],\n  \"issuer_name\": \"\",\n  \"jurisdiction\": \"\",\n  \"minimum_score\": 1,\n  \"note\": \"\",\n  \"party_role\": \"\",\n  \"project_ref\": \"{{project_ref}}\",\n  \"property_label\": \"\",\n  \"property_ref\": \"{{property_ref}}\",\n  \"requirements\": \"\",\n  \"scope\": \"\",\n  \"services\": [],\n  \"show_budget\": true,\n  \"subcontracting\": true,\n  \"title\": \"\",\n  \"two_envelope\": true,\n  \"version\": 1,\n  \"visibility\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /professional-services/client/timeline",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/timeline",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "timeline"
+              ]
+            },
+            "description": "Follow all your professional work for a property or project."
+          }
+        },
+        {
+          "name": "GET /professional-services/client/{id}/eligibility",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/{{id}}/eligibility",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "{{id}}",
+                "eligibility"
+              ]
+            },
+            "description": "Eligibility of a professional for a service in a jurisdiction."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/charges/{id}/pay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/charges/{{id}}/pay",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "charges",
+                "{{id}}",
+                "pay"
+              ]
+            },
+            "description": "Start or resume the payment of one charge you approved. Payment holds the money; repeating this returns the same checkout."
+          }
+        },
+        {
+          "name": "POST /professional-services/client/charges/{id}/sync-payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/professional-services/client/charges/{{id}}/sync-payment",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "professional-services",
+                "client",
+                "charges",
+                "{{id}}",
+                "sync-payment"
+              ]
+            },
+            "description": "Read the payment from Payment and pass its result to the professional's invoice."
           }
         }
       ]
@@ -732950,6 +736136,2013 @@
               }
             },
             {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/bookings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/bookings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "bookings"
+                  ]
+                },
+                "description": "My appointments with professionals. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/bookings in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/bookings/{id}/answer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/bookings/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "bookings",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Confirm or cancel a time, and permit entry for a visit. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/bookings/{id}/answer in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/charges/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/charges/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "charges",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One exact charge of an issued invoice. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/charges/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/charges/{id}/dispute",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/charges/{{id}}/dispute",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "charges",
+                    "{{id}}",
+                    "dispute"
+                  ]
+                },
+                "description": "Dispute a charge, or withdraw the dispute. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/charges/{id}/dispute in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/complaints",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "complaints"
+                  ]
+                },
+                "description": "My complaints. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/complaints in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/complaints/{id}/appeal",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/complaints/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "complaints",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Appeal a dismissed complaint once. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/complaints/{id}/appeal in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/complaints/{id}/settle",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/complaints/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "complaints",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Accept the proposal, withdraw or escalate. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/complaints/{id}/settle in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/conversations",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/conversations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "conversations"
+                  ]
+                },
+                "description": "Open the conversation of a matter and say how I may be reached. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/conversations in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/conversations/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/conversations/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "conversations",
+                    "{{id}}"
+                  ]
+                },
+                "description": "My access to a conversation and how to join in CF Meet. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/conversations/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/conversations/{id}/consent",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/conversations/{{id}}/consent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "conversations",
+                    "{{id}}",
+                    "consent"
+                  ]
+                },
+                "description": "Change how I may be reached. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/conversations/{id}/consent in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/conversations/{id}/leave",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/conversations/{{id}}/leave",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "conversations",
+                    "{{id}}",
+                    "leave"
+                  ]
+                },
+                "description": "Leave a conversation. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/conversations/{id}/leave in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/escalations/{id}/acknowledge",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/escalations/{{id}}/acknowledge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "escalations",
+                    "{{id}}",
+                    "acknowledge"
+                  ]
+                },
+                "description": "Confirm that I read a safety warning. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/escalations/{id}/acknowledge in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/evidence/{id}/download",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/evidence/{{id}}/download",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "evidence",
+                    "{{id}}",
+                    "download"
+                  ]
+                },
+                "description": "Open a shared document; the access is recorded. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/evidence/{id}/download in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/evidence/{id}/file",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/evidence/{{id}}/file",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "evidence",
+                    "{{id}}",
+                    "file"
+                  ]
+                },
+                "description": "Provide a requested document from my own files. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/evidence/{id}/file in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/files",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/files",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "files"
+                  ]
+                },
+                "description": "Start to upload a file for professional work. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/files in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/files/{media_id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/files/{{media_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "files",
+                    "{{media_id}}"
+                  ]
+                },
+                "description": "Whether my uploaded file has been scanned. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/files/{media_id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/files/{media_id}/complete",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/files/{{media_id}}/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "files",
+                    "{{media_id}}",
+                    "complete"
+                  ]
+                },
+                "description": "Say that all parts of my file were sent. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/files/{media_id}/complete in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/files/{media_id}/parts",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/files/{{media_id}}/parts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "files",
+                    "{{media_id}}",
+                    "parts"
+                  ]
+                },
+                "description": "Parts of my upload that are still missing, with links. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/files/{media_id}/parts in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/invoices/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/invoices/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "invoices",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One issued invoice with its charges. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/invoices/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates"
+                  ]
+                },
+                "description": "List my mandates. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One mandate with its team and changes. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/approvals",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/approvals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "approvals"
+                  ]
+                },
+                "description": "What I am asked to approve. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/approvals in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/complaints",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "complaints"
+                  ]
+                },
+                "description": "Complain about a mandate; its records are then kept. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/complaints in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/escalations",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/escalations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "escalations"
+                  ]
+                },
+                "description": "Safety warnings about my property. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/escalations in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/evidence",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "evidence"
+                  ]
+                },
+                "description": "Documents shared with me or requested from me. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/evidence in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/invoices",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/invoices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "invoices"
+                  ]
+                },
+                "description": "Issued invoices of a mandate. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/invoices in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Questions in the data room. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/questions in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/questions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "questions"
+                  ]
+                },
+                "description": "Ask the professional. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/questions in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions/{question_id}/answer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/mandates/{{id}}/questions/{{question_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "mandates",
+                    "{{id}}",
+                    "questions",
+                    "{{question_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Answer the professional. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/questions/{question_id}/answer in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/quotes/{id}/decline",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/quotes/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "quotes",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline a quote. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/quotes/{id}/decline in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/reports",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/reports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "reports"
+                  ]
+                },
+                "description": "Reports delivered to me. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/reports in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/reports/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/reports/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "reports",
+                    "{{id}}"
+                  ]
+                },
+                "description": "A delivered report with its proof; the reading is recorded. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/reports/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/reports/{id}/acknowledge",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/reports/{{id}}/acknowledge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "reports",
+                    "{{id}}",
+                    "acknowledge"
+                  ]
+                },
+                "description": "Confirm receipt of exact bytes. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/reports/{id}/acknowledge in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/reports/{id}/files/{evidence_id}/download",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/reports/{{id}}/files/{{evidence_id}}/download",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "reports",
+                    "{{id}}",
+                    "files",
+                    "{{evidence_id}}",
+                    "download"
+                  ]
+                },
+                "description": "Open an attachment of a delivered report. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/reports/{id}/files/{evidence_id}/download in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/reports/{id}/query",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/reports/{{id}}/query",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "reports",
+                    "{{id}}",
+                    "query"
+                  ]
+                },
+                "description": "Ask for a clarification or correction. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/reports/{id}/query in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/requests",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests"
+                  ]
+                },
+                "description": "List my requests. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/requests",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests"
+                  ]
+                },
+                "description": "Ask a listed professional or firm for a quote. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/requests/{id}",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One request with its issued quotes. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id} in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests/{{id}}/conflict",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests",
+                    "{{id}}",
+                    "conflict"
+                  ]
+                },
+                "description": "The conflict disclosure of a request. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict/waive",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests/{{id}}/conflict/waive",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests",
+                    "{{id}}",
+                    "conflict",
+                    "waive"
+                  ]
+                },
+                "description": "Consent to a disclosed conflict that may be waived. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/requests/{id}/messages",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Ask or answer a clarification. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/messages in the Professional Services contract."
+              }
+            },
+            {
+              "name": "POST /professional-services/{mandate_source}/{mandate_id}/requests/{id}/withdraw",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/requests/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "requests",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a request. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/withdraw in the Professional Services contract."
+              }
+            },
+            {
+              "name": "GET /professional-services/{mandate_source}/{mandate_id}/timeline",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-services/{{mandate_source}}/{{mandate_id}}/timeline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "professional-services",
+                    "{{mandate_source}}",
+                    "{{mandate_id}}",
+                    "timeline"
+                  ]
+                },
+                "description": "Follow all your professional work for a property or project. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/timeline in the Professional Services contract."
+              }
+            },
+            {
               "name": "POST /delegated-commands — PROFESSIONAL_REQUEST",
               "request": {
                 "method": "POST",
@@ -785193,6 +790386,37 @@
               }
             },
             {
+              "name": "GET /commissions/charges/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/charges/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "charges",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One exact charge of an issued invoice (as a commissioning firm)"
+              }
+            },
+            {
               "name": "POST /commissions/charges/{id}/answer",
               "request": {
                 "method": "POST",
@@ -785681,6 +790905,148 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "POST /commissions/files",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/files",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "files"
+                  ]
+                },
+                "description": "Start to upload a file for professional work (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"checksum_sha256\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/files/{media_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/files/{{media_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "files",
+                    "{{media_id}}"
+                  ]
+                },
+                "description": "Whether my uploaded file has been scanned (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/files/{media_id}/complete",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/files/{{media_id}}/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "files",
+                    "{{media_id}}",
+                    "complete"
+                  ]
+                },
+                "description": "Say that all parts of my file were sent (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "GET /commissions/files/{media_id}/parts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/files/{{media_id}}/parts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "files",
+                    "{{media_id}}",
+                    "parts"
+                  ]
+                },
+                "description": "Parts of my upload that are still missing, with links (as a commissioning firm)"
               }
             },
             {
@@ -787142,6 +792508,43 @@
               }
             },
             {
+              "name": "POST /client-access/charges/{id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/charges/{{id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "charges",
+                    "{{id}}",
+                    "read"
+                  ]
+                },
+                "description": "One exact charge of an issued invoice (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/complaints/read",
               "request": {
                 "method": "POST",
@@ -787462,6 +792865,153 @@
                   ]
                 },
                 "description": "Confirm or reject a payment recorded as made elsewhere (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/files",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/files",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "files"
+                  ]
+                },
+                "description": "Start to upload a file for professional work (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/files/{media_id}/complete",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/files/{{media_id}}/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "files",
+                    "{{media_id}}",
+                    "complete"
+                  ]
+                },
+                "description": "Say that all parts of my file were sent (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/files/{media_id}/parts/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/files/{{media_id}}/parts/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "files",
+                    "{{media_id}}",
+                    "parts",
+                    "read"
+                  ]
+                },
+                "description": "Parts of my upload that are still missing, with links (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/files/{media_id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/files/{{media_id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "files",
+                    "{{media_id}}",
+                    "read"
+                  ]
+                },
+                "description": "Whether my uploaded file has been scanned (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",

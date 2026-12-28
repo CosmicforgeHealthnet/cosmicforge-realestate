@@ -31,12 +31,16 @@ type InitiateInput struct {
 	Classification domain.Classification
 	DocumentType   string
 	Title          string
+	Resumable      bool // the client sends the file in parts
 }
 
 // UploadView is returned by initiation.
 type UploadView struct {
-	Media  MediaView         `json:"media"`
-	Upload storage.SignedURL `json:"upload"`
+	Media MediaView `json:"media"`
+	// Upload takes the whole file at once; Parts is set instead for an
+	// upload in parts.
+	Upload *storage.SignedURL `json:"upload,omitempty"`
+	Parts  *PartsView         `json:"parts,omitempty"`
 }
 
 var (
@@ -117,21 +121,29 @@ func (s *Service) InitiateTx(ctx context.Context, tx pgx.Tx, p domain.Principal,
 			return UploadView{}, err
 		}
 	}
-	sum, _ := hex.DecodeString(in.ChecksumSHA256)
-	up, err := s.store.CreateUploadURL(ctx, storage.UploadRequest{Key: m.StorageKey, ContentType: m.MimeType,
-		ContentLength: m.SizeBytes, ChecksumSHA256: sum, TTL: s.opts.UploadURLTTL})
-	if err != nil {
-		return UploadView{}, err
+	out, sess := UploadView{}, db.CreateUploadSessionParams{UploadID: ids.New(), MediaID: id, ExpiresAt: now.Add(s.opts.UploadURLTTL), CreatedAt: now}
+	if in.Resumable {
+		size := partSize
+		sess.PartSize, sess.ExpiresAt = &size, now.Add(resumableTTL)
+		out.Parts = &PartsView{PartSizeBytes: size, PartCount: partCount(in.SizeBytes, size), Received: []int32{}, Next: []PartURL{}, ExpiresAt: sess.ExpiresAt}
+	} else {
+		sum, _ := hex.DecodeString(in.ChecksumSHA256)
+		up, err := s.store.CreateUploadURL(ctx, storage.UploadRequest{Key: m.StorageKey, ContentType: m.MimeType,
+			ContentLength: m.SizeBytes, ChecksumSHA256: sum, TTL: s.opts.UploadURLTTL})
+		if err != nil {
+			return UploadView{}, err
+		}
+		out.Upload = &up
 	}
-	if _, err := s.q.CreateUploadSession(ctx, tx, db.CreateUploadSessionParams{UploadID: ids.New(), MediaID: id,
-		ExpiresAt: now.Add(s.opts.UploadURLTTL), CreatedAt: now}); err != nil {
+	if _, err := s.q.CreateUploadSession(ctx, tx, sess); err != nil {
 		return UploadView{}, err
 	}
 	m, err = s.transition(ctx, tx, m, change{to: domain.StatusUploadPending})
 	if err != nil {
 		return UploadView{}, err
 	}
-	return UploadView{Media: toView(m), Upload: up}, nil
+	out.Media = toView(m)
+	return out, nil
 }
 
 // PrecheckComplete verifies (outside any transaction, after the idempotency
@@ -146,6 +158,9 @@ func (s *Service) PrecheckComplete(ctx context.Context, p domain.Principal, id i
 	}
 	if m.Status != string(domain.StatusUploadPending) {
 		return nil // already finalized (or later): CompleteTx returns current state
+	}
+	if err = s.joinParts(ctx, m); err != nil {
+		return err
 	}
 	info, err := s.store.HeadObject(ctx, m.StorageKey)
 	if errors.Is(err, storage.ErrNotFound) {

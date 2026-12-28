@@ -79,6 +79,7 @@ func NewRouter(cfg Config) http.Handler {
 		r.With(serviceauth.Require(pol, CapRead)).Get("/", h.listByOwner)
 		r.With(serviceauth.Require(pol, CapRead)).Get("/{media_id}", h.get)
 		r.With(serviceauth.Require(pol, CapRead)).Get("/{media_id}/status", h.status)
+		r.With(serviceauth.Require(pol, CapWrite)).Post("/{media_id}/upload-parts", h.uploadParts)
 		r.With(serviceauth.Require(pol, CapWrite)).Post("/{media_id}/complete", h.complete)
 		r.With(serviceauth.Require(pol, CapRead)).Post("/{media_id}/download-url", h.download)
 		r.With(serviceauth.Require(pol, CapWrite)).Put("/{media_id}/access-policy", h.setPolicy)
@@ -90,6 +91,7 @@ func NewRouter(cfg Config) http.Handler {
 			serviceauth.RequireCaller(platform.APIGateway), requireActor)
 		r.Post("/uploads", h.initiatePublic)
 		r.Get("/{media_id}", h.get)
+		r.Post("/{media_id}/upload-parts", h.uploadParts)
 		r.Post("/{media_id}/complete", h.complete)
 		r.Post("/{media_id}/download-url", h.download)
 	})
@@ -147,6 +149,7 @@ type initiateBody struct {
 	AccessClassification string     `json:"access_classification"`
 	DocumentType         string     `json:"document_type"`
 	Title                string     `json:"title"`
+	Resumable            bool       `json:"resumable"`
 }
 
 type ownerBody struct {
@@ -157,7 +160,7 @@ type ownerBody struct {
 
 func (b initiateBody) input() usecases.InitiateInput {
 	in := usecases.InitiateInput{Class: domain.Class(b.MediaClass), Filename: b.Filename, MimeType: b.MimeType, SizeBytes: b.SizeBytes,
-		ChecksumSHA256: b.ChecksumSHA256, Classification: domain.Classification(b.AccessClassification), DocumentType: b.DocumentType, Title: b.Title}
+		ChecksumSHA256: b.ChecksumSHA256, Classification: domain.Classification(b.AccessClassification), DocumentType: b.DocumentType, Title: b.Title, Resumable: b.Resumable}
 	if b.Owner != nil {
 		in.Owner = domain.Owner{Domain: platform.Domain(b.Owner.OwnerDomain), Type: b.Owner.OwnerType, ID: b.Owner.OwnerID}
 	}
@@ -192,6 +195,20 @@ func (h *handler) initiateInternal(w http.ResponseWriter, r *http.Request) {
 }
 func (h *handler) initiatePublic(w http.ResponseWriter, r *http.Request) {
 	h.initiate(w, r, &initiateBody{}, true)
+}
+
+// uploadParts needs no idempotency key: it only signs links to missing parts.
+func (h *handler) uploadParts(w http.ResponseWriter, r *http.Request) {
+	id, err := mediaID(r)
+	if err == nil {
+		var v usecases.PartsView
+		if v, err = h.svc.UploadParts(r.Context(), usecases.PrincipalFrom(r.Context()), id); err == nil {
+			w.Header().Set("Cache-Control", "no-store")
+			httpx.WriteData(w, http.StatusOK, v)
+			return
+		}
+	}
+	httpx.WriteError(w, r, err)
 }
 
 func (h *handler) complete(w http.ResponseWriter, r *http.Request) {

@@ -60,6 +60,16 @@ func (o *Origin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	o.app.Router.ServeHTTP(w, r)
 }
 
+// Professionals serves the owner's work with Professional Services.
+func (o *Origin) Professionals(prefix string) http.Handler {
+	return ownerHTTP.NewProfessionalRouter(ownerHTTP.Config{Service: o.app.Service, Verifier: o.app.Cfg.Identity.Verifier, Logger: o.app.Log}, prefix)
+}
+
+// FinishProfessionalPayments is one run of the worker.
+func (o *Origin) FinishProfessionalPayments(ctx context.Context) error {
+	return o.app.Service.FinishProfessionalPayments(ctx)
+}
+
 func (o *Origin) Run(ctx context.Context) error {
 	runner, conn, err := o.app.Worker(ctx)
 	if err != nil {

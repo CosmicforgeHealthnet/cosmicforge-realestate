@@ -25310,6 +25310,139 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/commissions/charges/{id}",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "One exact charge of an issued invoice (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/commissions/charges/{id}/answer",
    "audience": "actor",
@@ -26768,6 +26901,215 @@
      "workspace_id": {
       "format": "uuid",
       "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/files",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Start to upload a file for professional work (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "checksum_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "filename": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "mime_type": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "resumable": {
+      "type": "boolean"
+     },
+     "size_bytes": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "filename",
+     "mime_type",
+     "size_bytes",
+     "checksum_sha256"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "headers": {
+      "type": "object"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "parts": {
+      "nullable": true,
+      "properties": {
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "next": {
+        "items": {
+         "properties": {
+          "expires_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "headers": {
+           "type": "object"
+          },
+          "method": {
+           "type": "string"
+          },
+          "number": {
+           "type": "integer"
+          },
+          "size_bytes": {
+           "type": "integer"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "part_count": {
+        "type": "integer"
+       },
+       "part_size_bytes": {
+        "type": "integer"
+       },
+       "received": {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commissions/files/{media_id}",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Whether my uploaded file has been scanned (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/files/{media_id}/complete",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Say that all parts of my file were sent (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commissions/files/{media_id}/parts",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Parts of my upload that are still missing, with links (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "next": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "headers": {
+         "type": "object"
+        },
+        "method": {
+         "type": "string"
+        },
+        "number": {
+         "type": "integer"
+        },
+        "size_bytes": {
+         "type": "integer"
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "part_count": {
+      "type": "integer"
+     },
+     "part_size_bytes": {
+      "type": "integer"
+     },
+     "received": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -74737,6 +75079,145 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/professionals/charges/{id}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "One exact charge of an issued invoice",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/professionals/charges/{id}/answer",
    "audience": "internal",
@@ -74892,6 +75373,97 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/charges/{id}/collection",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "One started payment of the caller's user",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "agreement_digest": {
+      "type": "string"
+     },
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "authority_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_number": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
       "type": "string"
      }
     },
@@ -75335,6 +75907,109 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/collections",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "Started payments that the calling service has to finish",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "agreement_digest": {
+         "type": "string"
+        },
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "authority_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "country": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_number": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
       "type": "string"
      }
     },
@@ -77097,6 +77772,239 @@
      "workspace_id": {
       "format": "uuid",
       "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/files",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Start to upload a file for professional work",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "checksum_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "filename": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "mime_type": {
+      "maxLength": 100,
+      "type": "string"
+     },
+     "resumable": {
+      "type": "boolean"
+     },
+     "size_bytes": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "filename",
+     "mime_type",
+     "size_bytes",
+     "checksum_sha256"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "headers": {
+      "type": "object"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "parts": {
+      "nullable": true,
+      "properties": {
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "next": {
+        "items": {
+         "properties": {
+          "expires_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "headers": {
+           "type": "object"
+          },
+          "method": {
+           "type": "string"
+          },
+          "number": {
+           "type": "integer"
+          },
+          "size_bytes": {
+           "type": "integer"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "part_count": {
+        "type": "integer"
+       },
+       "part_size_bytes": {
+        "type": "integer"
+       },
+       "received": {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/files/{media_id}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Whether my uploaded file has been scanned",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/files/{media_id}/complete",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Say that all parts of my file were sent",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/files/{media_id}/parts",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Parts of my upload that are still missing, with links",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "next": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "headers": {
+         "type": "object"
+        },
+        "method": {
+         "type": "string"
+        },
+        "number": {
+         "type": "integer"
+        },
+        "size_bytes": {
+         "type": "integer"
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "part_count": {
+      "type": "integer"
+     },
+     "part_size_bytes": {
+      "type": "integer"
+     },
+     "received": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -91352,6 +92260,151 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/charges/{id}/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "One exact charge of an issued invoice (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/complaints/read",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -92102,6 +93155,9 @@
         "maxLength": 100,
         "type": "string"
        },
+       "resumable": {
+        "type": "boolean"
+       },
        "size_bytes": {
         "minimum": 1,
         "type": "integer"
@@ -92132,6 +93188,55 @@
      },
      "method": {
       "type": "string"
+     },
+     "parts": {
+      "nullable": true,
+      "properties": {
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "next": {
+        "items": {
+         "properties": {
+          "expires_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "headers": {
+           "type": "object"
+          },
+          "method": {
+           "type": "string"
+          },
+          "number": {
+           "type": "integer"
+          },
+          "size_bytes": {
+           "type": "integer"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "part_count": {
+        "type": "integer"
+       },
+       "part_size_bytes": {
+        "type": "integer"
+       },
+       "received": {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
      },
      "url": {
       "type": "string"
@@ -92245,6 +93350,265 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/files",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Start to upload a file for professional work (private link)",
+   "status": 201,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "checksum_sha256": {
+        "maxLength": 64,
+        "minLength": 64,
+        "type": "string"
+       },
+       "filename": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "mime_type": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "resumable": {
+        "type": "boolean"
+       },
+       "size_bytes": {
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "filename",
+       "mime_type",
+       "size_bytes",
+       "checksum_sha256"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "headers": {
+      "type": "object"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "parts": {
+      "nullable": true,
+      "properties": {
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "next": {
+        "items": {
+         "properties": {
+          "expires_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "headers": {
+           "type": "object"
+          },
+          "method": {
+           "type": "string"
+          },
+          "number": {
+           "type": "integer"
+          },
+          "size_bytes": {
+           "type": "integer"
+          },
+          "url": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "part_count": {
+        "type": "integer"
+       },
+       "part_size_bytes": {
+        "type": "integer"
+       },
+       "received": {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/files/{media_id}/complete",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Say that all parts of my file were sent (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {},
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/files/{media_id}/parts/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Parts of my upload that are still missing, with links (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "next": {
+      "items": {
+       "properties": {
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "headers": {
+         "type": "object"
+        },
+        "method": {
+         "type": "string"
+        },
+        "number": {
+         "type": "integer"
+        },
+        "size_bytes": {
+         "type": "integer"
+        },
+        "url": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "part_count": {
+      "type": "integer"
+     },
+     "part_size_bytes": {
+      "type": "integer"
+     },
+     "received": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/files/{media_id}/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Whether my uploaded file has been scanned (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "status": {
       "type": "string"
      }
     },

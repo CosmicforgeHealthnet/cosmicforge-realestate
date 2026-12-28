@@ -12,6 +12,23 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
 
+const bindStorageUpload = `-- name: BindStorageUpload :execrows
+UPDATE upload_sessions SET storage_upload_id = $2 WHERE upload_id = $1 AND status = 'OPEN' AND part_size IS NOT NULL AND storage_upload_id IS NULL
+`
+
+type BindStorageUploadParams struct {
+	UploadID        ids.ID
+	StorageUploadID *string
+}
+
+func (q *Queries) BindStorageUpload(ctx context.Context, db DBTX, arg BindStorageUploadParams) (int64, error) {
+	result, err := db.Exec(ctx, bindStorageUpload, arg.UploadID, arg.StorageUploadID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const completeDeletionRequest = `-- name: CompleteDeletionRequest :exec
 UPDATE deletion_requests SET status = 'COMPLETED', completed_at = $2 WHERE media_id = $1 AND status = 'PENDING'
 `
@@ -82,7 +99,7 @@ func (q *Queries) CreateDeletionRequest(ctx context.Context, db DBTX, arg Create
 }
 
 const createUploadSession = `-- name: CreateUploadSession :one
-INSERT INTO upload_sessions (upload_id, media_id, status, expires_at, created_at) VALUES ($1, $2, 'OPEN', $3, $4) RETURNING upload_id, media_id, status, expires_at, created_at, completed_at
+INSERT INTO upload_sessions (upload_id, media_id, status, expires_at, created_at, part_size) VALUES ($1, $2, 'OPEN', $3, $4, $5) RETURNING upload_id, media_id, status, expires_at, created_at, completed_at, part_size, storage_upload_id
 `
 
 type CreateUploadSessionParams struct {
@@ -90,6 +107,7 @@ type CreateUploadSessionParams struct {
 	MediaID   ids.ID
 	ExpiresAt time.Time
 	CreatedAt time.Time
+	PartSize  *int64
 }
 
 func (q *Queries) CreateUploadSession(ctx context.Context, db DBTX, arg CreateUploadSessionParams) (UploadSession, error) {
@@ -98,6 +116,7 @@ func (q *Queries) CreateUploadSession(ctx context.Context, db DBTX, arg CreateUp
 		arg.MediaID,
 		arg.ExpiresAt,
 		arg.CreatedAt,
+		arg.PartSize,
 	)
 	var i UploadSession
 	err := row.Scan(
@@ -107,6 +126,8 @@ func (q *Queries) CreateUploadSession(ctx context.Context, db DBTX, arg CreateUp
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.CompletedAt,
+		&i.PartSize,
+		&i.StorageUploadID,
 	)
 	return i, err
 }
@@ -121,6 +142,15 @@ func (q *Queries) ExpireUploadSessions(ctx context.Context, db DBTX, expiresAt t
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const forgetStorageUpload = `-- name: ForgetStorageUpload :exec
+UPDATE upload_sessions SET storage_upload_id = NULL WHERE upload_id = $1 AND status = 'EXPIRED'
+`
+
+func (q *Queries) ForgetStorageUpload(ctx context.Context, db DBTX, uploadID ids.ID) error {
+	_, err := db.Exec(ctx, forgetStorageUpload, uploadID)
+	return err
 }
 
 const getDocument = `-- name: GetDocument :one
@@ -139,8 +169,28 @@ func (q *Queries) GetDocument(ctx context.Context, db DBTX, mediaID ids.ID) (Doc
 	return i, err
 }
 
+const getUploadSession = `-- name: GetUploadSession :one
+SELECT upload_id, media_id, status, expires_at, created_at, completed_at, part_size, storage_upload_id FROM upload_sessions WHERE media_id = $1 ORDER BY created_at DESC LIMIT 1
+`
+
+func (q *Queries) GetUploadSession(ctx context.Context, db DBTX, mediaID ids.ID) (UploadSession, error) {
+	row := db.QueryRow(ctx, getUploadSession, mediaID)
+	var i UploadSession
+	err := row.Scan(
+		&i.UploadID,
+		&i.MediaID,
+		&i.Status,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.CompletedAt,
+		&i.PartSize,
+		&i.StorageUploadID,
+	)
+	return i, err
+}
+
 const getUploadSessionForUpdate = `-- name: GetUploadSessionForUpdate :one
-SELECT upload_id, media_id, status, expires_at, created_at, completed_at FROM upload_sessions WHERE media_id = $1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE
+SELECT upload_id, media_id, status, expires_at, created_at, completed_at, part_size, storage_upload_id FROM upload_sessions WHERE media_id = $1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE
 `
 
 func (q *Queries) GetUploadSessionForUpdate(ctx context.Context, db DBTX, mediaID ids.ID) (UploadSession, error) {
@@ -153,6 +203,8 @@ func (q *Queries) GetUploadSessionForUpdate(ctx context.Context, db DBTX, mediaI
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.CompletedAt,
+		&i.PartSize,
+		&i.StorageUploadID,
 	)
 	return i, err
 }
@@ -356,6 +408,37 @@ func (q *Queries) ListActiveGrants(ctx context.Context, db DBTX, mediaID ids.ID)
 			&i.CaseID,
 			&i.ExpiresAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnfinishedUploads = `-- name: ListUnfinishedUploads :many
+SELECT u.upload_id, u.storage_upload_id, m.storage_key FROM upload_sessions u JOIN media_objects m USING (media_id)
+WHERE u.status = 'EXPIRED' AND u.storage_upload_id IS NOT NULL ORDER BY u.expires_at LIMIT $1
+`
+
+type ListUnfinishedUploadsRow struct {
+	UploadID        ids.ID
+	StorageUploadID *string
+	StorageKey      string
+}
+
+func (q *Queries) ListUnfinishedUploads(ctx context.Context, db DBTX, limit int32) ([]ListUnfinishedUploadsRow, error) {
+	rows, err := db.Query(ctx, listUnfinishedUploads, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnfinishedUploadsRow
+	for rows.Next() {
+		var i ListUnfinishedUploadsRow
+		if err := rows.Scan(&i.UploadID, &i.StorageUploadID, &i.StorageKey); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -5,7 +5,7 @@ INSERT INTO documents (media_id, document_type, title, created_at) VALUES ($1, $
 SELECT * FROM documents WHERE media_id = $1;
 
 -- name: CreateUploadSession :one
-INSERT INTO upload_sessions (upload_id, media_id, status, expires_at, created_at) VALUES ($1, $2, 'OPEN', $3, $4) RETURNING *;
+INSERT INTO upload_sessions (upload_id, media_id, status, expires_at, created_at, part_size) VALUES ($1, $2, 'OPEN', $3, $4, $5) RETURNING *;
 
 -- name: GetUploadSessionForUpdate :one
 SELECT * FROM upload_sessions WHERE media_id = $1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
@@ -15,6 +15,19 @@ UPDATE upload_sessions SET status = 'COMPLETED', completed_at = $2 WHERE upload_
 
 -- name: ExpireUploadSessions :execrows
 UPDATE upload_sessions SET status = 'EXPIRED' WHERE status = 'OPEN' AND expires_at < $1;
+
+-- name: GetUploadSession :one
+SELECT * FROM upload_sessions WHERE media_id = $1 ORDER BY created_at DESC LIMIT 1;
+
+-- name: BindStorageUpload :execrows
+UPDATE upload_sessions SET storage_upload_id = $2 WHERE upload_id = $1 AND status = 'OPEN' AND part_size IS NOT NULL AND storage_upload_id IS NULL;
+
+-- name: ListUnfinishedUploads :many
+SELECT u.upload_id, u.storage_upload_id, m.storage_key FROM upload_sessions u JOIN media_objects m USING (media_id)
+WHERE u.status = 'EXPIRED' AND u.storage_upload_id IS NOT NULL ORDER BY u.expires_at LIMIT $1;
+
+-- name: ForgetStorageUpload :exec
+UPDATE upload_sessions SET storage_upload_id = NULL WHERE upload_id = $1 AND status = 'EXPIRED';
 
 -- name: InsertStorageObject :exec
 INSERT INTO storage_objects (storage_key, media_id, bucket, size_bytes, etag, created_at) VALUES ($1, $2, $3, $4, $5, $6)

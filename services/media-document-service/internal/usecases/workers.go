@@ -107,13 +107,15 @@ func (s *Service) scanOne(ctx context.Context, m db.MediaObject) error {
 // inspect streams the object once through SHA-256, a size counter, a header
 // sniffer and the malware scanner. No transaction is held.
 func (s *Service) inspect(ctx context.Context, m db.MediaObject) (inspection, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.opts.ScanLease)
+	defer cancel()
 	rc, _, err := s.store.GetObject(ctx, m.StorageKey)
 	if err != nil {
 		return inspection{}, err
 	}
 	defer rc.Close()
 	h := sha256.New()
-	head := &headCapture{max: 512}
+	head := &headCapture{max: domain.HeadBytes}
 	counter := &countWriter{}
 	limited := io.LimitReader(rc, m.SizeBytes+1) // never read beyond declared size + 1
 	tee := io.TeeReader(limited, io.MultiWriter(h, head, counter))
@@ -233,9 +235,26 @@ func (s *Service) PurgeRejected(ctx context.Context, batch int) (int, error) {
 	return n, err
 }
 
-// ExpireUploadSessions closes upload sessions past their deadline.
+// ExpireUploadSessions closes upload sessions past their deadline and frees
+// the parts that storage still holds for them.
 func (s *Service) ExpireUploadSessions(ctx context.Context) (int64, error) {
-	return s.q.ExpireUploadSessions(ctx, s.db, s.now())
+	n, err := s.q.ExpireUploadSessions(ctx, s.db, s.now())
+	if err != nil {
+		return n, err
+	}
+	left, err := s.q.ListUnfinishedUploads(ctx, s.db, 100)
+	if err != nil {
+		return n, err
+	}
+	var errs []error
+	for _, u := range left {
+		// The file may have been joined just before the deadline.
+		if err = errors.Join(s.store.AbortParts(ctx, u.StorageKey, *u.StorageUploadID), s.store.DeleteObject(ctx, u.StorageKey)); err == nil {
+			err = s.q.ForgetStorageUpload(ctx, s.db, u.UploadID)
+		}
+		errs = append(errs, err)
+	}
+	return n, errors.Join(errs...)
 }
 
 type headCapture struct {

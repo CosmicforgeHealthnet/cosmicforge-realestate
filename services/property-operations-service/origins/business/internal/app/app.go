@@ -20,6 +20,9 @@ type App struct {
 	Outbox *outbox.Store
 	Health *health.Handler
 	Router http.Handler
+	// Professionals builds the router of the company's work with
+	// Professional Services, once the identity is enabled.
+	Professionals func(prefix string) http.Handler
 }
 
 // Bind never creates or closes a second database. NewRouter is installed

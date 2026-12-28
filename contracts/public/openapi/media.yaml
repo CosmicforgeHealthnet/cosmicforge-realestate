@@ -11,6 +11,11 @@ info:
     4. poll `GET /api/v1/media/{media_id}` until `status` is READY or REJECTED;
     5. `POST /api/v1/media/{media_id}/download-url` for a short-lived download link.
 
+    A large file may be sent in parts: start with `resumable: true`, then
+    `POST /api/v1/media/{media_id}/upload-parts` for links to the parts that
+    are still missing, `PUT` each part, and complete as above. After a broken
+    connection ask for the missing parts again.
+
     Files are never usable before scanning finishes (status READY).
 servers:
   - url: https://api.realestate.cosmicforge.example
@@ -39,6 +44,15 @@ paths:
       responses:
         "200": {$ref: "../../internal/openapi/media-document-service.yaml#/components/responses/Media"}
         "404": {$ref: "#/components/responses/Error"}
+  /api/v1/media/{media_id}/upload-parts:
+    post:
+      operationId: nextMyUploadParts
+      parameters: [{name: media_id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        "200": {$ref: "../../internal/openapi/media-document-service.yaml#/components/responses/Parts"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /api/v1/media/{media_id}/complete:
     post:
       operationId: completeMyUpload
