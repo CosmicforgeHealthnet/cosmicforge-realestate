@@ -185,22 +185,70 @@
   "vendor-artisan-service": "00209_project_payables.sql",
   "verification-service": "00005_provider_category.sql"
  },
- "logs_sha256": {
-  "image-digests.env": "e5cb4aaa899d56db83294e9b6dc66fa058333c532d8be005e5951e5048918586",
-  "shared/go": "8fb16b40ed60224cea4ea0c76821cc32a6bb94678f3eb48a89a203a053445585",
-  "gateway/api-gateway": "d50324ea7d7fd73b4daa694cee95d68488a59f97a7860d2fe321cd50bfb7e5b4",
-  "services/professional-services-service": "4ade644578b32eadd43807db2f0b62b4e76e8ad220cf5bb1ae3af2f62d6a5b29",
-  "services/admin-service": "5b6ad704ddcea1f1044407d69b830fb85672a8891431b65e353a75b16b2ffcb0",
-  "services/verification-service": "3be28b8b5afe956fd3442d976da9c2cd6790a96ab740c79dab9010b1e1b2a50e",
-  "services/media-document-service": "9a0043ab76773611e7de56d948c6a6419fb9177d2e9c2c225669af2baa37cd29",
-  "services/notification-service": "31652fe7ebb32de99809299dd4754883b7ee552ea1dc9abe97290257a7ea7ccf",
-  "services/payment-service": "59123561061fcae343478ee10984176108ede6f52bf88b033296f8843b214b46",
-  "services/property-operations-service": "ecbed5dcecf301daecfb86811cad633637dcc017413097c6833c7e517a212a0f",
-  "services/marketplace-service": "f8b0fb6a2915eaf5ca13aa23f6646f6b42e07453a3d73832600d1826482423eb",
-  "services/property-manager-service": "23928361a866ab61b44205a92cd9391fc4648179411cfc769810a3cccb198dec",
-  "services/vendor-artisan-service": "23121f9fd6c1994db873c4ef2b962786bd8a8ba377c1733f2b46aa2030a2fd54",
-  "e2e-platform": "7c455e539eddd5412a2efce3c0d58e2b23184babdf359c4cebb9c4b871f3a518",
-  "e2e-professional": "7499af701327df237c4052fd12960c47268510697bb1c40d9bf9cb3661789c72",
-  "e2e-provider": "46a83d95373f31ca27d2198ad495c1b853edfef97e5c661a70a56e94656a0731"
- }
+ "logs_sha256": [
+  {
+   "digest": "e5cb4aaa899d56db83294e9b6dc66fa058333c532d8be005e5951e5048918586",
+   "file": "image-digests.env"
+  },
+  {
+   "digest": "8fb16b40ed60224cea4ea0c76821cc32a6bb94678f3eb48a89a203a053445585",
+   "file": "shared/go"
+  },
+  {
+   "digest": "d50324ea7d7fd73b4daa694cee95d68488a59f97a7860d2fe321cd50bfb7e5b4",
+   "file": "gateway/api-gateway"
+  },
+  {
+   "digest": "4ade644578b32eadd43807db2f0b62b4e76e8ad220cf5bb1ae3af2f62d6a5b29",
+   "file": "services/professional-services-service"
+  },
+  {
+   "digest": "5b6ad704ddcea1f1044407d69b830fb85672a8891431b65e353a75b16b2ffcb0",
+   "file": "services/admin-service"
+  },
+  {
+   "digest": "3be28b8b5afe956fd3442d976da9c2cd6790a96ab740c79dab9010b1e1b2a50e",
+   "file": "services/verification-service"
+  },
+  {
+   "digest": "9a0043ab76773611e7de56d948c6a6419fb9177d2e9c2c225669af2baa37cd29",
+   "file": "services/media-document-service"
+  },
+  {
+   "digest": "31652fe7ebb32de99809299dd4754883b7ee552ea1dc9abe97290257a7ea7ccf",
+   "file": "services/notification-service"
+  },
+  {
+   "digest": "59123561061fcae343478ee10984176108ede6f52bf88b033296f8843b214b46",
+   "file": "services/payment-service"
+  },
+  {
+   "digest": "ecbed5dcecf301daecfb86811cad633637dcc017413097c6833c7e517a212a0f",
+   "file": "services/property-operations-service"
+  },
+  {
+   "digest": "f8b0fb6a2915eaf5ca13aa23f6646f6b42e07453a3d73832600d1826482423eb",
+   "file": "services/marketplace-service"
+  },
+  {
+   "digest": "23928361a866ab61b44205a92cd9391fc4648179411cfc769810a3cccb198dec",
+   "file": "services/property-manager-service"
+  },
+  {
+   "digest": "23121f9fd6c1994db873c4ef2b962786bd8a8ba377c1733f2b46aa2030a2fd54",
+   "file": "services/vendor-artisan-service"
+  },
+  {
+   "digest": "7c455e539eddd5412a2efce3c0d58e2b23184babdf359c4cebb9c4b871f3a518",
+   "file": "e2e-platform"
+  },
+  {
+   "digest": "7499af701327df237c4052fd12960c47268510697bb1c40d9bf9cb3661789c72",
+   "file": "e2e-professional"
+  },
+  {
+   "digest": "46a83d95373f31ca27d2198ad495c1b853edfef97e5c661a70a56e94656a0731",
+   "file": "e2e-provider"
+  }
+ ]
 }

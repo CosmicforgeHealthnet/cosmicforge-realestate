@@ -90,7 +90,7 @@ def fetch(run, wanted, folder):
 def judge(sha, found, waiting):
     problems = [f"{n} has no finished run" for n in waiting]
     suites = {}
-    evidence = {"repository": REPO, "commit": sha, "workflows": {}, "images": {}, "suites": {}, "logs_sha256": {}}
+    evidence = {"repository": REPO, "commit": sha, "workflows": {}, "images": {}, "suites": {}, "logs_sha256": []}
     for name, run in found.items():
         jobs = pages(f"actions/runs/{run['id']}/jobs?filter=latest", "jobs")
         latest = {j["id"] for j in jobs}
@@ -109,7 +109,7 @@ def judge(sha, found, waiting):
             if body.splitlines()[:1] != [f"# staging @ {sha}"]:
                 problems.append("the image digests are missing or name another commit")
             else:
-                evidence["logs_sha256"]["image-digests.env"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+                evidence["logs_sha256"].append({"digest": hashlib.sha256(manifest.read_bytes()).hexdigest(), "file": "image-digests.env"})
                 for key, digest in re.findall(r"^([A-Z_]+)_DIGEST=(sha256:[0-9a-f]{64})$", body, re.M):
                     evidence["images"][key.lower().replace("_", "-")] = IMAGES + key.lower().replace("_", "-") + "@" + digest
         if sorted(evidence["images"]) != sorted(SERVICES):
@@ -121,7 +121,7 @@ def judge(sha, found, waiting):
                 results.read(log, suite)
                 if name.isdigit() and suite["packages"]:  # a job of the module matrix
                     name = "/".join(min(suite["packages"]).split("/")[:2])
-                evidence["logs_sha256"][name] = hashlib.sha256(log.read_bytes()).hexdigest()
+                evidence["logs_sha256"].append({"digest": hashlib.sha256(log.read_bytes()).hexdigest(), "file": name})
                 suites[name] = suite
     for name, suite in sorted(suites.items()):
         evidence["suites"][name] = {"tests": sum(len(p) for p in suite["tests"].values()), "with_subtests": suite["totals"], "packages": len(suite["packages"])}
