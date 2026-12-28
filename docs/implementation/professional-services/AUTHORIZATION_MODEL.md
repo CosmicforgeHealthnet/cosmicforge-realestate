@@ -58,7 +58,6 @@ contractor company becomes a firm that is unverified or under review. Two accoun
 that claim one licence are not merged: the newer claim is quarantined until an
 administrator decides.
 
-
 ## Roles
 
 A cell is filled when the role holds the permission. A personal workspace has

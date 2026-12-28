@@ -3,15 +3,31 @@
 
     results.py <commit> <suite>=<log> [<suite>=<log> ...]
 
-A test counts once per suite. "fail" and "skip" are kept, never dropped.
+A test counts once per suite. "fail" and "skip" are kept, never dropped. The
+file also names every test function of the reference commit that the tested
+commit no longer has.
 """
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/implementation/professional-services/test-results.json"
+BASE = "9947be9d92d82f2e1f3d6aa8b5138105e4d7ea0b"
+
+
+def functions(commit):
+    """Test functions by directory. Archived modules are not built."""
+    text = subprocess.check_output(["git", "-C", str(ROOT), "grep", "-E", "--heading", "^func (Test|Fuzz|Example)[A-Za-z0-9_]*[(]", commit, "--", "*_test.go", ":!archive"], text=True)
+    head, out = "", set()
+    for line in text.splitlines():
+        if m := re.match(r"func (\w+)\(", line):
+            out.add(str(pathlib.PurePosixPath(head).parent) + "/" + m[1])
+        elif line:
+            head = line.split(":", 1)[1]
+    return {t for t in out if not t.endswith("/TestMain")}
 
 
 def main():
@@ -36,7 +52,9 @@ def main():
             entry["totals"][action] = entry["totals"].get(action, 0) + 1
             if "/" not in test:
                 entry["tests"].setdefault(test, {})[package] = [action, event.get("Elapsed", 0)]
-    OUT.write_text(json.dumps({"commit": commit, "suites": suites}, indent=1, sort_keys=True) + "\n")
+    before, after = functions(BASE), functions(commit)
+    inventory = {"reference": BASE, "before": len(before), "after": len(after), "removed": sorted(before - after)}
+    OUT.write_text(json.dumps({"commit": commit, "inventory": inventory, "suites": suites}, indent=1, sort_keys=True) + "\n")
     for suite, entry in suites.items():
         print(suite, entry["totals"], "packages", {a: list(entry["packages"].values()).count(a) for a in set(entry["packages"].values())})
 

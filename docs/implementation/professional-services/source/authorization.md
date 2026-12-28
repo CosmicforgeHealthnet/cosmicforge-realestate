@@ -55,4 +55,3 @@ workspace. Its original profile becomes one credential with the same id. A
 contractor company becomes a firm that is unverified or under review. Two accounts
 that claim one licence are not merged: the newer claim is quarantined until an
 administrator decides.
-

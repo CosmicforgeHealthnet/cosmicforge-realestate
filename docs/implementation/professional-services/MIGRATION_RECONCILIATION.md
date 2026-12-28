@@ -48,7 +48,6 @@ signed report is accepted, the listing answers what is missing. To roll back, th
 administrator adds a policy without requirements; the history stays. A category
 without a policy is excluded.
 
-
 ## Every original table and column
 
 All columns stay in place with the same type, default and NULL rule; this

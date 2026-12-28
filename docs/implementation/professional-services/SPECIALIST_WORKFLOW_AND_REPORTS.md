@@ -45,7 +45,6 @@ The records of each discipline follow. The legal, title, survey, valuation,
 inspection, cost and assessment vocabularies are each exercised value by value in
 `TestPSVocabulary`.
 
-
 ## Legal and conveyancing cases
 
 Legal and conveyancing (V5 §6). A field with `*` is required.

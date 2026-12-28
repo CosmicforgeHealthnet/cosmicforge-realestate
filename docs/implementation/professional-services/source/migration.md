@@ -45,4 +45,3 @@ need it. An existing record is never marked verified: until a professional's
 signed report is accepted, the listing answers what is missing. To roll back, the
 administrator adds a policy without requirements; the history stays. A category
 without a policy is excluded.
-

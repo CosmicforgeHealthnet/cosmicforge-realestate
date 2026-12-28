@@ -117,4 +117,3 @@ A callback is a `POST` with `CF-Webhook-Id`, `CF-Webhook-Timestamp`, `CF-Webhook
 the header has two signatures separated by a comma; one must match. Refuse old
 timestamps, answer `2xx`, and treat a repeated id as the same event. The callback has
 ids and states; read the record for the rest.
-

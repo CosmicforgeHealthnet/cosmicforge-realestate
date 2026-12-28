@@ -125,6 +125,32 @@ def traceability():
     return {"REQUIREMENTS_TRACEABILITY.json": json.dumps(data, indent=1, ensure_ascii=False) + "\n", "REQUIREMENTS_TRACEABILITY.md": "\n".join(text) + "\n"}
 
 
+def certification():
+    """The test report and the verdict, from recorded results only."""
+    if not results["commit"]:
+        return {}
+    lines = json.loads(traceability()["REQUIREMENTS_TRACEABILITY.json"])["requirements"]
+    count = collections.Counter(r["status"] for r in lines)
+    bad = [(s, t, p, r[0]) for s, e in results["suites"].items() for t, where in e["tests"].items() for p, r in where.items() if r[0] != "pass"]
+    broken = [(s, p) for s, e in results["suites"].items() for p, a in e["packages"].items() if a == "fail"]
+    stock = results["inventory"]
+    text = [HEAD, "# Test and certification report\n", f"Commit under test: `{results['commit']}`. Local runs against real PostgreSQL, Redis and\nNATS. Process suites start the built services and call them through the gateway;\npayment, mail and AI providers are doubles.\n",
+            "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped | Packages |", "|---|---:|---:|---:|---:|---:|"]
+    for s, e in sorted(results["suites"].items()):
+        text.append(f"| {s} | {sum(len(w) for w in e['tests'].values())} | {e['totals'].get('pass', 0)} | {e['totals'].get('fail', 0)} | {e['totals'].get('skip', 0)} | {len(e['packages'])} |")
+    text += ["", "Not passed: " + ("none." if not bad and not broken else ""), *[f"- {s}: {t} ({p}): {a}" for s, t, p, a in bad], *[f"- {s}: package {p} failed" for s, p in broken], "",
+             "## Against the reference commit\n", f"`{stock['reference']}` had {stock['before']} test functions outside the archive; this commit has {stock['after']}.",
+             "No test of the reference commit was removed or renamed." if not stock["removed"] else "Removed or renamed: " + ", ".join(stock["removed"]), "",
+             "## Acceptance journeys\n", "| Journey | Status | Tests |", "|---|---|---|"]
+    text += [f"| {r['id']} | {r['status']} | {', '.join(t['name'] for t in r['tests'])} |" for r in lines if r["id"].startswith("PS-J")]
+    open_ = [r for r in lines if r["status"] in ("INTERNAL_BLOCKER_REMAINS", "IN_PROGRESS", "NOT_STARTED")]
+    done = not open_ and not bad and not broken
+    verdict = "INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING" if done else "INTERNAL_BLOCKER_REMAINS"
+    final = [HEAD, "# Final acceptance\n", f"**{verdict}**\n", f"Evidence was recorded at commit `{results['commit']}`.\n", "| Status | Requirements |", "|---|---:|", *[f"| {k} | {v} |" for k, v in sorted(count.items())], "", "## Open\n",
+             *([f"- **{r['id']}** ({r['status']}): {r['note'] or r['requirement']}" for r in open_] or ["Nothing inside this repository."]), "", prose("acceptance.md")]
+    return {"TEST_AND_CERTIFICATION_REPORT.md": "\n".join(text) + "\n", "FINAL_ACCEPTANCE.md": "\n".join(final)}
+
+
 def authorization():
     text = [HEAD, prose("authorization.md"), "## Roles\n", "A cell is filled when the role holds the permission. A personal workspace has\nthe permissions of its owner without the `firm.*` ones.\n"]
     roles = sorted(registry["roles"])
@@ -241,7 +267,7 @@ def handoff():
 
 def main():
     check, stale = "--check" in sys.argv, []
-    for part in (traceability, authorization, machines, model, migration, specialists, handoff):
+    for part in (traceability, certification, authorization, machines, model, migration, specialists, handoff):
         for name, text in part().items():
             path = DOCS / name
             if check and (not path.exists() or path.read_text() != text):
