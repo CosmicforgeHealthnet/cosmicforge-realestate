@@ -36,7 +36,7 @@ type Module struct {
 	Signer *Signer
 	// Snapshot returns the case content that a report freezes, and refuses
 	// while the case is not ready for a conclusion.
-	Snapshot func(c *core.C, mandate engagements.Mandate, id ids.ID, kind string) (any, error)
+	Snapshot func(c *core.C, mandate engagements.Mandate, id ids.ID, kind string, disciplines []string) (content any, outcome string, blocking bool, err error)
 	// Signed runs in the transaction that completes the signatures.
 	Signed []func(c *core.C, r Report, v engagements.Mandate) error
 	// Ended runs when a signed report is superseded, withdrawn or locked.
@@ -106,6 +106,8 @@ type Report struct {
 	Content        string     `json:"content"`
 	Manifest       string     `json:"manifest"`
 	ManifestDigest string     `json:"manifest_digest"`
+	Outcome        string     `json:"outcome"`
+	Blocking       bool       `json:"blocking"`
 	FrozenAt       *time.Time `json:"frozen_at"`
 	SignedAt       *time.Time `json:"signed_at"`
 	DeliveredAt    *time.Time `json:"delivered_at"`
@@ -337,8 +339,13 @@ func (m *Module) submit(c *core.C, _, _ core.None) (Report, error) {
 		return r, err
 	}
 	var snapshot any
+	outcome, blocking := "", true
+	signing := make([]string, 0, len(r.Signers))
+	for _, s := range r.Signers {
+		signing = append(signing, s.Discipline)
+	}
 	if r.CaseID != nil {
-		if snapshot, err = m.Snapshot(c, v, *r.CaseID, r.Kind); err != nil {
+		if snapshot, outcome, blocking, err = m.Snapshot(c, v, *r.CaseID, r.Kind, signing); err != nil {
 			return r, err
 		}
 	}
@@ -347,7 +354,7 @@ func (m *Module) submit(c *core.C, _, _ core.None) (Report, error) {
 		return r, err
 	}
 	now := c.Now()
-	content, err := canonical(map[string]any{"title": r.Title, "kind": r.Kind, "language": r.Language, "body": r.Body, "case": snapshot, "valid_until": r.ValidUntil,
+	content, err := canonical(map[string]any{"title": r.Title, "kind": r.Kind, "language": r.Language, "body": r.Body, "case": snapshot, "outcome": outcome, "blocking": blocking, "valid_until": r.ValidUntil,
 		"mandate": map[string]any{"id": v.ID, "service": v.Service, "jurisdiction": v.Jurisdiction, "title": v.Title, "property_ref": v.PropertyRef, "property_label": v.PropertyLabel, "project_ref": v.ProjectRef, "sale_ref": v.SaleRef, "terms_digest": v.TermsDigest, "origin_type": v.OriginType, "origin_id": v.OriginID}})
 	if err != nil {
 		return r, err
@@ -356,7 +363,7 @@ func (m *Module) submit(c *core.C, _, _ core.None) (Report, error) {
 	if err != nil {
 		return r, err
 	}
-	r, err = core.Transition[Report](c, "reports", r.Base, "REVIEW", core.Set{"content": content, "manifest": manifest, "manifest_digest": hash(manifest), "frozen_at": now})
+	r, err = core.Transition[Report](c, "reports", r.Base, "REVIEW", core.Set{"content": content, "manifest": manifest, "manifest_digest": hash(manifest), "frozen_at": now, "outcome": outcome, "blocking": blocking})
 	c.Audit("report.frozen", "report", r.ID, map[string]any{"manifest_digest": r.ManifestDigest, "attachments": len(list)})
 	return r, err
 }

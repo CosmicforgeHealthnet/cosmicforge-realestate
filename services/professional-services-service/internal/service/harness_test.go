@@ -45,6 +45,7 @@ type vcase struct {
 
 func newWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
 	t.Helper()
+	t.Parallel()
 	w := &world{cases: map[string]*vcase{}, media: map[string]map[string]any{}}
 	w.Kit = domaintest.New(t, platform.ProfessionalServicesService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		app, err := Configure(rt)

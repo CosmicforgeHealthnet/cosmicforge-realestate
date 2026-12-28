@@ -782816,6 +782816,450 @@
           }
         },
         {
+          "name": "Architecture and engineering",
+          "item": [
+            {
+              "name": "POST /cases/{id}/calculations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/calculations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "calculations"
+                  ]
+                },
+                "description": "Record an engineering calculation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"assumptions\": [],\n    \"capacity\": \"\",\n    \"demand\": \"\",\n    \"drawing_id\": \"{{id}}\",\n    \"element\": \"\",\n    \"method\": \"\",\n    \"method_version\": \"\",\n    \"reference\": \"\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/calculations/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/calculations/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "calculations",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change an engineering calculation",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"assumptions\": [],\n    \"capacity\": \"\",\n    \"demand\": \"\",\n    \"drawing_id\": \"{{id}}\",\n    \"element\": \"\",\n    \"method\": \"\",\n    \"method_version\": \"\",\n    \"reference\": \"\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/design",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/design",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "design"
+                  ]
+                },
+                "description": "Change the design case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"brief\": \"\",\n    \"deliverables\": []\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/drawings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/drawings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "drawings"
+                  ]
+                },
+                "description": "Record a drawing or model revision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"discipline\": \"ARCHITECTURE\",\n    \"format\": \"PDF\",\n    \"kind\": \"DRAWING\",\n    \"number\": \"\",\n    \"release\": \"ISSUED_FOR_REVIEW\",\n    \"revision\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/drawings/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/drawings/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "drawings",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a drawing or model revision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"discipline\": \"ARCHITECTURE\",\n    \"format\": \"PDF\",\n    \"kind\": \"DRAWING\",\n    \"number\": \"\",\n    \"release\": \"ISSUED_FOR_REVIEW\",\n    \"revision\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/markups",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/markups",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "markups"
+                  ]
+                },
+                "description": "Record a remark, question or clash on a drawing",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"drawing_id\": \"{{id}}\",\n    \"kind\": \"COMMENT\",\n    \"severity\": \"LOW\",\n    \"text\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/markups/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/markups/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "markups",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a remark, question or clash on a drawing",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"drawing_id\": \"{{id}}\",\n    \"kind\": \"COMMENT\",\n    \"severity\": \"LOW\",\n    \"text\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/records/{entry_id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/records/{{entry_id}}/approve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "records",
+                    "{{entry_id}}",
+                    "approve"
+                  ]
+                },
+                "description": "Approve a drawing or calculation of a colleague; an approved drawing replaces its earlier revision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notes\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/records/{entry_id}/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/records/{{entry_id}}/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "records",
+                    "{{entry_id}}",
+                    "submit"
+                  ]
+                },
+                "description": "Ask the client to approve one exact drawing revision"
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/design",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/design",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "design"
+                  ]
+                },
+                "description": "Open a design case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"brief\": \"\",\n    \"deliverables\": []\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Calendar and visits",
           "item": [
             {
@@ -783725,6 +784169,43 @@
           "name": "Clients of professionals",
           "item": [
             {
+              "name": "POST /client-access/approvals/{id}/decide",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/approvals/{{id}}/decide",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "approvals",
+                    "{{id}}",
+                    "decide"
+                  ]
+                },
+                "description": "Approve or decline one exact request; this does not authorise a payment (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/bookings/read",
               "request": {
                 "method": "POST",
@@ -783786,6 +784267,43 @@
                   ]
                 },
                 "description": "Confirm or cancel a time, and permit entry for a visit (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/escalations/{id}/acknowledge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/escalations/{{id}}/acknowledge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "escalations",
+                    "{{id}}",
+                    "acknowledge"
+                  ]
+                },
+                "description": "Confirm that I read a safety warning (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",
@@ -783982,6 +784500,44 @@
               }
             },
             {
+              "name": "POST /client-access/mandates/{id}/approvals/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/approvals/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "approvals",
+                    "read"
+                  ]
+                },
+                "description": "What I am asked to approve (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/mandates/{id}/changes/{change_id}/answer",
               "request": {
                 "method": "POST",
@@ -784009,6 +784565,44 @@
                   ]
                 },
                 "description": "Accept or decline one exact change (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/escalations/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/escalations/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "escalations",
+                    "read"
+                  ]
+                },
+                "description": "Safety warnings about my property (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",
@@ -785457,6 +786051,367 @@
           ]
         },
         {
+          "name": "Development monitoring",
+          "item": [
+            {
+              "name": "PUT /cases/{id}/monitoring",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/monitoring",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "monitoring"
+                  ]
+                },
+                "description": "Change the monitoring case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"currency\": \"\",\n    \"ends_on\": \"\",\n    \"starts_on\": \"\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/observations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/observations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "observations"
+                  ]
+                },
+                "description": "Record observed progress",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"observed_on\": \"\",\n    \"quality\": \"ACCEPTABLE\",\n    \"spent_source\": \"\",\n    \"stage_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/observations/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/observations/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "observations",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change observed progress",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"observed_on\": \"\",\n    \"quality\": \"ACCEPTABLE\",\n    \"spent_source\": \"\",\n    \"stage_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/releases",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/releases",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "releases"
+                  ]
+                },
+                "description": "Record a recommendation on a stage payment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"requested_minor\": 1,\n    \"stage_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/releases/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/releases/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "releases",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a recommendation on a stage payment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"requested_minor\": 1,\n    \"stage_id\": \"{{id}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/stages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/stages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "stages"
+                  ]
+                },
+                "description": "Record a stage of the approved program",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"ends_on\": \"\",\n    \"name\": \"\",\n    \"starts_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/stages/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/stages/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "stages",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a stage of the approved program",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"ends_on\": \"\",\n    \"name\": \"\",\n    \"starts_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/monitoring",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/monitoring",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "monitoring"
+                  ]
+                },
+                "description": "Open a monitoring case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"budget_minor\": 1,\n    \"currency\": \"\",\n    \"ends_on\": \"\",\n    \"starts_on\": \"\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Identity",
           "item": [
             {
@@ -786333,6 +787288,1000 @@
           ]
         },
         {
+          "name": "Inspections",
+          "item": [
+            {
+              "name": "POST /cases/{id}/checks",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/checks",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "checks"
+                  ]
+                },
+                "description": "Record a checklist answer",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"result\": \"PASS\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/checks/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/checks/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "checks",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a checklist answer",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"code\": \"\",\n    \"result\": \"PASS\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/inspection",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/inspection",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "inspection"
+                  ]
+                },
+                "description": "Change the inspection case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"type\": \"PRE_PURCHASE\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/readings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/readings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "readings"
+                  ]
+                },
+                "description": "Record a meter reading",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"meter\": \"\",\n    \"read_on\": \"\",\n    \"unit\": \"\",\n    \"value\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/readings/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/readings/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "readings",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a meter reading",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"meter\": \"\",\n    \"read_on\": \"\",\n    \"unit\": \"\",\n    \"value\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/inspection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/inspection",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "inspection"
+                  ]
+                },
+                "description": "Open a inspection case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"type\": \"PRE_PURCHASE\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Land surveys",
+          "item": [
+            {
+              "name": "POST /cases/{id}/features",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/features",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "features"
+                  ]
+                },
+                "description": "Record an easement, encroachment or access problem",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"kind\": \"EASEMENT\",\n    \"severity\": \"LOW\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/features/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/features/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "features",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change an easement, encroachment or access problem",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"kind\": \"EASEMENT\",\n    \"severity\": \"LOW\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/geometry",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/geometry",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "geometry"
+                  ]
+                },
+                "description": "Record a measured boundary",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"accuracy_mm\": 1,\n    \"instrument\": \"RTK_GNSS\",\n    \"measured_on\": \"\",\n    \"parcel_ref\": \"\",\n    \"points\": [],\n    \"source\": \"FIELD\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/geometry/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/geometry/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "geometry",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a measured boundary",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"accuracy_mm\": 1,\n    \"instrument\": \"RTK_GNSS\",\n    \"measured_on\": \"\",\n    \"parcel_ref\": \"\",\n    \"points\": [],\n    \"source\": \"FIELD\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/survey",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/survey",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "survey"
+                  ]
+                },
+                "description": "Change the survey case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_unit\": \"SQM\",\n    \"crs\": \"\",\n    \"parcel_ref\": \"\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/survey",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/survey",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "survey"
+                  ]
+                },
+                "description": "Open a survey case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_unit\": \"SQM\",\n    \"crs\": \"\",\n    \"parcel_ref\": \"\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Legal and conveyancing cases",
+          "item": [
+            {
+              "name": "POST /cases/{id}/conditions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/conditions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "conditions"
+                  ]
+                },
+                "description": "Record a closing condition",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"CONDITION\",\n    \"responsible\": \"\",\n    \"stage\": \"OFFER\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/conditions/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/conditions/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "conditions",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a closing condition",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"CONDITION\",\n    \"responsible\": \"\",\n    \"stage\": \"OFFER\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/legal",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/legal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "legal"
+                  ]
+                },
+                "description": "Change the legal case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"acts_for\": \"BUYER\",\n    \"jurisdiction\": \"\",\n    \"matter\": \"PURCHASE\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/notices",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/notices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "notices"
+                  ]
+                },
+                "description": "Record a served legal notice",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"COMPLETION\",\n    \"method\": \"HAND\",\n    \"recipient\": \"\",\n    \"served_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/notices/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/notices/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "notices",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a served legal notice",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"kind\": \"COMPLETION\",\n    \"method\": \"HAND\",\n    \"recipient\": \"\",\n    \"served_on\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/parties",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/parties",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "parties"
+                  ]
+                },
+                "description": "Record a party and its authority",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"authority_basis\": \"\",\n    \"capacity\": \"INDIVIDUAL\",\n    \"name\": \"\",\n    \"role\": \"SELLER\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/parties/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/parties/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "parties",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a party and its authority",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"authority_basis\": \"\",\n    \"capacity\": \"INDIVIDUAL\",\n    \"name\": \"\",\n    \"role\": \"SELLER\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/reviews",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "reviews"
+                  ]
+                },
+                "description": "Record a document review",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"document\": \"\",\n    \"document_version\": 1,\n    \"notes\": \"\",\n    \"outcome\": \"ACCEPTABLE\",\n    \"purpose\": \"PREPARED\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/reviews/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/reviews/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "reviews",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a document review",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"document\": \"\",\n    \"document_version\": 1,\n    \"notes\": \"\",\n    \"outcome\": \"ACCEPTABLE\",\n    \"purpose\": \"PREPARED\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/legal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/legal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "legal"
+                  ]
+                },
+                "description": "Open a legal case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"acts_for\": \"BUYER\",\n    \"jurisdiction\": \"\",\n    \"matter\": \"PURCHASE\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Mandates",
           "item": [
             {
@@ -786724,6 +788673,367 @@
           ]
         },
         {
+          "name": "Planning and permits",
+          "item": [
+            {
+              "name": "POST /cases/{id}/permit-conditions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/permit-conditions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "permit-conditions"
+                  ]
+                },
+                "description": "Record a condition of a permit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"before\": \"START\",\n    \"permit_id\": \"{{id}}\",\n    \"text\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/permit-conditions/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/permit-conditions/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "permit-conditions",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a condition of a permit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"before\": \"START\",\n    \"permit_id\": \"{{id}}\",\n    \"text\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/permits",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/permits",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "permits"
+                  ]
+                },
+                "description": "Record the authority's decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"scope\": \"\",\n    \"status\": \"PENDING\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/permits/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/permits/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "permits",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change the authority's decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"scope\": \"\",\n    \"status\": \"PENDING\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/planning",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/planning",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "planning"
+                  ]
+                },
+                "description": "Change the planning case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"applicant\": \"\",\n    \"application\": \"FEASIBILITY\",\n    \"authority\": \"\",\n    \"jurisdiction\": \"\",\n    \"land_use\": \"\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/submissions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/submissions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "submissions"
+                  ]
+                },
+                "description": "Record a submission or query with its receipt",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"kind\": \"APPLICATION\",\n    \"on_date\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/submissions/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/submissions/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "submissions",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a submission or query with its receipt",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"kind\": \"APPLICATION\",\n    \"on_date\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/planning",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/planning",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "planning"
+                  ]
+                },
+                "description": "Open a planning case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"applicant\": \"\",\n    \"application\": \"FEASIBILITY\",\n    \"authority\": \"\",\n    \"jurisdiction\": \"\",\n    \"land_use\": \"\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Qualifications",
           "item": [
             {
@@ -787109,6 +789419,492 @@
                   ]
                 },
                 "description": "Service types, the professions they need and whether sign-off is regulated"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quantity surveying",
+          "item": [
+            {
+              "name": "POST /cases/{id}/actuals",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/actuals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "actuals"
+                  ]
+                },
+                "description": "Record a committed, certified, invoiced or paid amount with its source",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"amount_minor\": 1,\n    \"kind\": \"COMMITTED\",\n    \"on_date\": \"\",\n    \"reference\": \"\",\n    \"source\": \"PAYMENT\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/actuals/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/actuals/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "actuals",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a committed, certified, invoiced or paid amount with its source",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"amount_minor\": 1,\n    \"kind\": \"COMMITTED\",\n    \"on_date\": \"\",\n    \"reference\": \"\",\n    \"source\": \"PAYMENT\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/cost",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/cost",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "cost"
+                  ]
+                },
+                "description": "Change the cost case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"currency\": \"\",\n    \"rate_source\": \"\",\n    \"rates_on\": \"\",\n    \"stage\": \"ESTIMATE\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/cost/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/cost/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "cost",
+                    "submit"
+                  ]
+                },
+                "description": "Ask the client to approve this exact bill as the baseline"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/lines",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/lines",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "lines"
+                  ]
+                },
+                "description": "Record a bill of quantities line",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"description\": \"\",\n    \"quantity\": \"\",\n    \"rate_minor\": 1,\n    \"section\": \"\",\n    \"type\": \"MATERIAL\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/lines/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/lines/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "lines",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a bill of quantities line",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"description\": \"\",\n    \"quantity\": \"\",\n    \"rate_minor\": 1,\n    \"section\": \"\",\n    \"type\": \"MATERIAL\",\n    \"unit\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/tenders",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/tenders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "tenders"
+                  ]
+                },
+                "description": "Record a tender for comparison",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"bidder\": \"\",\n    \"program_days\": 1,\n    \"rates\": []\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/tenders/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/tenders/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "tenders",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a tender for comparison",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"bidder\": \"\",\n    \"program_days\": 1,\n    \"rates\": []\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/variations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/variations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "variations"
+                  ]
+                },
+                "description": "Record a variation; it counts after the client approves it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/variations/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/variations/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "variations",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a variation; it counts after the client approves it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"reason\": \"\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/cost",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/cost",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "cost"
+                  ]
+                },
+                "description": "Open a cost case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"currency\": \"\",\n    \"rate_source\": \"\",\n    \"rates_on\": \"\",\n    \"stage\": \"ESTIMATE\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]
@@ -788425,6 +791221,1732 @@
                   ]
                 },
                 "description": "One listed service"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Specialist assessments",
+          "item": [
+            {
+              "name": "PUT /cases/{id}/assessment",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/assessment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "assessment"
+                  ]
+                },
+                "description": "Change the assessment case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"method\": \"\",\n    \"type\": \"FLOOD\",\n    \"valid_days\": 1\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/hazards",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/hazards",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "hazards"
+                  ]
+                },
+                "description": "Record a hazard",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"advice\": \"\",\n    \"detail\": \"\",\n    \"location\": \"\",\n    \"priority\": \"ROUTINE\",\n    \"responsible\": \"OWNER\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/hazards/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/hazards/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "hazards",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a hazard",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"advice\": \"\",\n    \"detail\": \"\",\n    \"location\": \"\",\n    \"priority\": \"ROUTINE\",\n    \"responsible\": \"OWNER\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/measurements",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/measurements",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "measurements"
+                  ]
+                },
+                "description": "Record a measurement",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"instrument\": \"\",\n    \"location\": \"\",\n    \"parameter\": \"\",\n    \"taken_on\": \"\",\n    \"unit\": \"\",\n    \"value\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/measurements/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/measurements/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "measurements",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a measurement",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"instrument\": \"\",\n    \"location\": \"\",\n    \"parameter\": \"\",\n    \"taken_on\": \"\",\n    \"unit\": \"\",\n    \"value\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/assessment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/assessment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "assessment"
+                  ]
+                },
+                "description": "Open a assessment case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"method\": \"\",\n    \"type\": \"FLOOD\",\n    \"valid_days\": 1\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Specialist cases",
+          "item": [
+            {
+              "name": "GET /case-templates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/case-templates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "case-templates"
+                  ]
+                },
+                "description": "Checklists and methods"
+              }
+            },
+            {
+              "name": "POST /case-templates",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/case-templates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "case-templates"
+                  ]
+                },
+                "description": "Publish a checklist or method; the previous revision retires",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\",\n  \"content\": {\n    \"items\": [],\n    \"thresholds\": []\n  },\n  \"kind\": \"INSPECTION\",\n  \"method\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /cases/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One case with what is missing and what follows from its records"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/close",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/close",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "close"
+                  ]
+                },
+                "description": "Close a case"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/conclusion",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/conclusion",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "conclusion"
+                  ]
+                },
+                "description": "Record the professional conclusion",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rationale\": \"\",\n  \"recommendation\": \"PROCEED\",\n  \"risk\": \"LOW\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/defects",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/defects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "defects"
+                  ]
+                },
+                "description": "Record a defect",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"advice\": \"\",\n    \"detail\": \"\",\n    \"location\": \"\",\n    \"priority\": \"ROUTINE\",\n    \"responsible\": \"OWNER\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/defects/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/defects/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "defects",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a defect",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"advice\": \"\",\n    \"detail\": \"\",\n    \"location\": \"\",\n    \"priority\": \"ROUTINE\",\n    \"responsible\": \"OWNER\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/issues",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/issues",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "issues"
+                  ]
+                },
+                "description": "Record an issue or risk",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"recommendation\": \"\",\n    \"risk\": \"\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/issues/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/issues/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "issues",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change an issue or risk",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"recommendation\": \"\",\n    \"risk\": \"\",\n    \"severity\": \"LOW\",\n    \"title\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /cases/{id}/records",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/records",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "records"
+                  ]
+                },
+                "description": "Records of a case"
+              }
+            },
+            {
+              "name": "GET /cases/{id}/records/{entry_id}/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/records/{{entry_id}}/history",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "records",
+                    "{{entry_id}}",
+                    "history"
+                  ]
+                },
+                "description": "Every earlier version of a record"
+              }
+            },
+            {
+              "name": "POST /cases/{id}/records/{entry_id}/state",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/records/{{entry_id}}/state",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "records",
+                    "{{entry_id}}",
+                    "state"
+                  ]
+                },
+                "description": "Complete, waive, reopen or remove a record",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"OPEN\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/referrals",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/referrals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "referrals"
+                  ]
+                },
+                "description": "Record a referral to someone who can act",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"entry_id\": \"{{id}}\",\n    \"scope\": \"\",\n    \"to\": \"OWNER\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/referrals/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/referrals/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "referrals",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a referral to someone who can act",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"entry_id\": \"{{id}}\",\n    \"scope\": \"\",\n    \"to\": \"OWNER\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/reopen",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/reopen",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "reopen"
+                  ]
+                },
+                "description": "Reopen a case"
+              }
+            },
+            {
+              "name": "GET /escalations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/escalations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "escalations"
+                  ]
+                },
+                "description": "Safety warnings of my mandates"
+              }
+            },
+            {
+              "name": "POST /escalations/{id}/resolve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/escalations/{{id}}/resolve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "escalations",
+                    "{{id}}",
+                    "resolve"
+                  ]
+                },
+                "description": "Resolve a safety warning with evidence",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"evidence_ids\": [],\n  \"resolution\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /mandates/{id}/approvals",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/approvals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "approvals"
+                  ]
+                },
+                "description": "What the client was asked to approve"
+              }
+            },
+            {
+              "name": "GET /mandates/{id}/cases",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases"
+                  ]
+                },
+                "description": "Cases of a mandate"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Title searches",
+          "item": [
+            {
+              "name": "POST /cases/{id}/chain",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/chain",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "chain"
+                  ]
+                },
+                "description": "Record one link of the title chain",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"dated_on\": \"\",\n    \"from\": \"\",\n    \"instrument\": \"ROOT_ALLOCATION\",\n    \"to\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/chain/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/chain/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "chain",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change one link of the title chain",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"dated_on\": \"\",\n    \"from\": \"\",\n    \"instrument\": \"ROOT_ALLOCATION\",\n    \"to\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/consistency",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/consistency",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "consistency"
+                  ]
+                },
+                "description": "Record an identity or description check",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"consistent\": false,\n    \"detail\": \"\",\n    \"subject\": \"SELLER_IDENTITY\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/consistency/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/consistency/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "consistency",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change an identity or description check",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"consistent\": false,\n    \"detail\": \"\",\n    \"subject\": \"SELLER_IDENTITY\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/interests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/interests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "interests"
+                  ]
+                },
+                "description": "Record a recorded interest or claim",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"holder\": \"\",\n    \"kind\": \"MORTGAGE\",\n    \"severity\": \"LOW\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/interests/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/interests/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "interests",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a recorded interest or claim",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"detail\": \"\",\n    \"holder\": \"\",\n    \"kind\": \"MORTGAGE\",\n    \"severity\": \"LOW\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/searches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/searches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "searches"
+                  ]
+                },
+                "description": "Record a registry search",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"authority\": \"\",\n    \"parcel_ref\": \"\",\n    \"provenance\": \"OFFICIAL_DOCUMENT\",\n    \"result\": \"NOTHING_ADVERSE\",\n    \"searched_on\": \"\",\n    \"subject\": \"TITLE\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/searches/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/searches/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "searches",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a registry search",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"authority\": \"\",\n    \"parcel_ref\": \"\",\n    \"provenance\": \"OFFICIAL_DOCUMENT\",\n    \"result\": \"NOTHING_ADVERSE\",\n    \"searched_on\": \"\",\n    \"subject\": \"TITLE\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/title",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/title",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "title"
+                  ]
+                },
+                "description": "Change the title case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"current_owner\": \"\",\n    \"parcel_ref\": \"\",\n    \"registry\": \"\",\n    \"search_valid_days\": 1\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/title",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/title",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "title"
+                  ]
+                },
+                "description": "Open a title case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"current_owner\": \"\",\n    \"parcel_ref\": \"\",\n    \"registry\": \"\",\n    \"search_valid_days\": 1\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Valuations",
+          "item": [
+            {
+              "name": "POST /cases/{id}/comparables",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/comparables",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "comparables"
+                  ]
+                },
+                "description": "Record a comparable",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_sqm\": \"\",\n    \"currency\": \"\",\n    \"deal_on\": \"\",\n    \"description\": \"\",\n    \"kind\": \"SALE\",\n    \"price_minor\": 1,\n    \"source\": \"\",\n    \"weight\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/comparables/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/comparables/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "comparables",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a comparable",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_sqm\": \"\",\n    \"currency\": \"\",\n    \"deal_on\": \"\",\n    \"description\": \"\",\n    \"kind\": \"SALE\",\n    \"price_minor\": 1,\n    \"source\": \"\",\n    \"weight\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /cases/{id}/methods",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/methods",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "methods"
+                  ]
+                },
+                "description": "Record a valuation method",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"method\": \"COMPARISON\",\n    \"rationale\": \"\",\n    \"weight\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/methods/{entry_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/methods/{{entry_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "methods",
+                    "{{entry_id}}"
+                  ]
+                },
+                "description": "Change a valuation method",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"method\": \"COMPARISON\",\n    \"rationale\": \"\",\n    \"weight\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /cases/{id}/valuation",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/cases/{{id}}/valuation",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "cases",
+                    "{{id}}",
+                    "valuation"
+                  ]
+                },
+                "description": "Change the valuation case details",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_sqm\": \"\",\n    \"basis\": \"MARKET_VALUE\",\n    \"currency\": \"\",\n    \"disclosure\": \"\",\n    \"independent\": false,\n    \"interest\": \"\",\n    \"method_version\": \"\",\n    \"occupancy\": \"VACANT\",\n    \"property_type\": \"\",\n    \"purpose\": \"SALE\",\n    \"round_to_minor\": 1,\n    \"valid_days\": 1,\n    \"valuation_date\": \"\"\n  },\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/cases/valuation",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/cases/valuation",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "cases",
+                    "valuation"
+                  ]
+                },
+                "description": "Open a valuation case",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"data\": {\n    \"area_sqm\": \"\",\n    \"basis\": \"MARKET_VALUE\",\n    \"currency\": \"\",\n    \"disclosure\": \"\",\n    \"independent\": false,\n    \"interest\": \"\",\n    \"method_version\": \"\",\n    \"occupancy\": \"VACANT\",\n    \"property_type\": \"\",\n    \"purpose\": \"SALE\",\n    \"round_to_minor\": 1,\n    \"valid_days\": 1,\n    \"valuation_date\": \"\"\n  },\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]

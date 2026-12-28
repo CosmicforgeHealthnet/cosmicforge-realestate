@@ -14,6 +14,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/accounts"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/calendar"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/casework"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/directory"
@@ -42,6 +43,7 @@ type modules struct {
 	calendar    *calendar.Module
 	evidence    *evidence.Module
 	reports     *reports.Module
+	casework    *casework.Module
 }
 
 func build(a *accounts.Module) modules {
@@ -54,13 +56,15 @@ func build(a *accounts.Module) modules {
 		a.Blockers = append(a.Blockers, m.engagements.Blockers)
 	}
 	m.evidence, m.reports = &evidence.Module{}, &reports.Module{}
+	m.casework = &casework.Module{}
+	m.reports.Snapshot = m.casework.Snapshot
 	m.engagements.Ended = append(m.engagements.Ended, m.calendar.Ended, m.evidence.Ended)
 	m.engagements.Left = append(m.engagements.Left, m.evidence.Left)
 	return m
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -98,7 +102,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), evidence.SyncHolds(e), e.DeliverNotices}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), evidence.SyncHolds(e), e.DeliverNotices}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {
