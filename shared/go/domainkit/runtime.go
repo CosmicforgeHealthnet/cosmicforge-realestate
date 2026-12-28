@@ -51,7 +51,10 @@ type Runtime struct {
 	Audit     *audit.Recorder
 	Health    *health.Handler
 	Accounts  *Accounts
-	Business  *httpx.Client
+	// Recovery gives accounts back after an identity check (nil: not offered).
+	Recovery    *Recovery
+	recoveryErr error
+	Business    *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
 	// Media is media-document-service (nil when not configured).
@@ -121,6 +124,9 @@ func (rt *Runtime) Close() {
 	if rt.Accounts != nil {
 		rt.Accounts.Drain()
 	}
+	if rt.Recovery != nil {
+		rt.Recovery.Drain()
+	}
 	rt.Pool.Close()
 }
 
@@ -156,6 +162,9 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 				r.Post("/auth/otp/verify", rt.Accounts.Verify)
 			}
 			r.Post("/auth/refresh", rt.Accounts.refresh)
+			if rt.Recovery != nil {
+				rt.Recovery.Mount(r, "")
+			}
 		}
 		if public != nil {
 			r.Group(public)
@@ -230,6 +239,19 @@ func (rt *Runtime) requireAccount(next http.Handler) http.Handler {
 		if err != nil {
 			httpx.WriteError(w, r, err)
 			return
+		}
+		// An access token does not outlive its session: signing out, recovery
+		// and a contact change take effect at once.
+		if p, ok := serviceauth.PrincipalFrom(r.Context()); ok && !p.Delegation.ActorSessionID.IsZero() {
+			var live bool
+			if err = rt.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT FROM auth_sessions WHERE id=$1 AND account_id=$2 AND revoked_at IS NULL AND expires_at>$3)`, p.Delegation.ActorSessionID, a.ID, rt.Now()).Scan(&live); err != nil {
+				httpx.WriteError(w, r, err)
+				return
+			}
+			if !live {
+				httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "SESSION_REVOKED", "The session has ended. Sign in again."))
+				return
+			}
 		}
 		next.ServeHTTP(w, r.WithContext(WithAccount(r.Context(), a)))
 	})

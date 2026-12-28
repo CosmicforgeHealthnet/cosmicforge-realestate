@@ -91,7 +91,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		return domainkit.App{}, err
 	}
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
-		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 42)},
+		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 43)},
 		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 60)})
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
@@ -103,6 +103,11 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		}
 		businessWorker, err := business.NewWorker(ctx, pools.business, bo, rt.Log)
 		if err != nil {
+			ownerWorker.Close()
+			pools.close()
+			return domainkit.App{}, err
+		}
+		if err = rt.EnableRecoveryFor(po, platform.IndividualOwnerService, pools.owner, onePerson{ownerWorker, pools.business, rt.Now}); err != nil {
 			ownerWorker.Close()
 			pools.close()
 			return domainkit.App{}, err
@@ -139,7 +144,13 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		pools.close()
 		return domainkit.App{}, err
 	}
+	if err = rt.EnableRecoveryFor(po, platform.IndividualOwnerService, pools.owner, onePerson{personal, pools.business, rt.Now}); err != nil {
+		personal.Close()
+		pools.close()
+		return domainkit.App{}, err
+	}
 	a.Close = func() {
+		rt.Recovery.Drain()
 		personal.Close()
 		pools.close()
 	}

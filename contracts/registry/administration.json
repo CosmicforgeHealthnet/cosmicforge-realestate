@@ -1634,6 +1634,12 @@
   "views": [
     {
       "service": "artisan-service",
+      "name": "account-recoveries",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "artisan-service",
       "name": "accounts",
       "module": "providers",
       "permission": "providers.read"
@@ -1769,6 +1775,12 @@
       "name": "provider-workspaces",
       "module": "providers",
       "permission": "providers.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "account-recoveries",
+      "module": "verification",
+      "permission": "verification.read"
     },
     {
       "service": "marketplace-service",
@@ -2000,6 +2012,12 @@
     },
     {
       "service": "professional-services-service",
+      "name": "account-recoveries",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "professional-services-service",
       "name": "accounts",
       "module": "professionals",
       "permission": "professionals.read"
@@ -2114,6 +2132,12 @@
     },
     {
       "service": "property-manager-service",
+      "name": "account-recoveries",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-manager-service",
       "name": "accounts",
       "module": "managers",
       "permission": "managers.read"
@@ -2199,6 +2223,12 @@
     {
       "service": "property-manager-service",
       "name": "manager-verifications",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "account-recoveries",
       "module": "verification",
       "permission": "verification.read"
     },

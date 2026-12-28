@@ -72,7 +72,8 @@ func (k *Kit) code(destination string) string {
 // newKit builds a runtime for svc with extra migrations and mounts routes.
 func newKit(t *testing.T, svc platform.Service, actor func(r chi.Router)) *Kit {
 	t.Helper()
-	db := testkit.NewDatabase(t, fstest.MapFS{"00001_platform.sql": &fstest.MapFile{Data: []byte(domainkit.BaseMigration)}, "00002_passwordless.sql": &fstest.MapFile{Data: []byte(domainkit.PasswordlessMigration)}})
+	db := testkit.NewDatabase(t, fstest.MapFS{"00001_platform.sql": &fstest.MapFile{Data: []byte(domainkit.BaseMigration)}, "00002_passwordless.sql": &fstest.MapFile{Data: []byte(domainkit.PasswordlessMigration)},
+		"00003_holds.sql": &fstest.MapFile{Data: []byte("-- +goose Up\nALTER TABLE domain_accounts ADD COLUMN held_status text;\n")}})
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
 	for _, s := range []platform.Service{platform.APIGateway, platform.BusinessOperationsService} {

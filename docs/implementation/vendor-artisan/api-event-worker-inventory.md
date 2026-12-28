@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-529 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+536 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -275,6 +275,13 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /auth/contact/verify | Account | Shared domain runtime | 204 | Declared |
 | POST /auth/email-change | Account | [mailboxRequest](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 202 | Declared |
 | POST /auth/email-change/verify | Account | [mailboxVerify](../../../services/vendor-artisan-service/internal/usecases/mailbox.go) | 204 | Declared |
+| POST /auth/identity-recovery | Public | Shared domain runtime | 202 | Declared |
+| POST /auth/identity-recovery/cancel | Public | Shared domain runtime | 204 | Declared |
+| POST /auth/identity-recovery/evidence | Public | Shared domain runtime | 201 | Declared |
+| POST /auth/identity-recovery/evidence/complete | Public | Shared domain runtime | 204 | Declared |
+| POST /auth/identity-recovery/status | Public | Shared domain runtime | 200 | Declared |
+| POST /auth/identity-recovery/submit | Public | Shared domain runtime | 202 | Declared |
+| POST /auth/identity-recovery/verify | Public | Shared domain runtime | 200 | Declared |
 | POST /auth/login | Public | Shared domain runtime | 202 | Declared |
 | POST /auth/logout | Account | Shared domain runtime | 200 | Required |
 | POST /auth/logout-all | Account | [revokeAllProviderSessions](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |

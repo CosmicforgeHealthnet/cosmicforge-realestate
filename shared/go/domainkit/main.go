@@ -78,6 +78,9 @@ func (rt *Runtime) Handler(app App) http.Handler {
 	}
 	if rt.Cfg.Identity != nil && rt.Cfg.Identity.Verifier != nil {
 		own := oversight.Source{Pool: rt.Pool, Views: []oversight.View{oversight.Trail(), oversight.Deliveries()}}
+		if rt.Recovery != nil && rt.Recovery.Pool == rt.Pool {
+			own.Views = append(own.Views, RecoveryView())
+		}
 		oversight.Mount(r, rt.Cfg.Identity.Verifier, append([]oversight.Source{own}, app.Oversight...)...)
 		if rt.Accounts != nil && !rt.Accounts.NoAdministration {
 			rt.Accounts.administration(r)
@@ -150,6 +153,9 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 	if app.Close != nil {
 		defer app.Close()
 	}
+	if rt.recoveryErr != nil {
+		return rt.recoveryErr
+	}
 	log.Info(string(svc)+" "+string(mode)+" starting", "commit", buildinfo.Get().Commit)
 	if mode == ModeWorker {
 		if app.Sweep != nil {
@@ -172,6 +178,9 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 					}
 				}
 			}()
+		}
+		if rt.Recovery != nil {
+			app.WorkerLoops = append(app.WorkerLoops, rt.Recovery.Run)
 		}
 		return rt.RunWorker(ctx, app.Consumers, app.WorkerLoops...)
 	}

@@ -1762,6 +1762,472 @@
         "summary": "Requires a recent step-up. Email a confirmation code to the new address."
       }
     },
+    "/api/v1/property-manager/auth/identity-recovery": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "account": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "contact": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "phone": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "account",
+                  "contact"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Recover an account after losing its email address, phone number or second factor: name the account's contact and the one that replaces it; a code goes to the new one. The answer never says whether an account exists."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/cancel": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_cancel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "cancel_code": {
+                    "type": "string"
+                  },
+                  "recovery_token": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Stop a recovery with its token or with the code from the notice."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/evidence": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_evidence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "checksum_sha256": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "evidence_type": {
+                    "enum": [
+                      "IDENTITY_DOCUMENT",
+                      "PHOTO_WITH_DOCUMENT"
+                    ],
+                    "type": "string"
+                  },
+                  "filename": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "mime_type": {
+                    "maxLength": 100,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "recovery_token": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "size_bytes": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "evidence_type",
+                  "filename",
+                  "mime_type",
+                  "size_bytes",
+                  "checksum_sha256"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Prepare the upload of the identity document or of the photo with it."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/evidence/complete": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_evidence_complete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "media_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "recovery_token": {
+                    "maxLength": 60,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "media_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Say that a file was uploaded, which starts its scan."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/status": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "cancel_code": {
+                    "type": "string"
+                  },
+                  "recovery_token": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Read where the recovery is."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/submit": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_submit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "full_name": {
+                    "maxLength": 120,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "recovery_token": {
+                    "maxLength": 60,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "full_name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Hand the evidence in for the identity check. The account's own contacts are told and can stop it."
+      }
+    },
+    "/api/v1/property-manager/auth/identity-recovery/verify": {
+      "post": {
+        "operationId": "property_managerPOST_auth_identity_recovery_verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "challenge_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "code": {
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challenge_id",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [],
+        "summary": "Confirm the new contact and receive the token for the remaining steps."
+      }
+    },
     "/api/v1/property-manager/auth/logout": {
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",

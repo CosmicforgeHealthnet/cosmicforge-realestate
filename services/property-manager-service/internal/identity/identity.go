@@ -111,7 +111,7 @@ func (m *Module) Wait() { m.bg.Wait() }
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
-	return []api.Route{
+	return append([]api.Route{
 		{Method: http.MethodPost, Path: "/auth/register", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: registerInput{}, Handler: m.register,
 			Summary: "Start passwordless registration: email, phone number, display name and account type (INDEPENDENT_MANAGER or COMPANY_REPRESENTATIVE; STAFF only with the invitation_token emailed by a firm). A one-time code is emailed; the response is identical whether or not the address is already registered."},
 		{Method: http.MethodPost, Path: "/auth/otp/request", Audience: api.Public, Tag: authTag, NoIdempotencyKey: true, Status: 202, Req: otpRequestInput{}, Handler: m.requestCode,
@@ -142,7 +142,7 @@ func (m *Module) Routes() []api.Route {
 		{Method: http.MethodDelete, Path: "/devices/{id}", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Handler: m.revokeDevice, Summary: "Revoke a device and every session on it."},
 		{Method: http.MethodGet, Path: "/security-events", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSecurityEvents, Summary: "The account's security log, newest first (query: before, limit)."},
 		{Method: http.MethodPost, Path: "/accounts/{id}/status", Audience: api.Internal, Tag: "_Internal", Summary: "Suspend or reactivate a manager account (business-operations-service, admin-service).", Req: statusInput{}, Status: 200, Handler: m.internalAccountStatus, Callers: "business-operations-service, admin-service"},
-	}
+	}, m.recoveryRoutes()...)
 }
 
 // Events declares the event types the module produces.

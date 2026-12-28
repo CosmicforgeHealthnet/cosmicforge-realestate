@@ -542,7 +542,7 @@ func (s *Service) VerifyIntent(ctx context.Context, id ids.ID) (Intent, error) {
 	if e = json.Unmarshal(raw, &route); e != nil {
 		return i, e
 	}
-	if c.Mode != route.Mode || route.MerchantRef != formatMerchant(c.MerchantID) {
+	if c.Mode != route.Mode || route.MerchantRef != c.MerchantKey() {
 		return i, core.Fail(409, "CHARGE_CONTEXT_MISMATCH")
 	}
 	ctx = internal(ctx)

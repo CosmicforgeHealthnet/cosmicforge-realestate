@@ -148,6 +148,26 @@ paths:
                 properties:
                   data: {type: array, items: {$ref: "#/components/schemas/Template"}}
         "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/notifications/templates/{template_id}/retire:
+    post:
+      operationId: retireTemplate
+      summary: Stop using a template version (admin-service only)
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}, {name: template_id, in: path, required: true, schema: {$ref: "#/components/schemas/UUIDv7"}}]
+      responses:
+        "200": {description: Done; the record's new state.}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/notifications/deliveries/{delivery_id}/retry:
+    post:
+      operationId: retryDelivery
+      summary: Send a delivery that was given up once more (admin-service only)
+      parameters: [{$ref: "#/components/parameters/IdempotencyKey"}, {name: delivery_id, in: path, required: true, schema: {$ref: "#/components/schemas/UUIDv7"}}]
+      responses:
+        "200": {description: Done; the record's new state.}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
 components:
   securitySchemes:
     ServiceBearer: {type: http, scheme: bearer, bearerFormat: "service+jwt (EdDSA)"}

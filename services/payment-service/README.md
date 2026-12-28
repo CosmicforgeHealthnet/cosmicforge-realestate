@@ -52,6 +52,32 @@ and [closure record](../../docs/product/payments/CLOSURE_REPORT.md) state the ac
 implemented behavior and certification limits. No real sandbox, staging or
 production approval is implied by local passing tests.
 
+## CosmicForge Pay
+
+`provider: "cosmicforge-pay"` in `PAYMENT_PROVIDER_CONFIG` connects to the
+CosmicForge Pay core (CUFS, `cosmicforge-ledger-engine`), through
+`COSMICFORGE_PAY_BASE_URL`. `merchant_ref` is the merchant's tenant ID and
+`credentials_ref` names the variable, or `_FILE`, with a maker's access token.
+Rotate the token by changing that secret and restarting the API and worker.
+
+The adapter uses only what that core serves today, which is sandbox only:
+
+| Need | CosmicForge Pay core 0.1.0 | Here |
+|---|---|---|
+| Register a payment | `POST /v1/merchants/{tenant}/intents`, idempotent | connected |
+| Learn its result | `GET .../intents` and `GET .../intents/{id}` | connected, by read-back |
+| Refund, partial refund | intent of kind `refund`; approved or rejected, never executed | requested and followed; stays `PROCESSING` until the core can execute it |
+| Checkout page, callbacks | not offered | no checkout URL; every callback is refused |
+| Transfers, payouts, custody, settlement, virtual accounts, disputes | not offered | unavailable; cannot be switched on |
+
+Deposits, instalments, milestones, bookings, invoices, vendor payments,
+reconciliation and disputes are kept by this service whatever the provider.
+Approving work never pays for it: each payment has its own approval.
+
+`TestCosmicForgePayAdapter` runs against a labelled local double. Set
+`CF_COSMICFORGE_PAY_URL` and `CF_COSMICFORGE_PAY_TENANT_FILE` (the output of
+the core's `seed` command) to run the same test against the real sandbox core.
+
 ## Approved project payments
 
 Configure the Payment API with `INDIVIDUAL_OWNER_SERVICE_URL` and

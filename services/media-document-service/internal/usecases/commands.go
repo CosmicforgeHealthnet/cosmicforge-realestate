@@ -460,7 +460,10 @@ func (s *Service) RequestDeletionTx(ctx context.Context, tx pgx.Tx, p domain.Pri
 	if held {
 		return MediaView{}, apperrors.Conflict(domain.CodeRetentionActive, "The file is retained for an open case.")
 	}
-	if m.Status == string(domain.StatusReady) && m.RetentionUntil != nil && m.RetentionUntil.After(now) {
+	// The files of a recovery that ended before a verification case existed are
+	// evidence of nothing; the service that asked for them has them removed.
+	unused := m.OwnerType == "ACCOUNT_RECOVERY" && reason == "RECOVERY_ENDED"
+	if !unused && m.Status == string(domain.StatusReady) && m.RetentionUntil != nil && m.RetentionUntil.After(now) {
 		return MediaView{}, apperrors.Conflict(domain.CodeRetentionActive, "The file is within its mandatory retention period.").
 			WithDetails(apperrors.Detail{Field: "retention_until", Code: "RETENTION", Message: m.RetentionUntil.Format(time.RFC3339)})
 	}

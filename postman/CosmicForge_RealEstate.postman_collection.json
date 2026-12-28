@@ -1825,6 +1825,286 @@
           }
         },
         {
+          "name": "POST /auth/identity-recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery"
+              ]
+            },
+            "description": "Recover an account after losing its email address, phone number or second factor. Name the account's confirmed contact and the one to sign in with from now on, which may be the same. A code goes to the latter. The answer never says whether an account exists.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"\",\n  \"contact\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/verify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "verify"
+              ]
+            },
+            "description": "Confirm the new contact. The token opens the remaining steps for a limited time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "evidence"
+              ]
+            },
+            "description": "Prepare the upload of the identity document or of the photo of the applicant with it. The file goes to the Media & Document Service with the returned instructions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"evidence_type\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1,\n  \"checksum_sha256\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence/complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/evidence/complete",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "evidence",
+                "complete"
+              ]
+            },
+            "description": "Say that a file was uploaded, which starts its scan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/submit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/submit",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "submit"
+              ]
+            },
+            "description": "Hand both files in. A member of staff decides whether the applicant is the person of the account. The account's own contacts are told and can stop it, also during the waiting time after approval.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"full_name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/status",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "status"
+              ]
+            },
+            "description": "Read where the recovery is. Completion replaces the contact, removes the second factor and ends every session; the person then signs in with a code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/identity-recovery/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "identity-recovery",
+                "cancel"
+              ]
+            },
+            "description": "Stop a recovery with its token, or with the code from the notice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"cancel_code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /listings",
           "request": {
             "method": "GET",
@@ -722105,6 +722385,337 @@
               }
             },
             {
+              "name": "POST /auth/identity-recovery",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 202\", function () { pm.response.to.have.status(202); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery"
+                  ]
+                },
+                "description": "Recover an account after losing its email address, phone number or second factor: name the account's contact and the one that replaces it; a code goes to the new one. The answer never says whether an account exists.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account\": {},\n  \"contact\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/cancel",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 204\", function () { pm.response.to.have.status(204); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "cancel"
+                  ]
+                },
+                "description": "Stop a recovery with its token or with the code from the notice.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cancel_code\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 201\", function () { pm.response.to.have.status(201); });",
+                      "var body = pm.response.json();",
+                      "if (body && body.data && body.data.id) { pm.collectionVariables.set(\"evidence_id\", body.data.id); }"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "evidence"
+                  ]
+                },
+                "description": "Prepare the upload of the identity document or of the photo with it.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"checksum_sha256\": \"\",\n  \"evidence_type\": \"IDENTITY_DOCUMENT\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"recovery_token\": \"\",\n  \"size_bytes\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence/complete",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 204\", function () { pm.response.to.have.status(204); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/evidence/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "evidence",
+                    "complete"
+                  ]
+                },
+                "description": "Say that a file was uploaded, which starts its scan.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"media_id\": \"{{media_id}}\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/status",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/status",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "status"
+                  ]
+                },
+                "description": "Read where the recovery is.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cancel_code\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/submit",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 202\", function () { pm.response.to.have.status(202); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "submit"
+                  ]
+                },
+                "description": "Hand the evidence in for the identity check. The account's own contacts are told and can stop it.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/verify",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/auth/identity-recovery/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "auth",
+                    "identity-recovery",
+                    "verify"
+                  ]
+                },
+                "description": "Confirm the new contact and receive the token for the remaining steps.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /auth/logout",
               "event": [
                 {
@@ -740030,6 +740641,286 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery"
+              ]
+            },
+            "description": "Recover an account after losing its email address, phone number or second factor. Name the account's confirmed contact and the one to sign in with from now on, which may be the same. A code goes to the latter. The answer never says whether an account exists.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"\",\n  \"contact\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/verify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "verify"
+              ]
+            },
+            "description": "Confirm the new contact. The token opens the remaining steps for a limited time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "evidence"
+              ]
+            },
+            "description": "Prepare the upload of the identity document or of the photo of the applicant with it. The file goes to the Media & Document Service with the returned instructions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"evidence_type\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1,\n  \"checksum_sha256\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence/complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/evidence/complete",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "evidence",
+                "complete"
+              ]
+            },
+            "description": "Say that a file was uploaded, which starts its scan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/submit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/submit",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "submit"
+              ]
+            },
+            "description": "Hand both files in. A member of staff decides whether the applicant is the person of the account. The account's own contacts are told and can stop it, also during the waiting time after approval.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"full_name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/status",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "status"
+              ]
+            },
+            "description": "Read where the recovery is. Completion replaces the contact, removes the second factor and ends every session; the person then signs in with a code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/auth/identity-recovery/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "auth",
+                "identity-recovery",
+                "cancel"
+              ]
+            },
+            "description": "Stop a recovery with its token, or with the code from the notice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"cancel_code\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -760805,6 +761696,286 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery"
+                  ]
+                },
+                "description": "Recover an account after losing its email address, phone number or second factor. Name the account's confirmed contact and the one to sign in with from now on, which may be the same. A code goes to the latter. The answer never says whether an account exists.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account\": \"\",\n  \"contact\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "verify"
+                  ]
+                },
+                "description": "Confirm the new contact. The token opens the remaining steps for a limited time.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "evidence"
+                  ]
+                },
+                "description": "Prepare the upload of the identity document or of the photo of the applicant with it. The file goes to the Media & Document Service with the returned instructions.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recovery_token\": \"\",\n  \"evidence_type\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1,\n  \"checksum_sha256\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence/complete",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/evidence/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "evidence",
+                    "complete"
+                  ]
+                },
+                "description": "Say that a file was uploaded, which starts its scan.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recovery_token\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "submit"
+                  ]
+                },
+                "description": "Hand both files in. A member of staff decides whether the applicant is the person of the account. The account's own contacts are told and can stop it, also during the waiting time after approval.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recovery_token\": \"\",\n  \"full_name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/status",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/status",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "status"
+                  ]
+                },
+                "description": "Read where the recovery is. Completion replaces the contact, removes the second factor and ends every session; the person then signs in with a code.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/auth/identity-recovery/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "auth",
+                    "identity-recovery",
+                    "cancel"
+                  ]
+                },
+                "description": "Stop a recovery with its token, or with the code from the notice.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"recovery_token\": \"\",\n  \"cancel_code\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -793109,6 +794280,258 @@
               }
             },
             {
+              "name": "POST /auth/identity-recovery",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery"
+                  ]
+                },
+                "description": "Recover an account after losing its email address, phone number or second factor; a code goes to the contact that replaces it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account\": {\n    \"email\": \"\",\n    \"phone\": \"\"\n  },\n  \"contact\": {\n    \"email\": \"\",\n    \"phone\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "cancel"
+                  ]
+                },
+                "description": "Stop a recovery with its token or with the code from the notice",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cancel_code\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "evidence"
+                  ]
+                },
+                "description": "Prepare the upload of the identity document or of the photo with it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"checksum_sha256\": \"\",\n  \"evidence_type\": \"IDENTITY_DOCUMENT\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"recovery_token\": \"\",\n  \"size_bytes\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/evidence/complete",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/evidence/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "evidence",
+                    "complete"
+                  ]
+                },
+                "description": "Say that a file was uploaded, which starts its scan",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"media_id\": \"{{id}}\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/status",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/status",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "status"
+                  ]
+                },
+                "description": "Read where the recovery is",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cancel_code\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/submit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/submit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "submit"
+                  ]
+                },
+                "description": "Hand the evidence in for the identity check; the account's own contacts are told and can stop it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"full_name\": \"\",\n  \"recovery_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /auth/identity-recovery/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/auth/identity-recovery/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "auth",
+                    "identity-recovery",
+                    "verify"
+                  ]
+                },
+                "description": "Confirm the new contact and receive the token for the remaining steps",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /auth/login",
               "request": {
                 "method": "POST",
@@ -807151,6 +808574,286 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery"
+              ]
+            },
+            "description": "Recover an account after losing its email address, phone number or second factor. Name the account's confirmed contact and the one to sign in with from now on, which may be the same. A code goes to the latter. The answer never says whether an account exists.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"\",\n  \"contact\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/verify",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "verify"
+              ]
+            },
+            "description": "Confirm the new contact. The token opens the remaining steps for a limited time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/evidence",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "evidence"
+              ]
+            },
+            "description": "Prepare the upload of the identity document or of the photo of the applicant with it. The file goes to the Media & Document Service with the returned instructions.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"evidence_type\": \"\",\n  \"filename\": \"\",\n  \"mime_type\": \"\",\n  \"size_bytes\": 1,\n  \"checksum_sha256\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/evidence/complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/evidence/complete",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "evidence",
+                "complete"
+              ]
+            },
+            "description": "Say that a file was uploaded, which starts its scan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"media_id\": \"{{media_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/submit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/submit",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "submit"
+              ]
+            },
+            "description": "Hand both files in. A member of staff decides whether the applicant is the person of the account. The account's own contacts are told and can stop it, also during the waiting time after approval.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"full_name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/status",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "status"
+              ]
+            },
+            "description": "Read where the recovery is. Completion replaces the contact, removes the second factor and ends every session; the person then signs in with a code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/identity-recovery/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/identity-recovery/cancel",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "identity-recovery",
+                "cancel"
+              ]
+            },
+            "description": "Stop a recovery with its token, or with the code from the notice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recovery_token\": \"\",\n  \"cancel_code\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

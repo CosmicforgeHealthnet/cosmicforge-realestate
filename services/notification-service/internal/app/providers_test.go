@@ -23,11 +23,16 @@ func TestSendersFromConfiguration(t *testing.T) {
 	if err != nil || reg[domain.ChannelSMS].Name() != "twilio" || reg[domain.ChannelSMS].Channel() != domain.ChannelSMS {
 		t.Fatalf("optional adapter: %v %v", reg, err)
 	}
+	reg, err = Senders(context.Background(), &config.Config{PushProvider: "disabled", EmailProvider: "disabled", SMSProvider: "termii",
+		Termii: &config.TermiiConfig{BaseURL: "https://account.termii.example", APIKey: security.NewSecret("k"), SenderID: "Cosmicforge", Route: "dnd"}})
+	if err != nil || reg[domain.ChannelSMS].Name() != "termii" || reg[domain.ChannelSMS].Channel() != domain.ChannelSMS {
+		t.Fatalf("termii: %v %v", reg, err)
+	}
 	if _, err := Senders(context.Background(), &config.Config{PushProvider: "disabled", EmailProvider: "disabled", SMSProvider: "acme"}); err == nil {
 		t.Fatal("unknown provider")
 	}
 	names := ProviderNames()
-	if len(names[domain.ChannelSMS]) != 2 || len(names[domain.ChannelPush]) != 2 {
+	if len(names[domain.ChannelSMS]) != 3 || len(names[domain.ChannelPush]) != 2 {
 		t.Fatalf("%v", names)
 	}
 }

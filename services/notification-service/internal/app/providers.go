@@ -41,7 +41,10 @@ var (
 		config.ProviderDev: func(_ context.Context, c *config.Config) (channels.SMSProvider, error) {
 			return devCapture(domain.ChannelSMS, c.DevCaptureFile)
 		},
-		// Optional Twilio-compatible adapter; no production SMS provider has been selected.
+		config.ProviderTermii: func(_ context.Context, c *config.Config) (channels.SMSProvider, error) {
+			return channels.NewTermii(channels.TermiiConfig{BaseURL: c.Termii.BaseURL, APIKey: c.Termii.APIKey, SenderID: c.Termii.SenderID, Route: c.Termii.Route, Timeout: c.SendTimeout})
+		},
+		// Optional Twilio-compatible adapter; Termii is the selected provider.
 		config.ProviderTwilio: func(_ context.Context, c *config.Config) (channels.SMSProvider, error) {
 			return channels.NewTwilio(channels.TwilioConfig{BaseURL: c.Twilio.BaseURL, AccountSID: c.Twilio.AccountSID, AuthToken: c.Twilio.AuthToken,
 				From: c.Twilio.From, MessagingServiceSID: c.Twilio.MessagingServiceSID, Timeout: c.SendTimeout})

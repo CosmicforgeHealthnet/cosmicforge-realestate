@@ -93,7 +93,7 @@ func (s *Service) ConfirmFunding(ctx context.Context, in FundingInput) error {
 	if e = json.Unmarshal(b, &route); e != nil {
 		return e
 	}
-	if gross != settled.AmountMinor || fees != settled.FeeMinor || match.AmountMinor != i.AmountMinor || match.IntentID != i.ID.String() || match.Mode != route.Mode || formatID(match.MerchantID) != route.MerchantRef {
+	if gross != settled.AmountMinor || fees != settled.FeeMinor || match.AmountMinor != i.AmountMinor || match.IntentID != i.ID.String() || match.Mode != route.Mode || match.MerchantKey() != route.MerchantRef {
 		return core.Fail(409, "SETTLEMENT_CONTEXT_MISMATCH")
 	}
 	balances, e := a.Settlement.FetchBalance(ctx)

@@ -550,6 +550,7 @@ services:
       BUSINESS_OPERATIONS_SERVICE_URL: http://property-operations-api:8080
       INDIVIDUAL_OWNER_SERVICE_URL: http://property-operations-api:8080
       MEDIA_SERVICE_URL: http://media-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
       NOTIFICATION_SERVICE_URL: http://notification-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/marketplace-service.env
@@ -573,6 +574,7 @@ services:
       INDIVIDUAL_OWNER_SERVICE_URL: http://property-operations-api:8080
       BUSINESS_OPERATIONS_SERVICE_URL: http://property-operations-api:8080
       MEDIA_SERVICE_URL: http://media-api:8080
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
       NOTIFICATION_SERVICE_URL: http://notification-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/marketplace-service.env

@@ -246,7 +246,7 @@ func (s *Service) FundTopup(ctx context.Context, in TopupFunding) error {
 	if e = decode(b, &cfg); e != nil {
 		return e
 	}
-	if settlement.Reference != in.SettlementRef || settlement.Currency != top.Currency || !has([]string{"settled", "success", "processed"}, settlement.State) || settlement.SettledAt == nil || settlement.SettledAt.After(time.Now()) || gross != settlement.AmountMinor || fees != settlement.FeeMinor || match.AmountMinor != top.AmountMinor || match.Mode != cfg.Mode || formatID(match.MerchantID) != cfg.MerchantRef {
+	if settlement.Reference != in.SettlementRef || settlement.Currency != top.Currency || !has([]string{"settled", "success", "processed"}, settlement.State) || settlement.SettledAt == nil || settlement.SettledAt.After(time.Now()) || gross != settlement.AmountMinor || fees != settlement.FeeMinor || match.AmountMinor != top.AmountMinor || match.Mode != cfg.Mode || match.MerchantKey() != cfg.MerchantRef {
 		return core.Fail(409, "SETTLEMENT_CONTEXT_MISMATCH")
 	}
 	tx, e := s.DB.Begin(ctx)

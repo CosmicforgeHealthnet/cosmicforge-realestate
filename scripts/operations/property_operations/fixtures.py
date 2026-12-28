@@ -1,5 +1,5 @@
 """Fast seed-only target for local API tests. Full migration verification lives in offline.py."""
-from catalogue import ORIGINS, ROOT, chain, validate_history
+from catalogue import ORIGINS, ROOT, current, validate_history
 from restore import TARGET
 from sandbox import Sandbox
 
@@ -11,8 +11,8 @@ def canonical(db, *, existing=False):
         raise ValueError("unexpected Property Operations migration history")
     db.migrate(TARGET, service, existing=existing)
     validate_history(db, TARGET, "public", len(versions))
-    for _, source, namespace in ORIGINS.values():
-        validate_history(db, TARGET, namespace, len(chain(source)["migrations"]))
+    for _, _, namespace in ORIGINS.values():
+        validate_history(db, TARGET, namespace, current(namespace))
     return len(versions)
 
 

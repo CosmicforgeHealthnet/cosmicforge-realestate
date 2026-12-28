@@ -30,7 +30,7 @@ func (s *Service) MatchDVACharge(ctx context.Context, provider ids.ID, ref strin
 	if e != nil {
 		return e
 	}
-	if c.Reference != ref || c.State != "VERIFIED_SUCCESS" || c.Mode != config.Mode || formatMerchant(c.MerchantID) != config.MerchantRef || c.AmountMinor <= 0 || c.IntentID != "" {
+	if c.Reference != ref || c.State != "VERIFIED_SUCCESS" || c.Mode != config.Mode || c.MerchantKey() != config.MerchantRef || c.AmountMinor <= 0 || c.IntentID != "" {
 		return core.Fail(409, "CHARGE_CONTEXT_MISMATCH")
 	}
 	tx, e := s.DB.Begin(ctx)

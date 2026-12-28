@@ -12,7 +12,7 @@ Human-to-human messaging, voice and video belong to CF Meet and are out of scope
 |---|---|---|---|
 | PUSH | `channels.PushProvider` | `fcm` (Firebase Cloud Messaging HTTP v1), `dev` capture | **FCM is the selected push provider.** Firebase is a push transport only — never a database. |
 | EMAIL | `channels.EmailProvider` | `dev` capture, `smtp` (optional) | **No production email provider selected.** SMTP is one optional adapter, not an assumed final choice. |
-| SMS | `channels.SMSProvider` | `dev` capture, `twilio` (optional Twilio-compatible) | **No production SMS provider selected.** Twilio is never a default and never required. |
+| SMS | `channels.SMSProvider` | `termii`, `dev` capture, `twilio` (optional Twilio-compatible) | **Termii is the selected SMS provider**; it stays off until its key is configured. Twilio is never a default and never required. |
 
 - Selection is configuration-driven per channel (`NOTIFY_PUSH_PROVIDER`,
   `NOTIFY_EMAIL_PROVIDER`, `NOTIFY_SMS_PROVIDER`). Defaults: `dev` capture for every channel in
@@ -68,6 +68,8 @@ RETRY_SCHEDULED -> DISPATCHING
 | FCM `INVALID_ARGUMENT` (payload), `THIRD_PARTY_AUTH_ERROR` | permanent | `FAILED_FINAL` |
 | Optional SMTP adapter: 4xx / connection errors | transient | retry |
 | Optional SMTP adapter: 5xx (550–553 on RCPT = invalid recipient) | permanent / invalid destination | `FAILED_FINAL` |
+| Termii: 429/5xx or no connection | transient | retry |
+| Termii: any other refusal, such as `SMS_INSUFFICIENT_BALANCE`, `SMS_SENDER_NOT_APPROVED`, `SMS_ROUTE_NOT_ACTIVE` | permanent | `FAILED_FINAL`; fix it on the Termii dashboard |
 | Optional Twilio-compatible adapter: 21211/21610/21612/21614 | invalid destination | `FAILED_FINAL` |
 | Optional Twilio-compatible adapter: 429/5xx | transient | retry |
 
@@ -134,7 +136,8 @@ None. Services request notifications explicitly through the internal API.
 | `FCM_PROJECT_ID`, `FCM_CREDENTIALS_JSON[_FILE]`, `FCM_BASE_URL` | only when push = `fcm`; service-account JSON from secrets management |
 | `NOTIFY_EMAIL_PROVIDER` | `dev` \| `disabled` \| `smtp`; default `dev` (development/test), `disabled` otherwise |
 | `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USERNAME`, `SMTP_PASSWORD[_FILE]`, `SMTP_FROM`, `SMTP_FROM_NAME`, `SMTP_REQUIRE_TLS` (true; required in production) | only when email = `smtp` (optional adapter) |
-| `NOTIFY_SMS_PROVIDER` | `dev` \| `disabled` \| `twilio`; default `dev` (development/test), `disabled` otherwise |
+| `NOTIFY_SMS_PROVIDER` | `dev` \| `disabled` \| `termii` \| `twilio`; default `dev` (development/test), `disabled` otherwise |
+| `TERMII_BASE_URL` (the account's own, https), `TERMII_API_KEY[_FILE]`, `TERMII_SENDER_ID` (approved, 3-11 characters), `TERMII_ROUTE` (`dnd` by default, or `generic`) | only when SMS = `termii`. One-time codes need the `dnd` route, which Termii activates on request |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN[_FILE]`, `TWILIO_FROM` or `TWILIO_MESSAGING_SERVICE_SID`, `TWILIO_BASE_URL` | only when SMS = `twilio` (optional adapter) |
 | `NOTIFY_DISPATCH_LEASE` (2m), `NOTIFY_SEND_TIMEOUT` (15s, ≤ lease/2), `NOTIFY_RETRY_BASE` (30s), `NOTIFY_RETRY_MAX` (1h), `NOTIFY_CONTENT_RETENTION` (168h), `NOTIFY_DEFAULT_LOCALE` (en) | |
 | `NATS_URL`, `NATS_SUBJECT_PREFIX`, `NATS_ENSURE_STREAM` | worker |

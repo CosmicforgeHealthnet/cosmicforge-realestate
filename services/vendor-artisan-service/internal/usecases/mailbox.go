@@ -195,3 +195,12 @@ func (s *svc) mailboxVerify(purpose string) http.HandlerFunc {
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
+
+// recovered voids what the previous address of a recovered account still had
+// open.
+func recovered(ctx context.Context, tx pgx.Tx, account ids.ID, channel, address string, now time.Time) error {
+	if _, err := tx.Exec(ctx, `UPDATE provider_email_challenges SET inactive_at=$3 WHERE inactive_at IS NULL AND (recipient_id=$1 OR email=$2)`, account, address, now); err != nil {
+		return err
+	}
+	return domainkit.CloseSignInCodes(ctx, tx, account, channel, now)
+}

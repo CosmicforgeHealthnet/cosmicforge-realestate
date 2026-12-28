@@ -7,6 +7,7 @@ import sys
 from provider_operations import DOC, ROOT, SERVICE, SRC, read, require
 
 sys.path.insert(0, str(ROOT / "scripts/contracts"))
+import account_recovery  # noqa: E402
 from render_provider_operations import routes  # noqa: E402
 
 
@@ -19,6 +20,7 @@ OPTIONAL_KEYS = {
     "POST /auth/contact", "POST /auth/contact/verify",
     "POST /auth/otp/request", "POST /auth/otp/verify",
     "POST /auth/recovery", "POST /auth/recovery/verify",
+    *account_recovery.OPERATIONS,
     "POST /auth/refresh", "DELETE /auth/sessions/{id}",
     "POST /auth/step-up/request", "POST /auth/step-up/verify",
     "POST /vendor-artisan/admin/listings/{id}/document",
@@ -29,7 +31,7 @@ OPTIONAL_KEYS = {
 }
 NO_ACTOR = {"POST /auth/" + path for path in (
     "login", "refresh", "register", "otp/request", "otp/verify", "recovery", "recovery/verify",
-)}
+)} | set(account_recovery.OPERATIONS)
 
 
 def operations(doc, prefix):

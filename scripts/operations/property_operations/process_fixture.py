@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 
 from broker import configuration, PREFIX, seed_upstreams, UPSTREAM
-from catalogue import ORIGINS, ROOT, chain, validate_history
+from catalogue import ORIGINS, ROOT, current, validate_history
 from restore import TARGET
 from runtime_grants import fixture_access
 from sandbox import isolated
@@ -105,8 +105,8 @@ def database(db, migrate):
             raise RuntimeError(f"unified migrate {cmd} failed")
     versions = list((SERVICE / "migrations").glob("*.sql"))
     validate_history(db, TARGET, "public", len(versions))
-    for _, service, schema in ORIGINS.values():
-        validate_history(db, TARGET, schema, len(chain(service)["migrations"]))
+    for _, _, schema in ORIGINS.values():
+        validate_history(db, TARGET, schema, current(schema))
     password = secrets.token_hex(24)
     db.sql(TARGET, f"""
     CREATE ROLE po_process LOGIN PASSWORD '{password}';

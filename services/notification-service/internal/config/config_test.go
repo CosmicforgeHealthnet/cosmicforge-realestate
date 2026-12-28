@@ -58,6 +58,22 @@ func TestStagingDefaultsFCMPushAndNoEmailOrSMSProvider(t *testing.T) {
 	}
 }
 
+func TestTermiiSettings(t *testing.T) {
+	m := base(t, "staging")
+	m["NOTIFY_PUSH_PROVIDER"], m["NOTIFY_SMS_PROVIDER"] = "disabled", "termii"
+	if _, err := load(m, ModeAPI); err == nil || !strings.Contains(err.Error(), "TERMII_API_KEY") {
+		t.Fatalf("termii selected without settings must fail: %v", err)
+	}
+	m["TERMII_API_KEY"], m["TERMII_SENDER_ID"], m["TERMII_BASE_URL"] = "termii-key", "Cosmicforge", "http://account.termii.example"
+	if _, err := load(m, ModeAPI); err == nil || !strings.Contains(err.Error(), "https") || strings.Contains(err.Error(), "termii-key") {
+		t.Fatalf("https required, key not leaked: %v", err)
+	}
+	m["TERMII_BASE_URL"] = "https://account.termii.example"
+	if c, err := load(m, ModeAPI); err != nil || c.Termii == nil || c.Termii.Route != "dnd" || c.Twilio != nil {
+		t.Fatalf("%v", err)
+	}
+}
+
 func TestOptionalAdaptersAreOptIn(t *testing.T) {
 	m := base(t, "staging")
 	m["NOTIFY_PUSH_PROVIDER"], m["NOTIFY_SMS_PROVIDER"] = "disabled", "twilio"

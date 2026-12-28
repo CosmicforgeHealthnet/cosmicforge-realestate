@@ -13,6 +13,7 @@ The route lists are verified against the Go registrations (App.Public,
 App.Actor, App.Internal closures plus the shared domainkit account routes):
 an undocumented or stale route fails --check, as does any drift in output.
 """
+import account_recovery
 import ast
 import glob
 import json
@@ -137,6 +138,7 @@ def supply_terms(direct):
 EMAIL = {"type": "string", "format": "email", "maxLength": 254}
 PHONE = {"type": "string", "pattern": "^\\+[1-9][0-9]{7,14}$", "description": "International (E.164) form, such as +2348012345678."}
 CODE = {"type": "string", "pattern": "^[0-9]{6}$"}
+RECOVERY = {step[0]: step for step in account_recovery.STEPS}
 ACCOUNT = [
     ("POST", "/auth/register", "public", "Start an account of this domain with an email address and a phone number (no privileged role is self-granted). A one-time code goes to the email address; the account exists once /auth/otp/verify accepts it. The answer never says whether the address already has an account.", {"email": EMAIL, "phone": PHONE, "display_name": S}, 202),
     ("POST", "/auth/login", "public", "Ask for a one-time sign-in code by email, or by SMS to a confirmed phone number. There are no passwords. The answer is the same for unknown and suspended accounts.", {"email": EMAIL, "phone": PHONE}, 202),
@@ -146,7 +148,7 @@ ACCOUNT = [
     ("POST", "/auth/logout", "account", "Revoke the current session.", None, 200),
     ("POST", "/auth/contact", "account", "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.", {"email": EMAIL, "phone": PHONE}, 202),
     ("POST", "/auth/contact/verify", "account", "Confirm the new contact point with its code. Every other session ends and the previous email address is told.", {"challenge_id": UUID, "code": CODE}, 204),
-]
+] + [("POST", path, "public", note, body["properties"], status) for path, _, note, body, _, status in account_recovery.STEPS]
 
 
 def account_routes(cfg):
@@ -1418,6 +1420,7 @@ def professional_admin_routes():
 SERVICES["admin"]["routes"] += professional_admin_routes()
 # Administration of the whole platform comes from the catalogue that
 # admin-service runs.
+import account_recovery
 import administration  # noqa: E402
 
 ADMINISTRATION = {(m, p): schema for m, p, _, schema, _ in administration.routes()}
@@ -1625,7 +1628,7 @@ def openapi(domain, cfg):
             if path.endswith("/schema"):
                 params.append({"name": "version", "in": "query", "schema": I})
         if method != "GET":
-            keys_optional = ("/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
+            keys_optional = (*RECOVERY,"/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
             params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT", "PATCH") and path not in keys_optional, "schema": S})
         if domain == "artisan" and path=="/vendor/product-revisions":
             params.append({"name":"cursor","in":"query","schema":UUID})
@@ -1660,6 +1663,8 @@ def openapi(domain, cfg):
                 op["requestBody"]["content"]["application/json"]["schema"].update(oneOf=[{"required": ["email"]}, {"required": ["phone"]}])
             if path == "/auth/register":
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
+            if path in RECOVERY:
+                op["requestBody"]["content"]["application/json"]["schema"] = RECOVERY[path][3]
             if source and source["request"].get("required"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = source["request"]["required"]
             if domain == "artisan" and path in ("/artisan/jobs/{id}/assign-crew", "/artisan/jobs/{id}/replace-worker", "/artisan/jobs/{id}/timesheets", "/artisan/manpower/requests/{id}/accept", "/vendor/promotions", "/artisan/assignments/{id}/timesheets", "/artisan/timesheets/{id}/review", "/memberships/{id}/qualifications", "/memberships/{id}/shifts", "/artisan/bookings/{id}/assign-crew", "/artisan/assignments/{id}/arrive", "/artisan/assignments/{id}/depart", "/workspaces/{id}/invitations", "/invitations/{id}/accept", "/invitations/{id}/decline", "/memberships/{id}/revoke"):

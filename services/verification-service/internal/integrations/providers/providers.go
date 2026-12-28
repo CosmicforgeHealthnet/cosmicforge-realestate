@@ -145,7 +145,7 @@ type Registry struct {
 
 // NewRegistry builds a registry; defaultName must be enabled.
 func NewRegistry(defaultName string, ps ...Provider) (*Registry, error) {
-	r := &Registry{byName: map[string]Provider{}, defaultName: defaultName}
+	r := &Registry{byName: map[string]Provider{Person{}.Name(): Person{}}, defaultName: defaultName}
 	for _, p := range ps {
 		r.byName[p.Name()] = p
 	}
@@ -160,6 +160,12 @@ func (r *Registry) Get(name string) (Provider, bool) { p, ok := r.byName[name]; 
 
 // Select returns the requested provider (or the default) if it supports t.
 func (r *Registry) Select(name string, t domain.Type) (Provider, error) {
+	if t == domain.TypeAccountRecovery {
+		if name != "" && name != (Person{}).Name() {
+			return nil, domain.ErrProviderUnavailable()
+		}
+		return Person{}, nil
+	}
 	if name == "" {
 		name = r.defaultName
 	}

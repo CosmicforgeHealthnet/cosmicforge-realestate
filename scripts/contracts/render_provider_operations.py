@@ -1,4 +1,5 @@
 """Cross-check Provider registrations and publish their caller and worker index."""
+import account_recovery
 import argparse
 import json
 from pathlib import Path
@@ -33,6 +34,8 @@ def routes(sources, internal):
             if f'r.{verb.title()}("{path}",' not in runtime:
                 raise ValueError(f"Check shared account route {op}")
             result[op] = ("Account" if op in ("GET /me", "POST /auth/logout", "POST /auth/contact", "POST /auth/contact/verify") else "Public", "Shared domain runtime")
+        for op in account_recovery.OPERATIONS:
+            result[op] = ("Public", "Shared domain runtime")
     for line in text.splitlines():
         if "Actor: func(" in line:
             scope = "Account"

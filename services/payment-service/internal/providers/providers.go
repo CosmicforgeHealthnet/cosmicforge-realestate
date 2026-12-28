@@ -5,6 +5,7 @@ package providers
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 )
 
@@ -25,7 +26,19 @@ type Charge struct {
 	MerchantID                                 int64
 	CustomerRef                                string
 	FeeMinor                                   int64
+	Merchant                                   string // when the provider's merchants are not numbers
 }
+
+// MerchantKey is compared with the merchant_ref of the provider account.
+func (c Charge) MerchantKey() string { return merchantKey(c.Merchant, c.MerchantID) }
+
+func merchantKey(ref string, number int64) string {
+	if ref != "" {
+		return ref
+	}
+	return strconv.FormatInt(number, 10)
+}
+
 type Callback struct{ EventType, Reference string }
 type Collection interface {
 	InitializeCharge(context.Context, ChargeRequest) (Initialized, error)
@@ -140,7 +153,12 @@ type Refund struct {
 	ID, Currency, Mode                string
 	MerchantID                        int64
 	NoEffectConfirmed                 bool
+	Merchant                          string // when the provider's merchants are not numbers
 }
+
+// MerchantKey is compared with the merchant_ref of the provider account.
+func (r Refund) MerchantKey() string { return merchantKey(r.Merchant, r.MerchantID) }
+
 type RefundProvider interface {
 	InitiateRefund(context.Context, Refund) (Refund, error)
 	VerifyRefund(context.Context, Refund) (Refund, error)

@@ -17,3 +17,29 @@ func TestNoHardcodedCredentialFallback(t *testing.T) {
 		t.Fatal("missing service keys accepted")
 	}
 }
+
+func TestCosmicForgePaySettings(t *testing.T) {
+	load := func(url, provider string) error {
+		m := map[string]string{"APP_ENV": "development", "DATABASE_URL": "postgres://fixture", "PAY_TOKEN": "t", "PAYMENT_PROVIDER_CONFIG": provider}
+		if url != "" {
+			m["COSMICFORGE_PAY_BASE_URL"] = url
+		}
+		_, e := Load(sharedcfg.FromMap(m), false)
+		return e
+	}
+	refused := "provider mode/credentials/approval unsupported"
+	entry := `[{"provider":"cosmicforge-pay","mode":"test","credentials_ref":"PAY_TOKEN"}]`
+	if e := load("https://pay.example", entry); e != nil && e.Error() == refused {
+		t.Fatal(e)
+	}
+	for url, provider := range map[string]string{
+		"":                      entry,
+		"https://pay.example":   `[{"provider":"cosmicforge-pay","mode":"live","credentials_ref":"PAY_TOKEN"}]`,
+		"https://pay.example/":  `[{"provider":"cosmicforge-pay","mode":"test","credentials_ref":"PAY_TOKEN","webhook_previous_refs":["OLD_KEY"]}]`,
+		"https://pay.example/a": `[{"provider":"other-pay","mode":"test","credentials_ref":"PAY_TOKEN"}]`,
+	} {
+		if e := load(url, provider); e == nil || e.Error() != refused {
+			t.Fatalf("%s %s: %v", url, provider, e)
+		}
+	}
+}

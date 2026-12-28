@@ -6911,6 +6911,655 @@
         "description": "Creates a company for the signed-in person, who becomes its owner. No other registration or credential is needed. Send an Idempotency-Key."
       }
     },
+    "/api/v1/property-operations/auth/identity-recovery": {
+      "post": {
+        "operationId": "startAccountRecovery",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "challenge_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "channel": {
+                          "enum": [
+                            "EMAIL",
+                            "SMS"
+                          ]
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "resend_after_seconds": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "challenge_id",
+                        "channel",
+                        "expires_at",
+                        "resend_after_seconds"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "account": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "properties": {
+                      "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                      },
+                      "phone": {
+                        "type": "string",
+                        "pattern": "^\\+[1-9][0-9]{7,14}$"
+                      }
+                    }
+                  },
+                  "contact": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "maxProperties": 1,
+                    "properties": {
+                      "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                      },
+                      "phone": {
+                        "type": "string",
+                        "pattern": "^\\+[1-9][0-9]{7,14}$"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "account",
+                  "contact"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Recover an account after losing its email address, phone number or second factor. Name the account's confirmed contact and the one to sign in with from now on, which may be the same. A code goes to the latter. The answer never says whether an account exists."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/verify": {
+      "post": {
+        "operationId": "proveRecoveryContact",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "recovery_token": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "evidence_required": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "recovery_token",
+                        "expires_at",
+                        "evidence_required"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "challenge_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "challenge_id",
+                  "code"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Confirm the new contact. The token opens the remaining steps for a limited time."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/evidence": {
+      "post": {
+        "operationId": "prepareRecoveryEvidence",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "media_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "upload": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "media_id",
+                        "upload"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "recovery_token": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  },
+                  "evidence_type": {
+                    "enum": [
+                      "IDENTITY_DOCUMENT",
+                      "PHOTO_WITH_DOCUMENT"
+                    ]
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "mime_type": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100
+                  },
+                  "size_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "checksum_sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "evidence_type",
+                  "filename",
+                  "mime_type",
+                  "size_bytes",
+                  "checksum_sha256"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Prepare the upload of the identity document or of the photo of the applicant with it. The file goes to the Media & Document Service with the returned instructions."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/evidence/complete": {
+      "post": {
+        "operationId": "completeRecoveryEvidence",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "204": {
+            "description": "Done"
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "recovery_token": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  },
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "media_id"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Say that a file was uploaded, which starts its scan."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/submit": {
+      "post": {
+        "operationId": "submitAccountRecovery",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "202": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "EVIDENCE_NEEDED",
+                            "IN_REVIEW",
+                            "APPROVED",
+                            "COMPLETED",
+                            "REFUSED",
+                            "CANCELLED",
+                            "EXPIRED"
+                          ]
+                        },
+                        "ready_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When an approved recovery completes, unless it is stopped before."
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "recovery_token": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  },
+                  "full_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "recovery_token",
+                  "full_name"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Hand both files in. A member of staff decides whether the applicant is the person of the account. The account's own contacts are told and can stop it, also during the waiting time after approval."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/status": {
+      "post": {
+        "operationId": "readAccountRecovery",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "EVIDENCE_NEEDED",
+                            "IN_REVIEW",
+                            "APPROVED",
+                            "COMPLETED",
+                            "REFUSED",
+                            "CANCELLED",
+                            "EXPIRED"
+                          ]
+                        },
+                        "ready_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When an approved recovery completes, unless it is stopped before."
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "recovery_token": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "recovery_token"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Read where the recovery is. Completion replaces the contact, removes the second factor and ends every session; the person then signs in with a code."
+      }
+    },
+    "/api/v1/property-operations/auth/identity-recovery/cancel": {
+      "post": {
+        "operationId": "stopAccountRecovery",
+        "security": [],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "The recovery does not exist or is no longer open"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "204": {
+            "description": "Done"
+          },
+          "422": {
+            "description": "A code, contact or file is not acceptable"
+          },
+          "429": {
+            "description": "Too many attempts; see Retry-After"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "maxProperties": 1,
+                "properties": {
+                  "recovery_token": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  },
+                  "cancel_code": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "description": "Stop a recovery with its token, or with the code from the notice."
+      }
+    },
     "/api/v1/property-operations/auth/password/forgot": {
       "post": {
         "operationId": "passwordForgotRemoved",

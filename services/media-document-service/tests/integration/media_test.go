@@ -470,3 +470,37 @@ func TestHealthAndErrors(t *testing.T) {
 		t.Fatal("unauthenticated")
 	}
 }
+
+// Identity evidence of a recovery that ended before anybody reviewed it is
+// not kept for the verification period; every other rule still applies.
+func TestUnusedRecoveryEvidenceIsRemoved(t *testing.T) {
+	h := newHarness(t)
+	id := h.ready(ids.New(), "VERIFICATION_DOCUMENT", "application/pdf", "id.pdf", pdfBytes, "")
+	del := func(as platform.Service, reason string) result {
+		return h.do(call{method: "POST", path: "/internal/v1/media/" + id.String() + "/deletion", as: as, key: ids.New().String(), body: map[string]any{"reason": reason}})
+	}
+	if r := del(platform.IndividualOwnerService, "RECOVERY_ENDED"); r.status != 409 {
+		t.Fatalf("other evidence is retained whatever the reason: %d", r.status)
+	}
+	if _, err := h.db.Pool.Exec(context.Background(), `UPDATE media_objects SET owner_type='ACCOUNT_RECOVERY' WHERE media_id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if r := del(platform.IndividualOwnerService, "LISTING_REMOVED"); r.status != 409 {
+		t.Fatalf("another reason: %d", r.status)
+	}
+	if r := del(platform.MarketplaceService, "RECOVERY_ENDED"); r.status != 404 {
+		t.Fatalf("another service: %d", r.status)
+	}
+	if _, err := h.db.Pool.Exec(context.Background(), `INSERT INTO media_case_holds(media_id,case_id,source_service,placed_at) VALUES($1,$2,'verification-service',now())`, id, ids.New()); err != nil {
+		t.Fatal(err)
+	}
+	if r := del(platform.IndividualOwnerService, "RECOVERY_ENDED"); r.status != 409 {
+		t.Fatalf("held for a case: %d", r.status)
+	}
+	if _, err := h.db.Pool.Exec(context.Background(), `UPDATE media_case_holds SET released_at=now() WHERE media_id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if r := del(platform.IndividualOwnerService, "RECOVERY_ENDED"); r.status != 202 {
+		t.Fatalf("unused evidence: %d %s", r.status, r.body)
+	}
+}

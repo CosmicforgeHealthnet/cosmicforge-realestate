@@ -118,6 +118,7 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 // NewWith composes the service with explicit collaborators.
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
+	rt.EnableRecovery(nil)
 	if rt.Accounts != nil {
 		rt.Accounts.DefaultRoles = []string{Role}
 	}

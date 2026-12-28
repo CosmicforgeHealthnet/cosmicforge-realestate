@@ -12,6 +12,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
 )
 
@@ -70,6 +71,22 @@ func (s *Service) Contacted(ctx context.Context, account ids.ID, email string) e
 func contacted(ctx context.Context, tx pgx.Tx, account ids.ID, email string) error {
 	_, err := tx.Exec(ctx, `UPDATE business_accounts a SET email=$2,version=version+1,updated_at=now() WHERE id=$1 AND email<>$2 AND $2<>'' AND NOT EXISTS(SELECT 1 FROM business_accounts o WHERE o.email=$2)`, account, email)
 	return err
+}
+
+// Recovered moves a company account to the address that its person recovered
+// and ends every session it has. Memberships stay.
+func (s *Service) Recovered(ctx context.Context, account ids.ID, email string, now time.Time) error {
+	return database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+		if err := contacted(ctx, tx, account, email); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE business_sessions SET revoked_at=$2,revoke_reason='ACCOUNT_RECOVERED' WHERE account_id=$1 AND revoked_at IS NULL`, account, now); err != nil {
+			return err
+		}
+		// The recovery itself tells the person; this is the company's record.
+		_, err := tx.Exec(ctx, `INSERT INTO security_events(id,account_id,event_type,target_id,correlation_id) VALUES($1,$2,'ACCOUNT_RECOVERED',$2,$3)`, ids.New(), account, requestcontext.From(ctx).RequestID)
+		return err
+	})
 }
 
 // Confirmed records a step-up on the sessions that canonical sign-in opened.

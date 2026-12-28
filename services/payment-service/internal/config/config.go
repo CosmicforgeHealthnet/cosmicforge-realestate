@@ -16,6 +16,7 @@ import (
 type Config struct {
 	OwnerURL, BusinessURL                                          string
 	Environment, HTTPAddr, NATSURL, SubjectPrefix, ProviderBaseURL string
+	CosmicForgePayURL                                              string
 	DatabaseURL                                                    security.Secret
 	Identity                                                       *serviceauth.Identity
 	Providers                                                      []finance.ProviderConfig
@@ -28,6 +29,7 @@ type Config struct {
 
 func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	c := &Config{Environment: l.Environment(), HTTPAddr: l.String("HTTP_ADDR", ":8080"), DatabaseURL: l.Secret("DATABASE_URL", true), NATSURL: l.String("NATS_URL", ""), SubjectPrefix: l.String("NATS_SUBJECT_PREFIX", "cf.realestate"), ProviderBaseURL: l.String("PAYSTACK_BASE_URL", "https://api.paystack.co"), ShutdownTimeout: 20 * time.Second, EnsureStream: l.Bool("NATS_ENSURE_STREAM", true), ProviderSecrets: map[string]security.Secret{}}
+	c.CosmicForgePayURL = l.String("COSMICFORGE_PAY_BASE_URL", "")
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
 	if worker {
@@ -47,7 +49,7 @@ func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 		return nil, errors.New("invalid PAYMENT_PROVIDER_CONFIG")
 	}
 	for _, p := range c.Providers {
-		if p.Mode != "test" || c.Environment == sharedcfg.EnvProduction || !regexp.MustCompile(`^[A-Z][A-Z0-9_]{2,127}$`).MatchString(p.CredentialsRef) || len(p.WebhookPreviousRefs) > 2 || p.Name != "paystack" {
+		if p.Mode != "test" || c.Environment == sharedcfg.EnvProduction || !regexp.MustCompile(`^[A-Z][A-Z0-9_]{2,127}$`).MatchString(p.CredentialsRef) || len(p.WebhookPreviousRefs) > 2 || p.Name != "paystack" && (p.Name != "cosmicforge-pay" || c.CosmicForgePayURL == "" || len(p.WebhookPreviousRefs) > 0) {
 			return nil, errors.New("provider mode/credentials/approval unsupported")
 		}
 		c.ProviderSecrets[p.CredentialsRef] = l.Secret(p.CredentialsRef, true)

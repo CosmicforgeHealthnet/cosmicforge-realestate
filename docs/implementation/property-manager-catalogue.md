@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-84 tables across 27 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+85 tables across 28 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-72 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+73 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -186,7 +186,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 20: API catalogue A (paths under `/api/v1/property-manager`)
 
-Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
+Tally: IMPLEMENTED 49, EQUIVALENT 7, NOT_APPLICABLE 2.
 
 | Spec route | Decision | Implemented as | Note |
 |---|---|---|---|
@@ -196,8 +196,8 @@ Tally: IMPLEMENTED 49, EQUIVALENT 5, NOT_APPLICABLE 4.
 | `POST /auth/logout` | IMPLEMENTED | `POST /auth/logout`, `POST /auth/logout-all` |  |
 | `POST /auth/verification/request` | EQUIVALENT | `POST /auth/otp/request` | A1: the code proves the address |
 | `POST /auth/verification/confirm` | EQUIVALENT | `POST /auth/otp/verify` | A1 |
-| `POST /auth/recovery/request` | NOT_APPLICABLE | - | A1: no password to recover |
-| `POST /auth/recovery/confirm` | NOT_APPLICABLE | - | A1: no password to recover |
+| `POST /auth/recovery/request` | EQUIVALENT | `POST /auth/identity-recovery`, `POST /auth/identity-recovery/verify`, `POST /auth/identity-recovery/evidence`, `POST /auth/identity-recovery/evidence/complete`, `POST /auth/identity-recovery/submit` | A1: there is no password; a lost address, number or factor is recovered by an identity check |
+| `POST /auth/recovery/confirm` | EQUIVALENT | `POST /auth/identity-recovery/status`, `POST /auth/identity-recovery/cancel` | A1: completes after staff approval and a waiting time in which the person can stop it |
 | `POST /auth/mfa/enrol` | EQUIVALENT | `POST /auth/step-up/challenge` | A1: step-up is a fresh email code |
 | `POST /auth/mfa/verify` | EQUIVALENT | `POST /auth/step-up/verify` | A1 |
 | `POST /auth/mfa/disable` | NOT_APPLICABLE | - | A1: no separate factor to disable |

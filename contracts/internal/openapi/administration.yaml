@@ -541,6 +541,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "account-recoveries",
                 "accounts",
                 "artisan-bookings",
                 "artisan-requests",
@@ -753,6 +754,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "account-recoveries",
                 "accounts",
                 "artisan-bookings",
                 "artisan-requests",
@@ -946,6 +948,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "account-recoveries",
                 "accounts",
                 "artisan-bookings",
                 "artisan-requests",

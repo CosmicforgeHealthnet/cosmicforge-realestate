@@ -80,8 +80,9 @@ func Mount(r chi.Router, verifier *serviceauth.Verifier, sources ...Source) {
 	serve := func(w http.ResponseWriter, r *http.Request) {
 		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, chi.NewRouteContext())))
 	}
-	r.HandleFunc(Prefix, serve)
-	r.HandleFunc(Prefix+"/*", serve)
+	for _, path := range []string{"", "/{view}", "/{view}/summary", "/{view}/{id}"} {
+		r.Get(Prefix+path, serve)
+	}
 }
 
 // Trail is the audit history every service keeps in the shared format.

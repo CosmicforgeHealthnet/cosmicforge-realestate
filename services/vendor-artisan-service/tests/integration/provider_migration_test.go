@@ -70,7 +70,7 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		t.Fatal("legacy refresh token missing")
 	}
 
-	const snapshot = `SELECT jsonb_build_array(to_jsonb(a)-ARRAY['email_verified_at','password_hash','phone','phone_verified_at'],to_jsonb(p),to_jsonb(s)-'provider_step_up_at',to_jsonb(rt),to_jsonb(w),to_jsonb(q),to_jsonb(wa))::text
+	const snapshot = `SELECT jsonb_build_array(to_jsonb(a)-ARRAY['email_verified_at','password_hash','phone','phone_verified_at','held_status'],to_jsonb(p),to_jsonb(s)-'provider_step_up_at',to_jsonb(rt),to_jsonb(w),to_jsonb(q),to_jsonb(wa))::text
 		FROM domain_accounts a JOIN artisan_profiles p ON p.account_id=a.id
 		JOIN auth_sessions s ON s.account_id=a.id JOIN auth_refresh_tokens rt ON rt.session_id=s.id
 		JOIN work_requests w ON w.artisan_account_id=a.id JOIN quote_requests q ON q.artisan_account_id=a.id
@@ -104,6 +104,10 @@ func TestProviderUpgradePreservesLegacyArtisanIdentity(t *testing.T) {
 		var after string
 		if err := k.RT.Pool.QueryRow(ctx, snapshot, account).Scan(&after); err != nil || after != before {
 			t.Fatalf("migration changed legacy account, credentials or work history: %v", err)
+		}
+		var held bool
+		if err := k.RT.Pool.QueryRow(ctx, `SELECT held_status IS NOT NULL FROM domain_accounts WHERE id=$1`, account).Scan(&held); err != nil || held {
+			t.Fatalf("the upgrade put a legacy account on hold: %v %v", held, err)
 		}
 		if err := migrate.DownTo(ctx, db, migrations.FS, 4); err != nil {
 			t.Fatal(err)

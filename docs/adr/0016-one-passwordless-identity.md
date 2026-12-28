@@ -9,7 +9,7 @@ CosmicForge Real Estate has no passwords. People register with an email address 
 - A code expires, works once, allows a limited number of attempts and is stored as a hash. Requests are limited per contact and per client. Asking for a code never reveals whether an account exists.
 - Property Operations has one identity for personal and company work. A signed-in person creates a company, accepts an invitation and switches workspaces without another registration.
 - Professionals, vendors, property managers, buyers and staff of the platform keep the accounts of their own services. This decision does not join them.
-- A lost contact or second factor is recovered by proving identity, never by resetting a secret.
+- A lost contact or second factor is recovered by proving identity, never by resetting a secret ([ADR-0018](0018-account-recovery-by-identity-check.md)).
 
 ## Migration
 

@@ -2,6 +2,8 @@ package testkit
 
 import (
 	"os"
+	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -60,6 +62,20 @@ func AssertRoutesMatchOpenAPI(t testing.TB, specPath string, routes []Route, pre
 			if strings.HasPrefix(p, pre) {
 				impl[r.Method+" "+p] = true
 			}
+		}
+	}
+	// The record lists that platform administration reads are the same in every
+	// service, so one document describes them for all.
+	const shared = "/internal/v1/oversight"
+	for op := range impl {
+		if strings.Contains(op, " "+shared) {
+			_, file, _, _ := runtime.Caller(0)
+			for common := range OpenAPIOperations(t, filepath.Join(filepath.Dir(file), "../../../contracts/internal/openapi/administration.yaml")) {
+				if strings.Contains(common, " "+shared) {
+					spec[common] = true
+				}
+			}
+			break
 		}
 	}
 	var missing, extra []string

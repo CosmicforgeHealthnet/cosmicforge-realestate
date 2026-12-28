@@ -7,7 +7,7 @@
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 529,
+    "public_per_prefix": 536,
     "internal": 207,
     "event_schemas": 98,
     "durables": 18,
@@ -16,15 +16,15 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 23,
+      "marketplace-service": 24,
       "media-document-service": 3,
       "notification-service": 18,
       "payment-service": 15,
-      "professional-services-service": 25,
-      "property-manager-service": 27,
+      "professional-services-service": 26,
+      "property-manager-service": 28,
       "property-operations-service": 10,
-      "vendor-artisan-service": 211,
-      "verification-service": 5
+      "vendor-artisan-service": 212,
+      "verification-service": 6
     }
   },
   "legacy_prefix": "/api/v1/artisan",
@@ -295,6 +295,13 @@
     "POST /api/v1/vendor-artisan/auth/contact/verify",
     "POST /api/v1/vendor-artisan/auth/email-change",
     "POST /api/v1/vendor-artisan/auth/email-change/verify",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/cancel",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/evidence",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/evidence/complete",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/status",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/submit",
+    "POST /api/v1/vendor-artisan/auth/identity-recovery/verify",
     "POST /api/v1/vendor-artisan/auth/login",
     "POST /api/v1/vendor-artisan/auth/logout",
     "POST /api/v1/vendor-artisan/auth/logout-all",
@@ -966,6 +973,10 @@
         {
           "file": "00042_passwordless.sql",
           "sha256_lf": "b3c6bbf78616eb714db0293d16070adc4f276e0545e2e24e6174bb794c5f9ace"
+        },
+        {
+          "file": "00043_account_recovery.sql",
+          "sha256_lf": "e6753e7cbde67682d309556a0f2bab4a9158a73d1f185bbd8368bf5036b8a30d"
         }
       ]
     },
@@ -1557,6 +1568,10 @@
       {
         "file": "00023_platform_hold.sql",
         "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
+      },
+      {
+        "file": "00024_account_recovery.sql",
+        "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
       }
     ],
     "media-document-service": [
@@ -1809,6 +1824,10 @@
       {
         "file": "00025_platform_hold.sql",
         "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
+      },
+      {
+        "file": "00026_account_recovery.sql",
+        "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
       }
     ],
     "property-manager-service": [
@@ -1919,6 +1938,10 @@
       {
         "file": "00027_platform_hold.sql",
         "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
+      },
+      {
+        "file": "00028_account_recovery.sql",
+        "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
       }
     ],
     "property-operations-service": [
@@ -3502,6 +3525,13 @@
         "tables_introduced": [
           "account_platform_decisions"
         ]
+      },
+      {
+        "file": "00212_account_recovery.sql",
+        "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f",
+        "tables_introduced": [
+          "account_recoveries"
+        ]
       }
     ],
     "verification-service": [
@@ -3524,6 +3554,10 @@
       {
         "file": "00005_provider_category.sql",
         "sha256_lf": "6234f57419ebcc82dd385ecf59d2715e0916329ed994cc43dbb03785afbdbc5f"
+      },
+      {
+        "file": "00006_account_recovery.sql",
+        "sha256_lf": "d1f78ab1afd5f655b5db7a0d391dcc5874fcd42fc632a1a99a0c91b350328bca"
       }
     ]
   }

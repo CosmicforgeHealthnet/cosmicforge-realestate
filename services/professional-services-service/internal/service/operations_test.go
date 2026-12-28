@@ -3,9 +3,14 @@ package service
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/operations"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
@@ -31,7 +36,7 @@ func TestPS32OperationsShowAndRetry(t *testing.T) {
 		v := o.(map[string]any)
 		got[v["kind"].(string)+"/"+v["state"].(string)] = v["value"].(float64)
 	}
-	if got["failing/CONSECUTIVE_3"] != 1 || got["outbox/PENDING"] == 0 || r.Data()["migration"] != 24.0 || len(r.Data()["tasks"].([]any)) < 20 {
+	if got["failing/CONSECUTIVE_3"] != 1 || got["outbox/PENDING"] == 0 || r.Data()["migration"] != newestMigration(t) || len(r.Data()["tasks"].([]any)) < 20 {
 		t.Fatalf("status %s", r.Raw)
 	}
 	want(t, w.Service(platform.MarketplaceService, ids.Nil, "GET", "/professionals/operations", "", nil), 403, "")
@@ -49,4 +54,19 @@ func TestPS32OperationsShowAndRetry(t *testing.T) {
 	if n := w.scan(`SELECT count(*)::text FROM outbox_events WHERE dead_at IS NOT NULL OR attempts>0`); n != "0" {
 		t.Fatal("the event is still dead")
 	}
+}
+
+// newestMigration is the version of the last migration the service ships.
+func newestMigration(t *testing.T) float64 {
+	t.Helper()
+	names, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil || len(names) == 0 {
+		t.Fatal("no migrations", err)
+	}
+	slices.Sort(names)
+	version, err := strconv.Atoi(strings.SplitN(names[len(names)-1], "_", 2)[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return float64(version)
 }

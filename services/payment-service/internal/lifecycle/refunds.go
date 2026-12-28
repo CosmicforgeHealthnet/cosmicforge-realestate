@@ -397,7 +397,7 @@ func (s *Service) ResolveRefund(ctx context.Context, id ids.ID) (RefundAttempt, 
 	if e = decode(b, &route); e != nil {
 		return out, e
 	}
-	valid := err == nil && r.Reference == out.AttemptReference && r.ChargeReference == out.OriginalReference && r.AmountMinor == out.AmountMinor && r.Currency == out.Currency && r.Mode == route.Mode && formatID(r.MerchantID) == route.MerchantRef && r.ID != "" && (out.ProviderRefundID == nil || r.ID == *out.ProviderRefundID)
+	valid := err == nil && r.Reference == out.AttemptReference && r.ChargeReference == out.OriginalReference && r.AmountMinor == out.AmountMinor && r.Currency == out.Currency && r.Mode == route.Mode && r.MerchantKey() == route.MerchantRef && r.ID != "" && (out.ProviderRefundID == nil || r.ID == *out.ProviderRefundID)
 	if !valid {
 		r.State = "UNKNOWN_OUTCOME"
 		r.ID = ""

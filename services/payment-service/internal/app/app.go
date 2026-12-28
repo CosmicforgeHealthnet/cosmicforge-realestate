@@ -64,6 +64,18 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 		}
 	}
 	for _, pc := range c.Providers {
+		if pc.Name == "cosmicforge-pay" {
+			p, e := providers.NewCosmicForgePay(c.CosmicForgePayURL, c.ProviderSecrets[pc.CredentialsRef], pc.MerchantRef, pc.Mode, nil)
+			if e == nil {
+				// Its core offers no transfers, virtual accounts or settlements.
+				e = s.Register(ctx, pc, finance.Adapter{Collection: p, Refund: p})
+			}
+			if e != nil {
+				db.Close()
+				return nil, e
+			}
+			continue
+		}
 		merchant, e := strconv.ParseInt(pc.MerchantRef, 10, 64)
 		if e != nil {
 			db.Close()

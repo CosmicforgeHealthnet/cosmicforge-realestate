@@ -29,6 +29,8 @@ func propertyOperationsRoutes() []Route {
 	// service alone checks them. The password routes only say that they are gone.
 	for action, mode := range map[string]AuthMode{
 		"register": AuthOptional, "login": AuthOptional, "otp/verify": AuthOptional, "mfa/send": AuthOptional, "mfa/verify": AuthOptional,
+		"identity-recovery": AuthOptional, "identity-recovery/verify": AuthOptional, "identity-recovery/evidence": AuthOptional, "identity-recovery/evidence/complete": AuthOptional,
+		"identity-recovery/submit": AuthOptional, "identity-recovery/status": AuthOptional, "identity-recovery/cancel": AuthOptional,
 		"setup/email/send": AuthOptional, "setup/email/confirm": AuthOptional,
 		"setup/mfa/start": AuthOptional, "setup/mfa/confirm": AuthOptional, "setup/complete": AuthOptional,
 		"setup/company/start": AuthOptional, "setup/company": AuthOptional,

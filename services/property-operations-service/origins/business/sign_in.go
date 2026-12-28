@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -59,6 +61,11 @@ func (a *API) OpenManaged(ctx context.Context, account ids.ID, companies []ids.I
 // Contacted sends the account's notices to the person's new address.
 func (a *API) Contacted(ctx context.Context, account ids.ID, email string) error {
 	return a.accounts.Contacted(ctx, account, email)
+}
+
+// Recovered follows an identity check that gave a person their account back.
+func Recovered(ctx context.Context, pool *pgxpool.Pool, account ids.ID, email string, now time.Time) error {
+	return (&businessauth.Service{Pool: pool}).Recovered(ctx, account, email, now)
 }
 
 func (a *API) Confirmed(ctx context.Context, account ids.ID, sessions []ids.ID, at time.Time) error {

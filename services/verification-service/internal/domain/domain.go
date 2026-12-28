@@ -31,11 +31,15 @@ const (
 	TypeInsuranceCover Type = "INSURANCE_COVER"
 	// TypeProviderCategory verifies evidence for one Provider category application.
 	TypeProviderCategory Type = "PROVIDER_CATEGORY"
+	// TypeAccountRecovery decides whether an applicant is the person of an
+	// account. A person always decides it, and it never counts as the
+	// account's identity verification.
+	TypeAccountRecovery Type = "ACCOUNT_RECOVERY"
 )
 
 // Types lists the supported verification types.
 func Types() []Type {
-	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity, TypeInsuranceCover, TypeProviderCategory}
+	return []Type{TypeIdentity, TypeBusiness, TypePropertyAuthority, TypeProfessionalCredential, TypeOperatingCapacity, TypeInsuranceCover, TypeProviderCategory, TypeAccountRecovery}
 }
 
 // SubjectType classifies what is verified.
@@ -131,6 +135,7 @@ var typeSubjects = map[Type][]SubjectType{
 	TypeOperatingCapacity:      {SubjectBusiness},
 	TypeInsuranceCover:         {SubjectUser, SubjectBusiness},
 	TypeProviderCategory:       {SubjectProviderCategory},
+	TypeAccountRecovery:        {SubjectUser},
 }
 
 // typeDomains defines which user domains may initiate each type. A domain
@@ -157,6 +162,10 @@ var typeDomains = map[Type][]platform.Domain{
 	},
 	TypeProviderCategory: {
 		platform.DomainArtisan,
+	},
+	TypeAccountRecovery: {
+		platform.DomainMarketplace, platform.DomainIndividualOwner, platform.DomainPropertyManager,
+		platform.DomainArtisan, platform.DomainProfessionalServices,
 	},
 }
 
@@ -213,6 +222,7 @@ var DefaultValidity = Validity{
 	TypeOperatingCapacity:      365 * 24 * time.Hour,
 	TypeInsuranceCover:         365 * 24 * time.Hour,
 	TypeProviderCategory:       365 * 24 * time.Hour,
+	TypeAccountRecovery:        30 * 24 * time.Hour,
 }
 
 // Error codes owned by verification-service.

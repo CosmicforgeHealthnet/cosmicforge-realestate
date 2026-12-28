@@ -30,7 +30,7 @@ const (
 //
 //   - push:  fcm (selected provider), dev, disabled
 //   - email: dev, disabled, smtp (optional adapter; no production email provider selected yet)
-//   - sms:   dev, disabled, twilio (optional Twilio-compatible adapter; no production SMS provider selected yet)
+//   - sms:   dev, disabled, termii (the selected provider), twilio (optional Twilio-compatible adapter)
 //
 // Defaults: dev (in-memory capture, no credentials) in development and test;
 // in staging and production push defaults to fcm and email/SMS to disabled
@@ -40,6 +40,7 @@ const (
 	ProviderDev      = "dev" // in-memory capture; refused in production
 	ProviderFCM      = "fcm"
 	ProviderSMTP     = "smtp"
+	ProviderTermii   = "termii"
 	ProviderTwilio   = "twilio"
 )
 
@@ -59,6 +60,15 @@ type SMTPConfig struct {
 	From       string
 	FromName   string
 	RequireTLS bool
+}
+
+// TermiiConfig holds the settings of Termii (read only when selected). Each
+// Termii account has its own base URL.
+type TermiiConfig struct {
+	BaseURL  string
+	APIKey   security.Secret
+	SenderID string
+	Route    string
 }
 
 // TwilioConfig holds optional Twilio-compatible adapter settings (read only
@@ -94,6 +104,7 @@ type Config struct {
 	// Adapter settings; nil unless that adapter is selected.
 	FCM    *FCMConfig
 	SMTP   *SMTPConfig
+	Termii *TermiiConfig
 	Twilio *TwilioConfig
 
 	DispatchLease    time.Duration
@@ -141,7 +152,7 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	c.DevCaptureFile = l.String("NOTIFY_DEV_CAPTURE_FILE", "")
 	c.ProviderPortalURL = l.String("NOTIFY_PROVIDER_PORTAL_URL", "")
 	c.WhatsAppProvider = l.OneOf("NOTIFY_WHATSAPP_PROVIDER", ProviderDisabled, ProviderDisabled, ProviderDev)
-	c.SMSProvider = l.OneOf("NOTIFY_SMS_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderTwilio)
+	c.SMSProvider = l.OneOf("NOTIFY_SMS_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderTermii, ProviderTwilio)
 	if c.PushProvider == ProviderFCM {
 		c.FCM = &FCMConfig{ProjectID: l.Required("FCM_PROJECT_ID"), CredentialsJSON: l.Secret("FCM_CREDENTIALS_JSON", true),
 			BaseURL: l.String("FCM_BASE_URL", "https://fcm.googleapis.com")}
@@ -150,6 +161,10 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		c.SMTP = &SMTPConfig{Host: l.Required("SMTP_HOST"), Port: l.Int("SMTP_PORT", 587), Username: l.String("SMTP_USERNAME", ""),
 			Password: l.Secret("SMTP_PASSWORD", false), From: l.Required("SMTP_FROM"),
 			FromName: l.String("SMTP_FROM_NAME", "CosmicForge Real Estate"), RequireTLS: l.Bool("SMTP_REQUIRE_TLS", true)}
+	}
+	if c.SMSProvider == ProviderTermii {
+		c.Termii = &TermiiConfig{BaseURL: l.Required("TERMII_BASE_URL"), APIKey: l.Secret("TERMII_API_KEY", true), SenderID: l.Required("TERMII_SENDER_ID"),
+			Route: l.OneOf("TERMII_ROUTE", "dnd", "dnd", "generic")}
 	}
 	if c.SMSProvider == ProviderTwilio {
 		c.Twilio = &TwilioConfig{BaseURL: l.String("TWILIO_BASE_URL", "https://api.twilio.com"), AccountSID: l.Required("TWILIO_ACCOUNT_SID"),
@@ -210,6 +225,9 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		case c.PushProvider != ProviderDev && c.EmailProvider != ProviderDev && c.SMSProvider != ProviderDev && c.WhatsAppProvider != ProviderDev:
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE requires a dev provider")
 		}
+	}
+	if c.Termii != nil && !strings.HasPrefix(c.Termii.BaseURL, "https://") && c.Environment != sharedcfg.EnvDevelopment && c.Environment != sharedcfg.EnvTest {
+		problems = append(problems, "TERMII_BASE_URL must use https")
 	}
 	if c.Twilio != nil && c.Twilio.From == "" && c.Twilio.MessagingServiceSID == "" {
 		problems = append(problems, "TWILIO_FROM or TWILIO_MESSAGING_SERVICE_SID is required")

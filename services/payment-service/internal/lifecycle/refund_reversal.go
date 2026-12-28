@@ -44,7 +44,7 @@ func (s *Service) ReverseRefund(ctx context.Context, id ids.ID) (RefundAttempt, 
 	if e = decode(b, &cfg); e != nil {
 		return out, e
 	}
-	if obs.State != "REVERSED" || obs.ID != *out.ProviderRefundID || obs.Reference != out.AttemptReference || obs.ChargeReference != out.OriginalReference || obs.AmountMinor != out.AmountMinor || obs.Currency != out.Currency || obs.Mode != cfg.Mode || formatID(obs.MerchantID) != cfg.MerchantRef {
+	if obs.State != "REVERSED" || obs.ID != *out.ProviderRefundID || obs.Reference != out.AttemptReference || obs.ChargeReference != out.OriginalReference || obs.AmountMinor != out.AmountMinor || obs.Currency != out.Currency || obs.Mode != cfg.Mode || obs.MerchantKey() != cfg.MerchantRef {
 		return out, core.Fail(409, "REFUND_REVERSAL_CONTEXT_MISMATCH")
 	}
 	a, e := s.lineAllocation(ctx, out.LineID)

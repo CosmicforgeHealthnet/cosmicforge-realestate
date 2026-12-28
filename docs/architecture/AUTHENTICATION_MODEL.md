@@ -60,13 +60,13 @@ Refresh tokens:
 - default maximum session 30 days
 - reuse detection revokes the session/token family
 
-## Password standard
+## No passwords
 
-Argon2id is mandatory.
+No service accepts, stores or resets a password. One-time codes, recovery tokens and refresh tokens are stored as hashes and never logged. Password routes that existed before answer 410.
 
-Hash parameters are centralized and versioned in shared Go code so stronger settings can trigger rehash at successful login.
+## Account recovery
 
-Raw passwords never leave the owning domain and are never logged.
+Somebody who lost their contact or second factor proves who they are; a member of staff decides, and the account's own contacts can stop it ([ADR-0018](../adr/0018-account-recovery-by-identity-check.md)).
 
 ## Gateway trust model
 

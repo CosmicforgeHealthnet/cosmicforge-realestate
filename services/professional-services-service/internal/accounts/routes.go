@@ -24,7 +24,7 @@ import (
 func (m *Module) Routes() []core.Route {
 	const post, get, del = http.MethodPost, http.MethodGet, http.MethodDelete
 	none := core.Status(http.StatusNoContent)
-	return core.Tagged("Identity",
+	return append(core.Tagged("Identity",
 		core.Plain(post, "/auth/register", "", "Open a professional account; a code is emailed to confirm the address", m.register, core.Anonymous(), core.Status(http.StatusAccepted)),
 		core.Plain(post, "/auth/login", "", "Ask for a sign-in code by email address or confirmed phone number", m.login, core.Anonymous(), core.Status(http.StatusAccepted)),
 		core.Plain(post, "/auth/otp/verify", "", "Sign in with the code", m.verify, core.Anonymous()),
@@ -49,7 +49,7 @@ func (m *Module) Routes() []core.Route {
 		core.Plain(post, "/auth/contact", "", "Send a code to a new email address or phone number", m.changeContact, core.StepUp(), core.Status(http.StatusAccepted)),
 		core.Plain(post, "/auth/contact/verify", "", "Confirm the email address or phone number and end other sessions", m.confirmContact),
 		core.Post("/account/close", "", "Close the account; records that must be kept stay", m.close, core.StepUp()),
-	)
+	), core.Tagged("Identity", m.recoveryRoutes()...)...)
 }
 
 // Registration is the sign-up request.

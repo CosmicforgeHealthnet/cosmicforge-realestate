@@ -1,4 +1,5 @@
 """Render the published canonical Property Operations endpoints."""
+import account_recovery
 import argparse
 import json
 import re
@@ -323,6 +324,18 @@ def sign_in_paths():
         if status != 200:
             spec["responses"][str(status)] = spec["responses"].pop("200")
         spec["responses"]["422"] = {"description": "A code, token or value is not acceptable"}
+        spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
+        paths[path] = {"post": spec}
+    for path, name, note, body, result, status in account_recovery.STEPS:
+        spec = operation(name, result or done, body, auth=False)
+        spec["description"] = note
+        if result is None:
+            spec["responses"][str(status)] = {"description": "Done"}
+            del spec["responses"]["200"]
+        elif status != 200:
+            spec["responses"][str(status)] = spec["responses"].pop("200")
+        spec["responses"]["401"] = {"description": "The recovery does not exist or is no longer open"}
+        spec["responses"]["422"] = {"description": "A code, contact or file is not acceptable"}
         spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
         paths[path] = {"post": spec}
     for action in ("forgot", "reset", "change"):

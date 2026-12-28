@@ -44,6 +44,15 @@ def chain(service):
     return {"migrations": versions, "sqlc": sqlc}
 
 
+def current(namespace):
+    """How many migrations the consolidated service now runs in a schema."""
+    folder = ROOT / "services/property-operations-service/origins" / namespace.removeprefix("po_") / "migrations"
+    versions = sorted(int(p.name.split("_")[0]) for p in folder.glob("*.sql"))
+    if not versions or versions != list(range(1, len(versions) + 1)):
+        raise ValueError(f"unexpected migration sequence in {folder}")
+    return len(versions)
+
+
 def inspect(db, database, schema):
     raw = db.sql(database, f'SET search_path TO "{schema}";\n' +
                  (HERE / "catalogue.sql").read_text(encoding="utf-8"))

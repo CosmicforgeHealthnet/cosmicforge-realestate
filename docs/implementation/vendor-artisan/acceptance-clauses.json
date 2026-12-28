@@ -140,6 +140,34 @@
           "access": "Account",
           "handler": "mailboxVerify"
         },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/cancel": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/evidence": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/evidence/complete": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/status": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/submit": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/auth/identity-recovery/verify": {
+          "access": "Public",
+          "handler": "Shared domain runtime"
+        },
         "POST /api/v1/vendor-artisan/auth/login": {
           "access": "Public",
           "handler": "Shared domain runtime"

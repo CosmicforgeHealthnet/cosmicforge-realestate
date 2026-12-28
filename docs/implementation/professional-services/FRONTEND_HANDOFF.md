@@ -574,6 +574,13 @@ Tests: TestPS02NativeAuthLifecycle, TestPS02CredentialAndFirmVerification, TestP
 | `POST /auth/step-up/request` | actor |  |  | Send a code for the step-up of an account without a second factor |
 | `GET /me` | actor |  |  | The signed-in account, its workspaces and permissions |
 | `POST /me` | actor |  | key | Change the display name, language or timezone |
+| `POST /auth/identity-recovery` | public |  |  | Recover an account after losing its email address, phone number or second factor; a code goes to the contact that replaces it |
+| `POST /auth/identity-recovery/cancel` | public |  |  | Stop a recovery with its token or with the code from the notice |
+| `POST /auth/identity-recovery/evidence` | public |  |  | Prepare the upload of the identity document or of the photo with it |
+| `POST /auth/identity-recovery/evidence/complete` | public |  |  | Say that a file was uploaded, which starts its scan |
+| `POST /auth/identity-recovery/status` | public |  |  | Read where the recovery is |
+| `POST /auth/identity-recovery/submit` | public |  |  | Hand the evidence in for the identity check; the account's own contacts are told and can stop it |
+| `POST /auth/identity-recovery/verify` | public |  |  | Confirm the new contact and receive the token for the remaining steps |
 | `POST /auth/login` | public |  |  | Ask for a sign-in code by email address or confirmed phone number |
 | `POST /auth/mfa/verify` | public |  |  | Finish signing in with the second factor |
 | `POST /auth/otp/verify` | public |  |  | Sign in with the code |

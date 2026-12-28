@@ -90935,6 +90935,284 @@
   },
   {
    "method": "POST",
+   "path": "/auth/identity-recovery",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Recover an account after losing its email address, phone number or second factor; a code goes to the contact that replaces it",
+   "status": 202,
+   "request": {
+    "properties": {
+     "account": {
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "phone": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "contact": {
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "phone": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "required": [
+     "account",
+     "contact"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "channel": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "resend_after_seconds": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/cancel",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Stop a recovery with its token or with the code from the notice",
+   "status": 204,
+   "request": {
+    "properties": {
+     "cancel_code": {
+      "type": "string"
+     },
+     "recovery_token": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/evidence",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Prepare the upload of the identity document or of the photo with it",
+   "status": 201,
+   "request": {
+    "properties": {
+     "checksum_sha256": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "evidence_type": {
+      "enum": [
+       "IDENTITY_DOCUMENT",
+       "PHOTO_WITH_DOCUMENT"
+      ],
+      "type": "string"
+     },
+     "filename": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "mime_type": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "recovery_token": {
+      "maxLength": 60,
+      "type": "string"
+     },
+     "size_bytes": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "recovery_token",
+     "evidence_type",
+     "filename",
+     "mime_type",
+     "size_bytes",
+     "checksum_sha256"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "upload": {}
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/evidence/complete",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Say that a file was uploaded, which starts its scan",
+   "status": 204,
+   "request": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "recovery_token": {
+      "maxLength": 60,
+      "type": "string"
+     }
+    },
+    "required": [
+     "recovery_token",
+     "media_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/status",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Read where the recovery is",
+   "status": 200,
+   "request": {
+    "properties": {
+     "cancel_code": {
+      "type": "string"
+     },
+     "recovery_token": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/submit",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Hand the evidence in for the identity check; the account's own contacts are told and can stop it",
+   "status": 202,
+   "request": {
+    "properties": {
+     "full_name": {
+      "maxLength": 120,
+      "minLength": 2,
+      "type": "string"
+     },
+     "recovery_token": {
+      "maxLength": 60,
+      "type": "string"
+     }
+    },
+    "required": [
+     "recovery_token",
+     "full_name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/auth/identity-recovery/verify",
+   "audience": "public",
+   "tag": "Identity",
+   "summary": "Confirm the new contact and receive the token for the remaining steps",
+   "status": 200,
+   "request": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "type": "string"
+     }
+    },
+    "required": [
+     "challenge_id",
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "evidence_required": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "recovery_token": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/auth/login",
    "audience": "public",
    "tag": "Identity",

@@ -48,7 +48,6 @@ var (
 	hexDigest   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	opaque      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$`)
 	instance    = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{2,63}$`)
-	catalogID   = regexp.MustCompile(`^[a-z][a-z0-9_.-]{1,95}$`)
 	build       = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
 	correlation = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$`)
 )

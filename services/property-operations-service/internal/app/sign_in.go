@@ -101,6 +101,7 @@ func mountSignIn(r chi.Router, rt *domainkit.Runtime, s API, personal personalId
 		} {
 			r.Post(Prefix+path, serve)
 		}
+		rt.Recovery.Mount(r, Prefix)
 	})
 }
 

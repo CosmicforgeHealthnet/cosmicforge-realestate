@@ -101,6 +101,7 @@ func (s *svc) app() domainkit.App {
 		rt.Idem.OnCommand = s.recordCommand
 	}
 	s.meet = loadMeeting(rt.Cfg.Loader)
+	rt.EnableRecovery(recovered)
 	if rt.Cfg.Loader != nil && rt.Cfg.Identity.Signer != nil {
 		if url := rt.Cfg.Loader.String("PROFESSIONAL_SERVICES_SERVICE_URL", ""); url != "" {
 			s.professional, _ = httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(platform.ProfessionalServicesService), Tokens: rt.Cfg.Identity.Signer, Timeout: 15 * time.Second, MaxAttempts: 1})

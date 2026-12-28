@@ -176,7 +176,7 @@ func (s *Service) Reconcile(ctx context.Context, in ReconciliationRequest) (Reco
 		r, e := adapter.Collection.VerifyCharge(ctx, v.ref)
 		if e != nil {
 			add("MISSING_PROVIDER_COLLECTION", v.id, v.ref, "readback unavailable")
-		} else if r.Reference != v.ref || r.AmountMinor != v.amount || r.Currency != v.currency || r.Mode != cfg.Mode || formatID(r.MerchantID) != cfg.MerchantRef || r.IntentID != v.id {
+		} else if r.Reference != v.ref || r.AmountMinor != v.amount || r.Currency != v.currency || r.Mode != cfg.Mode || r.MerchantKey() != cfg.MerchantRef || r.IntentID != v.id {
 			add("PROVIDER_REFERENCE_MISMATCH", v.id, v.ref, r.Reference)
 		} else if v.state == "VERIFIED_SUCCESS" && r.State != "VERIFIED_SUCCESS" {
 			add("CHARGEBACK_OR_REVERSAL_REVIEW", v.id, v.state, r.State)
@@ -251,7 +251,7 @@ func (s *Service) Reconcile(ctx context.Context, in ReconciliationRequest) (Reco
 		v, e := adapter.Refund.VerifyRefund(ctx, req)
 		if e != nil {
 			add("MISSING_PROVIDER_REFUND", id.String(), r.AttemptReference, "readback unavailable")
-		} else if v.Reference != r.AttemptReference || v.ChargeReference != r.OriginalReference || v.AmountMinor != r.AmountMinor || v.Currency != r.Currency || v.Mode != cfg.Mode || formatID(v.MerchantID) != cfg.MerchantRef {
+		} else if v.Reference != r.AttemptReference || v.ChargeReference != r.OriginalReference || v.AmountMinor != r.AmountMinor || v.Currency != r.Currency || v.Mode != cfg.Mode || v.MerchantKey() != cfg.MerchantRef {
 			add("REFUND_CONTEXT_MISMATCH", id.String(), r.AttemptReference, v.Reference)
 		} else if v.State != r.State && !has([]string{"SUBMITTED", "UNKNOWN_OUTCOME", "RESERVED"}, r.State) {
 			add("REFUND_STATE_MISMATCH", id.String(), r.State, v.State)

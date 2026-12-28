@@ -1,6 +1,9 @@
 package app
 
-import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
+import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
+)
 
 // The lists this service offers to platform administration. Each names its
 // exact columns: evidence, tokens, secrets and free text stay here.
@@ -27,6 +30,7 @@ var canonicalViews = []oversight.View{
 }
 
 var ownerViews = []oversight.View{
+	domainkit.RecoveryView(),
 	{Name: "owners", Title: "Individual owners", From: "owner_accounts", Key: "account_id",
 		Columns: []string{"account_id AS id", "email", "phone_e164 AS phone", "display_name", "status", "status_reason", "mfa_enabled", "email_verified_at", "phone_verified_at", "locked_until", "version", "created_at", "updated_at"},
 		Filters: map[string]string{"status": "status", "email": "email", "phone": "phone_e164"},

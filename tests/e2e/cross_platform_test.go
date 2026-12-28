@@ -302,7 +302,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		k := p.keys[s]
 		return map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "NATS_URL": p.nats.URL, "NATS_SUBJECT_PREFIX": "realestate",
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
-			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms", "DATABASE_URL": p.dbs[s]}
+			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms", "ACCOUNT_RECOVERY_WAIT": "10s", "DATABASE_URL": p.dbs[s]}
 	}
 	reserve := func() string { return freeAddr(t) }
 	addrs := map[platform.Service][2]string{}
@@ -338,7 +338,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
 			"BUSINESS_INVITATION_ACCEPT_URL", "https://business.cosmicforge.test/invitations/accept", "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService],
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]},
-		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
+		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
 		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],

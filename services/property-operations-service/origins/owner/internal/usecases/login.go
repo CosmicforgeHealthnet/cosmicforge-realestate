@@ -296,6 +296,7 @@ func (s *Service) sendLoginCode(ctx context.Context, acc db.OwnerAccount, email,
 // account.
 func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code string, ci ClientInfo) (AuthResult, error) {
 	var res AuthResult
+	var blocked *db.OwnerAccount
 	err := s.txKeepingAttempts(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		ch, err := s.checkChallenge(ctx, tx, challengeID, code, PurposeLoginOTP)
 		if err != nil {
@@ -314,6 +315,7 @@ func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code s
 			return domain.ErrInvalidCode() // the contact changed since the code was sent
 		}
 		if !domain.AccountStatus(acc.Status).CanAuthenticate() {
+			blocked = &acc
 			return domain.ErrAccountUnavailable()
 		}
 		if err := s.checkLock(acc); err != nil {
@@ -334,6 +336,9 @@ func (s *Service) VerifyLoginOTP(ctx context.Context, challengeID ids.ID, code s
 		res, err = s.startSessionTx(ctx, tx, acc, loginMethod{auth: first}, ci)
 		return err
 	})
+	if blocked != nil {
+		return AuthResult{}, s.denyUnavailable(ctx, *blocked, ci)
+	}
 	return res, err
 }
 
