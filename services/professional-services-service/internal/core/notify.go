@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"sync"
 	"time"
 
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -83,7 +84,66 @@ func (e *Env) Call(ctx context.Context, r Remote, out any) error {
 	env := struct {
 		Data any `json:"data"`
 	}{Data: out}
-	return r.Client.Do(ctx, httpx.Request{Method: r.Method, Path: r.Path, Body: r.Body, IdempotencyKey: r.Key}, &env)
+	if !e.reachable.allow(r.Name, e.RT.Now()) {
+		return Unavailable(r.Name)
+	}
+	err := r.Client.Do(ctx, httpx.Request{Method: r.Method, Path: r.Path, Body: r.Body, IdempotencyKey: r.Key}, &env)
+	e.reachable.saw(r.Name, silent(ctx, err), e.RT.Now())
+	return err
+}
+
+// silent reports that a service gave no answer, as opposed to a refusal.
+func silent(ctx context.Context, err error) bool {
+	var remote *httpx.RemoteError
+	if err == nil || ctx.Err() == context.Canceled {
+		return false
+	}
+	return !errors.As(err, &remote) || remote.Status >= 502 && remote.Status <= 504
+}
+
+// breaker stops calling a service that has stopped answering, so waiting
+// requests do not use up this service too. It lets calls through again after
+// a short rest. A state is never guessed from it: callers get a 503.
+type breaker struct {
+	mu   sync.Mutex
+	seen map[string]*silence
+}
+
+type silence struct {
+	count int
+	until time.Time
+}
+
+const (
+	silentCalls = 10
+	restTime    = 10 * time.Second
+)
+
+func (b *breaker) allow(name string, now time.Time) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	s := b.seen[name]
+	return s == nil || !now.Before(s.until)
+}
+
+func (b *breaker) saw(name string, silent bool, now time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !silent {
+		delete(b.seen, name)
+		return
+	}
+	if b.seen == nil {
+		b.seen = map[string]*silence{}
+	}
+	s := b.seen[name]
+	if s == nil {
+		s = &silence{}
+		b.seen[name] = s
+	}
+	if s.count++; s.count >= silentCalls {
+		s.until = now.Add(restTime)
+	}
 }
 
 // Notice is an in-app message that notification-service also delivers.

@@ -10338,6 +10338,313 @@
         ]
       }
     },
+    "/internal/v1/professionals/operations": {
+      "get": {
+        "summary": "Queues, background tasks and missing connections",
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_operations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "measured_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "migration": {
+                          "type": "integer"
+                        },
+                        "missing": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "observations": {
+                          "items": {
+                            "properties": {
+                              "family": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "tasks": {
+                          "items": {
+                            "properties": {
+                              "attempts": {
+                                "type": "integer"
+                              },
+                              "consecutive_failures": {
+                                "type": "integer"
+                              },
+                              "elapsed_ms": {
+                                "type": "integer"
+                              },
+                              "failures": {
+                                "type": "integer"
+                              },
+                              "last_failure_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "last_success_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "observed_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "operation": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service."
+      }
+    },
+    "/internal/v1/professionals/operations/retry": {
+      "post": {
+        "summary": "Try a stuck item again, or read money from Payment again",
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_operations_retry",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "queue": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "queue": {
+                    "enum": [
+                      "EVENT",
+                      "NOTICE",
+                      "CHARGE",
+                      "PLAN_BILL"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "queue",
+                  "id",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/operations/stuck": {
+      "get": {
+        "summary": "Events and notices that are no longer tried",
+        "tags": [
+          "Operations"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_operations_stuck",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "events": {
+                          "items": {
+                            "properties": {
+                              "attempts": {
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "notices": {
+                          "items": {
+                            "properties": {
+                              "attempts": {
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service."
+      }
+    },
     "/internal/v1/professionals/owner-engagements/{id}/updates/{update_id}/evidence": {
       "get": {
         "summary": "Read the recorded report digest and freshly checked restricted file metadata. No file access grant or download. Caller individual-owner-service only.",

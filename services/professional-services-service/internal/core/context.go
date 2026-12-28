@@ -37,6 +37,8 @@ type Env struct {
 	AI           *httpx.Client // central CosmicForge AI, off unless enabled
 	// ClientAuth authenticates institution API credentials (enterprise module).
 	ClientAuth func(*C) error
+
+	reachable breaker
 }
 
 // NewEnv builds the signed clients from configuration.

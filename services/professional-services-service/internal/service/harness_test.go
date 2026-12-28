@@ -46,6 +46,12 @@ type vcase struct {
 func newWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
 	t.Helper()
 	t.Parallel()
+	return aloneWorld(t, more...)
+}
+
+// aloneWorld is a world whose test does not share the machine.
+func aloneWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
+	t.Helper()
 	w := &world{cases: map[string]*vcase{}, media: map[string]map[string]any{}}
 	w.Kit = domaintest.New(t, platform.ProfessionalServicesService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
 		app, err := Configure(rt)

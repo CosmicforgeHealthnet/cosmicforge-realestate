@@ -81364,6 +81364,204 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/operations",
+   "audience": "internal",
+   "tag": "Operations",
+   "summary": "Queues, background tasks and missing connections",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "measured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "migration": {
+      "type": "integer"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "observations": {
+      "items": {
+       "properties": {
+        "family": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "tasks": {
+      "items": {
+       "properties": {
+        "attempts": {
+         "type": "integer"
+        },
+        "consecutive_failures": {
+         "type": "integer"
+        },
+        "elapsed_ms": {
+         "type": "integer"
+        },
+        "failures": {
+         "type": "integer"
+        },
+        "last_failure_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "last_success_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "observed_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "operation": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/operations/retry",
+   "audience": "internal",
+   "tag": "Operations",
+   "summary": "Try a stuck item again, or read money from Payment again",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "queue": {
+      "enum": [
+       "EVENT",
+       "NOTICE",
+       "CHARGE",
+       "PLAN_BILL"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "queue",
+     "id",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "queue": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/operations/stuck",
+   "audience": "internal",
+   "tag": "Operations",
+   "summary": "Events and notices that are no longer tried",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "events": {
+      "items": {
+       "properties": {
+        "attempts": {
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "notices": {
+      "items": {
+       "properties": {
+        "attempts": {
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/passport-consents",
    "audience": "internal",
    "tag": "Property passports",
