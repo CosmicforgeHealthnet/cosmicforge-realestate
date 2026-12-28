@@ -111,7 +111,8 @@ func New(t *testing.T, svc platform.Service, migrations fs.FS, build func(*domai
 func MediaOwnedBy(domain platform.Domain) func(Call) (int, any) {
 	return func(c Call) (int, any) {
 		id := c.Path[strings.LastIndex(c.Path, "/")+1:]
-		return 200, map[string]any{"media_id": id, "owner_domain": string(domain), "owner_type": "ACCOUNT", "owner_id": c.Actor, "media_class": "DOCUMENT", "access_classification": "PRIVATE", "status": "READY", "scan_status": "CLEAN"}
+		return 200, map[string]any{"media_id": id, "owner_domain": string(domain), "owner_type": "ACCOUNT", "owner_id": c.Actor, "media_class": "DOCUMENT", "access_classification": "PRIVATE", "status": "READY", "scan_status": "CLEAN",
+			"mime_type": "application/pdf", "size_bytes": 1024, "checksum_sha256": security.SHA256Hex([]byte(id))}
 	}
 }
 

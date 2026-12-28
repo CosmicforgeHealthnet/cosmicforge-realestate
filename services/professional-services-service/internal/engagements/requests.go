@@ -494,6 +494,28 @@ func (m *Module) clear(c *core.C, r Request, account ids.ID) error {
 	return nil
 }
 
+// Independence refuses a signature by someone with a known conflict on this
+// mandate. A conflict that was disclosed and validly waived does not block.
+func Independence(c *core.C, v Mandate, account ids.ID) error {
+	if v.RequestID != nil {
+		r, err := core.One[Request](c, "request", `service_requests WHERE id=$1`, v.RequestID)
+		if err != nil {
+			return err
+		}
+		return (&Module{}).clear(c, r, account)
+	}
+	found, err := search(c, Request{Base: core.Base{WorkspaceID: v.WorkspaceID}, ClientID: v.ClientID, PropertyRef: v.PropertyRef, ProjectRef: v.ProjectRef, SaleRef: v.SaleRef}, account, nil)
+	if err != nil {
+		return err
+	}
+	for _, f := range found {
+		if !waivable(f.Code, v.Independent) {
+			return core.Denied("CONFLICT_BLOCKED", "A conflict of interest prevents this signature. "+f.Detail)
+		}
+	}
+	return nil
+}
+
 // Quote is an exact offer. After issue its terms never change.
 type Quote struct {
 	core.Base

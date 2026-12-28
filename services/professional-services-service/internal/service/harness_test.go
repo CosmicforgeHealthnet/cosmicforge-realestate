@@ -55,7 +55,9 @@ func newWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
 		return app
 	}, func(k *domaintest.Kit) {
 		w.Kit = k
-		env := map[string]string{"PROFESSIONAL_MFA_ENCRYPTION_KEY": base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))}
+		env := map[string]string{"PROFESSIONAL_MFA_ENCRYPTION_KEY": base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))),
+			"PROFESSIONAL_REPORT_SIGNING_KEY": base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 32))), "PROFESSIONAL_REPORT_SIGNING_KEY_ID": "test-1"}
+		k.Media.Reply = w.mediaReply
 		w.mail, env["NOTIFICATION_SERVICE_URL"] = k.NewRecorder(platform.NotificationService, func(domaintest.Call) (int, any) {
 			return 201, map[string]any{"notification_id": ids.New()}
 		})
@@ -340,4 +342,94 @@ func (w *world) session(p *person) {
 		want(w.T, res, 200, "")
 	}
 	p.adopt(res)
+}
+
+// mediaReply stands in for Media & Document. Files belong to the calling
+// account unless w.media says otherwise.
+func (w *world) mediaReply(c domaintest.Call) (int, any) {
+	parts := strings.Split(strings.TrimPrefix(c.Path, "/internal/v1/media/"), "/")
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if parts[0] == "uploads" {
+		id := ids.New().String()
+		w.media[id] = map[string]any{"owner_id": c.Body["owner"].(map[string]any)["owner_id"], "checksum_sha256": c.Body["checksum_sha256"]}
+		return 201, map[string]any{"media": map[string]any{"media_id": id}, "upload": map[string]any{"url": "https://media.test/put/" + id, "method": "PUT"}}
+	}
+	if len(parts) == 2 {
+		if parts[1] == "download-url" {
+			return 200, map[string]any{"url": "https://media.test/get/" + parts[0], "method": "GET", "expires_at": w.RT.Now().Add(5 * time.Minute)}
+		}
+		return 200, map[string]any{}
+	}
+	if w.media[parts[0]]["missing"] == true {
+		return 404, nil
+	}
+	_, v := domaintest.MediaOwnedBy(platform.DomainProfessionalServices)(c)
+	for k, x := range w.media[parts[0]] {
+		v.(map[string]any)[k] = x
+	}
+	return 200, v
+}
+
+func (w *world) setMedia(id ids.ID, kv map[string]any) ids.ID {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.media[id.String()] == nil {
+		w.media[id.String()] = map[string]any{}
+	}
+	for k, v := range kv {
+		w.media[id.String()][k] = v
+	}
+	return id
+}
+
+// file adds a scanned file of p to a mandate.
+func (p *person) file(mandate, category string, more map[string]any) string {
+	p.w.T.Helper()
+	m := map[string]any{"category": category, "label": category + " file", "confidentiality": "STANDARD", "media_id": ids.New(), "provenance": "Taken on site"}
+	for k, v := range more {
+		m[k] = v
+	}
+	return p.ok("POST", "/mandates/"+mandate+"/evidence", m)["id"].(string)
+}
+
+func reportBody(more map[string]any) map[string]any {
+	m := map[string]any{"summary": "The professional examined the matter.", "plain_summary": "It is mostly fine.", "methodology": "Visit and document review.", "assumptions": []string{"Papers are complete."}, "conclusion": "Proceed after the listed repairs.", "limitations": "Visible parts only.", "reliance": "Only the named client may rely on it.",
+		"findings": []any{map[string]any{"title": "Roof", "detail": "Two tiles are missing.", "severity": "MEDIUM", "recommendation": "Replace them."}}}
+	for k, v := range more {
+		m[k] = v
+	}
+	return m
+}
+
+// final drafts, freezes and reviews a report; it still needs signatures.
+func (p *person) final(mandate, kind string, more map[string]any) map[string]any {
+	p.w.T.Helper()
+	m := map[string]any{"kind": kind, "title": "Report on the property", "language": "en", "body": reportBody(nil)}
+	for k, v := range more {
+		m[k] = v
+	}
+	id := p.ok("POST", "/mandates/"+mandate+"/reports", m)["id"].(string)
+	d := p.ok("POST", "/reports/"+id+"/submit", nil)
+	return p.ok("POST", "/reports/"+id+"/review", map[string]any{"outcome": "APPROVED", "notes": "Read in full.", "manifest_digest": d["manifest_digest"]})
+}
+
+// sign signs r with a second factor.
+func (p *person) sign(r map[string]any, discipline string) map[string]any {
+	p.w.T.Helper()
+	if p.secret == nil {
+		p.enrol()
+	}
+	p.stepUp()
+	return p.ok("POST", "/reports/"+r["id"].(string)+"/sign", map[string]any{"manifest_digest": r["manifest_digest"], "discipline": discipline})
+}
+
+// issue goes from draft to a delivered signed report.
+func (p *person) issue(mandate, kind, discipline string, more map[string]any) map[string]any {
+	p.w.T.Helper()
+	r := p.sign(p.final(mandate, kind, more), discipline)
+	if r["state"] != "SIGNED" {
+		p.w.T.Fatalf("report %v", r["state"])
+	}
+	return p.ok("POST", "/reports/"+r["id"].(string)+"/deliver", nil)
 }

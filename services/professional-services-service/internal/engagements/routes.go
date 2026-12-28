@@ -41,21 +41,45 @@ type WithToken[T any] struct {
 // clients, and for off-platform clients with a private access link. The two
 // differ only in how the client is proven.
 func Both[In, Out any](path, summary string, fn func(*core.C, Party, In) (Out, error), opts ...core.Option) []core.Route {
+	return BothX(path, summary, nil, func(c *core.C, p Party, in In, _ core.None) (Out, error) { return fn(c, p, in) }, opts...)
+}
+
+// BothX is Both with a step that calls other services before the
+// transaction opens.
+func BothX[In, X, Out any](path, summary string, pre func(*core.C, Party, In) (X, error), fn func(*core.C, Party, In, X) (Out, error), opts ...core.Option) []core.Route {
+	run := func(c *core.C, p Party, in In) (x X, err error) {
+		if pre != nil {
+			x, err = pre(c, p, in)
+		}
+		return x, err
+	}
 	return []core.Route{
-		core.Post("/professionals"+path, "", summary, func(c *core.C, in In) (Out, error) {
+		core.PostX("/professionals"+path, "", summary, func(c *core.C, in In) (x X, err error) {
 			p, err := FromService(c)
-			if err != nil {
-				var zero Out
-				return zero, err
+			if err == nil {
+				x, err = run(c, p, in)
 			}
-			return fn(c, p, in)
+			return x, err
+		}, func(c *core.C, in In, x X) (out Out, err error) {
+			p, err := FromService(c)
+			if err == nil {
+				out, err = fn(c, p, in, x)
+			}
+			return out, err
 		}, append(slices.Clone(opts), Sources)...),
-		core.Plain("POST", "/client-access"+path, "", summary+" (private link)", func(c *core.C, in WithToken[In]) (Out, error) {
-			var out Out
+		core.Plain("POST", "/client-access"+path, "", summary+" (private link)", func(c *core.C, in WithToken[In]) (out Out, err error) {
+			p, err := FromToken(c, in.Token)
+			if err != nil {
+				return out, err
+			}
+			x, err := run(c, p, in.Input)
+			if err != nil {
+				return out, err
+			}
 			return out, c.InTx(func() error {
-				p, err := FromToken(c, in.Token)
-				if err == nil {
-					out, err = fn(c, p, in.Input)
+				// The link may have been withdrawn while other services answered.
+				if p, err = FromToken(c, in.Token); err == nil {
+					out, err = fn(c, p, in.Input, x)
 				}
 				return err
 			})

@@ -18,6 +18,8 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/directory"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/engagements"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/evidence"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/reports"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -38,6 +40,8 @@ type modules struct {
 	directory   *directory.Module
 	engagements *engagements.Module
 	calendar    *calendar.Module
+	evidence    *evidence.Module
+	reports     *reports.Module
 }
 
 func build(a *accounts.Module) modules {
@@ -49,12 +53,14 @@ func build(a *accounts.Module) modules {
 	if a != nil {
 		a.Blockers = append(a.Blockers, m.engagements.Blockers)
 	}
-	m.engagements.Ended = append(m.engagements.Ended, m.calendar.Ended)
+	m.evidence, m.reports = &evidence.Module{}, &reports.Module{}
+	m.engagements.Ended = append(m.engagements.Ended, m.calendar.Ended, m.evidence.Ended)
+	m.engagements.Left = append(m.engagements.Left, m.evidence.Left)
 	return m
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -92,7 +98,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), e.DeliverNotices}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), evidence.SyncHolds(e), e.DeliverNotices}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {
@@ -100,6 +106,11 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 		}
 		rt.Accounts.ExternalRoutes = true
 		mods = build(m)
+		if rt.Cfg.Loader != nil {
+			if mods.reports.Signer, err = reports.NewSigner(rt.Cfg.Loader.String("PROFESSIONAL_REPORT_SIGNING_KEY_ID", ""), rt.Cfg.Loader.String("PROFESSIONAL_REPORT_SIGNING_KEY", "")); err != nil {
+				return app, err
+			}
+		}
 		routes := mods.routes()
 		app.ActorMiddleware = m.Guard
 		app.Public = func(r chi.Router) { core.Mount(e, r, routes, core.Public, core.Client) }

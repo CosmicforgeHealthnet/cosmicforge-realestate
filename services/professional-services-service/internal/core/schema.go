@@ -330,3 +330,12 @@ func BPS(amount, bps int64) (int64, error) {
 
 // Whole is n as an exact number.
 func Whole(n int64) *big.Rat { return new(big.Rat).SetInt64(n) }
+
+// Day parses a validated optional date.
+func Day(d Date) *time.Time {
+	t, err := time.Parse(time.DateOnly, string(d))
+	if err != nil {
+		return nil
+	}
+	return &t
+}

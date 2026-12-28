@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.evidence.changed.v1.schema.json",
+  "title": "professional.evidence.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.evidence.changed.v1. Aggregate: evidence.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.evidence.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "evidence"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "evidence_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "sha256": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "evidence_id",
+        "mandate_id",
+        "revision",
+        "sha256",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}
