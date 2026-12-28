@@ -59,4 +59,30 @@ func TestOwnerWorksWithProfessionals(t *testing.T) {
 		t.Fatalf("wallet %+v", wallet)
 	}
 	originfixture.SameRoutes(t, h.srv.Config.Handler, "/api/v1/owner/professional-services")
+
+	// Work names only a property, project or sale that this owner controls.
+	sent := len(work.Calls("/professionals/requests")) + len(work.Calls("/professionals/tenders"))
+	h.srv = sessions
+	home, second := h.propertyOf(o, "1 First Road", "RESIDENTIAL", "HOUSE").ID, h.propertyOf(o, "2 Second Road", "RESIDENTIAL", "HOUSE").ID
+	other := h.register(true)
+	foreign := h.propertyOf(other, "3 Third Road", "RESIDENTIAL", "HOUSE").ID
+	sale := ids.New()
+	if _, err := h.db.Pool.Exec(t.Context(), `INSERT INTO sale_transactions(id,property_id,sale_kind,status,currency,created_at,updated_at) VALUES($1,$2,'PROPERTY','INQUIRY','NGN',now(),now())`, sale, home); err != nil {
+		t.Fatal(err)
+	}
+	h.srv = httptest.NewServer(ohttp.NewProfessionalRouter(ohttp.Config{Service: h.app.Service, Verifier: h.app.Cfg.Identity.Verifier, Logger: h.app.Log}, base))
+	t.Cleanup(h.srv.Close)
+	tender := "/tenders/" + ids.New().String() + "/terms"
+	for _, claim := range []map[string]any{{"property_ref": foreign}, {"property_ref": ids.New()}, {"property_ref": home, "project_ref": ids.New()}, {"sale_ref": ids.New()}, {"property_ref": second, "sale_ref": sale}} {
+		for _, path := range []string{"/requests", "/tenders", tender} {
+			h.expect(do(o.access, "POST", path, claim), 404, "")
+		}
+	}
+	h.expect(do(other.access, "POST", "/requests", map[string]any{"sale_ref": sale}), 404, "")
+	h.expect(do(o.access, "POST", "/requests", map[string]any{"property_ref": "home"}), 400, "")
+	if got := len(work.Calls("/professionals/requests")) + len(work.Calls("/professionals/tenders")); got != sent {
+		t.Fatalf("%d refused claims left the service", got-sent)
+	}
+	h.expect(do(o.access, "POST", "/requests", map[string]any{"property_ref": home, "sale_ref": sale}), 200, "")
+	h.expect(do(o.access, "POST", "/tenders", map[string]any{"property_ref": home}), 200, "")
 }

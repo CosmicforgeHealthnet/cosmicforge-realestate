@@ -113,6 +113,8 @@ type File struct {
 	// stale holds approved drawings that these records rely on and that a
 	// newer approved revision has replaced.
 	stale map[string]bool
+	// vendor holds the last known outcome of linked supplies.
+	vendor map[string]string
 }
 
 func (f File) of(kind string) []Entry {
@@ -449,6 +451,9 @@ func load(c *core.C, k Case) (File, error) {
 		f.stale[e.ID.String()] = true
 	}
 	if k.Kind == "PROJECT" {
+		if f.vendor, err = vendorStates(c, k); err != nil {
+			return f, err
+		}
 		built, err := c.Exists(`case_entries e JOIN mandates a ON a.id=e.mandate_id JOIN mandates b ON b.id=$1 WHERE e.kind='DRAWING' AND e.state='APPROVED' AND e.data->>'release'='AS_BUILT' AND (a.id=b.id OR a.party_id=b.party_id AND a.party_domain=b.party_domain AND (a.project_ref=b.project_ref OR a.property_ref=b.property_ref))`, k.MandateID)
 		if err != nil {
 			return f, err

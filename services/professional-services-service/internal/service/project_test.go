@@ -21,7 +21,50 @@ func (u *customer) decide(mandate, subject string, yes bool) map[string]any {
 	return nil
 }
 
-// PS-J29, PS-J30 and PS-J34 (service part).
+// vendorOutcome links a supply to a purchasing contract. The contract and the
+// observation are set up directly: tests/integration and the real-process
+// project tests prove how they come to be.
+func (p *person) vendorOutcome(mandate, k string, property ids.ID) {
+	w, t := p.w, p.w.T
+	t.Helper()
+	contract, line, other, inspector := ids.New(), ids.New(), ids.New(), w.signUp("buyerinspector")
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := w.RT.Pool.Exec(t.Context(), q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO professional_profiles(id,account_id,profession,license_number,state) SELECT id,id,'PRINCIPAL_CONTRACTOR','LIC-'||id,'UNVERIFIED' FROM domain_accounts WHERE id=ANY($1::uuid[]) ON CONFLICT DO NOTHING`, []ids.ID{p.id, inspector.id})
+	add := func(id, on ids.ID, domain platform.Domain) {
+		exec(`INSERT INTO professional_supply_contracts(id,source_domain,grant_id,project_id,property_id,contractor,inspector,grant_terms,grant_digest,expires_at,state,boq_version) VALUES($1,$2,$3,$4,$5,$6,$7,'{}','fixture',now()+interval '90 days','APPROVED',1)`, id, domain, ids.New(), ids.New(), on, p.id, inspector.id)
+		exec(`INSERT INTO professional_supply_boq(contract_id,revision,schedule,digest) VALUES($1,1,jsonb_build_object('lines',jsonb_build_array(jsonb_build_object('id',$2::text))),$3)`, id, line, id.String())
+	}
+	add(contract, property, platform.DomainIndividualOwner)
+	add(other, property, platform.DomainBusinessOperations) // the same id in another service is another property
+	s := obj{"item": "Roof sheets", "unit": "sheet", "activity_code": "B", "planned": "40", "ordered": "40", "received": "40", "used": "40", "required_by": w.day(5), "vendor_reference": "Contract line", "vendor_contract_id": other, "vendor_line_id": line}
+	path := "/cases/" + k + "/supplies"
+	p.refused(422, "INVALID_VENDOR_LINE", "POST", path, obj{"data": s})
+	s["vendor_contract_id"], s["vendor_line_id"] = contract, ids.New()
+	p.refused(422, "INVALID_VENDOR_LINE", "POST", path, obj{"data": s})
+	s["vendor_line_id"] = line
+	id := p.record(k, "supplies", s, nil)["id"].(string)
+	p.lacks(k, "VENDOR_UNKNOWN") // the typed figures say delivered; nobody confirmed it
+	exec(`INSERT INTO professional_supply_observations(id,contract_id,revision) VALUES($1,$1,1)`, contract)
+	for _, x := range []struct{ state, line, want string }{{"PENDING", "", "VENDOR_UNKNOWN"}, {"IN_PROGRESS", "PARTIAL_RECEIPT", "VENDOR_OPEN"}, {"REVIEW", "DISCREPANCY", "VENDOR_DISCREPANCY"}, {"UNAVAILABLE", "", "VENDOR_UNKNOWN"}, {"DOCUMENTED", "DOCUMENTED", ""}} {
+		var progress any
+		if x.line != "" {
+			progress = map[string]any{"lines": []any{map[string]any{"line_id": line, "state": x.line}}}
+		}
+		exec(`UPDATE professional_supply_observations SET state=$2,progress=$3,version=version+1 WHERE id=$1`, contract, x.state, progress)
+		if x.want != "" {
+			p.lacks(k, x.want)
+		} else if _, c, _ := p.result(k); c["vendor_states"].(map[string]any)[id] != "DOCUMENTED" {
+			t.Fatalf("vendor states %v", c["vendor_states"])
+		}
+	}
+}
+
+// PS-J29, PS-J33 and PS-J35, service part of PS-J31, PS-J32 and PS-J34.
 func TestPS24ConstructionProjectIntelligence(t *testing.T) {
 	w := newWorld(t)
 	property := ids.New()
@@ -159,6 +202,7 @@ func TestPS24ConstructionProjectIntelligence(t *testing.T) {
 	d := lead.record(dk, "drawings", obj{"number": "A-1", "revision": "Z", "title": "As built plan", "discipline": "ARCHITECTURE", "kind": "DRAWING", "format": "PDF", "release": "AS_BUILT"}, ev(lead.file(dm, "DRAWING", nil)))
 	mate.ok("POST", "/cases/"+dk+"/records/"+d["id"].(string)+"/approve", obj{"version": 1, "notes": "Measured on site"})
 	p.record(k, "warranties", obj{"item": "Roof", "provider": "Roof Makers", "starts_on": w.day(0), "ends_on": w.day(365)}, nil)
+	p.vendorOutcome(m, k, property)
 	p.clean(k)
 	p.ok("POST", path+"/project/handover", nil)
 	if a := u.decide(m, "PROJECT_HANDOVER", true); a["state"] != "APPROVED" {

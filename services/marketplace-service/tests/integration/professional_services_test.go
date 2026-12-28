@@ -55,6 +55,21 @@ func TestCustomersReachProfessionals(t *testing.T) {
 		}
 		keys[p.Key] = true
 	}
+	// A customer never claims to own a property or to run its project.
+	home, before := ids.New(), len(remote.Calls())
+	for _, m := range []map[string]any{{"property_ref": home, "party_role": "OWNER"}, {"sale_ref": home, "party_role": "SELLER"}, {"property_ref": home}, {"project_ref": home, "party_role": "BUYER"}} {
+		for _, path := range []string{"/requests", "/tenders", "/tenders/" + home.String() + "/terms"} {
+			if r := k.Actor(ada, "POST", "/professional-services/client"+path, ids.New().String(), m); r.Status != 403 {
+				t.Fatalf("%s claim %v: %d %s", path, m, r.Status, r.Raw)
+			}
+		}
+	}
+	if len(remote.Calls()) != before {
+		t.Fatal("a refused claim was passed on")
+	}
+	if r := k.Actor(ada, "POST", "/professional-services/client/requests", "buyer", map[string]any{"property_ref": home, "party_role": "BUYER"}); r.Status != 200 {
+		t.Fatalf("buyer %d %s", r.Status, r.Raw)
+	}
 	if r := k.Actor(ada, "POST", "/professional-services/client/charges/"+ids.New().String()+"/pay", "p", nil); r.Status != 409 && r.Status != 503 {
 		t.Fatalf("payment without Payment %d %s", r.Status, r.Raw)
 	}

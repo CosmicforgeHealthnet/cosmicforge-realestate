@@ -145,6 +145,7 @@ func TestPS01ProfessionEligibilityAndScope(t *testing.T) {
 	want(t, w.Service(platform.PropertyManagerService, ids.Nil, "GET", "/professionals/"+p.id.String()+"/eligibility?service=VALUATION&jurisdiction=NG", "", nil), 200, "")
 }
 
+// PS-J05 and PS-J06: evidence decides, for a person and for a company.
 func TestPS02CredentialAndFirmVerification(t *testing.T) {
 	w := newWorld(t)
 	p, q := w.signUp("lawyer"), w.signUp("copy")

@@ -31467,6 +31467,16 @@
                         "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$",
                         "type": "string"
                       },
+                      "vendor_contract_id": {
+                        "format": "uuid",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "vendor_line_id": {
+                        "format": "uuid",
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "vendor_reference": {
                         "maxLength": 200,
                         "type": "string"
@@ -31713,6 +31723,16 @@
                       },
                       "used": {
                         "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                        "type": "string"
+                      },
+                      "vendor_contract_id": {
+                        "format": "uuid",
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "vendor_line_id": {
+                        "format": "uuid",
+                        "nullable": true,
                         "type": "string"
                       },
                       "vendor_reference": {

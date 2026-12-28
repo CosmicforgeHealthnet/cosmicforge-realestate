@@ -169,7 +169,7 @@ func TestPS03VerifiedDirectoryAndDiscovery(t *testing.T) {
 	}
 }
 
-// PS-J08, PS-J09, PS-J10: request to mandate, races, conflicts, changes.
+// PS-J13 and PS-J14, service part of PS-J09 and PS-J10: request to mandate, races, conflicts, changes.
 func TestPS04QuoteConflictMandateLifecycle(t *testing.T) {
 	w := newWorld(t)
 	law := w.signUp("law")
@@ -270,7 +270,7 @@ func TestPS04QuoteConflictMandateLifecycle(t *testing.T) {
 	law.refused(409, "MANDATE_NOT_ACTIVE", "POST", "/bookings", map[string]any{"mandate_id": id, "kind": "SITE_VISIT", "mode": "IN_PERSON", "title": "Site visit", "local_start": "2030-01-07T10:00", "timezone": "Africa/Lagos", "minutes": 60})
 }
 
-// PS-J09: the person who designed a project cannot certify it, even from
+// PS-J14: the person who designed a project cannot certify it, even from
 // another workspace, and no client can waive that.
 func TestPS04IndependenceAcrossWorkspaces(t *testing.T) {
 	w := newWorld(t)
@@ -297,7 +297,7 @@ func TestPS04IndependenceAcrossWorkspaces(t *testing.T) {
 	}
 }
 
-// PS-J12: an off-platform client is served without any platform identity.
+// PS-J08: an off-platform client is served without any platform identity.
 func TestPS21OffPlatformClient(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("surveyor")
@@ -343,7 +343,7 @@ func TestPS21OffPlatformClient(t *testing.T) {
 	}
 }
 
-// PS-J16: one slot, one confirmation; local time; access; missed visits.
+// PS-J25: one slot, one confirmation; local time; access; missed visits.
 func TestPS15CalendarConcurrencyAndVisit(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("inspector")

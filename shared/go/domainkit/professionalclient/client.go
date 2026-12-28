@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -89,6 +90,27 @@ type Gateway struct {
 	// Wallet names the payer. Nil means that this service does not pay.
 	Wallet func(p Party) (Wallet, error)
 }
+
+// Claims are the records of the user's service that new work is about. Bind
+// must prove the user's authority over each before the body goes on:
+// Professional Services takes them as proven.
+type Claims struct {
+	Property *ids.ID `json:"property_ref"`
+	Project  *ids.ID `json:"project_ref"`
+	Sale     *ids.ID `json:"sale_ref"`
+	Role     string  `json:"party_role"`
+}
+
+// Claimed reads the claims of a request or tender; other bodies have none.
+func Claimed(o Operation, body []byte) (c Claims, err error) {
+	if o.Method == http.MethodPost && slices.Contains([]string{"/requests", "/tenders", "/tenders/{id}/terms"}, o.Path) && json.Unmarshal(body, &c) != nil {
+		err = apperrors.InvalidRequest("Send a JSON object with valid references.")
+	}
+	return c, err
+}
+
+// About reports whether two references may name the same record.
+func About(a, b *ids.ID) bool { return a == nil || b == nil || *a == *b }
 
 const maxBody = 1 << 20
 

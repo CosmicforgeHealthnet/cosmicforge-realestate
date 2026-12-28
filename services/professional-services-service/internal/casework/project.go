@@ -93,6 +93,38 @@ type Supply struct {
 	LeadDays       int       `json:"lead_days" schema:"min=0,max=1000"`
 	CommittedMinor int64     `json:"committed_minor" schema:"min=0"`
 	Reference      string    `json:"vendor_reference" schema:"max=200"`
+	// An approved purchasing contract and its line. Vendor & Artisan then
+	// says whether the need is met; the figures above only plan it.
+	ContractID *ids.ID `json:"vendor_contract_id"`
+	LineID     *ids.ID `json:"vendor_line_id"`
+}
+
+// ordered accepts only a line of the practice's own approved contract for
+// the same property of the same client.
+func ordered(c *core.C, k Case, v *Supply) error {
+	if v.ContractID == nil && v.LineID == nil {
+		return nil
+	}
+	if v.ContractID == nil || v.LineID == nil {
+		return core.Bad("INVALID_VENDOR_LINE", "Name both the purchasing contract and its line.")
+	}
+	ok, err := c.Exists(`professional_supply_contracts s JOIN professional_supply_boq b ON b.contract_id=s.id AND b.revision=s.boq_version JOIN mandates m ON m.id=$1
+ WHERE s.id=$2 AND s.state='APPROVED' AND s.property_id=m.property_ref AND s.source_domain=m.party_domain AND b.schedule->'lines' @> jsonb_build_array(jsonb_build_object('id',$3::text))
+ AND EXISTS(SELECT FROM workspace_memberships w WHERE w.workspace_id=m.workspace_id AND w.state='ACTIVE' AND w.account_id IN (s.contractor,s.inspector))`, k.MandateID, *v.ContractID, v.LineID.String())
+	if err == nil && !ok {
+		err = core.Bad("INVALID_VENDOR_LINE", "That line is not in your approved purchasing contract for this property.")
+	}
+	return err
+}
+
+// vendorStates reads the last signed progress of each linked line. Silence,
+// an expired contract or a newer bill of quantities is never a delivery.
+func vendorStates(c *core.C, k Case) (out map[string]string, err error) {
+	_, err = c.Scan([]any{&out}, `SELECT coalesce(jsonb_object_agg(e.id,CASE WHEN s.state<>'APPROVED' OR o.state IS NULL OR o.state IN ('PENDING','AUTHORITY_CHANGED','UNAVAILABLE','EXPIRED') THEN 'UNKNOWN'
+ ELSE coalesce((SELECT x->>'state' FROM jsonb_array_elements(o.progress->'lines') x WHERE x->>'line_id'=e.data->>'vendor_line_id'),'UNKNOWN') END),'{}'::jsonb)
+ FROM case_entries e LEFT JOIN professional_supply_contracts s ON s.id=(e.data->>'vendor_contract_id')::uuid LEFT JOIN professional_supply_observations o ON o.contract_id=s.id AND o.revision=s.boq_version
+ WHERE e.case_id=$1 AND e.kind='SUPPLY' AND e.state<>'REMOVED' AND e.data->>'vendor_contract_id' IS NOT NULL`, k.ID)
+	return out, err
 }
 
 // Risk is something that could go wrong.
@@ -423,6 +455,18 @@ func assessProject(f File) (r Result) {
 		if n(s.Ordered).Cmp(n(s.Planned)) < 0 && core.Day(s.RequiredBy).AddDate(0, 0, -s.LeadDays).Format(time.DateOnly) <= today {
 			r.adverse(&sm[i].ID, "ORDER_DUE", "%s must be ordered now to arrive by %s.", s.Item, s.RequiredBy)
 		}
+		if s.ContractID == nil {
+			continue
+		}
+		switch f.vendor[sm[i].ID.String()] {
+		case "DOCUMENTED":
+		case "DISCREPANCY", "MISMATCH":
+			r.adverse(&sm[i].ID, "VENDOR_DISCREPANCY", "%s: the vendor's record does not agree with the contract.", s.Item)
+		case "", "UNKNOWN":
+			r.missing(&sm[i].ID, "VENDOR_UNKNOWN", "%s: the vendor's progress is not known now.", s.Item)
+		default:
+			r.adverse(&sm[i].ID, "VENDOR_OPEN", "%s is not fully delivered, used and invoiced at the vendor.", s.Item)
+		}
 	}
 	risks, rm := records[Risk](f, "RISK")
 	for i, x := range risks {
@@ -457,7 +501,7 @@ func assessProject(f File) (r Result) {
 	list, _ := activities(f)
 	out := map[string]any{"currency": d.Currency, "plan_digest": planDigest(list), "starts_on": p.day(0), "planned_finish": p.day(p.end), "contract_finish": d.EndsOn, "forecast_finish": p.day(p.forecast), "delay_days": max(0, p.forecast-p.end), "activities": rows,
 		"budget_minor": d.BudgetMinor, "approved_changes_minor": p.changes, "revised_budget_minor": total, "estimated_minor": p.planned, "committed_minor": p.committed, "expected_minor": p.due, "earned_minor": p.earned, "spent_minor": p.spent, "schedule_variance_minor": p.earned - p.due, "cost_variance_minor": p.earned - p.spent,
-		"schedule_index_bps": ratio(p.earned, p.due), "cost_index_bps": ratio(p.earned, p.spent), "risk_allowance_minor": p.riskMinor,
+		"schedule_index_bps": ratio(p.earned, p.due), "cost_index_bps": ratio(p.earned, p.spent), "risk_allowance_minor": p.riskMinor, "vendor_states": f.vendor,
 		"method": "Critical path in calendar days from the recorded dependencies. Unfinished work continues from today at its planned pace. The cost forecast divides the estimate by the cost index; no outside price is used."}
 	if p.spent > 0 && p.earned > 0 {
 		forecast, _ := core.Round(new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(p.planned), big.NewInt(p.spent)), big.NewInt(p.earned)))
@@ -705,7 +749,7 @@ func projectRoutes(m *Module) []core.Route {
 			if v.Reference == "" && (v.Received != "" || v.CommittedMinor > 0) {
 				return core.Bad("REFERENCE_REQUIRED", "Name the vendor's order.")
 			}
-			return hasActivity(c, k, v.Code)
+			return errors.Join(hasActivity(c, k, v.Code), ordered(c, k, v))
 		}}.routes(m),
 		kindOf[Risk]{kase: k, path: "risks", kind: "RISK", summary: "a risk", severity: Risk.level}.routes(m),
 		kindOf[Incident]{kase: k, path: "incidents", kind: "INCIDENT", summary: "a safety incident or near miss", severity: func(v Incident) string { return v.Severity }, check: func(c *core.C, _ Case, v *Incident) error {

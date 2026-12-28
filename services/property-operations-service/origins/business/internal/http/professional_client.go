@@ -163,10 +163,61 @@ func (h *Handler) bindProfessionalCharge(r *http.Request, o professionalclient.O
 	return body, err
 }
 
+// proveProfessionalClaims refuses work about a property, project or sale that
+// this staff member may not commission for the company.
+func (h *Handler) proveProfessionalClaims(ctx context.Context, c professionalclient.Claims) error {
+	db := h.Auth.Service.Pool
+	allowed := func(kind string, id ids.ID) (tenant, error) {
+		t, _, err := h.authorize(ctx, db, "professional:write", kind, id, false)
+		return t, err
+	}
+	if c.Property != nil {
+		if _, err := allowed("PROPERTY", *c.Property); err != nil {
+			return err
+		}
+	}
+	for _, x := range []struct {
+		id    *ids.ID
+		query string
+	}{{c.Project, "SELECT property_id FROM business_project_authorizations WHERE organisation_id=$1 AND project_id=$2 AND state<>'REVOKED'"}, {c.Sale, "SELECT property_id FROM sale_transactions WHERE organisation_id=$1 AND id=$2"}} {
+		if x.id == nil {
+			continue
+		}
+		t, err := allowed("COMPANY", ids.Nil)
+		if err != nil {
+			return err
+		}
+		var property ids.ID
+		err = db.QueryRow(ctx, x.query, t.Organisation, *x.id).Scan(&property)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !professionalclient.About(&property, c.Property) {
+			return apperrors.NotFound("RESOURCE_NOT_FOUND", "The project or sale was not found for this property.")
+		}
+		if err == nil {
+			_, err = allowed("PROPERTY", property)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// bindProfessionalWork proves what a body claims about the company.
+func (h *Handler) bindProfessionalWork(r *http.Request, o professionalclient.Operation, raw []byte) ([]byte, error) {
+	c, err := professionalclient.Claimed(o, raw)
+	if err == nil {
+		err = h.proveProfessionalClaims(r.Context(), c)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return h.bindProfessionalCharge(r, o, raw)
+}
+
 // ProfessionalRouter serves /api/v1/business/professional-services behind the
 // same gateway, session and staff checks as every other company route.
 func (h *Handler) ProfessionalRouter(gateway *serviceauth.Verifier, prefix string) http.Handler {
-	g := professionalclient.Gateway{Payment: h.SupplyPayments, Now: h.Auth.Service.Now, Bind: h.bindProfessionalCharge,
+	g := professionalclient.Gateway{Payment: h.SupplyPayments, Now: h.Auth.Service.Now, Bind: h.bindProfessionalWork,
 		Authorize: func(r *http.Request, k professionalclient.Kind) (professionalclient.Party, error) {
 			_, p, err := h.professionalAccess(r, k)
 			return p, err

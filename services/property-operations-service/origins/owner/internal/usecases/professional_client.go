@@ -11,6 +11,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/professionalclient"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
@@ -47,6 +48,38 @@ func (s *Service) ProfessionalParty(ctx context.Context, subj authz.Subject, k p
 		err = apperrors.New(http.StatusForbidden, "STEP_UP_REQUIRED", "Recent re-authentication is required for this operation.")
 	}
 	return p, err
+}
+
+// ProveProfessionalClaims refuses work about a property, project or sale that
+// the owner may not commission. It answers as if the record did not exist.
+func (s *Service) ProveProfessionalClaims(ctx context.Context, subj authz.Subject, c professionalclient.Claims) error {
+	about := []*ids.ID{c.Property}
+	for _, x := range []struct {
+		id    *ids.ID
+		query string
+	}{{c.Project, "SELECT property_id FROM owner_project_authorizations WHERE project_id=$1 AND state<>'REVOKED'"}, {c.Sale, "SELECT property_id FROM sale_transactions WHERE id=$1"}} {
+		if x.id == nil {
+			continue
+		}
+		var property ids.ID
+		err := s.Pool.QueryRow(ctx, x.query, *x.id).Scan(&property)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !professionalclient.About(&property, c.Property) {
+			return apperrors.NotFound("PROPERTY_NOT_FOUND", "The project or sale was not found for this property.")
+		}
+		if err != nil {
+			return err
+		}
+		about = append(about, &property)
+	}
+	for _, property := range about {
+		if property == nil {
+			continue
+		}
+		if _, err := s.authorize(ctx, subj, authz.Do(authz.CapProfessionals), *property); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // FinishProfessionalPayments completes payments whose owner closed the app.

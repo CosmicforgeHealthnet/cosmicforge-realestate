@@ -50,6 +50,21 @@ func TestCompanyWorksWithProfessionals(t *testing.T) {
 		t.Fatalf("request %+v", got)
 	}
 
+	// Work names only a property, project or sale of this company.
+	sale := ids.New()
+	if _, err := c.domain.Auth.Service.Pool.Exec(t.Context(), `INSERT INTO sale_transactions(id,organisation_id,scope_kind,scope_id,property_id,kind,state,title,created_by) SELECT $1,organisation_id,'PROPERTY',id,id,'UNIT_SALE','LISTED','Sale of a unit',$3 FROM properties WHERE id=$2`, sale, c.property.ID, c.owner.registered.AccountID); err != nil {
+		t.Fatal(err)
+	}
+	for _, claim := range []map[string]any{{"property_ref": ids.New()}, {"property_ref": c.property.ID, "project_ref": ids.New()}, {"sale_ref": ids.New()}} {
+		at(c.owner, "POST", "/requests", claim, nil, 404)
+		at(c.owner, "POST", "/tenders", claim, nil, 404)
+	}
+	at(c.owner, "POST", "/requests", map[string]any{"property_ref": 7}, nil, 400)
+	if n := len(work.Calls("/professionals/requests")); n != 1 {
+		t.Fatalf("%d refused claims left the company", n-1)
+	}
+	at(c.owner, "POST", "/requests", map[string]any{"property_ref": c.property.ID, "sale_ref": sale}, nil, 200)
+
 	charge := "/charges/" + work.Charge.String()
 	yes := map[string]any{"digest": work.Digest, "approve": true}
 	sent := func(n int) {

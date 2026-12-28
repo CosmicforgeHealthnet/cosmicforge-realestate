@@ -36,7 +36,7 @@ func points(digest any, method, team int, more obj) obj {
 	return m
 }
 
-// PS-J32 and PS-J33.
+// PS-J36 and PS-J37.
 func TestPS27TenderCompetitionAndConsortium(t *testing.T) {
 	w := newWorld(t)
 	arch, qs, solo, rival := w.signUp("architect"), w.signUp("surveyor"), w.signUp("solo"), w.signUp("rival")
@@ -181,7 +181,7 @@ func TestPS27TenderCompetitionAndConsortium(t *testing.T) {
 
 func (w *world) do2(u *customer, path string) string { return string(u.do("GET", path, nil).Raw) }
 
-// Two envelopes, invitations, a firm as issuer and subcontracting.
+// PS-J36 and PS-J37. Two envelopes, invitations, a firm as issuer and subcontracting.
 func TestPS27FirmIssuerTwoEnvelopesAndSubcontract(t *testing.T) {
 	w := newWorld(t)
 	head, second, lead, sub, other := w.signUp("head"), w.signUp("second"), w.signUp("lead"), w.signUp("sub"), w.signUp("other")

@@ -22,6 +22,13 @@ func NewProfessionalRouter(cfg Config, prefix string) http.Handler {
 	g.Authorize = func(r *http.Request, k professionalclient.Kind) (professionalclient.Party, error) {
 		return h.svc.ProfessionalParty(r.Context(), ownerSubject(r), k)
 	}
+	g.Bind = func(r *http.Request, o professionalclient.Operation, body []byte) ([]byte, error) {
+		c, err := professionalclient.Claimed(o, body)
+		if err == nil {
+			err = h.svc.ProveProfessionalClaims(r.Context(), ownerSubject(r), c)
+		}
+		return body, err
+	}
 	r := chi.NewRouter()
 	r.Use(observability.HTTPMiddleware("individual-owner-service"), requestcontext.Middleware, httpx.WithLogger(cfg.Logger),
 		httpx.Recoverer, httpx.AccessLog, security.Headers(security.HeadersConfig{}))

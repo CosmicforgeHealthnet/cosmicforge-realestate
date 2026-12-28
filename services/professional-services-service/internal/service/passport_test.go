@@ -21,7 +21,7 @@ func (w *world) standing(source string, property ids.ID, component string) strin
 	return ""
 }
 
-// PS-J41: the professional side of the passport and its trust gate.
+// PS-J46 and PS-J47 (service part): the professional side of the passport and its trust gate.
 func TestPS25PassportAndPublicationTrustGate(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("lawyer")

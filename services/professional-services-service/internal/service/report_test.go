@@ -28,7 +28,7 @@ func (w *world) firmMandate(service, profession string) (lead, mate *person, u *
 	return lead, mate, u, mandate
 }
 
-// PS-J17: isolation, purpose, expiry, revocation and unusable files.
+// PS-J15: isolation, purpose, expiry, revocation and unusable files.
 func TestPS05DataRoomIsolationAndEvidence(t *testing.T) {
 	w := newWorld(t)
 	lead, mate, u, m := w.firmMandate("BUILDING_INSPECTION", "INSPECTOR")
@@ -103,7 +103,7 @@ func (p *person) clearFor(w *world, _ *customer, mandate string) {
 	p.clear(w.scan(`SELECT request_id::text FROM mandates WHERE id=$1`, mandate))
 }
 
-// PS-J18 and PS-J19: exact bytes, real signatures, corrections, exports.
+// PS-J23 and PS-J24: exact bytes, real signatures, corrections, exports.
 func TestPS14SignedReportIntegrityAndLifecycle(t *testing.T) {
 	w := newWorld(t)
 	lead, mate, u, m := w.firmMandate("BUILDING_INSPECTION", "INSPECTOR")
@@ -233,7 +233,7 @@ func TestPS14SignedReportIntegrityAndLifecycle(t *testing.T) {
 	}
 }
 
-// PS-J20 and PS-J42 (service part): decisions lock, they never rewrite.
+// PS-J43 and PS-J23: decisions lock, they never rewrite.
 func TestPS19QuarantineDecisions(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("solo")
@@ -264,7 +264,7 @@ func TestPS19QuarantineDecisions(t *testing.T) {
 	}
 }
 
-// PS-J12 (evidence part): an off-platform client uploads through the link.
+// PS-J08 (evidence part): an off-platform client uploads through the link.
 func TestPS05OffPlatformUpload(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("lawyer")
@@ -294,7 +294,8 @@ func TestPS05OffPlatformUpload(t *testing.T) {
 	}
 }
 
-// A signed-in client sends a file here; nobody else can use or finish it.
+// PS-J44 (upload part), PS-J15. A signed-in client sends a file here; nobody
+// else can use or finish it.
 func TestPS05ClientUploads(t *testing.T) {
 	w := newWorld(t)
 	p := w.signUp("architect")

@@ -129,7 +129,7 @@ jobs:
           curl -sf http://127.0.0.1:9000/minio/health/ready
           echo "CF_TEST_S3_ENDPOINT=http://127.0.0.1:9000" >> "$GITHUB_ENV"
       - name: Use backup clients from the same PostgreSQL service as the restore test
-        if: matrix.module == 'services/vendor-artisan-service'
+        if: contains(fromJSON('["services/vendor-artisan-service","services/professional-services-service"]'), matrix.module)
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |

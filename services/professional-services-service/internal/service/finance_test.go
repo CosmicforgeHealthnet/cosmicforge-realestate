@@ -160,7 +160,7 @@ func approve(x map[string]any, yes bool) map[string]any {
 	return map[string]any{"digest": x["digest"], "approve": yes, "reason": "As agreed"}
 }
 
-// PS-J27..PS-J30: agreed fees become charges; each needs its own consent,
+// PS-J38, PS-J39 and PS-J40: agreed fees become charges; each needs its own consent,
 // each is collected once, and only Payment says that money arrived.
 func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	var pay payments
@@ -339,7 +339,7 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	}
 }
 
-// PS-J45..PS-J47: one account in two firms, time to invoice, second persons,
+// PS-J26: one account in two firms, time to invoice, second persons,
 // leave, exports, and a leaver without access.
 func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 	var pay payments
@@ -499,7 +499,7 @@ func (p *person) earner() {
 }
 
 // A firm that commissions another practice pays with its own wallet and only
-// for the charge it approved; a lost answer never collects twice.
+// for the charge it approved; a lost answer never collects twice. (PS-J38, PS-J39)
 func TestPS16FirmPaysAnotherPractice(t *testing.T) {
 	var pay payments
 	w := newWorld(t, withPayment(&pay))

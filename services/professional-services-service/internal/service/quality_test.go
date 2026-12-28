@@ -41,7 +41,7 @@ func ruling(kind string, x map[string]any, outcome, ref string) obj {
 	return obj{"subject_type": kind, "subject_id": x["id"], "subject_version": x["version"], "outcome": outcome, "reason": "Decided after reading both statements in full.", "decision_reference": ref}
 }
 
-// PS-J35, PS-J36 and PS-J37.
+// PS-J41, and the restriction and appeal of PS-J43.
 func TestPS17ReputationComplaintsAndRestriction(t *testing.T) {
 	w := newWorld(t)
 	lead, mate, u, m := w.firmMandate("TITLE_SEARCH", "LAWYER")
@@ -173,7 +173,7 @@ func TestPS17ReputationComplaintsAndRestriction(t *testing.T) {
 	}
 }
 
-// PS-J38: protected reports, private notes and refused decisions.
+// PS-J43: protected reports, private notes and refused decisions.
 func TestPS19PrivacyDisputeAndFraudControls(t *testing.T) {
 	w := newWorld(t)
 	p, u, m := w.solo("lawyer", "LAWYER", "TITLE_SEARCH")
@@ -272,7 +272,7 @@ func (m *meet) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// PS-J39: consent, masked contact, revocation and notices.
+// PS-J42: consent, masked contact, revocation and notices.
 func TestPS18ContextConsentAndNotifications(t *testing.T) {
 	room := &meet{members: map[string]bool{}, ref: ids.New()}
 	srv := httptest.NewServer(room)
