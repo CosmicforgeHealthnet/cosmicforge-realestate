@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.passport.component_changed.v1.schema.json",
+  "title": "professional.passport.component_changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.passport.component_changed.v1. Aggregate: passport_component.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.passport.component_changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "passport_component"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "component_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "component_version": {
+          "type": "integer"
+        },
+        "kind": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "property_ref": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "standing": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "component_id",
+        "component_version",
+        "kind",
+        "property_ref",
+        "source",
+        "standing",
+        "state"
+      ]
+    }
+  }
+}

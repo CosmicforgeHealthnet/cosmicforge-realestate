@@ -38183,6 +38183,381 @@
         }
       }
     },
+    "/api/v1/professional-services/client-access/passport-consents/read": {
+      "post": {
+        "summary": "Reports about my property that ask to join its passport (private link)",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesPOST_client_access_passport_consents_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "consented_by": {
+                                "type": "string"
+                              },
+                              "contributed_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "decided_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decided_by": {
+                                "type": "string"
+                              },
+                              "end_reason": {
+                                "type": "string"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "series_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/client-access/passport-consents/{id}": {
+      "post": {
+        "summary": "Allow or refuse that my report joins a passport (private link)",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesPOST_client_access_passport_consents_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "access_token": {
+                    "maxLength": 80,
+                    "minLength": 40,
+                    "type": "string"
+                  },
+                  "input": {
+                    "properties": {
+                      "allow": {
+                        "type": "boolean"
+                      },
+                      "version": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "version"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "access_token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/professional-services/client-access/quotes/{id}/accept": {
       "post": {
         "summary": "Accept one exact quote; this does not authorise a payment (private link)",
@@ -48262,6 +48637,368 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/professional-services/commissions/passport-consents": {
+      "get": {
+        "summary": "Reports about my property that ask to join its passport (as a commissioning firm)",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesGET_commissions_passport_consents",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "consented_by": {
+                                "type": "string"
+                              },
+                              "contributed_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "decided_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decided_by": {
+                                "type": "string"
+                              },
+                              "end_reason": {
+                                "type": "string"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "series_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/commissions/passport-consents/{id}": {
+      "post": {
+        "summary": "Allow or refuse that my report joins a passport (as a commissioning firm)",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesPOST_commissions_passport_consents_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission institution.manage.",
+        "x-permission": "institution.manage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allow": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/professional-services/commissions/quotes/{id}/accept": {
@@ -79998,6 +80735,371 @@
         }
       }
     },
+    "/api/v1/professional-services/passport": {
+      "get": {
+        "summary": "Reports offered to property passports",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesGET_passport",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "consented_by": {
+                                "type": "string"
+                              },
+                              "contributed_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "decided_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decided_by": {
+                                "type": "string"
+                              },
+                              "end_reason": {
+                                "type": "string"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "series_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission passport.publish.",
+        "x-permission": "passport.publish",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/professional-services/passport/{id}/withdraw": {
+      "post": {
+        "summary": "Take a report out of a passport and tell the property's service",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesPOST_passport_id_withdraw",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission passport.publish.",
+        "x-permission": "passport.publish",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "maxLength": 1000,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/professional-services/payouts": {
       "get": {
         "summary": "Payouts",
@@ -86626,6 +87728,207 @@
                 },
                 "required": [
                   "purpose"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/reports/{id}/passport": {
+      "post": {
+        "summary": "Offer a signed report to the passport of the property it is about",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "professional_servicesPOST_reports_id_passport",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account and the workspace permission passport.publish.",
+        "x-permission": "passport.publish",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "property_ref": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "public_summary": {
+                    "maxLength": 500,
+                    "minLength": 10,
+                    "type": "string"
+                  },
+                  "source": {
+                    "enum": [
+                      "individual-owner",
+                      "business-operations"
+                    ],
+                    "type": "string"
+                  },
+                  "visibility": {
+                    "enum": [
+                      "OWNER",
+                      "BUYER",
+                      "PUBLIC"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "property_ref",
+                  "public_summary",
+                  "visibility"
                 ],
                 "type": "object"
               }

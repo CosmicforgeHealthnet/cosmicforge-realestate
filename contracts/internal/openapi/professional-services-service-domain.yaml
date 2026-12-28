@@ -8129,6 +8129,366 @@
         ]
       }
     },
+    "/internal/v1/professionals/passport-consents": {
+      "get": {
+        "summary": "Reports about my property that ask to join its passport",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_passport_consents",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "consented_by": {
+                                "type": "string"
+                              },
+                              "contributed_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "decided_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decided_by": {
+                                "type": "string"
+                              },
+                              "end_reason": {
+                                "type": "string"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "series_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/passport-consents/{id}": {
+      "post": {
+        "summary": "Allow or refuse that my report joins a passport",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_passport_consents_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allow": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/payouts/{id}": {
       "get": {
         "summary": "The approved payout, for Payment's withdrawal approval",
@@ -8595,6 +8955,965 @@
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/property-passports/{property_id}/components": {
+      "get": {
+        "summary": "Accepted components and their live standing; no report content",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_property_passports_property_id_components",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented": {
+                                "type": "boolean"
+                              },
+                              "disciplines": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issuer": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              },
+                              "signed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "valid_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: individual-owner-service, business-operations-service, property-operations-service.",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "individual-owner or business-operations.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/property-passports/{property_id}/components/{id}/decide": {
+      "post": {
+        "summary": "Accept, reject or revoke a component as the property's holder",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_property_passports_property_id_components_id_decide",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consented_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "consented_by": {
+                          "type": "string"
+                        },
+                        "contributed_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "holder_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "holder_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "public_summary": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "standing": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "visibility": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: individual-owner-service, business-operations-service, property-operations-service.",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "ACCEPT",
+                      "REJECT",
+                      "REVOKE"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 1000,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "visibility": {
+                    "enum": [
+                      "OWNER",
+                      "BUYER",
+                      "PUBLIC"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "version",
+                  "action",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/property-passports/{property_id}/components/{id}/report": {
+      "post": {
+        "summary": "Open the signed report behind a component; the access is recorded",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_property_passports_property_id_components_id_report",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "acknowledged_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "acknowledged_by": {
+                          "type": "string"
+                        },
+                        "author_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "blocking": {
+                          "type": "boolean"
+                        },
+                        "body": {
+                          "properties": {
+                            "assumptions": {
+                              "items": {
+                                "maxLength": 1000,
+                                "type": "string"
+                              },
+                              "maxItems": 100,
+                              "type": "array"
+                            },
+                            "attachments": {
+                              "items": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "maxItems": 200,
+                              "type": "array"
+                            },
+                            "conclusion": {
+                              "maxLength": 10000,
+                              "minLength": 5,
+                              "type": "string"
+                            },
+                            "findings": {
+                              "items": {
+                                "properties": {
+                                  "detail": {
+                                    "maxLength": 5000,
+                                    "minLength": 3,
+                                    "type": "string"
+                                  },
+                                  "evidence_ids": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "maxItems": 50,
+                                    "type": "array"
+                                  },
+                                  "recommendation": {
+                                    "maxLength": 3000,
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "enum": [
+                                      "INFO",
+                                      "LOW",
+                                      "MEDIUM",
+                                      "HIGH",
+                                      "CRITICAL"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 200,
+                                    "minLength": 3,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "detail",
+                                  "severity"
+                                ],
+                                "type": "object"
+                              },
+                              "maxItems": 300,
+                              "type": "array"
+                            },
+                            "limitations": {
+                              "maxLength": 5000,
+                              "minLength": 5,
+                              "type": "string"
+                            },
+                            "methodology": {
+                              "maxLength": 10000,
+                              "minLength": 5,
+                              "type": "string"
+                            },
+                            "plain_summary": {
+                              "maxLength": 3000,
+                              "type": "string"
+                            },
+                            "reliance": {
+                              "maxLength": 3000,
+                              "minLength": 5,
+                              "type": "string"
+                            },
+                            "summary": {
+                              "maxLength": 5000,
+                              "minLength": 10,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "summary",
+                            "methodology",
+                            "conclusion",
+                            "limitations",
+                            "reliance"
+                          ],
+                          "type": "object"
+                        },
+                        "case_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "change_reason": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "delivered_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "end_reason": {
+                          "type": "string"
+                        },
+                        "expiry_notified": {
+                          "type": "boolean"
+                        },
+                        "frozen_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "integrity": {
+                          "nullable": true,
+                          "properties": {
+                            "content_intact": {
+                              "type": "boolean"
+                            },
+                            "current": {
+                              "type": "boolean"
+                            },
+                            "legal_equivalence": {
+                              "type": "string"
+                            },
+                            "manifest_intact": {
+                              "type": "boolean"
+                            },
+                            "signature_class": {
+                              "type": "string"
+                            },
+                            "signatures_valid": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "manifest": {
+                          "type": "string"
+                        },
+                        "manifest_digest": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string"
+                        },
+                        "previous_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "property_ref": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reviews": {
+                          "items": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": "string"
+                              },
+                              "outcome": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "side": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "series_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "signatures": {
+                          "items": {
+                            "properties": {
+                              "account_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "credential_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "credential_version": {
+                                "type": "integer"
+                              },
+                              "discipline": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "key_id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "signature": {
+                                "type": "string"
+                              },
+                              "statement": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "signed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "signers": {
+                          "items": {
+                            "properties": {
+                              "account_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "discipline": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "section": {
+                                "maxLength": 200,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "account_id",
+                              "discipline"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "valid_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: individual-owner-service, business-operations-service, property-operations-service.",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "audience": {
+                    "enum": [
+                      "OWNER",
+                      "BUYER"
+                    ],
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "maxLength": 300,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "reader": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "audience",
+                  "reader",
+                  "purpose"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/property-passports/{property_id}/offers": {
+      "get": {
+        "summary": "Components that wait for the property holder",
+        "tags": [
+          "Property passports"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_property_passports_property_id_offers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "consented": {
+                                "type": "boolean"
+                              },
+                              "disciplines": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "holder_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "holder_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issuer": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "manifest_digest": {
+                                "type": "string"
+                              },
+                              "property_ref": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "public_summary": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              },
+                              "signed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "standing": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "valid_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visibility": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: individual-owner-service, business-operations-service, property-operations-service.",
+        "parameters": [
+          {
+            "name": "property_id",
             "in": "path",
             "required": true,
             "schema": {

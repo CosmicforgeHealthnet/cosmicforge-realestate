@@ -676,6 +676,21 @@ func (m *Module) partyRead(c *core.C, p engagements.Party) (Detail, error) {
 	return d, err
 }
 
+// Shared shows a report to somebody the caller already authorised. The
+// readers' remarks stay out of it.
+func (m *Module) Shared(c *core.C, id ids.ID, reader, purpose string) (Detail, error) {
+	r, err := core.One[Report](c, "report", `reports WHERE id=$1 AND delivered_at IS NOT NULL`, id)
+	if err != nil {
+		return Detail{}, err
+	}
+	if _, err = evidence.Log(c, r.WorkspaceID, &r.MandateID, "REPORT", r.ID, reader, "READ", purpose, "", true); err != nil {
+		return Detail{}, err
+	}
+	d, err := m.detail(c, r)
+	d.Reviews = []Review{}
+	return d, err
+}
+
 // prior shows a report that the client handed over to this practice. The
 // author, signatures and state stay those of the original.
 func (m *Module) prior(c *core.C) (Detail, error) {
