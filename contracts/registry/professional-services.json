@@ -61,6 +61,57 @@
     "workspace_id"
    ]
   },
+  "professional.charge.changed.v1": {
+   "aggregate": "charge",
+   "payload": {
+    "charge_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "invoice_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "mandate_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "party_domain": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "party_id": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "party_org": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "charge_id",
+    "invoice_id",
+    "mandate_id",
+    "party_domain",
+    "state",
+    "workspace_id"
+   ]
+  },
   "professional.evidence.changed.v1": {
    "aggregate": "evidence",
    "payload": {
@@ -125,6 +176,38 @@
    "required": [
     "firm_id",
     "representative_id",
+    "state",
+    "workspace_id"
+   ]
+  },
+  "professional.invoice.changed.v1": {
+   "aggregate": "invoice",
+   "payload": {
+    "digest": {
+     "pattern": "^[a-f0-9]{64}$",
+     "type": "string"
+    },
+    "invoice_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "mandate_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "digest",
+    "invoice_id",
+    "mandate_id",
     "state",
     "workspace_id"
    ]
@@ -506,6 +589,45 @@
     "state",
     "target_id"
    ]
+  },
+  "professional.work_entry.decided.v1": {
+   "aggregate": "work_entry",
+   "payload": {
+    "account_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "entry_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "kind": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "mandate_id": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "account_id",
+    "entry_id",
+    "kind",
+    "state",
+    "workspace_id"
+   ]
   }
  },
  "operations": [
@@ -616,6 +738,431 @@
       "type": "array"
      },
      "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/accounting/codes",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Chart-of-account codes",
+   "permission": "finance.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "codes": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/accounting/codes",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Map categories to account codes",
+   "permission": "invoice.draft",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "codes": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "codes": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "codes"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/accounting/exports",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Accounting exports",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "content": {},
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "external_ref": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "period_from": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "period_to": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "result": {
+         "type": "string"
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/accounting/exports",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Export a period; an unchanged period returns the same export",
+   "permission": "export.create",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "from": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "to": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from",
+     "to"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "content": {},
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "external_ref": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "period_from": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "period_to": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "result": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/accounting/exports/{id}/result",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Record what the accounting system answered",
+   "permission": "export.create",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "accepted": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "detail": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "external_ref": {
+      "maxLength": 200,
+      "type": "string"
+     }
+    },
+    "required": [
+     "accepted"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "content": {},
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "external_ref": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "period_from": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "period_to": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "result": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/analytics/practice",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Practice figures, each with its source",
+   "permission": "analytics.view",
+   "query": [
+    {
+     "name": "from",
+     "description": "First day, YYYY-MM-DD."
+    },
+    {
+     "name": "to",
+     "description": "Last day, YYYY-MM-DD."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "average_days_to_complete": {
+      "nullable": true,
+      "type": "number"
+     },
+     "from": {
+      "type": "string"
+     },
+     "leads_opened": {
+      "type": "integer"
+     },
+     "leads_won": {
+      "type": "integer"
+     },
+     "mandates_completed": {
+      "type": "integer"
+     },
+     "mandates_started": {
+      "type": "integer"
+     },
+     "money": {
+      "items": {
+       "properties": {
+        "collected_minor": {
+         "type": "integer"
+        },
+        "credited_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "expected_soon_minor": {
+         "type": "integer"
+        },
+        "expense_minor": {
+         "type": "integer"
+        },
+        "external_minor": {
+         "type": "integer"
+        },
+        "invoiced_minor": {
+         "type": "integer"
+        },
+        "outstanding_minor": {
+         "type": "integer"
+        },
+        "overdue_minor": {
+         "type": "integer"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "unbilled_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "overdue_mandates": {
+      "type": "integer"
+     },
+     "people": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "active_mandates": {
+         "type": "integer"
+        },
+        "billable_minutes": {
+         "type": "integer"
+        },
+        "capacity_minutes": {
+         "type": "integer"
+        },
+        "open_tasks": {
+         "type": "integer"
+        },
+        "overdue_tasks": {
+         "type": "integer"
+        },
+        "worked_minutes": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "requests_received": {
+      "type": "integer"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "to": {
       "type": "string"
      }
     },
@@ -16124,6 +16671,253 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/charges/{id}/external-payments",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Record a payment made outside the platform, with evidence",
+   "permission": "invoice.draft",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "BANK_TRANSFER",
+       "CASH",
+       "CHEQUE",
+       "CARD_TERMINAL",
+       "OTHER"
+      ],
+      "type": "string"
+     },
+     "paid_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "reference": {
+      "maxLength": 120,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "method",
+     "reference",
+     "paid_on",
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "paid_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "recorded_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/charges/{id}/propose",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Propose a declined or failed charge again",
+   "permission": "invoice.issue",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/clients",
    "audience": "actor",
@@ -18014,6 +18808,81 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/credit-notes/{id}/issue",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Issue a credit note; a refund is decided and made by Payment",
+   "permission": "finance.approve",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_needed": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/eligibility",
    "audience": "actor",
@@ -18975,6 +19844,550 @@
      },
      "next_cursor": {
       "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/external-payments/{id}/decide",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Confirm or reject an external payment another person recorded",
+   "permission": "finance.approve",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "paid_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "recorded_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/finance/identity",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Submit an identity document for personal earnings",
+   "permission": "payout.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/finance/payees",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Where earnings go",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "holder_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "identity_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "legal_entity": {
+         "type": "string"
+        },
+        "payout_account_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "verification_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wallet_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/finance/payees",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Register or refresh the earnings wallet and payout destination",
+   "permission": "payout.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "beneficiary_ref": {
+      "maxLength": 128,
+      "type": "string"
+     },
+     "country": {
+      "pattern": "^[A-Z]{2}$",
+      "type": "string"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "currency"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "holder_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "identity_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "legal_entity": {
+      "type": "string"
+     },
+     "payout_account_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "verification_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "verified_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wallet_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/finance/statement",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Money position by currency",
+   "permission": "finance.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "collected_minor": {
+         "type": "integer"
+        },
+        "credited_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "external_minor": {
+         "type": "integer"
+        },
+        "in_dispute_minor": {
+         "type": "integer"
+        },
+        "invoiced_minor": {
+         "type": "integer"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "outstanding_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "platform_fee_minor": {
+         "type": "integer"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "tax_minor": {
+         "type": "integer"
+        },
+        "unconfirmed_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "minor_units": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/finance/taxes",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Tax rates with their dates",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "effective_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "rate_bps": {
+         "type": "integer"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/finance/taxes",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Set a tax rate from a date",
+   "permission": "finance.approve",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "effective_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "label": {
+      "maxLength": 80,
+      "minLength": 2,
+      "type": "string"
+     },
+     "rate_bps": {
+      "maximum": 5000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "registration_number": {
+      "maxLength": 60,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "label",
+     "registration_number",
+     "effective_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "effective_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "rate_bps": {
+      "type": "integer"
+     },
+     "registration_number": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -21472,6 +22885,2147 @@
   },
   {
    "method": "GET",
+   "path": "/invoices",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Invoices",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "credited_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "expense_minor": {
+         "type": "integer"
+        },
+        "fee_minor": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "instalments": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "due_on": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+           },
+           "label": {
+            "maxLength": 120,
+            "minLength": 2,
+            "type": "string"
+           }
+          },
+          "required": [
+           "label",
+           "amount_minor",
+           "due_on"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "lines": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "maximum": 1000000000000000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "component": {
+            "enum": [
+             "RETAINER",
+             "APPOINTMENT",
+             "MILESTONE",
+             "REPORT",
+             "VISIT",
+             "EXPENSE"
+            ],
+            "type": "string"
+           },
+           "description": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+           },
+           "entry_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+           },
+           "tax_bps": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "tax_code": {
+            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+            "type": "string"
+           },
+           "tax_minor": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "description",
+           "component"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "tax_minor": {
+         "type": "integer"
+        },
+        "total_minor": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/invoices/{id}",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "An invoice with charges, credits, external payments and refunds",
+   "permission": "finance.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "charges": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "type": "string"
+        },
+        "authority_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "dispute": {
+         "type": "string"
+        },
+        "disputed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "line_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line_state": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "reserved_minor": {
+         "type": "integer"
+        },
+        "sequence": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credit_notes": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_needed": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "external_payments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "method": {
+         "type": "string"
+        },
+        "paid_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunds": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/invoices/{id}",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Change a draft invoice",
+   "permission": "invoice.draft",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "due_days": {
+      "maximum": 180,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "entry_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "maxItems": 36,
+      "type": "array"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "maxItems": 60,
+      "type": "array"
+     },
+     "notes": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "tax_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invoices/{id}/credit-notes",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Draft a credit note",
+   "permission": "invoice.draft",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "amount_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "charge_id",
+     "amount_minor",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_needed": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invoices/{id}/issue",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Issue an invoice; every charge still needs the client's approval",
+   "permission": "invoice.issue",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "charges": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "type": "string"
+        },
+        "authority_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "dispute": {
+         "type": "string"
+        },
+        "disputed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "line_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line_state": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "reserved_minor": {
+         "type": "integer"
+        },
+        "sequence": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credit_notes": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_needed": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "external_payments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "method": {
+         "type": "string"
+        },
+        "paid_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunds": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invoices/{id}/refresh",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Read the invoice's payments again from Payment",
+   "permission": "finance.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "charges": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "type": "string"
+        },
+        "authority_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "dispute": {
+         "type": "string"
+        },
+        "disputed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "line_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line_state": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "reserved_minor": {
+         "type": "integer"
+        },
+        "sequence": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credit_notes": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_needed": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "external_payments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "method": {
+         "type": "string"
+        },
+        "paid_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunds": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/invoices/{id}/void",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Withdraw an invoice nobody has approved",
+   "permission": "invoice.issue",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/leads",
    "audience": "actor",
    "tag": "Clients and leads",
@@ -21921,6 +25475,376 @@
      "value_minor": {
       "nullable": true,
       "type": "integer"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/leave",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Leave: mine, or all for an approver",
+   "permission": "time.record",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "booking_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "ends_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/leave",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Ask for leave",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "ends_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "ANNUAL",
+       "SICK",
+       "STUDY",
+       "UNPAID",
+       "OTHER"
+      ],
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "starts_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "starts_on",
+     "ends_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "booking_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/leave/{id}/cancel",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Cancel my leave",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "booking_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/leave/{id}/decide",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Approve or decline leave; approved leave blocks the calendar",
+   "permission": "time.approve",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "booking_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
      },
      "version": {
       "type": "integer"
@@ -25533,6 +29457,282 @@
   },
   {
    "method": "POST",
+   "path": "/mandates/{id}/invoices",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Draft an invoice from accepted terms and approved work",
+   "permission": "invoice.draft",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "due_days": {
+      "maximum": 180,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "entry_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "maxItems": 36,
+      "type": "array"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "maxItems": 60,
+      "type": "array"
+     },
+     "notes": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "tax_code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/mandates/{id}/members",
    "audience": "actor",
    "tag": "Mandates",
@@ -28321,6 +32521,428 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/payouts",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Payouts",
+   "permission": "finance.view",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approval_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "payout_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "provider_state": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "requested_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/payouts",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Ask to withdraw released earnings",
+   "permission": "payout.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "amount_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "charge_id",
+     "amount_minor"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approval_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_state": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "requested_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/payouts/{id}/decide",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Approve or reject a payout another person asked for",
+   "permission": "finance.approve",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approval_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_state": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "requested_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/payouts/{id}/submit",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Send an approved payout to Payment with its withdrawal approval",
+   "permission": "payout.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approval_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "approval_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approval_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_state": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "requested_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/quotes/{id}/issue",
    "audience": "actor",
@@ -28621,6 +33243,148 @@
      },
      "version": {
       "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/rates",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Hourly rates with their dates",
+   "permission": "workspace.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "effective_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "rate_minor": {
+         "type": "integer"
+        },
+        "service": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/rates",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Set an hourly rate from a date",
+   "permission": "offering.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "effective_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "rate_minor": {
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "service": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "currency",
+     "effective_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "effective_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
      },
      "workspace_id": {
       "format": "uuid",
@@ -33605,6 +38369,1456 @@
   },
   {
    "method": "GET",
+   "path": "/tasks",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Tasks I made or have, or all with the right role",
+   "permission": "workspace.view",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "assignee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "client_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "completed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "detail": {
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "priority": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/tasks",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Create a task",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "assignee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "detail": {
+      "maxLength": 4000,
+      "type": "string"
+     },
+     "due_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "priority": {
+      "enum": [
+       "LOW",
+       "NORMAL",
+       "HIGH"
+      ],
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "assignee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "completed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "priority": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/tasks/{id}",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Change a task",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "assignee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "detail": {
+      "maxLength": 4000,
+      "type": "string"
+     },
+     "due_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "priority": {
+      "enum": [
+       "LOW",
+       "NORMAL",
+       "HIGH"
+      ],
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "assignee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "completed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "priority": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/tasks/{id}/state",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Move a task",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "state": {
+      "enum": [
+       "OPEN",
+       "IN_PROGRESS",
+       "DONE",
+       "CANCELLED"
+      ],
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "state"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "assignee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "completed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "priority": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/work-entries",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Time and expenses: mine, or all for an approver",
+   "permission": "time.record",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "billable": {
+         "type": "boolean"
+        },
+        "category": {
+         "type": "string"
+        },
+        "client_ref": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "corrects_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "description": {
+         "type": "string"
+        },
+        "done_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "minutes": {
+         "type": "integer"
+        },
+        "rate_minor": {
+         "type": "integer"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "task_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/work-entries",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Record time or an expense",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "amount_minor": {
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "description": {
+      "maxLength": 500,
+      "minLength": 3,
+      "type": "string"
+     },
+     "done_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "TIME",
+       "EXPENSE"
+      ],
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "maximum": 1440,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "done_on",
+     "description",
+     "category",
+     "currency"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/work-entries/{id}",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Discard a draft or rejected entry",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/work-entries/{id}",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Change a draft or rejected entry",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "amount_minor": {
+      "maximum": 1000000000000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "description": {
+      "maxLength": 500,
+      "minLength": 3,
+      "type": "string"
+     },
+     "done_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "TIME",
+       "EXPENSE"
+      ],
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "maximum": 1440,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "done_on",
+     "description",
+     "category",
+     "currency"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/work-entries/{id}/decide",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Approve or reject an entry; approval pays nobody",
+   "permission": "time.approve",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/work-entries/{id}/recall",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Take a submitted entry back",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/work-entries/{id}/submit",
+   "audience": "actor",
+   "tag": "Practice operations",
+   "summary": "Submit an entry for approval",
+   "permission": "time.record",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "billable": {
+      "type": "boolean"
+     },
+     "category": {
+      "type": "string"
+     },
+     "client_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "corrects_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "minutes": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "task_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/workspaces",
    "audience": "actor",
    "tag": "Workspaces and firms",
@@ -34240,6 +40454,611 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/professionals/charges/{id}/answer",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Approve or decline one exact charge; approval pays nothing",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "digest",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/charges/{id}/dispute",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Dispute a charge, or withdraw the dispute",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "open": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 2000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "open",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/charges/{id}/payment",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Report the collection; amounts are read from Payment",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "PENDING",
+       "UNKNOWN",
+       "ALLOCATED",
+       "FAILED",
+       "REVERSED"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "intent_id",
+     "outcome"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/charges/{id}/payment-terms",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Exact terms to collect an approved charge",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "agreement_digest": {
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "authority_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "invoice_number": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/charges/{id}/refunds",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "Tell a professional about a refund; its facts are read from Payment",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service",
+    "payment-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "refund_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "refund_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/professionals/credential-conflicts",
    "audience": "internal",
@@ -34662,6 +41481,112 @@
   },
   {
    "method": "POST",
+   "path": "/professionals/external-payments/{id}/confirm",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Confirm or reject a payment recorded as made elsewhere",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "paid_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "recorded_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/professionals/holds",
    "audience": "internal",
    "tag": "Authority decisions",
@@ -34867,6 +41792,478 @@
       "type": "string"
      },
      "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/invoices/{id}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "One issued invoice with its charges",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "charges": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "type": "string"
+        },
+        "authority_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "dispute": {
+         "type": "string"
+        },
+        "disputed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "line_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line_state": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "reserved_minor": {
+         "type": "integer"
+        },
+        "sequence": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credit_notes": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_needed": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "external_payments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "method": {
+         "type": "string"
+        },
+        "paid_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunds": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -35815,6 +43212,200 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/mandates/{id}/invoices",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Issued invoices of a mandate",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "credited_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "expense_minor": {
+         "type": "integer"
+        },
+        "fee_minor": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "instalments": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "due_on": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+           },
+           "label": {
+            "maxLength": 120,
+            "minLength": 2,
+            "type": "string"
+           }
+          },
+          "required": [
+           "label",
+           "amount_minor",
+           "due_on"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "lines": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "maximum": 1000000000000000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "component": {
+            "enum": [
+             "RETAINER",
+             "APPOINTMENT",
+             "MILESTONE",
+             "REPORT",
+             "VISIT",
+             "EXPENSE"
+            ],
+            "type": "string"
+           },
+           "description": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+           },
+           "entry_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+           },
+           "tax_bps": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "tax_code": {
+            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+            "type": "string"
+           },
+           "tax_minor": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "description",
+           "component"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "tax_minor": {
+         "type": "integer"
+        },
+        "total_minor": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/mandates/{id}/questions",
    "audience": "internal",
    "tag": "Clients of professionals",
@@ -36631,6 +44222,120 @@
      },
      "verified_firm": {
       "type": "boolean"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/payouts/{id}",
+   "audience": "internal",
+   "tag": "Invoices and payments",
+   "summary": "The approved payout, for Payment's withdrawal approval",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approval_chain_ref": {
+      "type": "string"
+     },
+     "approval_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "approvers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "branch_project_ref": {
+      "type": "string"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "payout_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "provider_state": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "requested_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wallet_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "work_mandate_ref": {
+      "type": "string"
      },
      "workspace_id": {
       "format": "uuid",
@@ -40240,6 +47945,336 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/charges/{id}/answer",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Approve or decline one exact charge; approval pays nothing (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "approve": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "digest": {
+        "maxLength": 64,
+        "minLength": 64,
+        "type": "string"
+       },
+       "reason": {
+        "maxLength": 1000,
+        "type": "string"
+       }
+      },
+      "required": [
+       "digest",
+       "approve"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/charges/{id}/dispute",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Dispute a charge, or withdraw the dispute (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "open": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "reason": {
+        "maxLength": 2000,
+        "minLength": 5,
+        "type": "string"
+       }
+      },
+      "required": [
+       "open",
+       "reason"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/escalations/{id}/acknowledge",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -40654,6 +48689,595 @@
       "type": "string"
      },
      "url": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/external-payments/{id}/confirm",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Confirm or reject a payment recorded as made elsewhere (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "approve": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "reason": {
+        "maxLength": 500,
+        "type": "string"
+       },
+       "version": {
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "version",
+       "approve"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "paid_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "recorded_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/invoices/{id}/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "One issued invoice with its charges (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "charges": {
+      "items": {
+       "properties": {
+        "allocation_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "amount_minor": {
+         "type": "integer"
+        },
+        "approved_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "approved_by": {
+         "type": "string"
+        },
+        "authority_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "component": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "dispute": {
+         "type": "string"
+        },
+        "disputed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "due_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "intent_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "line_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "line_state": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "net_minor": {
+         "type": "integer"
+        },
+        "paid_out_minor": {
+         "type": "integer"
+        },
+        "payee_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refunded_minor": {
+         "type": "integer"
+        },
+        "released_minor": {
+         "type": "integer"
+        },
+        "reserved_minor": {
+         "type": "integer"
+        },
+        "sequence": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "credit_notes": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "invoice_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_needed": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "credited_minor": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "expense_minor": {
+      "type": "integer"
+     },
+     "external_payments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "decided_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "method": {
+         "type": "string"
+        },
+        "paid_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "fee_minor": {
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "instalments": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "due_on": {
+         "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+         "type": "string"
+        },
+        "label": {
+         "maxLength": 120,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "label",
+        "amount_minor",
+        "due_on"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "maximum": 1000000000000000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "component": {
+         "enum": [
+          "RETAINER",
+          "APPOINTMENT",
+          "MILESTONE",
+          "REPORT",
+          "VISIT",
+          "EXPENSE"
+         ],
+         "type": "string"
+        },
+        "description": {
+         "maxLength": 300,
+         "minLength": 3,
+         "type": "string"
+        },
+        "entry_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "tax_bps": {
+         "maximum": 5000,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "tax_code": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "tax_minor": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "description",
+        "component"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "number": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunds": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "checked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "tax_minor": {
+      "type": "integer"
+     },
+     "total_minor": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -41338,6 +49962,206 @@
        "type": "object"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/invoices/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Issued invoices of a mandate (private link)",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "credited_minor": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "expense_minor": {
+         "type": "integer"
+        },
+        "fee_minor": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "instalments": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "due_on": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+           },
+           "label": {
+            "maxLength": 120,
+            "minLength": 2,
+            "type": "string"
+           }
+          },
+          "required": [
+           "label",
+           "amount_minor",
+           "due_on"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "issued_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "lines": {
+         "items": {
+          "properties": {
+           "amount_minor": {
+            "maximum": 1000000000000000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "component": {
+            "enum": [
+             "RETAINER",
+             "APPOINTMENT",
+             "MILESTONE",
+             "REPORT",
+             "VISIT",
+             "EXPENSE"
+            ],
+            "type": "string"
+           },
+           "description": {
+            "maxLength": 300,
+            "minLength": 3,
+            "type": "string"
+           },
+           "entry_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+           },
+           "tax_bps": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "tax_code": {
+            "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+            "type": "string"
+           },
+           "tax_minor": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "description",
+           "component"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        },
+        "number": {
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "tax_minor": {
+         "type": "integer"
+        },
+        "total_minor": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
      }
     },
     "type": "object"
@@ -44900,27 +53724,36 @@
  },
  "service": "professional-services-service",
  "state_machines": {
+  "accounting_exports": "READY\u003eACCEPTED,READY\u003eFAILED,FAILED\u003eACCEPTED",
   "approvals": "PENDING\u003eAPPROVED,PENDING\u003eDECLINED,PENDING\u003eSTALE,APPROVED\u003eSTALE",
   "bookings": "PROPOSED\u003eCONFIRMED,PROPOSED\u003eCANCELLED,CONFIRMED\u003eIN_PROGRESS,CONFIRMED\u003eCANCELLED,CONFIRMED\u003ePROPOSED,CONFIRMED\u003eNO_SHOW,CONFIRMED\u003eCOMPLETED,IN_PROGRESS\u003eCOMPLETED,IN_PROGRESS\u003eCANCELLED",
   "case_entries": "OPEN\u003eDONE,OPEN\u003eWAIVED,OPEN\u003eREMOVED,OPEN\u003eREPAIRED,OPEN\u003eAPPROVED,DONE\u003eOPEN,WAIVED\u003eOPEN,REPAIRED\u003eOPEN,REPAIRED\u003eDONE,APPROVED\u003eSUPERSEDED,OPEN\u003eSUPERSEDED",
   "case_templates": "DRAFT\u003ePUBLISHED,PUBLISHED\u003eRETIRED,DRAFT\u003eRETIRED",
   "cases": "OPEN\u003eCLOSED,CLOSED\u003eOPEN",
+  "charges": "PROPOSED\u003eAPPROVED,PROPOSED\u003eDECLINED,PROPOSED\u003eCANCELLED,DECLINED\u003eCANCELLED,DECLINED\u003ePROPOSED,APPROVED\u003eCOLLECTING,APPROVED\u003eCANCELLED,APPROVED\u003ePAID_EXTERNAL,PROPOSED\u003ePAID_EXTERNAL,COLLECTING\u003eUNKNOWN,COLLECTING\u003ePAID,COLLECTING\u003eFAILED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,UNKNOWN\u003eCOLLECTING,PAID\u003eREVERSED,REVERSED\u003ePAID,FAILED\u003ePAID,APPROVED\u003eFAILED",
   "clients": "ACTIVE\u003eINACTIVE,INACTIVE\u003eACTIVE,ACTIVE\u003eARCHIVED,INACTIVE\u003eARCHIVED",
   "credentials": "DRAFT\u003eSUBMITTED,DRAFT\u003eUNDER_REVIEW,SUBMITTED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,UNDER_REVIEW\u003eEXPIRED,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,EXPIRED\u003eVERIFIED,VERIFIED\u003eUNDER_REVIEW,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,VERIFIED\u003eREVOKED,EXPIRED\u003eREVOKED,SUSPENDED\u003eVERIFIED,SUSPENDED\u003eEXPIRED,SUSPENDED\u003eREVOKED",
+  "credit_notes": "DRAFT\u003eISSUED,DRAFT\u003eCANCELLED",
   "escalations": "OPEN\u003eACKNOWLEDGED,OPEN\u003eRESOLVED,ACKNOWLEDGED\u003eRESOLVED",
   "evidence_items": "REQUESTED\u003ePROVIDED,REQUESTED\u003eUNAVAILABLE,UNAVAILABLE\u003ePROVIDED,PROVIDED\u003eACCEPTED,PROVIDED\u003eREJECTED,REJECTED\u003ePROVIDED,ACCEPTED\u003ePROVIDED,PROVIDED\u003eQUARANTINED,ACCEPTED\u003eQUARANTINED,REJECTED\u003eQUARANTINED,QUARANTINED\u003ePROVIDED",
+  "external_payments": "RECORDED\u003eCONFIRMED,RECORDED\u003eREJECTED",
   "firm_invitations": "INVITED\u003eACCEPTED,INVITED\u003eDECLINED,INVITED\u003eREVOKED,INVITED\u003eEXPIRED",
   "firms": "UNVERIFIED\u003eUNDER_REVIEW,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,VERIFIED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,SUSPENDED\u003eVERIFIED,UNVERIFIED\u003eCLOSED,REJECTED\u003eCLOSED,EXPIRED\u003eCLOSED,VERIFIED\u003eCLOSED",
+  "invoices": "DRAFT\u003eISSUED,DRAFT\u003eVOID,ISSUED\u003eVOID,ISSUED\u003ePARTIALLY_PAID,ISSUED\u003ePAID,ISSUED\u003eCREDITED,PARTIALLY_PAID\u003ePAID,PARTIALLY_PAID\u003eISSUED,PARTIALLY_PAID\u003eCREDITED,PAID\u003ePARTIALLY_PAID,PAID\u003eISSUED,PAID\u003eCREDITED",
   "leads": "NEW\u003eQUALIFIED,NEW\u003ePROPOSED,NEW\u003eLOST,QUALIFIED\u003ePROPOSED,QUALIFIED\u003eLOST,PROPOSED\u003eWON,PROPOSED\u003eLOST,LOST\u003eNEW",
+  "leave_requests": "REQUESTED\u003eAPPROVED,REQUESTED\u003eDECLINED,REQUESTED\u003eCANCELLED,APPROVED\u003eCANCELLED",
   "legal_holds": "ACTIVE\u003eRELEASED",
   "mandate_changes": "PROPOSED\u003eACCEPTED,PROPOSED\u003eDECLINED,PROPOSED\u003eWITHDRAWN",
   "mandates": "PENDING\u003eACTIVE,PENDING\u003eTERMINATED,PENDING\u003eEXPIRED,ACTIVE\u003ePAUSED,PAUSED\u003eACTIVE,ACTIVE\u003eCOMPLETED,ACTIVE\u003eTERMINATED,PAUSED\u003eTERMINATED,ACTIVE\u003eEXPIRED,PAUSED\u003eEXPIRED,EXPIRED\u003eACTIVE,COMPLETED\u003eCLOSED,TERMINATED\u003eCLOSED,EXPIRED\u003eCLOSED",
   "offerings": "DRAFT\u003ePUBLISHED,PUBLISHED\u003ePAUSED,PAUSED\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,PAUSED\u003eWITHDRAWN,DRAFT\u003eWITHDRAWN",
+  "payouts": "REQUESTED\u003eAPPROVED,REQUESTED\u003eREJECTED,APPROVED\u003eREJECTED,APPROVED\u003eSUBMITTED,APPROVED\u003eUNKNOWN,UNKNOWN\u003eSUBMITTED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,SUBMITTED\u003ePAID,SUBMITTED\u003eFAILED,SUBMITTED\u003eUNKNOWN,PAID\u003eFAILED",
   "quotes": "DRAFT\u003eISSUED,DRAFT\u003eWITHDRAWN,ISSUED\u003eACCEPTED,ISSUED\u003eDECLINED,ISSUED\u003eWITHDRAWN,ISSUED\u003eEXPIRED,ISSUED\u003eSUPERSEDED",
   "reports": "DRAFT\u003eREVIEW,DRAFT\u003eWITHDRAWN,REVIEW\u003eDRAFT,REVIEW\u003eFINAL,FINAL\u003eDRAFT,FINAL\u003eSIGNED,SIGNED\u003eSUPERSEDED,SIGNED\u003eWITHDRAWN,SIGNED\u003eQUARANTINED,QUARANTINED\u003eSIGNED,QUARANTINED\u003eWITHDRAWN",
   "restrictions": "ACTIVE\u003eLIFTED",
   "room_questions": "OPEN\u003eANSWERED",
   "service_requests": "OPEN\u003eQUOTED,OPEN\u003eDECLINED,OPEN\u003eREFERRED,OPEN\u003eWITHDRAWN,OPEN\u003eEXPIRED,QUOTED\u003eOPEN,QUOTED\u003eACCEPTED,QUOTED\u003eDECLINED,QUOTED\u003eREFERRED,QUOTED\u003eWITHDRAWN,QUOTED\u003eEXPIRED",
+  "tasks": "OPEN\u003eIN_PROGRESS,OPEN\u003eDONE,OPEN\u003eCANCELLED,IN_PROGRESS\u003eOPEN,IN_PROGRESS\u003eDONE,IN_PROGRESS\u003eCANCELLED,DONE\u003eOPEN",
+  "work_entries": "DRAFT\u003eSUBMITTED,DRAFT\u003eDELETED,SUBMITTED\u003eAPPROVED,SUBMITTED\u003eREJECTED,SUBMITTED\u003eDRAFT,REJECTED\u003eDRAFT,REJECTED\u003eDELETED,APPROVED\u003eLOCKED,LOCKED\u003eAPPROVED,APPROVED\u003eCORRECTED",
   "workspace_memberships": "ACTIVE\u003eSUSPENDED,SUSPENDED\u003eACTIVE,ACTIVE\u003eREVOKED,SUSPENDED\u003eREVOKED,ACTIVE\u003eLEFT,SUSPENDED\u003eLEFT,REVOKED\u003eACTIVE,LEFT\u003eACTIVE"
  }
 }

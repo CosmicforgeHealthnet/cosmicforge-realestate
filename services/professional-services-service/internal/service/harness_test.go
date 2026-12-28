@@ -77,6 +77,17 @@ func newWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
 func (w *world) verify(c domaintest.Call) (int, any) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if strings.HasSuffix(c.Path, "/financial-attestations") {
+		v := w.cases[c.Body["verification_id"].(string)]
+		if v == nil || v.status != "VERIFIED" {
+			return 409, nil
+		}
+		out := map[string]any{"state": "ATTESTED", "expires_at": v.expires}
+		if c.Body["beneficiary_ref"] != nil {
+			out["payout_account_id"] = ids.New()
+		}
+		return 200, out
+	}
 	parts := strings.Split(strings.TrimPrefix(c.Path, "/internal/v1/verifications"), "/")
 	if len(parts) < 2 {
 		for id, v := range w.cases { // idempotent create

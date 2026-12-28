@@ -690,3 +690,22 @@ func (m *Module) Sweep(c *core.C) error {
 		return nil
 	})
 }
+
+// Leave reserves approved absence; a confirmed appointment in that period
+// must be moved first.
+func (m *Module) Leave(c *core.C, account ids.ID, from, to time.Time) (ids.ID, error) {
+	b, err := core.Insert(c, "bookings", Booking{Base: c.New("PROPOSED"), AccountID: account, Kind: "LEAVE", Mode: "REMOTE", Title: "Leave", StartsAt: from, EndsAt: to, Timezone: "UTC", ResourceIDs: []ids.ID{}})
+	if err == nil {
+		b, err = m.move(c, b, "CONFIRMED", nil)
+	}
+	return b.ID, err
+}
+
+// EndLeave frees reserved absence.
+func (m *Module) EndLeave(c *core.C, id ids.ID) error {
+	b, err := core.One[Booking](c, "booking", `bookings WHERE id=$1 AND kind='LEAVE' FOR UPDATE`, id)
+	if err == nil {
+		_, err = m.move(c, b, "CANCELLED", core.Set{"reason": "Leave cancelled"})
+	}
+	return err
+}

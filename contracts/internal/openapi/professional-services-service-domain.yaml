@@ -787,6 +787,867 @@
         }
       }
     },
+    "/internal/v1/professionals/charges/{id}/answer": {
+      "post": {
+        "summary": "Approve or decline one exact charge; approval pays nothing",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_charges_id_answer",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "approve": {
+                    "nullable": true,
+                    "type": "boolean"
+                  },
+                  "digest": {
+                    "maxLength": 64,
+                    "minLength": 64,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "digest",
+                  "approve"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/charges/{id}/dispute": {
+      "post": {
+        "summary": "Dispute a charge, or withdraw the dispute",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_charges_id_dispute",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "open": {
+                    "nullable": true,
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "maxLength": 2000,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "open",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/charges/{id}/payment": {
+      "post": {
+        "summary": "Report the collection; amounts are read from Payment",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_charges_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "allocation_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "type": "string"
+                        },
+                        "authority_until": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "dispute": {
+                          "type": "string"
+                        },
+                        "disputed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "due_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "line_state": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "net_minor": {
+                          "type": "integer"
+                        },
+                        "paid_out_minor": {
+                          "type": "integer"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "released_minor": {
+                          "type": "integer"
+                        },
+                        "reserved_minor": {
+                          "type": "integer"
+                        },
+                        "sequence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allocation_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "intent_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "PENDING",
+                      "UNKNOWN",
+                      "ALLOCATED",
+                      "FAILED",
+                      "REVERSED"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "intent_id",
+                  "outcome"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/charges/{id}/payment-terms": {
+      "post": {
+        "summary": "Exact terms to collect an approved charge",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_charges_id_payment_terms",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "agreement_digest": {
+                          "type": "string"
+                        },
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "authority_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "charge_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "component": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "invoice_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "invoice_number": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/charges/{id}/refunds": {
+      "post": {
+        "summary": "Tell a professional about a refund; its facts are read from Payment",
+        "tags": [
+          "Invoices and payments"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_charges_id_refunds",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "charge_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service, payment-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "refund_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "refund_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/credential-conflicts": {
       "get": {
         "summary": "Open licence conflicts found by migration or verification",
@@ -1447,6 +2308,164 @@
         }
       }
     },
+    "/internal/v1/professionals/external-payments/{id}/confirm": {
+      "post": {
+        "summary": "Confirm or reject a payment recorded as made elsewhere",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_external_payments_id_confirm",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "charge_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "paid_on": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "recorded_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "sha256": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "approve": {
+                    "nullable": true,
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "approve"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/holds": {
       "post": {
         "summary": "Place a hold by decision",
@@ -1801,6 +2820,516 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/professionals/invoices/{id}": {
+      "get": {
+        "summary": "One issued invoice with its charges",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_invoices_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "charges": {
+                          "items": {
+                            "properties": {
+                              "allocation_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "approved_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "approved_by": {
+                                "type": "string"
+                              },
+                              "authority_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "checked_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "component": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "dispute": {
+                                "type": "string"
+                              },
+                              "disputed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "due_on": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "intent_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "invoice_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "line_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "line_state": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "net_minor": {
+                                "type": "integer"
+                              },
+                              "paid_out_minor": {
+                                "type": "integer"
+                              },
+                              "payee_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "refunded_minor": {
+                                "type": "integer"
+                              },
+                              "released_minor": {
+                                "type": "integer"
+                              },
+                              "reserved_minor": {
+                                "type": "integer"
+                              },
+                              "sequence": {
+                                "type": "integer"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "client_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "credit_notes": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "charge_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "created_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "invoice_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issued_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "issued_by": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "number": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "refund_needed": {
+                                "type": "boolean"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "credited_minor": {
+                          "type": "integer"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "expense_minor": {
+                          "type": "integer"
+                        },
+                        "external_payments": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "charge_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "decided_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "decided_by": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "media_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "method": {
+                                "type": "string"
+                              },
+                              "paid_on": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "recorded_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "fee_minor": {
+                          "type": "integer"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "instalments": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "due_on": {
+                                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                "type": "string"
+                              },
+                              "label": {
+                                "maxLength": 120,
+                                "minLength": 2,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "amount_minor",
+                              "due_on"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "issued_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "issued_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "lines": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "maximum": 1000000000000000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "component": {
+                                "enum": [
+                                  "RETAINER",
+                                  "APPOINTMENT",
+                                  "MILESTONE",
+                                  "REPORT",
+                                  "VISIT",
+                                  "EXPENSE"
+                                ],
+                                "type": "string"
+                              },
+                              "description": {
+                                "maxLength": 300,
+                                "minLength": 3,
+                                "type": "string"
+                              },
+                              "entry_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "tax_bps": {
+                                "maximum": 5000,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "tax_code": {
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "type": "string"
+                              },
+                              "tax_minor": {
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "description",
+                              "component"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "notes": {
+                          "type": "string"
+                        },
+                        "number": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunds": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "charge_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "checked_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "tax_minor": {
+                          "type": "integer"
+                        },
+                        "total_minor": {
+                          "type": "integer"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/internal/v1/professionals/mandates": {
@@ -3004,6 +4533,246 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/mandates/{id}/invoices": {
+      "get": {
+        "summary": "Issued invoices of a mandate",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_mandates_id_invoices",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "client_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "created_by": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "credited_minor": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "expense_minor": {
+                                "type": "integer"
+                              },
+                              "fee_minor": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "instalments": {
+                                "items": {
+                                  "properties": {
+                                    "amount_minor": {
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "due_on": {
+                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "maxLength": 120,
+                                      "minLength": 2,
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "amount_minor",
+                                    "due_on"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "issued_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "issued_by": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "lines": {
+                                "items": {
+                                  "properties": {
+                                    "amount_minor": {
+                                      "maximum": 1000000000000000,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "component": {
+                                      "enum": [
+                                        "RETAINER",
+                                        "APPOINTMENT",
+                                        "MILESTONE",
+                                        "REPORT",
+                                        "VISIT",
+                                        "EXPENSE"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "maxLength": 300,
+                                      "minLength": 3,
+                                      "type": "string"
+                                    },
+                                    "entry_id": {
+                                      "format": "uuid",
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "tax_bps": {
+                                      "maximum": 5000,
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "tax_code": {
+                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                      "type": "string"
+                                    },
+                                    "tax_minor": {
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "description",
+                                    "component"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "tax_minor": {
+                                "type": "integer"
+                              },
+                              "total_minor": {
+                                "type": "integer"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
             }
           }
         ]
@@ -4214,6 +5983,162 @@
           },
           {
             "name": "update_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/payouts/{id}": {
+      "get": {
+        "summary": "The approved payout, for Payment's withdrawal approval",
+        "tags": [
+          "Invoices and payments"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_payouts_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "approval_chain_ref": {
+                          "type": "string"
+                        },
+                        "approval_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approved_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "approvers": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "branch_project_ref": {
+                          "type": "string"
+                        },
+                        "charge_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "checked_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "payee_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "payout_account_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "payout_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "provider_state": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "requested_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "wallet_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "work_mandate_ref": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {

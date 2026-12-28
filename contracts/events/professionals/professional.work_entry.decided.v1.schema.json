@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.work_entry.decided.v1.schema.json",
+  "title": "professional.work_entry.decided.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.work_entry.decided.v1. Aggregate: work_entry.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.work_entry.decided.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "work_entry"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "entry_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "entry_id",
+        "kind",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}
