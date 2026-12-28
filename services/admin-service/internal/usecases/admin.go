@@ -91,6 +91,8 @@ type Deps struct {
 	// policy authoring (fail closed).
 	Payment       *httpx.Client
 	Notifications *httpx.Client
+	// Services are signed clients of every service administration covers.
+	Services map[platform.Service]*httpx.Client
 	// SweepEvery is the worker reconciliation interval (default 1 minute).
 	SweepEvery time.Duration
 }
@@ -104,6 +106,7 @@ type svc struct {
 func New(rt *domainkit.Runtime) domainkit.App {
 	d := Deps{Subjects: map[platform.Service]*httpx.Client{}}
 	if l := rt.Cfg.Loader; l != nil && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
+		d.Services = serviceClients(rt)
 		for svc, key := range map[platform.Service]string{platform.ArtisanService: "ARTISAN_SERVICE_URL", platform.PropertyManagerService: "PROPERTY_MANAGER_SERVICE_URL", platform.ProfessionalServicesService: "PROFESSIONAL_SERVICES_SERVICE_URL"} {
 			if url := l.String(key, ""); url != "" {
 				if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: url, Audience: string(svc), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 3}); err == nil {
@@ -143,11 +146,13 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		// Admin roles are never self-granted: bootstrap grants or a
 		// supervisor grant with MFA only.
 		rt.Accounts.DefaultRoles = nil
+		rt.Accounts.NoAdministration = true
 	}
 	return domainkit.App{
 		Actor: func(r chi.Router) {
 			r.Post("/mfa/enrol", s.mfaEnrol)
 			r.Post("/mfa/confirm", s.mfaConfirm)
+			s.administration(r)
 			r.Group(func(r chi.Router) {
 				r.Use(domainkit.RequireRole(RoleReviewer, RoleSupervisor))
 				r.Get("/cases", s.listCases)
@@ -211,7 +216,6 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/restrictions/{id}/approve", s.approveRestriction)
 				r.Post("/restrictions/{id}/reject", s.rejectRestriction)
 				r.Post("/restrictions/{id}/lift", s.liftRestriction)
-				r.Post("/accounts/{id}/roles", s.grantRoles)
 				r.Post("/professional-services/credential-conflicts/{id}/resolve", s.decideProfessionals)
 				r.Post("/professional-services/institutions/{id}/decision", s.decideProfessionals)
 				r.Post("/professional-services/learning/courses/{id}/accreditation", s.decideProfessionals)

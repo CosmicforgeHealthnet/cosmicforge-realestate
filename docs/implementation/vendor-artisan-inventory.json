@@ -13,17 +13,17 @@
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
-      "admin-service": 16,
+      "admin-service": 18,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 22,
+      "marketplace-service": 23,
       "media-document-service": 3,
       "notification-service": 18,
       "payment-service": 15,
-      "professional-services-service": 24,
-      "property-manager-service": 26,
+      "professional-services-service": 25,
+      "property-manager-service": 27,
       "property-operations-service": 10,
-      "vendor-artisan-service": 210,
+      "vendor-artisan-service": 211,
       "verification-service": 5
     }
   },
@@ -1051,6 +1051,14 @@
       {
         "file": "00016_passwordless.sql",
         "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3"
+      },
+      {
+        "file": "00017_platform_hold.sql",
+        "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
+      },
+      {
+        "file": "00018_administration.sql",
+        "sha256_lf": "103e0a4114ae610f0aaa0a4e563c9d1a49b34218a4032ea9a0eebff8dda2603d"
       }
     ],
     "business-operations-service": [
@@ -1541,6 +1549,10 @@
       {
         "file": "00022_passwordless.sql",
         "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3"
+      },
+      {
+        "file": "00023_platform_hold.sql",
+        "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
       }
     ],
     "media-document-service": [
@@ -1789,6 +1801,10 @@
       {
         "file": "00024_passwordless.sql",
         "sha256_lf": "9bcb502afd2a8caf0ffbdec00f3ccedb4612340f9fab4b9c91765fb74f51ab6c"
+      },
+      {
+        "file": "00025_platform_hold.sql",
+        "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
       }
     ],
     "property-manager-service": [
@@ -1895,6 +1911,10 @@
       {
         "file": "00026_phone_sign_in.sql",
         "sha256_lf": "ff23960803663c160dd9edd65b17791ba660a2464a22812ddabd45fab0d30316"
+      },
+      {
+        "file": "00027_platform_hold.sql",
+        "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2"
       }
     ],
     "property-operations-service": [
@@ -3470,6 +3490,13 @@
         "sha256_lf": "96412c13acb725f966f844c98c61f1d36a1d7cc2cd708b5b561e04a5ae91d6f3",
         "tables_introduced": [
           "sign_in_codes"
+        ]
+      },
+      {
+        "file": "00211_platform_hold.sql",
+        "sha256_lf": "1729338f0842e6e6e9a5bf29176e1bd0d889a22c393e8968dcdd3b0eaa9021a2",
+        "tables_introduced": [
+          "account_platform_decisions"
         ]
       }
     ],

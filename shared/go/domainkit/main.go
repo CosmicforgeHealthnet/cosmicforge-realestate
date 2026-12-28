@@ -79,6 +79,9 @@ func (rt *Runtime) Handler(app App) http.Handler {
 	if rt.Cfg.Identity != nil && rt.Cfg.Identity.Verifier != nil {
 		own := oversight.Source{Pool: rt.Pool, Views: []oversight.View{oversight.Trail(), oversight.Deliveries()}}
 		oversight.Mount(r, rt.Cfg.Identity.Verifier, append([]oversight.Source{own}, app.Oversight...)...)
+		if rt.Accounts != nil && !rt.Accounts.NoAdministration {
+			rt.Accounts.administration(r)
+		}
 	}
 	if app.ActorAlias == "" {
 		return r

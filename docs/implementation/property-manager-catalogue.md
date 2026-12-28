@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-83 tables across 26 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+84 tables across 27 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-71 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+72 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id

@@ -39,6 +39,9 @@ type Accounts struct {
 	// ExternalRoutes means the domain serves its own account routes
 	// (register, sign-in, refresh, /me, logout); the shared routes are then not mounted. The zero value keeps the shared routes.
 	ExternalRoutes bool
+	// NoAdministration means platform administration decides about these
+	// accounts elsewhere.
+	NoAdministration bool
 	// OwnEmail means the domain mounts /auth/otp/verify itself, handing codes
 	// of the shared routes to SignIn, and has its own way to change an email
 	// address; /auth/contact then confirms phone numbers only.
@@ -140,7 +143,9 @@ func (a *Accounts) SetStatus(ctx context.Context, tx pgx.Tx, id ids.ID, status s
 	if status != "ACTIVE" && status != "SUSPENDED" {
 		return apperrors.InvalidRequest("Unsupported account status.")
 	}
-	tag, err := tx.Exec(ctx, `UPDATE domain_accounts SET status=$2,version=version+1,updated_at=now() WHERE id=$1`, id, status)
+	// While platform administration holds the account, this decides only what
+	// the account returns to.
+	tag, err := tx.Exec(ctx, `UPDATE domain_accounts SET status=CASE WHEN held_status IS NULL THEN $2 ELSE status END,held_status=CASE WHEN held_status IS NULL THEN NULL ELSE $2 END,version=version+1,updated_at=now() WHERE id=$1`, id, status)
 	if err != nil {
 		return err
 	}

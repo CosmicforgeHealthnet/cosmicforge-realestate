@@ -97,6 +97,8 @@ func NewRouter(cfg Config) http.Handler {
 		r.With(serviceauth.Require(pol, CapRecipients)).Put("/recipients/{recipient_domain}/{recipient_id}/preferences", h.putPreferencesInternal)
 		r.With(serviceauth.Require(pol, CapTemplatesWrite)).Post("/templates", h.createTemplate)
 		r.With(serviceauth.Require(pol, CapTemplatesRead)).Get("/templates/{template_key}", h.listTemplates)
+		r.With(serviceauth.Require(pol, CapTemplatesWrite)).Post("/templates/{template_id}/retire", h.administer("notification.template_retire", "template_id", h.svc.RetireTemplateTx))
+		r.With(serviceauth.Require(pol, CapTemplatesWrite)).Post("/deliveries/{delivery_id}/retry", h.administer("notification.delivery_retry", "delivery_id", h.svc.RetryDeliveryTx))
 	})
 	r.Route("/api/v1/notifications", func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderServiceAuthorization),
@@ -353,6 +355,25 @@ func (h *handler) createTemplate(w http.ResponseWriter, r *http.Request) {
 		}
 		return result(http.StatusCreated, v, "notification_template", v.TemplateID)
 	})
+}
+
+// administer runs one action of a named administrator on one record.
+func (h *handler) administer(scope, param string, act func(context.Context, pgx.Tx, usecases.Principal, ids.ID, usecases.AdministrationReason) (usecases.Administered, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := ids.ParseV7(chi.URLParam(r, param))
+		if err != nil {
+			httpx.WriteError(w, r, apperrors.InvalidRequest("A valid identifier is required."))
+			return
+		}
+		var b usecases.AdministrationReason
+		h.command(w, r, scope, &b, nil, func(ctx context.Context, tx pgx.Tx) (idempotency.Result, error) {
+			v, err := act(ctx, tx, usecases.PrincipalFrom(ctx), id, b)
+			if err != nil {
+				return idempotency.Result{}, err
+			}
+			return result(http.StatusOK, v, "notification_administration", v.ID)
+		})
+	}
 }
 
 func (h *handler) listTemplates(w http.ResponseWriter, r *http.Request) {

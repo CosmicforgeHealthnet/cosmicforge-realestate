@@ -354,8 +354,10 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			// Test bootstrap of admin identities only (roles granted at
 			// registration); every financial-policy action goes through the
 			// Admin API with maker-checker and MFA.
-			"BOOTSTRAP_ROLE_GRANTS", "supervisor@admin.cross=SUPERVISOR,reviewer@admin.cross=REVIEWER,policy-author@admin.cross=FINANCE_POLICY_AUTHOR,policy-approver@admin.cross=FINANCE_POLICY_APPROVER,policy-approver2@admin.cross=FINANCE_POLICY_APPROVER|FINANCE_POLICY_AUTHOR",
+			"BOOTSTRAP_ROLE_GRANTS", "supervisor@admin.cross=SUPERVISOR,reviewer@admin.cross=REVIEWER,policy-author@admin.cross=FINANCE_POLICY_AUTHOR,policy-approver@admin.cross=FINANCE_POLICY_APPROVER,policy-approver2@admin.cross=FINANCE_POLICY_APPROVER|FINANCE_POLICY_AUTHOR,platform1@admin.cross=PLATFORM_ADMIN,platform2@admin.cross=PLATFORM_ADMIN,fraud1@admin.cross=FRAUD_ANALYST,fraud2@admin.cross=FRAUD_ANALYST,fraud3@admin.cross=FRAUD_ANALYST,support@admin.cross=SUPPORT",
 			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "FINANCIAL_POLICY_SWEEP_INTERVAL", "1s",
+			"MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
+			"PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService], "BUSINESS_OPERATIONS_SERVICE_URL", p.internal[platform.BusinessOperationsService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
 	}
 	if withOwner {

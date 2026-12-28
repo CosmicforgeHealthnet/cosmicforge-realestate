@@ -156,39 +156,6 @@ type rolesInput struct {
 	Reason string   `json:"reason"`
 }
 
-func (s *svc) grantRoles(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r, "id")
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	var in rolesInput
-	pre := func(ctx context.Context) error {
-		for _, role := range in.Roles {
-			if !slices.Contains(grantableRoles, role) {
-				return apperrors.InvalidRequest("Only REVIEWER, SUPERVISOR, FINANCE_POLICY_AUTHOR and FINANCE_POLICY_APPROVER can be granted.")
-			}
-		}
-		if len(strings.TrimSpace(in.Reason)) < 5 {
-			return apperrors.InvalidRequest("A reason is required.")
-		}
-		if id == domainkit.ActorID(ctx) {
-			return apperrors.PermissionDenied("Supervisors cannot change their own roles.")
-		}
-		return s.stepUp(ctx, r)
-	}
-	s.rt.CommandWithPre(w, r, "account.roles", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		roles := slices.Compact(slices.Sorted(slices.Values(in.Roles)))
-		if roles == nil {
-			roles = []string{}
-		}
-		if err := s.rt.Accounts.GrantRoles(ctx, tx, id, roles); err != nil {
-			return domainkit.Change{}, err
-		}
-		return domainkit.Change{Body: map[string]any{"account_id": id, "roles": roles}, Audit: &audit.Event{Action: "account.roles_granted", TargetType: "account", TargetID: id, Changes: map[string]any{"roles": roles}, Metadata: map[string]any{"reason": in.Reason}}}, nil
-	})
-}
-
 // --- Restrictions -----------------------------------------------------------
 
 // Restriction suspends an account in the domain service that owns it.

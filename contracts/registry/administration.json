@@ -1,0 +1,2499 @@
+{
+  "operations": [
+    {
+      "id": "owners.account.view",
+      "module": "owners",
+      "title": "An owner's account and its history",
+      "kind": "READ",
+      "permission": "owners.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/owners/{id}",
+      "target": "/internal/v1/owner/accounts/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.account.restrict",
+      "module": "owners",
+      "title": "Restrict an owner's account",
+      "kind": "ACTION",
+      "permission": "owners.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/restrict",
+      "target": "/internal/v1/owner/accounts/{id}/restrict",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.account.suspend",
+      "module": "owners",
+      "title": "Suspend an owner's account and end its sessions",
+      "kind": "ACTION",
+      "permission": "owners.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/suspend",
+      "target": "/internal/v1/owner/accounts/{id}/suspend",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.account.reinstate",
+      "module": "owners",
+      "title": "Reinstate an owner's account",
+      "kind": "ACTION",
+      "permission": "owners.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/reinstate",
+      "target": "/internal/v1/owner/accounts/{id}/reinstate",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.sessions.revoke",
+      "module": "owners",
+      "title": "Sign an owner out everywhere",
+      "kind": "ACTION",
+      "permission": "owners.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/sessions/revoke",
+      "target": "/internal/v1/owner/accounts/{id}/sessions/revoke",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.assistance.view",
+      "module": "owners",
+      "title": "Assistance an owner has agreed to",
+      "kind": "READ",
+      "permission": "owners.assist",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/owners/{id}/assistance",
+      "target": "/internal/v1/owner/admin/accounts/{id}/assistance",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.assistance.record",
+      "module": "owners",
+      "title": "Record assistance given to an owner",
+      "kind": "ACTION",
+      "permission": "owners.assist",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/assisted-activities",
+      "target": "/internal/v1/owner/admin/accounts/{id}/assisted-activities",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "owners.assistance.property",
+      "module": "owners",
+      "title": "Draft a property for an owner who asked for help",
+      "kind": "ACTION",
+      "permission": "owners.assist",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/owners/{id}/assisted-properties",
+      "target": "/internal/v1/owner/admin/accounts/{id}/assisted-properties",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "companies.decide",
+      "module": "companies",
+      "title": "Restrict, suspend or release a company",
+      "kind": "ACTION",
+      "permission": "companies.enforce",
+      "service": "business-operations-service",
+      "method": "POST",
+      "path": "/companies/{id}/decisions",
+      "target": "/internal/v1/business-supply/platform/organisations/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.restrict",
+      "module": "properties",
+      "title": "Restrict an owner's property",
+      "kind": "ACTION",
+      "permission": "properties.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/properties/{id}/restrict",
+      "target": "/internal/v1/owner/properties/{id}/restrict",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.release",
+      "module": "properties",
+      "title": "Lift the restriction of an owner's property",
+      "kind": "ACTION",
+      "permission": "properties.enforce",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/properties/{id}/lift-restriction",
+      "target": "/internal/v1/owner/properties/{id}/lift-restriction",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "listings.owner.decide",
+      "module": "listings",
+      "title": "Pause, withdraw or release an owner's listing",
+      "kind": "ACTION",
+      "permission": "listings.moderate",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/listings/owners/{id}/decisions",
+      "target": "/internal/v1/owner/listings/{id}/moderation",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "listings.company.decide",
+      "module": "listings",
+      "title": "Pause, withdraw or release a company's listing",
+      "kind": "ACTION",
+      "permission": "listings.moderate",
+      "service": "business-operations-service",
+      "method": "POST",
+      "path": "/companies/{id}/listings/{listing_id}/decisions",
+      "target": "/internal/v1/business-supply/platform/organisations/{id}/listings/{listing_id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "verification.queue",
+      "module": "verification",
+      "title": "Verifications that need a person",
+      "kind": "READ",
+      "permission": "verification.read",
+      "service": "verification-service",
+      "method": "GET",
+      "path": "/verifications/reviews",
+      "target": "/internal/v1/manual-reviews",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "verification.assign",
+      "module": "verification",
+      "title": "Take a verification for review",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/verifications/{id}/assign",
+      "target": "/internal/v1/verifications/{id}/manual-review/assign",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "verification.decide",
+      "module": "verification",
+      "title": "Decide a verification",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/verifications/{id}/decision",
+      "target": "/internal/v1/verifications/{id}/manual-review/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "verification.expire",
+      "module": "verification",
+      "title": "End a verification that is no longer true",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/verifications/{id}/expire",
+      "target": "/internal/v1/verifications/{id}/expire",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "documents.view",
+      "module": "documents",
+      "title": "A document's record",
+      "kind": "READ",
+      "permission": "documents.read",
+      "service": "media-document-service",
+      "method": "GET",
+      "path": "/documents/{id}",
+      "target": "/internal/v1/media/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "documents.open",
+      "module": "documents",
+      "title": "A short-lived link to a document",
+      "kind": "ACTION",
+      "permission": "documents.open",
+      "service": "media-document-service",
+      "method": "POST",
+      "path": "/documents/{id}/link",
+      "target": "/internal/v1/media/{id}/download-url",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "documents.access",
+      "module": "documents",
+      "title": "Change who may open a document",
+      "kind": "ACTION",
+      "permission": "documents.manage",
+      "service": "media-document-service",
+      "method": "PUT",
+      "path": "/documents/{id}/access",
+      "target": "/internal/v1/media/{id}/access-policy",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "documents.hold",
+      "module": "documents",
+      "title": "Keep a document for a case, or end that",
+      "kind": "ACTION",
+      "permission": "documents.manage",
+      "service": "media-document-service",
+      "method": "POST",
+      "path": "/documents/{id}/holds",
+      "target": "/internal/v1/media/{id}/case-holds",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "documents.delete",
+      "module": "documents",
+      "title": "Delete a document whose retention allows it",
+      "kind": "ACTION",
+      "permission": "documents.manage",
+      "service": "media-document-service",
+      "method": "POST",
+      "path": "/documents/{id}/deletion",
+      "target": "/internal/v1/media/{id}/deletion",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.account.decide",
+      "module": "managers",
+      "title": "Suspend, reinstate or sign out a property manager",
+      "kind": "ACTION",
+      "permission": "managers.enforce",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/accounts/{id}/decisions",
+      "target": "/internal/v1/account-administration/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.complaints.queue",
+      "module": "managers",
+      "title": "Complaints about managers that need a decision",
+      "kind": "READ",
+      "permission": "managers.read",
+      "service": "property-manager-service",
+      "method": "GET",
+      "path": "/managers/complaints",
+      "target": "/internal/v1/admin/manager-complaints",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.complaints.decide",
+      "module": "disputes",
+      "title": "Decide a complaint about a manager",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/complaints/{id}/decision",
+      "target": "/internal/v1/admin/manager-complaints/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.complaints.appeal",
+      "module": "disputes",
+      "title": "Decide the appeal of a complaint",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/complaints/{id}/appeal-decision",
+      "target": "/internal/v1/admin/manager-complaints/{id}/appeal-decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.ratings.hide",
+      "module": "listings",
+      "title": "Hide a rating that breaks the rules",
+      "kind": "ACTION",
+      "permission": "listings.moderate",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/ratings/{id}/hide",
+      "target": "/internal/v1/admin/manager-ratings/{id}/hide",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.privacy.decide",
+      "module": "privacy",
+      "title": "Decide a manager's privacy request",
+      "kind": "ACTION",
+      "permission": "privacy.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/privacy-requests/{id}/decision",
+      "target": "/internal/v1/admin/privacy-requests/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.fees.remedy",
+      "module": "disputes",
+      "title": "Waive, hold or release a disputed fee",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/fees/{id}/remedy",
+      "target": "/internal/v1/fee-obligations/{id}/remedy",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.payouts.queue",
+      "module": "payments",
+      "title": "Manager payouts waiting for a decision",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "property-manager-service",
+      "method": "GET",
+      "path": "/managers/payouts",
+      "target": "/internal/v1/fee-payouts",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.holds.place",
+      "module": "privacy",
+      "title": "Keep a manager's records for a legal matter",
+      "kind": "ACTION",
+      "permission": "privacy.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/legal-holds",
+      "target": "/internal/v1/legal-holds",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "managers.holds.release",
+      "module": "privacy",
+      "title": "End a legal hold",
+      "kind": "ACTION",
+      "permission": "privacy.decide",
+      "service": "property-manager-service",
+      "method": "POST",
+      "path": "/managers/legal-holds/{id}/release",
+      "target": "/internal/v1/legal-holds/{id}/release",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.account.decide",
+      "module": "marketplace",
+      "title": "Suspend, reinstate or sign out a customer",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/accounts/{id}/decisions",
+      "target": "/internal/v1/account-administration/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "providers.account.decide",
+      "module": "providers",
+      "title": "Suspend, reinstate or sign out a vendor or artisan",
+      "kind": "ACTION",
+      "permission": "providers.enforce",
+      "service": "artisan-service",
+      "method": "POST",
+      "path": "/providers/accounts/{id}/decisions",
+      "target": "/internal/v1/account-administration/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "professionals.account.decide",
+      "module": "professionals",
+      "title": "Suspend, reinstate or sign out a professional",
+      "kind": "ACTION",
+      "permission": "professionals.enforce",
+      "service": "professional-services-service",
+      "method": "POST",
+      "path": "/professionals/accounts/{id}/decisions",
+      "target": "/internal/v1/account-administration/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.queue",
+      "module": "disputes",
+      "title": "Owner disputes, urgent first",
+      "kind": "READ",
+      "permission": "disputes.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/disputes",
+      "target": "/internal/v1/owner/admin/disputes",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.view",
+      "module": "disputes",
+      "title": "A dispute with its evidence",
+      "kind": "READ",
+      "permission": "disputes.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/disputes/{id}",
+      "target": "/internal/v1/owner/admin/disputes/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.decide",
+      "module": "disputes",
+      "title": "Review, resolve or reject a dispute",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/disputes/{id}/status",
+      "target": "/internal/v1/owner/admin/disputes/{id}/status",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.damage",
+      "module": "disputes",
+      "title": "Decide a disputed damage claim",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/disputes/damage-claims/{id}/resolution",
+      "target": "/internal/v1/owner/admin/damage-claims/{id}/resolution",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.maintenance",
+      "module": "disputes",
+      "title": "Decide a disputed maintenance job",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/disputes/maintenance/{id}/resolution",
+      "target": "/internal/v1/owner/admin/maintenance/{id}/resolution",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "disputes.deposit",
+      "module": "disputes",
+      "title": "Decide a disputed deposit",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/disputes/deposits/{id}/resolution",
+      "target": "/internal/v1/owner/admin/tenancies/{id}/deposit/resolution",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "privacy.queue",
+      "module": "privacy",
+      "title": "Owners' privacy requests by due date",
+      "kind": "READ",
+      "permission": "privacy.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/privacy-requests",
+      "target": "/internal/v1/owner/admin/privacy-requests",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "privacy.decide",
+      "module": "privacy",
+      "title": "Decide an owner's privacy request",
+      "kind": "ACTION",
+      "permission": "privacy.decide",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/privacy-requests/{id}/decision",
+      "target": "/internal/v1/owner/admin/privacy-requests/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.refund.view",
+      "module": "payments",
+      "title": "A refund",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/refunds/{id}",
+      "target": "/internal/v1/refunds/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.refund.create",
+      "module": "payments",
+      "title": "Refund a payer",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/refunds",
+      "target": "/internal/v1/refunds",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.refund.submit",
+      "module": "payments",
+      "title": "Send an approved refund to the provider",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/refunds/{id}/submit",
+      "target": "/internal/v1/refunds/{id}/submit",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "payments.refund.check",
+      "module": "payments",
+      "title": "Ask the provider about a refund again",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/refunds/{id}/check",
+      "target": "/internal/v1/refunds/{id}/resolve",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "payments.refund.cancel",
+      "module": "payments",
+      "title": "Cancel a refund that was not sent",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/refunds/{id}/cancel",
+      "target": "/internal/v1/refunds/{id}/cancel",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.reversal.create",
+      "module": "payments",
+      "title": "Record that a collection was reversed",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/reversals",
+      "target": "/internal/v1/collection-reversals",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.payout.view",
+      "module": "payments",
+      "title": "A payout",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/payouts/{id}",
+      "target": "/internal/v1/withdrawals/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.payout.check",
+      "module": "payments",
+      "title": "Ask the provider about a payout again",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/payouts/{id}/check",
+      "target": "/internal/v1/withdrawals/{id}/resolve",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "payments.destination.revoke",
+      "module": "payments",
+      "title": "Stop payouts to a destination",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/payout-destinations/{id}/revoke",
+      "target": "/internal/v1/payout-destination-versions/{id}/revoke",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.view",
+      "module": "payments",
+      "title": "A financial case",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/cases/{id}",
+      "target": "/internal/v1/financial-cases/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.facts",
+      "module": "payments",
+      "title": "What is recorded about a financial case",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/cases/{id}/facts",
+      "target": "/internal/v1/financial-cases/{id}/facts",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.open",
+      "module": "payments",
+      "title": "Open a financial case",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/cases",
+      "target": "/internal/v1/financial-cases",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.fact",
+      "module": "payments",
+      "title": "Record a review of a financial case",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/cases/facts",
+      "target": "/internal/v1/financial-case-facts",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.decide",
+      "module": "payments",
+      "title": "Decide a financial case",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/cases/decisions",
+      "target": "/internal/v1/financial-case-decisions",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.case.override",
+      "module": "payments",
+      "title": "Allow a late review of a financial case",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/cases/overrides",
+      "target": "/internal/v1/financial-case-overrides",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.wallet.state",
+      "module": "payments",
+      "title": "Restrict, close or reopen a wallet",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "PUT",
+      "path": "/payments/wallets/{id}/state",
+      "target": "/internal/v1/wallets/{id}/state",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.identity.state",
+      "module": "payments",
+      "title": "Restrict, close or reopen a financial identity",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "PUT",
+      "path": "/payments/identities/{id}/state",
+      "target": "/internal/v1/financial-identities/{id}/state",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.transfers.policy",
+      "module": "payments",
+      "title": "Set the limits of wallet transfers",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/transfer-policies",
+      "target": "/internal/v1/wallet-transfer-policies",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.capability.evidence",
+      "module": "payments",
+      "title": "Record evidence that a money service may be used",
+      "kind": "ACTION",
+      "permission": "payments.operate",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/capability-evidence",
+      "target": "/internal/v1/financial-capability-evidence",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.run",
+      "module": "payments",
+      "title": "Compare the books with a provider",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/reconciliation-runs",
+      "target": "/internal/v1/reconciliation-runs",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.provider",
+      "module": "payments",
+      "title": "Read a provider account again",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/provider-accounts/{id}/reconcile",
+      "target": "/internal/v1/provider-accounts/{id}/reconcile",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "payments.reconcile.settlement",
+      "module": "payments",
+      "title": "Read one provider settlement",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/provider-accounts/{id}/settlements",
+      "target": "/internal/v1/provider-accounts/{id}/settlements",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.resolve",
+      "module": "payments",
+      "title": "Close a reconciliation finding",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/reconciliation-resolutions",
+      "target": "/internal/v1/reconciliation-resolutions",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.credit",
+      "module": "payments",
+      "title": "Assign money that arrived without a payer",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/unmatched-credits/{id}/resolve",
+      "target": "/internal/v1/unmatched-dva-credits/{id}/resolve",
+      "two_people": true,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.coverage",
+      "module": "payments",
+      "title": "Whether held money is covered",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/pools/{id}/coverage",
+      "target": "/internal/v1/custody-pools/{id}/coverage",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.message",
+      "module": "payments",
+      "title": "Process a provider message again",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/provider-inbox/{id}/replay",
+      "target": "/internal/v1/provider-inbox/{id}/replay",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.reconcile.readback",
+      "module": "payments",
+      "title": "Ask the provider for an outcome again",
+      "kind": "ACTION",
+      "permission": "payments.reconcile",
+      "service": "payment-service",
+      "method": "POST",
+      "path": "/payments/provider-readbacks/{id}/replay",
+      "target": "/internal/v1/readback-jobs/{id}/replay",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "payments.metrics",
+      "module": "payments",
+      "title": "Totals of the payment service",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "payment-service",
+      "method": "GET",
+      "path": "/payments/metrics",
+      "target": "/internal/v1/financial-metrics",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.owner.issues",
+      "module": "operations",
+      "title": "Owner events and references that need attention",
+      "kind": "READ",
+      "permission": "operations.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/operations/owner-events",
+      "target": "/internal/v1/owner/admin/reconciliation",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.owner.decide",
+      "module": "operations",
+      "title": "Decide an owner event that could not be processed",
+      "kind": "ACTION",
+      "permission": "operations.repair",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/operations/owner-events/{id}/decision",
+      "target": "/internal/v1/owner/admin/reconciliation/events/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "notifications.view",
+      "module": "notifications",
+      "title": "A message and its deliveries",
+      "kind": "READ",
+      "permission": "notifications.read",
+      "service": "notification-service",
+      "method": "GET",
+      "path": "/notifications/{id}",
+      "target": "/internal/v1/notifications/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "notifications.retry",
+      "module": "notifications",
+      "title": "Send a failed message again",
+      "kind": "ACTION",
+      "permission": "notifications.manage",
+      "service": "notification-service",
+      "method": "POST",
+      "path": "/notifications/deliveries/{id}/retry",
+      "target": "/internal/v1/notifications/deliveries/{id}/retry",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "notifications.templates.view",
+      "module": "notifications",
+      "title": "The versions of a message text",
+      "kind": "READ",
+      "permission": "notifications.read",
+      "service": "notification-service",
+      "method": "GET",
+      "path": "/notifications/templates/{template_key}",
+      "target": "/internal/v1/notifications/templates/{template_key}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "notifications.templates.create",
+      "module": "notifications",
+      "title": "Publish a new version of a message text",
+      "kind": "ACTION",
+      "permission": "notifications.manage",
+      "service": "notification-service",
+      "method": "POST",
+      "path": "/notifications/templates",
+      "target": "/internal/v1/notifications/templates",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "notifications.templates.retire",
+      "module": "notifications",
+      "title": "Withdraw a version of a message text",
+      "kind": "ACTION",
+      "permission": "notifications.manage",
+      "service": "notification-service",
+      "method": "POST",
+      "path": "/notifications/templates/{id}/retire",
+      "target": "/internal/v1/notifications/templates/{id}/retire",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.jurisdictions.list",
+      "module": "policies",
+      "title": "Legal rules by jurisdiction",
+      "kind": "READ",
+      "permission": "policies.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/policies/jurisdictions",
+      "target": "/internal/v1/owner/admin/jurisdiction-policies",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.jurisdictions.draft",
+      "module": "policies",
+      "title": "Draft the legal rules of a jurisdiction",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/jurisdictions",
+      "target": "/internal/v1/owner/admin/jurisdiction-policies",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.jurisdictions.approve",
+      "module": "policies",
+      "title": "Put legal rules into force",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/jurisdictions/{id}/approval",
+      "target": "/internal/v1/owner/admin/jurisdiction-policies/{id}/approval",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.jurisdictions.retire",
+      "module": "policies",
+      "title": "Retire legal rules",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/jurisdictions/{id}/retire",
+      "target": "/internal/v1/owner/admin/jurisdiction-policies/{id}/retire",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "policies.agreements.list",
+      "module": "policies",
+      "title": "Agreement templates",
+      "kind": "READ",
+      "permission": "policies.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/policies/agreement-templates",
+      "target": "/internal/v1/owner/admin/agreement-templates",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.agreements.create",
+      "module": "policies",
+      "title": "Publish an agreement template",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/agreement-templates",
+      "target": "/internal/v1/owner/admin/agreement-templates",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.agreements.retire",
+      "module": "policies",
+      "title": "Retire an agreement template",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/agreement-templates/{id}/retire",
+      "target": "/internal/v1/owner/admin/agreement-templates/{id}/retire",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "policies.notices.list",
+      "module": "policies",
+      "title": "Notice templates",
+      "kind": "READ",
+      "permission": "policies.read",
+      "service": "individual-owner-service",
+      "method": "GET",
+      "path": "/policies/notice-templates",
+      "target": "/internal/v1/owner/admin/notice-templates",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.notices.create",
+      "module": "policies",
+      "title": "Publish a notice template",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/notice-templates",
+      "target": "/internal/v1/owner/admin/notice-templates",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.notices.retire",
+      "module": "policies",
+      "title": "Retire a notice template",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "individual-owner-service",
+      "method": "POST",
+      "path": "/policies/notice-templates/{id}/retire",
+      "target": "/internal/v1/owner/admin/notice-templates/{id}/retire",
+      "two_people": false,
+      "no_body": true
+    },
+    {
+      "id": "policies.publication.list",
+      "module": "policies",
+      "title": "What a property must prove before it is published",
+      "kind": "READ",
+      "permission": "policies.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/policies/publication",
+      "target": "/internal/v1/property-operations/passports/policies",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "policies.publication.set",
+      "module": "policies",
+      "title": "Set what a property must prove before it is published",
+      "kind": "ACTION",
+      "permission": "policies.manage",
+      "service": "property-operations-service",
+      "method": "POST",
+      "path": "/policies/publication",
+      "target": "/internal/v1/property-operations/passports/policies",
+      "two_people": false,
+      "no_body": false
+    }
+  ],
+  "own": [
+    {
+      "id": "staff.list",
+      "module": "staff",
+      "title": "Administration staff",
+      "kind": "READ",
+      "permission": "staff.read",
+      "service": "",
+      "method": "GET",
+      "path": "/staff",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.view",
+      "module": "staff",
+      "title": "One member of staff and what they may do",
+      "kind": "READ",
+      "permission": "staff.read",
+      "service": "",
+      "method": "GET",
+      "path": "/staff/{id}",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.suspend",
+      "module": "staff",
+      "title": "Suspend a member of staff",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/suspend",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.reinstate",
+      "module": "staff",
+      "title": "Reinstate a member of staff",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/reinstate",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.sign_out",
+      "module": "staff",
+      "title": "Sign a member of staff out everywhere",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/sign-out",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.reset_factor",
+      "module": "staff",
+      "title": "Remove a lost second factor",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/second-factor/reset",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "staff.permission",
+      "module": "staff",
+      "title": "Allow or refuse one permission",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/permissions",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "investigations.list",
+      "module": "fraud",
+      "title": "Investigations",
+      "kind": "READ",
+      "permission": "fraud.read",
+      "service": "",
+      "method": "GET",
+      "path": "/investigations",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "investigations.view",
+      "module": "fraud",
+      "title": "An investigation and its history",
+      "kind": "READ",
+      "permission": "fraud.read",
+      "service": "",
+      "method": "GET",
+      "path": "/investigations/{id}",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "investigations.open",
+      "module": "fraud",
+      "title": "Open an investigation",
+      "kind": "ACTION",
+      "permission": "fraud.investigate",
+      "service": "",
+      "method": "POST",
+      "path": "/investigations",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "investigations.record",
+      "module": "fraud",
+      "title": "Add to an investigation",
+      "kind": "ACTION",
+      "permission": "fraud.investigate",
+      "service": "",
+      "method": "POST",
+      "path": "/investigations/{id}/entries",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "investigations.conclude",
+      "module": "fraud",
+      "title": "Conclude an investigation",
+      "kind": "ACTION",
+      "permission": "fraud.investigate",
+      "service": "",
+      "method": "POST",
+      "path": "/investigations/{id}/conclusion",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.proposals",
+      "module": "payments",
+      "title": "Money operations waiting for a second person",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "",
+      "method": "GET",
+      "path": "/money-operations",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.proposal",
+      "module": "payments",
+      "title": "A proposed money operation",
+      "kind": "READ",
+      "permission": "payments.read",
+      "service": "",
+      "method": "GET",
+      "path": "/money-operations/{id}",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.approve",
+      "module": "payments",
+      "title": "Approve a money operation and run it",
+      "kind": "ACTION",
+      "permission": "payments.approve",
+      "service": "",
+      "method": "POST",
+      "path": "/money-operations/{id}/approve",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.reject",
+      "module": "payments",
+      "title": "Reject a money operation",
+      "kind": "ACTION",
+      "permission": "payments.approve",
+      "service": "",
+      "method": "POST",
+      "path": "/money-operations/{id}/reject",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "audit.search",
+      "module": "audit",
+      "title": "What administration did",
+      "kind": "READ",
+      "permission": "audit.read",
+      "service": "",
+      "method": "GET",
+      "path": "/audit-events",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "operations.health",
+      "module": "operations",
+      "title": "Whether every service is ready",
+      "kind": "READ",
+      "permission": "operations.read",
+      "service": "",
+      "method": "GET",
+      "path": "/platform/health",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    }
+  ],
+  "permissions": [
+    "audit.read",
+    "bookings.read",
+    "companies.enforce",
+    "companies.read",
+    "disputes.decide",
+    "disputes.read",
+    "documents.manage",
+    "documents.open",
+    "documents.read",
+    "fraud.investigate",
+    "fraud.read",
+    "listings.moderate",
+    "listings.read",
+    "managers.enforce",
+    "managers.read",
+    "marketplace.enforce",
+    "marketplace.read",
+    "notifications.manage",
+    "notifications.read",
+    "operations.read",
+    "operations.repair",
+    "owners.assist",
+    "owners.enforce",
+    "owners.read",
+    "payments.approve",
+    "payments.operate",
+    "payments.read",
+    "payments.reconcile",
+    "policies.manage",
+    "policies.read",
+    "privacy.decide",
+    "privacy.read",
+    "professionals.enforce",
+    "professionals.read",
+    "projects.read",
+    "properties.enforce",
+    "properties.read",
+    "providers.enforce",
+    "providers.read",
+    "staff.manage",
+    "staff.read",
+    "verification.decide",
+    "verification.read",
+    "workforce.read"
+  ],
+  "prefix": "/api/v1/admin",
+  "roles": {
+    "COMPLIANCE_AUDITOR": [
+      "audit.read",
+      "operations.read",
+      "owners.read",
+      "companies.read",
+      "workforce.read",
+      "properties.read",
+      "listings.read",
+      "verification.read",
+      "documents.read",
+      "managers.read",
+      "providers.read",
+      "professionals.read",
+      "marketplace.read",
+      "bookings.read",
+      "projects.read",
+      "payments.read",
+      "disputes.read",
+      "fraud.read",
+      "privacy.read",
+      "policies.read",
+      "notifications.read",
+      "staff.read"
+    ],
+    "FINANCE_OPERATOR": [
+      "payments.read",
+      "payments.operate",
+      "payments.approve",
+      "payments.reconcile",
+      "bookings.read",
+      "projects.read",
+      "disputes.read"
+    ],
+    "FINANCE_POLICY_APPROVER": null,
+    "FINANCE_POLICY_AUTHOR": null,
+    "FRAUD_ANALYST": [
+      "fraud.read",
+      "fraud.investigate",
+      "owners.read",
+      "owners.enforce",
+      "companies.read",
+      "companies.enforce",
+      "workforce.read",
+      "properties.read",
+      "properties.enforce",
+      "listings.read",
+      "listings.moderate",
+      "marketplace.read",
+      "marketplace.enforce",
+      "providers.read",
+      "providers.enforce",
+      "managers.read",
+      "managers.enforce",
+      "professionals.read",
+      "professionals.enforce",
+      "payments.read",
+      "verification.read",
+      "documents.read",
+      "documents.open",
+      "bookings.read",
+      "projects.read",
+      "audit.read"
+    ],
+    "MODERATOR": [
+      "listings.read",
+      "listings.moderate",
+      "properties.read",
+      "properties.enforce",
+      "owners.read",
+      "companies.read",
+      "marketplace.read",
+      "providers.read",
+      "managers.read",
+      "professionals.read",
+      "disputes.read",
+      "disputes.decide",
+      "documents.read",
+      "documents.open",
+      "bookings.read",
+      "projects.read"
+    ],
+    "PLATFORM_ADMIN": [
+      "audit.read",
+      "bookings.read",
+      "companies.enforce",
+      "companies.read",
+      "disputes.decide",
+      "disputes.read",
+      "documents.manage",
+      "documents.open",
+      "documents.read",
+      "fraud.investigate",
+      "fraud.read",
+      "listings.moderate",
+      "listings.read",
+      "managers.enforce",
+      "managers.read",
+      "marketplace.enforce",
+      "marketplace.read",
+      "notifications.manage",
+      "notifications.read",
+      "operations.read",
+      "operations.repair",
+      "owners.assist",
+      "owners.enforce",
+      "owners.read",
+      "payments.approve",
+      "payments.operate",
+      "payments.read",
+      "payments.reconcile",
+      "policies.manage",
+      "policies.read",
+      "privacy.decide",
+      "privacy.read",
+      "professionals.enforce",
+      "professionals.read",
+      "projects.read",
+      "properties.enforce",
+      "properties.read",
+      "providers.enforce",
+      "providers.read",
+      "staff.manage",
+      "staff.read",
+      "verification.decide",
+      "verification.read",
+      "workforce.read"
+    ],
+    "REVIEWER": null,
+    "SUPERVISOR": [
+      "staff.read",
+      "staff.manage"
+    ],
+    "SUPPORT": [
+      "owners.read",
+      "owners.assist",
+      "companies.read",
+      "properties.read",
+      "listings.read",
+      "managers.read",
+      "providers.read",
+      "professionals.read",
+      "marketplace.read",
+      "bookings.read",
+      "projects.read",
+      "disputes.read",
+      "notifications.read",
+      "notifications.manage"
+    ],
+    "VERIFICATION_OFFICER": [
+      "verification.read",
+      "verification.decide",
+      "documents.read",
+      "documents.open",
+      "owners.read",
+      "companies.read",
+      "workforce.read",
+      "properties.read",
+      "providers.read",
+      "managers.read",
+      "professionals.read"
+    ]
+  },
+  "service": "admin-service",
+  "views": [
+    {
+      "service": "artisan-service",
+      "name": "accounts",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "artisan-bookings",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "artisan-requests",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "company-work-requests",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "project-supplier-invoices",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "project-supply",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-event-failures",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-incidents",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-insurance-claims",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-order-disputes",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-orders",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-products",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-recalls",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-refund-requests",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-rentals",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-restrictions",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-roles",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-shipments",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-staff",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-verifications",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "artisan-service",
+      "name": "provider-workspaces",
+      "module": "providers",
+      "permission": "providers.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "accounts",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "listing-reports",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "manager-offers",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-checkouts",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-connections",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-listings",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-orders",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "stay-reviews",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "deletion-requests",
+      "module": "documents",
+      "permission": "documents.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "document-access",
+      "module": "documents",
+      "permission": "documents.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "document-downloads",
+      "module": "documents",
+      "permission": "documents.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "documents",
+      "module": "documents",
+      "permission": "documents.read"
+    },
+    {
+      "service": "media-document-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "notification-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "notification-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "notification-service",
+      "name": "notification-deliveries",
+      "module": "notifications",
+      "permission": "notifications.read"
+    },
+    {
+      "service": "notification-service",
+      "name": "notification-templates",
+      "module": "notifications",
+      "permission": "notifications.read"
+    },
+    {
+      "service": "notification-service",
+      "name": "notifications",
+      "module": "notifications",
+      "permission": "notifications.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "financial-audit",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "financial-cases",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "financial-identities",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "financial-policies",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "payment-intents",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "payouts",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "provider-accounts",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "provider-inbox",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "provider-readbacks",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "reconciliation-exceptions",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "reconciliation-findings",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "refunds",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "reversals",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "unmatched-credits",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "wallet-transfers",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
+      "name": "wallets",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "accounts",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "construction-contracts",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "construction-tenders",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-bids",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-bookings",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-credentials",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-escalations",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-firm-people",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-firms",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-invoices",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-mandates",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-profiles",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-refunds",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-reports",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-requests",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-restrictions",
+      "module": "professionals",
+      "permission": "professionals.read"
+    },
+    {
+      "service": "professional-services-service",
+      "name": "professional-tenders",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "accounts",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "management-agreements",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-complaints",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-fees",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-firms",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-incidents",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-mandates",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-payouts",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-privacy-requests",
+      "module": "privacy",
+      "permission": "privacy.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-profiles",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-staff",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-tasks",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-manager-service",
+      "name": "manager-verifications",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "companies",
+      "module": "companies",
+      "permission": "companies.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-changes",
+      "module": "companies",
+      "permission": "companies.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-disputes",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-emergency-access",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-invitations",
+      "module": "workforce",
+      "permission": "workforce.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-listings",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-projects",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-properties",
+      "module": "properties",
+      "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-reservations",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-risk-cases",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-risk-signals",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-security-events",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-staff",
+      "module": "workforce",
+      "permission": "workforce.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-supply-orders",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-verifications",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "company-work-orders",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "construction-certificates",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "construction-milestones",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-applications",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-disputes",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-listing-reports",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-listings",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-maintenance",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-managers",
+      "module": "managers",
+      "permission": "managers.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-projects",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-properties",
+      "module": "properties",
+      "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-sales",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-status-history",
+      "module": "owners",
+      "permission": "owners.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-stays",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-supply-orders",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-tenancies",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owners",
+      "module": "owners",
+      "permission": "owners.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "ownership-claims",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "ownership-documents",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "ownership-transfers",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "people",
+      "module": "owners",
+      "permission": "owners.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "portfolio",
+      "module": "properties",
+      "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "workspace-members",
+      "module": "owners",
+      "permission": "owners.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "workspaces",
+      "module": "owners",
+      "permission": "owners.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "audit-events",
+      "module": "audit",
+      "permission": "audit.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "event-deliveries",
+      "module": "operations",
+      "permission": "operations.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "verification-attempts",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "verification-decisions",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "verification-evidence",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "verifications",
+      "module": "verification",
+      "permission": "verification.read"
+    }
+  ]
+}

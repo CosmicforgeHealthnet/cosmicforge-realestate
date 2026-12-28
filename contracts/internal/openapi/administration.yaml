@@ -1,0 +1,1233 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Administration endpoints of the services",
+    "version": "1.0.0",
+    "description": "What every service offers to platform administration: its record lists, and the platform decisions on accounts, companies and listings. Never routed by the public gateway. The lists by service are in contracts/registry/administration.json."
+  },
+  "paths": {
+    "/internal/v1/account-administration/{id}/decisions": {
+      "post": {
+        "summary": "Suspend, reinstate or sign out an account",
+        "description": "Served by marketplace-service, artisan-service, property-manager-service, professional-services-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_account_administration_id_decisions",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "decision",
+                  "reason",
+                  "reference"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "SUSPEND",
+                      "REINSTATE",
+                      "SIGN_OUT"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/business-supply/platform/organisations/{id}/decisions": {
+      "post": {
+        "summary": "Restrict, suspend or release a company",
+        "description": "Served by business-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_business_supply_platform_organisations_id_decisions",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "decision",
+                  "reason",
+                  "reference"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "RESTRICT",
+                      "SUSPEND",
+                      "RELEASE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/business-supply/platform/organisations/{id}/listings/{listing_id}/decisions": {
+      "post": {
+        "summary": "Pause, withdraw or release a company's listing",
+        "description": "Served by business-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_business_supply_platform_organisations_id_listings_listing_id_decisions",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "decision",
+                  "reason",
+                  "reference"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "PAUSE",
+                      "WITHDRAW",
+                      "RELEASE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/notifications/deliveries/{id}/retry": {
+      "post": {
+        "summary": "Send a failed message again while it is still valid",
+        "description": "Served by notification-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_notifications_deliveries_id_retry",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/notifications/templates/{id}/retire": {
+      "post": {
+        "summary": "Withdraw a version of a message text that is not the last one",
+        "description": "Served by notification-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_notifications_templates_id_retire",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/oversight": {
+      "get": {
+        "summary": "The record lists this service offers, with their filters",
+        "description": "Served by every service that keeps records. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_oversight",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        }
+      }
+    },
+    "/internal/v1/oversight/{view}": {
+      "get": {
+        "summary": "A record list, newest first. Each list also accepts the filters it names.",
+        "description": "Served by every service that keeps records. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_oversight_view_",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "next_cursor": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "accounts",
+                "artisan-bookings",
+                "artisan-requests",
+                "audit-events",
+                "companies",
+                "company-audit-events",
+                "company-changes",
+                "company-disputes",
+                "company-emergency-access",
+                "company-event-deliveries",
+                "company-invitations",
+                "company-listings",
+                "company-projects",
+                "company-properties",
+                "company-reservations",
+                "company-risk-cases",
+                "company-risk-signals",
+                "company-security-events",
+                "company-staff",
+                "company-supply-orders",
+                "company-verifications",
+                "company-work-orders",
+                "company-work-requests",
+                "construction-certificates",
+                "construction-contracts",
+                "construction-milestones",
+                "construction-tenders",
+                "deletion-requests",
+                "document-access",
+                "document-downloads",
+                "documents",
+                "event-deliveries",
+                "financial-audit",
+                "financial-cases",
+                "financial-identities",
+                "financial-policies",
+                "listing-reports",
+                "management-agreements",
+                "manager-complaints",
+                "manager-fees",
+                "manager-firms",
+                "manager-incidents",
+                "manager-mandates",
+                "manager-offers",
+                "manager-payouts",
+                "manager-privacy-requests",
+                "manager-profiles",
+                "manager-staff",
+                "manager-tasks",
+                "manager-verifications",
+                "marketplace-checkouts",
+                "marketplace-connections",
+                "marketplace-listings",
+                "marketplace-orders",
+                "notification-deliveries",
+                "notification-templates",
+                "notifications",
+                "owner-applications",
+                "owner-audit-events",
+                "owner-disputes",
+                "owner-event-deliveries",
+                "owner-listing-reports",
+                "owner-listings",
+                "owner-maintenance",
+                "owner-managers",
+                "owner-projects",
+                "owner-properties",
+                "owner-sales",
+                "owner-status-history",
+                "owner-stays",
+                "owner-supply-orders",
+                "owner-tenancies",
+                "owners",
+                "ownership-claims",
+                "ownership-documents",
+                "ownership-transfers",
+                "payment-intents",
+                "payouts",
+                "people",
+                "portfolio",
+                "professional-bids",
+                "professional-bookings",
+                "professional-credentials",
+                "professional-escalations",
+                "professional-firm-people",
+                "professional-firms",
+                "professional-invoices",
+                "professional-mandates",
+                "professional-profiles",
+                "professional-refunds",
+                "professional-reports",
+                "professional-requests",
+                "professional-restrictions",
+                "professional-tenders",
+                "project-supplier-invoices",
+                "project-supply",
+                "provider-accounts",
+                "provider-event-failures",
+                "provider-inbox",
+                "provider-incidents",
+                "provider-insurance-claims",
+                "provider-order-disputes",
+                "provider-orders",
+                "provider-products",
+                "provider-readbacks",
+                "provider-recalls",
+                "provider-refund-requests",
+                "provider-rentals",
+                "provider-restrictions",
+                "provider-roles",
+                "provider-shipments",
+                "provider-staff",
+                "provider-verifications",
+                "provider-workspaces",
+                "reconciliation-exceptions",
+                "reconciliation-findings",
+                "refunds",
+                "reversals",
+                "stay-reviews",
+                "unmatched-credits",
+                "verification-attempts",
+                "verification-decisions",
+                "verification-evidence",
+                "verifications",
+                "wallet-transfers",
+                "wallets",
+                "workspace-members",
+                "workspaces"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/oversight/{view}/summary": {
+      "get": {
+        "summary": "The records of a list counted by state",
+        "description": "Served by every service that keeps records. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_oversight_view_summary",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "accounts",
+                "artisan-bookings",
+                "artisan-requests",
+                "audit-events",
+                "companies",
+                "company-audit-events",
+                "company-changes",
+                "company-disputes",
+                "company-emergency-access",
+                "company-event-deliveries",
+                "company-invitations",
+                "company-listings",
+                "company-projects",
+                "company-properties",
+                "company-reservations",
+                "company-risk-cases",
+                "company-risk-signals",
+                "company-security-events",
+                "company-staff",
+                "company-supply-orders",
+                "company-verifications",
+                "company-work-orders",
+                "company-work-requests",
+                "construction-certificates",
+                "construction-contracts",
+                "construction-milestones",
+                "construction-tenders",
+                "deletion-requests",
+                "document-access",
+                "document-downloads",
+                "documents",
+                "event-deliveries",
+                "financial-audit",
+                "financial-cases",
+                "financial-identities",
+                "financial-policies",
+                "listing-reports",
+                "management-agreements",
+                "manager-complaints",
+                "manager-fees",
+                "manager-firms",
+                "manager-incidents",
+                "manager-mandates",
+                "manager-offers",
+                "manager-payouts",
+                "manager-privacy-requests",
+                "manager-profiles",
+                "manager-staff",
+                "manager-tasks",
+                "manager-verifications",
+                "marketplace-checkouts",
+                "marketplace-connections",
+                "marketplace-listings",
+                "marketplace-orders",
+                "notification-deliveries",
+                "notification-templates",
+                "notifications",
+                "owner-applications",
+                "owner-audit-events",
+                "owner-disputes",
+                "owner-event-deliveries",
+                "owner-listing-reports",
+                "owner-listings",
+                "owner-maintenance",
+                "owner-managers",
+                "owner-projects",
+                "owner-properties",
+                "owner-sales",
+                "owner-status-history",
+                "owner-stays",
+                "owner-supply-orders",
+                "owner-tenancies",
+                "owners",
+                "ownership-claims",
+                "ownership-documents",
+                "ownership-transfers",
+                "payment-intents",
+                "payouts",
+                "people",
+                "portfolio",
+                "professional-bids",
+                "professional-bookings",
+                "professional-credentials",
+                "professional-escalations",
+                "professional-firm-people",
+                "professional-firms",
+                "professional-invoices",
+                "professional-mandates",
+                "professional-profiles",
+                "professional-refunds",
+                "professional-reports",
+                "professional-requests",
+                "professional-restrictions",
+                "professional-tenders",
+                "project-supplier-invoices",
+                "project-supply",
+                "provider-accounts",
+                "provider-event-failures",
+                "provider-inbox",
+                "provider-incidents",
+                "provider-insurance-claims",
+                "provider-order-disputes",
+                "provider-orders",
+                "provider-products",
+                "provider-readbacks",
+                "provider-recalls",
+                "provider-refund-requests",
+                "provider-rentals",
+                "provider-restrictions",
+                "provider-roles",
+                "provider-shipments",
+                "provider-staff",
+                "provider-verifications",
+                "provider-workspaces",
+                "reconciliation-exceptions",
+                "reconciliation-findings",
+                "refunds",
+                "reversals",
+                "stay-reviews",
+                "unmatched-credits",
+                "verification-attempts",
+                "verification-decisions",
+                "verification-evidence",
+                "verifications",
+                "wallet-transfers",
+                "wallets",
+                "workspace-members",
+                "workspaces"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/oversight/{view}/{id}": {
+      "get": {
+        "summary": "One record of a list",
+        "description": "Served by every service that keeps records. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_oversight_view_id_",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "accounts",
+                "artisan-bookings",
+                "artisan-requests",
+                "audit-events",
+                "companies",
+                "company-audit-events",
+                "company-changes",
+                "company-disputes",
+                "company-emergency-access",
+                "company-event-deliveries",
+                "company-invitations",
+                "company-listings",
+                "company-projects",
+                "company-properties",
+                "company-reservations",
+                "company-risk-cases",
+                "company-risk-signals",
+                "company-security-events",
+                "company-staff",
+                "company-supply-orders",
+                "company-verifications",
+                "company-work-orders",
+                "company-work-requests",
+                "construction-certificates",
+                "construction-contracts",
+                "construction-milestones",
+                "construction-tenders",
+                "deletion-requests",
+                "document-access",
+                "document-downloads",
+                "documents",
+                "event-deliveries",
+                "financial-audit",
+                "financial-cases",
+                "financial-identities",
+                "financial-policies",
+                "listing-reports",
+                "management-agreements",
+                "manager-complaints",
+                "manager-fees",
+                "manager-firms",
+                "manager-incidents",
+                "manager-mandates",
+                "manager-offers",
+                "manager-payouts",
+                "manager-privacy-requests",
+                "manager-profiles",
+                "manager-staff",
+                "manager-tasks",
+                "manager-verifications",
+                "marketplace-checkouts",
+                "marketplace-connections",
+                "marketplace-listings",
+                "marketplace-orders",
+                "notification-deliveries",
+                "notification-templates",
+                "notifications",
+                "owner-applications",
+                "owner-audit-events",
+                "owner-disputes",
+                "owner-event-deliveries",
+                "owner-listing-reports",
+                "owner-listings",
+                "owner-maintenance",
+                "owner-managers",
+                "owner-projects",
+                "owner-properties",
+                "owner-sales",
+                "owner-status-history",
+                "owner-stays",
+                "owner-supply-orders",
+                "owner-tenancies",
+                "owners",
+                "ownership-claims",
+                "ownership-documents",
+                "ownership-transfers",
+                "payment-intents",
+                "payouts",
+                "people",
+                "portfolio",
+                "professional-bids",
+                "professional-bookings",
+                "professional-credentials",
+                "professional-escalations",
+                "professional-firm-people",
+                "professional-firms",
+                "professional-invoices",
+                "professional-mandates",
+                "professional-profiles",
+                "professional-refunds",
+                "professional-reports",
+                "professional-requests",
+                "professional-restrictions",
+                "professional-tenders",
+                "project-supplier-invoices",
+                "project-supply",
+                "provider-accounts",
+                "provider-event-failures",
+                "provider-inbox",
+                "provider-incidents",
+                "provider-insurance-claims",
+                "provider-order-disputes",
+                "provider-orders",
+                "provider-products",
+                "provider-readbacks",
+                "provider-recalls",
+                "provider-refund-requests",
+                "provider-rentals",
+                "provider-restrictions",
+                "provider-roles",
+                "provider-shipments",
+                "provider-staff",
+                "provider-verifications",
+                "provider-workspaces",
+                "reconciliation-exceptions",
+                "reconciliation-findings",
+                "refunds",
+                "reversals",
+                "stay-reviews",
+                "unmatched-credits",
+                "verification-attempts",
+                "verification-decisions",
+                "verification-evidence",
+                "verifications",
+                "wallet-transfers",
+                "wallets",
+                "workspace-members",
+                "workspaces"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/policies": {
+      "get": {
+        "summary": "What a property must prove before it is published",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_policies",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        }
+      },
+      "post": {
+        "summary": "Set what a property must prove before it is published",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_property_operations_passports_policies",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_domain",
+                  "category",
+                  "policy_version",
+                  "requirements",
+                  "effective_from",
+                  "applies_to_live_from",
+                  "reason",
+                  "decision_reference"
+                ],
+                "properties": {
+                  "source_domain": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "policy_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "requirements": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "effective_from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "applies_to_live_from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "decision_reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "serviceToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "service JWT"
+      }
+    }
+  }
+}

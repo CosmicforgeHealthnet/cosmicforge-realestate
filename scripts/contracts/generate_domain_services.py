@@ -1358,7 +1358,7 @@ SERVICES = {
             ("POST", "/restrictions/{id}/approve", "actor", "Distinct supervisor approves; the owning service suspends the account (X-MFA-Code).", {"reason": S}, 200),
             ("POST", "/restrictions/{id}/reject", "actor", "Supervisor rejects a proposed restriction.", {"reason": S}, 200),
             ("POST", "/restrictions/{id}/lift", "actor", "Supervisor lifts a restriction; the owning service reactivates the account (X-MFA-Code).", {"reason": S}, 200),
-            ("POST", "/accounts/{id}/roles", "actor", "Supervisor grants REVIEWER/SUPERVISOR/FINANCE_POLICY_AUTHOR/FINANCE_POLICY_APPROVER to another account (X-MFA-Code).", {"roles": {"type": "array", "items": S}, "reason": S}, 200),
+            ("POST", "/accounts/{id}/roles", "actor", "Replaces the roles of another member of staff (X-MFA-Code). Permission staff.manage; a role that gives permissions you lack cannot be given or taken.", {"roles": {"type": "array", "items": S}, "reason": S}, 200),
             ("GET", "/financial-policy-families", "actor", "Payment Service policy-family readback (scope validation source).", None, 200),
             ("GET", "/financial-policies", "actor", "Authored financial-policy versions (query: state, policy_key, jurisdiction).", None, 200),
             ("GET", "/financial-policies/effective", "actor", "Payment readback of the policy effective now for a scope (query: policy_key, jurisdiction, currency, contract_type, product) with its Admin version.", None, 200),
@@ -1416,6 +1416,12 @@ def professional_admin_routes():
 
 
 SERVICES["admin"]["routes"] += professional_admin_routes()
+# Administration of the whole platform comes from the catalogue that
+# admin-service runs.
+import administration  # noqa: E402
+
+ADMINISTRATION = {(m, p): schema for m, p, _, schema, _ in administration.routes()}
+SERVICES["admin"]["routes"] += [(m, p, "actor", summary, dict(schema.get("properties", {})) if schema else None, status) for m, p, summary, schema, status in administration.routes()]
 
 # Client services offer Professional Services through the shared client.
 sys.path.insert(0, str(ROOT / "scripts/professional_services"))
@@ -1459,6 +1465,8 @@ def scanned(cfg):
                 if discovery == "false":
                     out[kind] += [("POST", prefix + "/charges/{id}/pay"), ("POST", prefix + "/charges/{id}/sync-payment")]
             out[kind].sort()
+    if cfg["service"] == "admin-service":
+        out["Actor"] = sorted(out["Actor"] + administration.registered(ROOT / "services/admin-service/internal/usecases"))
     return out
 
 
@@ -1796,6 +1804,8 @@ def openapi(domain, cfg):
             project_photo_schema(op)
         if path == "/vendor-artisan/listings/{id}/document":
             review_document_schema(op)
+        if domain == "admin" and (method, path) in ADMINISTRATION:
+            administration.shape(op, path, ADMINISTRATION[(method, path)])
         paths.setdefault("/api/v1/" + domain + path, {})[method.lower()] = op
         if alias := cfg.get("public_alias"):
             alias_op = {**op, "operationId": alias.replace("-", "_") + op["operationId"][len(domain):]}
@@ -2041,6 +2051,7 @@ def main():
         outputs[ROOT / "contracts/public/openapi" / (domain + ".yaml")] = json.dumps(public_doc, indent=2) + "\n"
         if internal_doc:
             outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_doc, indent=2) + "\n"
+    outputs[ROOT / "contracts/internal/openapi/administration.yaml"] = json.dumps(administration.internal(), indent=2) + "\n"
     existing = {v["key"] for v in collection.setdefault("variable", [])}
     for key in ["gateway_url", "marketplace_access_token", "property_manager_access_token", "artisan_access_token", "professional_services_access_token", "admin_access_token", "admin_totp_code", "institution_api_key"]:
         if key not in existing:

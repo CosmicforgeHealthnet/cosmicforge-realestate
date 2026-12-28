@@ -40,7 +40,7 @@ func newAPI(rt *domainkit.Runtime, originTokens *auth.Verifier) API {
 	}
 	// The narrower generic registration and login do not meet the Owner MFA
 	// and recovery contract. The canonical routes use live session authority.
-	rt.Accounts.ExternalRoutes = true
+	rt.Accounts.ExternalRoutes, rt.Accounts.NoAdministration = true, true
 	issuer, err := auth.NewIssuer(auth.IssuerConfig{Issuer: string(platform.PropertyOperationsService), Key: rt.Cfg.TokenKey, TTL: rt.Cfg.AccessTTL, Now: rt.Now})
 	if err != nil {
 		// Runtime construction validates the same issuer, keys and lifetime.
