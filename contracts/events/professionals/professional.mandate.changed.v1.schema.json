@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.mandate.changed.v1.schema.json",
+  "title": "professional.mandate.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.mandate.changed.v1. Aggregate: mandate.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.mandate.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "mandate"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "lead_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "origin_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "origin_type": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "party_domain": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "party_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "party_org": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "property_ref": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "request_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "service": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "terms_digest": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lead_id",
+        "mandate_id",
+        "origin_id",
+        "origin_type",
+        "party_domain",
+        "service",
+        "state",
+        "terms_digest",
+        "workspace_id"
+      ]
+    }
+  }
+}

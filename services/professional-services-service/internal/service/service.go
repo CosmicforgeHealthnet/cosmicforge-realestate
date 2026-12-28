@@ -13,8 +13,11 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/accounts"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/calendar"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/directory"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/engagements"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -32,15 +35,26 @@ type modules struct {
 	accounts    *accounts.Module
 	workspaces  *workspaces.Module
 	credentials *credentials.Module
+	directory   *directory.Module
+	engagements *engagements.Module
+	calendar    *calendar.Module
 }
 
 func build(a *accounts.Module) modules {
-	m := modules{accounts: a, workspaces: &workspaces.Module{}, credentials: &credentials.Module{}}
+	m := modules{accounts: a, workspaces: &workspaces.Module{}, credentials: &credentials.Module{}, directory: &directory.Module{}, engagements: &engagements.Module{}}
+	m.calendar = &calendar.Module{Engagements: m.engagements}
+	m.credentials.Restricted = append(m.credentials.Restricted, directory.Withdrawn, m.engagements.Restricted)
+	m.workspaces.Removed = append(m.workspaces.Removed, m.engagements.MemberRemoved)
+	m.workspaces.Blockers = append(m.workspaces.Blockers, m.engagements.Blockers)
+	if a != nil {
+		a.Blockers = append(a.Blockers, m.engagements.Blockers)
+	}
+	m.engagements.Ended = append(m.engagements.Ended, m.calendar.Ended)
 	return m
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -78,14 +92,14 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), e.DeliverNotices}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), e.DeliverNotices}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {
 			return app, err
 		}
 		rt.Accounts.ExternalRoutes = true
-		mods.accounts = m
+		mods = build(m)
 		routes := mods.routes()
 		app.ActorMiddleware = m.Guard
 		app.Public = func(r chi.Router) { core.Mount(e, r, routes, core.Public, core.Client) }

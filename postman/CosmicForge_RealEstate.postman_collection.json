@@ -782816,6 +782816,1436 @@
           }
         },
         {
+          "name": "Calendar and visits",
+          "item": [
+            {
+              "name": "GET /availability",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/availability",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "availability"
+                  ]
+                },
+                "description": "My working hours in this workspace"
+              }
+            },
+            {
+              "name": "PUT /availability",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/availability",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "availability"
+                  ]
+                },
+                "description": "Replace my working hours",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"timezone\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /bookings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings"
+                  ]
+                },
+                "description": "The calendar of a period"
+              }
+            },
+            {
+              "name": "POST /bookings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings"
+                  ]
+                },
+                "description": "Propose a time, or block it for leave or internal work",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"CONSULTATION\",\n  \"local_start\": \"\",\n  \"minutes\": 5,\n  \"mode\": \"IN_PERSON\",\n  \"timezone\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /bookings/busy",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/busy",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "busy"
+                  ]
+                },
+                "description": "Committed time of colleagues and resources, without details"
+              }
+            },
+            {
+              "name": "GET /bookings/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One booking with access and visit history"
+              }
+            },
+            {
+              "name": "POST /bookings/{id}/confirm",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}/confirm",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}",
+                    "confirm"
+                  ]
+                },
+                "description": "Confirm a time that no client has to confirm"
+              }
+            },
+            {
+              "name": "POST /bookings/{id}/finish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}/finish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}",
+                    "finish"
+                  ]
+                },
+                "description": "Cancel, complete or mark as missed",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"CANCELLED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bookings/{id}/no-show-fee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}/no-show-fee",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}",
+                    "no-show-fee"
+                  ]
+                },
+                "description": "Ask the client to accept the agreed fee for a missed appointment"
+              }
+            },
+            {
+              "name": "POST /bookings/{id}/reschedule",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}/reschedule",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}",
+                    "reschedule"
+                  ]
+                },
+                "description": "Propose another time; earlier access permission ends",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"local_start\": \"\",\n  \"minutes\": 5,\n  \"reason\": \"\",\n  \"timezone\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /bookings/{id}/visit",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/bookings/{{id}}/visit",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "bookings",
+                    "{{id}}",
+                    "visit"
+                  ]
+                },
+                "description": "Check in or out, or record a delay, lack of access or a safety problem",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"CHECK_IN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /resources",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/resources",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "resources"
+                  ]
+                },
+                "description": "Rooms, vehicles and instruments"
+              }
+            },
+            {
+              "name": "POST /resources",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/resources",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "resources"
+                  ]
+                },
+                "description": "Add a resource",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"ROOM\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clients and leads",
+          "item": [
+            {
+              "name": "GET /clients",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients"
+                  ]
+                },
+                "description": "List clients"
+              }
+            },
+            {
+              "name": "POST /clients",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients"
+                  ]
+                },
+                "description": "Add an off-platform client; no platform identity is created",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"consent_at\": \"2030-01-01T09:00:00Z\",\n  \"consent_basis\": \"CLIENT_REQUEST\",\n  \"kind\": \"INDIVIDUAL\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /clients/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One client"
+              }
+            },
+            {
+              "name": "PUT /clients/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a client",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"consent_at\": \"2030-01-01T09:00:00Z\",\n  \"consent_basis\": \"CLIENT_REQUEST\",\n  \"kind\": \"INDIVIDUAL\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /clients/{id}/access",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients/{{id}}/access",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients",
+                    "{{id}}",
+                    "access"
+                  ]
+                },
+                "description": "Withdraw the private access link"
+              }
+            },
+            {
+              "name": "POST /clients/{id}/access",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients/{{id}}/access",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients",
+                    "{{id}}",
+                    "access"
+                  ]
+                },
+                "description": "Create a private access link; the previous one stops working",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /clients/{id}/state",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/clients/{{id}}/state",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "clients",
+                    "{{id}}",
+                    "state"
+                  ]
+                },
+                "description": "Activate, deactivate or archive a client",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /leads",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/leads",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "leads"
+                  ]
+                },
+                "description": "List leads"
+              }
+            },
+            {
+              "name": "POST /leads",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/leads",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "leads"
+                  ]
+                },
+                "description": "Add a lead",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source\": \"REFERRAL\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /leads/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/leads/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "leads",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a lead",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"source\": \"REFERRAL\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /leads/{id}/state",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/leads/{{id}}/state",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "leads",
+                    "{{id}}",
+                    "state"
+                  ]
+                },
+                "description": "Move a lead through the pipeline",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clients of professionals",
+          "item": [
+            {
+              "name": "POST /client-access/bookings/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/bookings/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "bookings",
+                    "read"
+                  ]
+                },
+                "description": "My appointments with professionals (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/bookings/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/bookings/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "bookings",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Confirm or cancel a time, and permit entry for a visit (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "read"
+                  ]
+                },
+                "description": "List my mandates (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/changes/{change_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/changes/{{change_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "changes",
+                    "{{change_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Accept or decline one exact change (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "read"
+                  ]
+                },
+                "description": "One mandate with its team and changes (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/terminate",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/terminate",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "terminate"
+                  ]
+                },
+                "description": "End a mandate (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/quotes/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/quotes/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "quotes",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept one exact quote; this does not authorise a payment (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/quotes/{id}/decline",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/quotes/{{id}}/decline",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "quotes",
+                    "{{id}}",
+                    "decline"
+                  ]
+                },
+                "description": "Decline a quote (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "read"
+                  ]
+                },
+                "description": "List my requests (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/{id}/conflict/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/{{id}}/conflict/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "{{id}}",
+                    "conflict",
+                    "read"
+                  ]
+                },
+                "description": "The conflict disclosure of a request (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/{id}/conflict/waive",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/{{id}}/conflict/waive",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "{{id}}",
+                    "conflict",
+                    "waive"
+                  ]
+                },
+                "description": "Consent to a disclosed conflict that may be waived (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/{id}/messages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Ask or answer a clarification (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/{id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/{{id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "{{id}}",
+                    "read"
+                  ]
+                },
+                "description": "One request with its issued quotes (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/requests/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/requests/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "requests",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a request (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Identity",
           "item": [
             {
@@ -783692,6 +785122,397 @@
           ]
         },
         {
+          "name": "Mandates",
+          "item": [
+            {
+              "name": "GET /mandates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates"
+                  ]
+                },
+                "description": "List mandates I work on, or all with the right role"
+              }
+            },
+            {
+              "name": "POST /mandates/from-source",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/from-source",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "from-source"
+                  ]
+                },
+                "description": "Work on an accepted Owner or Business appointment here",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"jurisdiction\": \"\",\n  \"origin_id\": \"{{id}}\",\n  \"origin_type\": \"OWNER_ENGAGEMENT\",\n  \"service\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /mandates/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One mandate with its team and changes"
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/accept",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/accept",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "accept"
+                  ]
+                },
+                "description": "Accept the exact terms the client agreed to",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"terms_digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/changes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "changes"
+                  ]
+                },
+                "description": "Propose more scope, fee, expenses or time",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"\",\n  \"kind\": \"SCOPE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/changes/{change_id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/changes/{{change_id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "changes",
+                    "{{change_id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a proposal"
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/end",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/end",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "end"
+                  ]
+                },
+                "description": "Complete or terminate a mandate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"outcome\": \"COMPLETED\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/members",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/members",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "members"
+                  ]
+                },
+                "description": "Add a professional, change their part or name another lead",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account_id\": \"{{id}}\",\n  \"role\": \"LEAD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /mandates/{id}/members/{account_id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/members/{{account_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "members",
+                    "{{account_id}}"
+                  ]
+                },
+                "description": "Remove a professional; their access ends at once"
+              }
+            },
+            {
+              "name": "POST /mandates/{id}/resume",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/resume",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "resume"
+                  ]
+                },
+                "description": "Resume a paused mandate once authority is current"
+              }
+            }
+          ]
+        },
+        {
           "name": "Qualifications",
           "item": [
             {
@@ -784077,6 +785898,708 @@
                   ]
                 },
                 "description": "Service types, the professions they need and whether sign-off is regulated"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Requests and quotes",
+          "item": [
+            {
+              "name": "POST /quotes/{id}/issue",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/quotes/{{id}}/issue",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "quotes",
+                    "{{id}}",
+                    "issue"
+                  ]
+                },
+                "description": "Issue a quote; the terms are then fixed"
+              }
+            },
+            {
+              "name": "POST /quotes/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/quotes/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "quotes",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a quote"
+              }
+            },
+            {
+              "name": "GET /requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests"
+                  ]
+                },
+                "description": "List requests"
+              }
+            },
+            {
+              "name": "POST /requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests"
+                  ]
+                },
+                "description": "Record an instruction from one of your clients",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_id\": \"{{id}}\",\n  \"currency\": \"\",\n  \"jurisdiction\": \"\",\n  \"party_role\": \"BUYER\",\n  \"purpose\": \"\",\n  \"scope\": \"\",\n  \"service\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /requests/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "A request with quotes, messages and conflict outcome"
+              }
+            },
+            {
+              "name": "POST /requests/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Decline a request or refer it to another profession",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"outcome\": \"DECLINED\",\n  \"reason\": \"OUTSIDE_COMPETENCE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /requests/{id}/assign",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/assign",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "assign"
+                  ]
+                },
+                "description": "Name the professional who handles a request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"account_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /requests/{id}/conflicts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/conflicts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "conflicts"
+                  ]
+                },
+                "description": "Conflict checks of a request"
+              }
+            },
+            {
+              "name": "POST /requests/{id}/conflicts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/conflicts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "conflicts"
+                  ]
+                },
+                "description": "Declare interests; existing work is searched as well",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /requests/{id}/messages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Ask or answer a clarification",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /requests/{id}/quotes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/requests/{{id}}/quotes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "requests",
+                    "{{id}}",
+                    "quotes"
+                  ]
+                },
+                "description": "Draft a quote revision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"basis\": \"FIXED\",\n  \"deliverables\": [],\n  \"ends_on\": \"\",\n  \"lines\": [],\n  \"reliance\": \"\",\n  \"valid_days\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Services and directory",
+          "item": [
+            {
+              "name": "GET /offerings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings"
+                  ]
+                },
+                "description": "List the workspace's services"
+              }
+            },
+            {
+              "name": "POST /offerings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings"
+                  ]
+                },
+                "description": "Draft a service",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"\",\n  \"fee_basis\": \"FIXED\",\n  \"jurisdictions\": [],\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PUT /offerings/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a service; a published one is checked and versioned again",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"\",\n  \"fee_basis\": \"FIXED\",\n  \"jurisdictions\": [],\n  \"service\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /offerings/{id}/pause",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings/{{id}}/pause",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings",
+                    "{{id}}",
+                    "pause"
+                  ]
+                },
+                "description": "Hide a service for now"
+              }
+            },
+            {
+              "name": "POST /offerings/{id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings/{{id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings",
+                    "{{id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish a service backed by current qualifications"
+              }
+            },
+            {
+              "name": "POST /offerings/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/offerings/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "offerings",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw a service for good"
+              }
+            },
+            {
+              "name": "GET /directory",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory"
+                  ]
+                },
+                "description": "Search verified professionals and firms"
+              }
+            },
+            {
+              "name": "GET /directory/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One listed service"
               }
             }
           ]

@@ -34,6 +34,9 @@ func (p *platformEnv) domainAccount(domain platform.Domain, email string) (strin
 	if domain == platform.DomainPropertyManager {
 		return p.managerSignUp(email)
 	}
+	if domain == platform.DomainProfessionalServices {
+		return p.professionalSignUp(email)
+	}
 	base := p.gateway + "/api/v1/" + string(domain)
 	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery", "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
 	if r.status != 201 {
@@ -74,6 +77,33 @@ func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
 		AccessToken string `json:"access_token"`
 	}
 	v.data(p.t, &tok)
+	return tok.AccessToken, tok.AccountID
+}
+
+// professionalSignUp registers a professional through the gateway, confirms
+// the address with the code notification-service delivered, and signs in.
+func (p *platformEnv) professionalSignUp(email string) (string, ids.ID) {
+	p.t.Helper()
+	base, password := p.gateway+"/api/v1/professional-services", "correct horse battery"
+	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": password, "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
+	if r.status != 201 {
+		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
+	}
+	if l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": password}, ""); l.status != 403 {
+		p.t.Fatalf("login before confirmation %s %d %s", email, l.status, l.body)
+	}
+	if v := send(p.t, "POST", base+"/auth/verify-email", "", "", map[string]any{"email": email, "password": password, "code": p.capturedCode(email)}, ""); v.status != 200 {
+		p.t.Fatalf("verify %s %d %s", email, v.status, v.body)
+	}
+	l := send(p.t, "POST", base+"/auth/login", "", "", map[string]any{"email": email, "password": password}, "")
+	if l.status != 200 {
+		p.t.Fatalf("login %s %d %s", email, l.status, l.body)
+	}
+	var tok struct {
+		AccountID   ids.ID `json:"account_id"`
+		AccessToken string `json:"access_token"`
+	}
+	l.data(p.t, &tok)
 	return tok.AccessToken, tok.AccountID
 }
 

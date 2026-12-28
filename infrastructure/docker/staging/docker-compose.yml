@@ -420,6 +420,10 @@ services:
       BUSINESS_OPERATIONS_SERVICE_URL: http://property-operations-api:8080
       INDIVIDUAL_OWNER_SERVICE_URL: http://property-operations-api:8080
       VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      MARKETPLACE_SERVICE_URL: http://marketplace-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/professional-services-service.env
         required: true
@@ -440,6 +444,10 @@ services:
       BUSINESS_OPERATIONS_SERVICE_URL: http://property-operations-api:8080
       INDIVIDUAL_OWNER_SERVICE_URL: http://property-operations-api:8080
       VENDOR_ARTISAN_SERVICE_URL: http://artisan-api:8080
+      NOTIFICATION_SERVICE_URL: http://notification-api:8080
+      PAYMENT_SERVICE_URL: http://payment-api:8080
+      MARKETPLACE_SERVICE_URL: http://marketplace-api:8080
+      PROPERTY_MANAGER_SERVICE_URL: http://property-manager-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/professional-services-service.env
         required: true

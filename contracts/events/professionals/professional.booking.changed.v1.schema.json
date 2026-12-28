@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.booking.changed.v1.schema.json",
+  "title": "professional.booking.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.booking.changed.v1. Aggregate: booking.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.booking.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "booking"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "starts_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "booking_id",
+        "ends_at",
+        "kind",
+        "starts_at",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}

@@ -114,7 +114,7 @@ func (s *svc) internalSearch(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.rt.Pool.Query(r.Context(), `SELECT p.account_id,p.profession,p.display_name,p.regions,p.languages,p.fee_from_minor,p.fee_currency,
 		(SELECT count(*) FROM appointments a WHERE a.professional_account_id=p.account_id AND a.state='COMPLETED')
 		FROM professional_profiles p JOIN domain_accounts d ON d.id=p.account_id
-		WHERE p.listed AND p.state='VERIFIED' AND (p.expires_at IS NULL OR p.expires_at>now()) AND d.status='ACTIVE'
+		WHERE p.listed AND p.state='VERIFIED' AND NOT EXISTS(SELECT 1 FROM credentials q WHERE q.id=p.id AND q.quarantined) AND (p.expires_at IS NULL OR p.expires_at>now()) AND d.status='ACTIVE'
 		AND ($1='' OR p.profession=$1) AND ($2='' OR $2=ANY(p.regions) OR $3=ANY(p.regions)) AND ($4='' OR $4=ANY(p.languages))
 		ORDER BY 8 DESC, p.verified_at, p.account_id LIMIT $5`, profession, region, country, language, limit)
 	if err != nil {

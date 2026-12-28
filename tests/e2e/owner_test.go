@@ -295,6 +295,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 				if v := p.internal[platform.VerificationService]; v != "" {
 					extra = append(extra, "VERIFICATION_SERVICE_URL", v)
 				}
+				if v := p.internal[platform.NotificationService]; v != "" {
+					extra = append(extra, "NOTIFICATION_SERVICE_URL", v)
+				}
 				// Both domains verify the original uploader at Media.
 				if v := p.internal[platform.MediaDocumentService]; v != "" {
 					extra = append(extra, "MEDIA_SERVICE_URL", v)

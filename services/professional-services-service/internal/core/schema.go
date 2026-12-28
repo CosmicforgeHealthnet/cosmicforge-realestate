@@ -327,3 +327,6 @@ func Round(r *big.Rat) (int64, error) {
 func BPS(amount, bps int64) (int64, error) {
 	return Round(new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(amount), big.NewInt(bps)), big.NewInt(10000)))
 }
+
+// Whole is n as an exact number.
+func Whole(n int64) *big.Rat { return new(big.Rat).SetInt64(n) }

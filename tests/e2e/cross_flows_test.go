@@ -145,6 +145,9 @@ func (p *crossEnv) domainUser(domain platform.Domain, email string) (string, ids
 	if domain == platform.DomainPropertyManager {
 		return p.managerSignUp(email)
 	}
+	if domain == platform.DomainProfessionalServices {
+		return p.professionalSignUp(email)
+	}
 	base := p.gateway + "/api/v1/" + string(domain)
 	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "password": "correct horse battery", "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
 	if r.status != 201 {

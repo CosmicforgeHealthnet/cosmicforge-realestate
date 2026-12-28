@@ -329,3 +329,15 @@ func (p *person) refusedEligibility(service, region string) {
 		p.w.T.Fatalf("eligible for %s: %v", service, v)
 	}
 }
+
+// session signs p in again after the kit clock moved past the token life.
+func (w *world) session(p *person) {
+	w.T.Helper()
+	res := w.public("POST", "/auth/login", map[string]any{"email": p.email, "password": password})
+	want(w.T, res, 200, "")
+	if res.Data()["mfa_required"] == true {
+		res = w.public("POST", "/auth/mfa/verify", map[string]any{"mfa_token": res.Data()["mfa_token"], "code": p.totp()})
+		want(w.T, res, 200, "")
+	}
+	p.adopt(res)
+}
