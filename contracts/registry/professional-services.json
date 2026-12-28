@@ -61,6 +61,42 @@
     "workspace_id"
    ]
   },
+  "professional.certificate.changed.v1": {
+   "aggregate": "certificate",
+   "payload": {
+    "account_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "badge": {
+     "type": "boolean"
+    },
+    "certificate_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "kind": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "account_id",
+    "badge",
+    "certificate_id",
+    "kind",
+    "state",
+    "workspace_id"
+   ]
+  },
   "professional.charge.changed.v1": {
    "aggregate": "charge",
    "payload": {
@@ -23781,6 +23817,174 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/commissions/charges/{id}/pay",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Pay a charge the firm approved, through Payment's own checkout",
+   "permission": "finance.approve",
+   "step_up": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "checkout_url": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "wallet_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/charges/{id}/settle",
+   "audience": "actor",
+   "tag": "Invoices and payments",
+   "summary": "Read from Payment whether the firm's payment arrived",
+   "permission": "finance.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "allocation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "amount_minor": {
+      "type": "integer"
+     },
+     "approved_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "approved_by": {
+      "type": "string"
+     },
+     "authority_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "component": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dispute": {
+      "type": "string"
+     },
+     "disputed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "due_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "invoice_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "line_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "line_state": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "net_minor": {
+      "type": "integer"
+     },
+     "paid_out_minor": {
+      "type": "integer"
+     },
+     "payee_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refunded_minor": {
+      "type": "integer"
+     },
+     "released_minor": {
+      "type": "integer"
+     },
+     "reserved_minor": {
+      "type": "integer"
+     },
+     "sequence": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/commissions/complaints",
    "audience": "actor",
@@ -27626,6 +27830,177 @@
      },
      "visibility": {
       "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commissions/portfolio-requests/{id}",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "The exact text a professional wants to show (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/portfolio-requests/{id}/answer",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Permit or refuse it, or take the permission back (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "allow": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "allow"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
      },
      "workspace_id": {
       "format": "uuid",
@@ -34033,6 +34408,2831 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/course-certificates/{id}/correct",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Replace a certificate with a corrected one",
+   "permission": "learning.view",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "algorithm": {
+      "type": "string"
+     },
+     "badge": {
+      "type": "boolean"
+     },
+     "code": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "enrolment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "previous_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/course-certificates/{id}/revoke",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Revoke a certificate",
+   "permission": "learning.view",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "name": {
+      "maxLength": 150,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "algorithm": {
+      "type": "string"
+     },
+     "badge": {
+      "type": "boolean"
+     },
+     "code": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "enrolment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "previous_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/course-enrolments/{id}/finish",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Give the result; a completion issues a signed certificate",
+   "permission": "learning.view",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "completed": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "note": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "completed"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/course-enrolments/{id}/records",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Record attendance or a score",
+   "permission": "learning.view",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "note": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "present": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "score": {
+      "maximum": 100,
+      "minimum": 0,
+      "nullable": true,
+      "type": "integer"
+     },
+     "session_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/courses",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Courses of this workspace",
+   "permission": "learning.view",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accessibility": {
+         "type": "string"
+        },
+        "accreditation": {
+         "type": "string"
+        },
+        "accreditation_by": {
+         "type": "string"
+        },
+        "accreditation_media": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "accreditation_reason": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "integer"
+        },
+        "cpd_rule_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "language": {
+         "type": "string"
+        },
+        "materials": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "min_attendance": {
+         "type": "integer"
+        },
+        "mode": {
+         "type": "string"
+        },
+        "pass_score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "place": {
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "published_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_days": {
+         "type": "integer"
+        },
+        "region": {
+         "type": "string"
+        },
+        "seats_taken": {
+         "type": "integer"
+        },
+        "service": {
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "trainer_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/courses",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Draft a course",
+   "permission": "learning.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "accessibility": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "capacity": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "credit_tenths": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "COURSE",
+       "WORKSHOP",
+       "EVENT"
+      ],
+      "type": "string"
+     },
+     "language": {
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 50,
+      "type": "array"
+     },
+     "min_attendance": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "mode": {
+      "enum": [
+       "ONLINE",
+       "IN_PERSON",
+       "HYBRID"
+      ],
+      "type": "string"
+     },
+     "pass_score": {
+      "maximum": 100,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "price_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "refund_days": {
+      "maximum": 90,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "region": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "service": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "maxLength": 200,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "starts_at",
+        "ends_at"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "summary": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "timezone": {
+      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 5,
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "summary",
+     "trainer_id",
+     "region",
+     "language",
+     "mode",
+     "accessibility",
+     "timezone",
+     "capacity",
+     "currency",
+     "min_attendance"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/courses/{id}",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "A course of this workspace",
+   "permission": "learning.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/courses/{id}",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Change a draft course",
+   "permission": "learning.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "accessibility": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "capacity": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "credit_tenths": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "COURSE",
+       "WORKSHOP",
+       "EVENT"
+      ],
+      "type": "string"
+     },
+     "language": {
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 50,
+      "type": "array"
+     },
+     "min_attendance": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "mode": {
+      "enum": [
+       "ONLINE",
+       "IN_PERSON",
+       "HYBRID"
+      ],
+      "type": "string"
+     },
+     "pass_score": {
+      "maximum": 100,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "maxLength": 500,
+      "type": "string"
+     },
+     "price_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "refund_days": {
+      "maximum": 90,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "region": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "service": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "maxLength": 200,
+         "minLength": 2,
+         "type": "string"
+        }
+       },
+       "required": [
+        "title",
+        "starts_at",
+        "ends_at"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "summary": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "timezone": {
+      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 5,
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "summary",
+     "trainer_id",
+     "region",
+     "language",
+     "mode",
+     "accessibility",
+     "timezone",
+     "capacity",
+     "currency",
+     "min_attendance"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/courses/{id}/end",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Close a finished course or cancel it with refunds",
+   "permission": "learning.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "outcome": {
+      "enum": [
+       "CLOSED",
+       "CANCELLED"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "outcome",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/courses/{id}/enrolments",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Learners of a course, for its trainer and managers",
+   "permission": "learning.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "ended_reason": {
+         "type": "string"
+        },
+        "hold_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "learner_name": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "needs": {
+         "type": "string"
+        },
+        "refund_due": {
+         "type": "boolean"
+        },
+        "seated": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "terms_digest": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/courses/{id}/publish",
+   "audience": "actor",
+   "tag": "Training",
+   "summary": "Publish a course on fixed terms",
+   "permission": "learning.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/credentials",
    "audience": "actor",
@@ -35196,6 +38396,544 @@
       "type": "boolean"
      },
      "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/directory/courses/{id}/enrol",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Take a place on the published terms, or wait for one",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 150,
+      "minLength": 2,
+      "type": "string"
+     },
+     "needs": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "wait": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "digest",
+     "name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
       "type": "string"
      },
      "updated_at": {
@@ -41942,6 +45680,3572 @@
      "value_minor": {
       "nullable": true,
       "type": "integer"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/certificates",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "My certificates",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "algorithm": {
+         "type": "string"
+        },
+        "badge": {
+         "type": "boolean"
+        },
+        "code": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "issued_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "key_id": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "previous_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "signature": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/certificates/{id}/badge",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Show or hide a certificate on my public profile",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "show": {
+      "nullable": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "show"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "algorithm": {
+      "type": "string"
+     },
+     "badge": {
+      "type": "boolean"
+     },
+     "code": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "enrolment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "issued_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "key_id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "previous_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "signature": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/cpd",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "My CPD periods and credit",
+   "status": 200,
+   "response": {
+    "properties": {
+     "entries": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "certificate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "done_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "rule_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "plans": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "claimed_tenths": {
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credited_tenths": {
+         "type": "integer"
+        },
+        "ends_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "remaining_tenths": {
+         "type": "integer"
+        },
+        "reminded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rule": {
+         "properties": {
+          "body": {
+           "type": "string"
+          },
+          "code": {
+           "type": "string"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "effective_on": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "period_months": {
+           "type": "integer"
+          },
+          "profession": {
+           "type": "string"
+          },
+          "published_by": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "reference": {
+           "type": "string"
+          },
+          "region": {
+           "type": "string"
+          },
+          "required_tenths": {
+           "type": "integer"
+          },
+          "revision": {
+           "type": "integer"
+          },
+          "state": {
+           "type": "string"
+          },
+          "updated_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "rule_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/cpd-rules",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "CPD rules that administrators recorded",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "code": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "effective_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "period_months": {
+         "type": "integer"
+        },
+        "profession": {
+         "type": "string"
+        },
+        "published_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reference": {
+         "type": "string"
+        },
+        "region": {
+         "type": "string"
+        },
+        "required_tenths": {
+         "type": "integer"
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/cpd/claims",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Claim training done elsewhere, with proof",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "credit_tenths": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "done_on": {
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider": {
+      "maxLength": 200,
+      "minLength": 2,
+      "type": "string"
+     },
+     "rule_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "title",
+     "provider",
+     "credit_tenths",
+     "done_on",
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "certificate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_sha256": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rule_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/cpd/plans",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Follow a CPD rule for a period",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "rule_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "starts_on": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "starts_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "claimed_tenths": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credited_tenths": {
+      "type": "integer"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "remaining_tenths": {
+      "type": "integer"
+     },
+     "reminded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "rule": {
+      "properties": {
+       "body": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "effective_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "period_months": {
+        "type": "integer"
+       },
+       "profession": {
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "reference": {
+        "type": "string"
+       },
+       "region": {
+        "type": "string"
+       },
+       "required_tenths": {
+        "type": "integer"
+       },
+       "revision": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "rule_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "starts_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/enrolments",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "My places",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "charge_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "ended_reason": {
+         "type": "string"
+        },
+        "hold_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "learner_name": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "needs": {
+         "type": "string"
+        },
+        "refund_due": {
+         "type": "boolean"
+        },
+        "seated": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "terms_digest": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/enrolments/{id}",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "My place, records and result",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/enrolments/{id}/cancel",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Give my place back",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/enrolments/{id}/evidence",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Hand in work",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "media_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/enrolments/{id}/materials/{media_id}/download",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Open course material",
+   "status": 200,
+   "response": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "method": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/enrolments/{id}/pay",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Pay for my place through Payment's checkout",
+   "step_up": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "checkout_url": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "wallet_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/enrolments/{id}/settle",
+   "audience": "actor",
+   "tag": "My learning",
+   "summary": "Read from Payment whether my payment arrived",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attendance_percent": {
+      "type": "integer"
+     },
+     "certificate": {
+      "nullable": true,
+      "properties": {
+       "account_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "algorithm": {
+        "type": "string"
+       },
+       "badge": {
+        "type": "boolean"
+       },
+       "code": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "enrolment_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "issued_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "key_id": {
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "previous_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "signature": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "statement": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge": {
+      "nullable": true,
+      "properties": {
+       "allocation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "amount_minor": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "approved_by": {
+        "type": "string"
+       },
+       "authority_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "checked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "component": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "dispute": {
+        "type": "string"
+       },
+       "disputed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "due_on": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "intent_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "invoice_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "line_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "line_state": {
+        "type": "string"
+       },
+       "mandate_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "net_minor": {
+        "type": "integer"
+       },
+       "paid_out_minor": {
+        "type": "integer"
+       },
+       "payee_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refunded_minor": {
+        "type": "integer"
+       },
+       "released_minor": {
+        "type": "integer"
+       },
+       "reserved_minor": {
+        "type": "integer"
+       },
+       "sequence": {
+        "type": "integer"
+       },
+       "state": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "charge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "course": {
+      "properties": {
+       "accessibility": {
+        "type": "string"
+       },
+       "accreditation": {
+        "type": "string"
+       },
+       "accreditation_by": {
+        "type": "string"
+       },
+       "accreditation_media": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "accreditation_reason": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "cpd_rule_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "credit_tenths": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "ends_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "language": {
+        "type": "string"
+       },
+       "materials": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "min_attendance": {
+        "type": "integer"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "notice": {
+        "type": "string"
+       },
+       "pass_score": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "place": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_by": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "refund_days": {
+        "type": "integer"
+       },
+       "region": {
+        "type": "string"
+       },
+       "seats_left": {
+        "type": "integer"
+       },
+       "seats_taken": {
+        "type": "integer"
+       },
+       "service": {
+        "type": "string"
+       },
+       "sessions": {
+        "items": {
+         "properties": {
+          "course_id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "ends_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "starts_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "timezone": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "trainer": {
+        "type": "string"
+       },
+       "trainer_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "course_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "ended_reason": {
+      "type": "string"
+     },
+     "hold_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "needs": {
+      "type": "string"
+     },
+     "records": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "enrolment_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        },
+        "present": {
+         "nullable": true,
+         "type": "boolean"
+        },
+        "recorded_by": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "session_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "refund_due": {
+      "type": "boolean"
+     },
+     "score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "seated": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "terms_digest": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/mentorships",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "My mentorships",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "discipline": {
+         "type": "string"
+        },
+        "ends_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "goals": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "learner_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mentor_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/mentorships",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "Ask a qualified professional to be a mentor",
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "discipline": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "ends_on": {
+      "type": "string"
+     },
+     "goals": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "mentor_email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mentor_email",
+     "discipline",
+     "goals",
+     "ends_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/mentorships/{id}",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "A mentorship with its notes",
+   "status": 200,
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "discipline": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "goals": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mentor_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "notes": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mentorship_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "met_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "note": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/mentorships/{id}/notes",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "Note a meeting",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "met_on": {
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 5000,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "met_on",
+     "note"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mentorship_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "met_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/mentorships/{id}/state",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "Accept, decline or end a mentorship",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "outcome": {
+      "enum": [
+       "ACTIVE",
+       "DECLINED",
+       "ENDED"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "outcome"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "discipline": {
+      "type": "string"
+     },
+     "ends_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "goals": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "learner_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mentor_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/learning/portfolio",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "My portfolio",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "answered_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "answered_by": {
+         "type": "string"
+        },
+        "completed_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "published": {
+         "type": "boolean"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "region": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/portfolio",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "Ask a client to permit a finished assignment in my portfolio",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "summary": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "mandate_id",
+     "title",
+     "summary"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/learning/portfolio/{id}/publish",
+   "audience": "actor",
+   "tag": "Mentorship and portfolio",
+   "summary": "Show, hide or withdraw a permitted item",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "show": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "withdraw": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "show"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
      },
      "version": {
       "type": "integer"
@@ -62371,6 +69675,685 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/learning/courses",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Courses that claim CPD credit",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accessibility": {
+         "type": "string"
+        },
+        "accreditation": {
+         "type": "string"
+        },
+        "accreditation_by": {
+         "type": "string"
+        },
+        "accreditation_media": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "accreditation_reason": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "integer"
+        },
+        "cpd_rule_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "language": {
+         "type": "string"
+        },
+        "materials": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "min_attendance": {
+         "type": "integer"
+        },
+        "mode": {
+         "type": "string"
+        },
+        "pass_score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "place": {
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "published_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_days": {
+         "type": "integer"
+        },
+        "region": {
+         "type": "string"
+        },
+        "seats_taken": {
+         "type": "integer"
+        },
+        "service": {
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "trainer_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/learning/courses/{id}/accreditation",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Decide whether a course may give CPD credit",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "approve": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "decision_reference": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approve",
+     "reason",
+     "decision_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/learning/cpd-claims",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Claims to decide",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "certificate_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "decided_by": {
+         "type": "string"
+        },
+        "done_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "media_sha256": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "rule_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/learning/cpd-claims/{id}/decide",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Decide a claim on its proof",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision_reference": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "VERIFIED",
+       "REJECTED",
+       "REVOKED"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "outcome",
+     "reason",
+     "decision_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "certificate_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "decided_by": {
+      "type": "string"
+     },
+     "done_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "media_sha256": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "rule_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/learning/cpd-rules",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Record a documented CPD rule or its next revision",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "body": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "code": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "effective_on": {
+      "type": "string"
+     },
+     "period_months": {
+      "maximum": 120,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "profession": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "reference": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "region": {
+      "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$",
+      "type": "string"
+     },
+     "required_tenths": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "code",
+     "body",
+     "profession",
+     "region",
+     "required_tenths",
+     "period_months",
+     "reference",
+     "effective_on"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "body": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "effective_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "period_months": {
+      "type": "integer"
+     },
+     "profession": {
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "required_tenths": {
+      "type": "integer"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/mandates",
    "audience": "internal",
    "tag": "Clients of professionals",
@@ -65357,6 +73340,189 @@
      },
      "work_mandate_ref": {
       "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/portfolio-requests/{id}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "The exact text a professional wants to show",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/portfolio-requests/{id}/answer",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Permit or refuse it, or take the permission back",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "allow": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "allow"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
      },
      "workspace_id": {
       "format": "uuid",
@@ -78379,6 +86545,200 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/portfolio-requests/{id}/answer",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Permit or refuse it, or take the permission back (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "allow": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "reason": {
+        "maxLength": 1000,
+        "type": "string"
+       }
+      },
+      "required": [
+       "allow"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/portfolio-requests/{id}/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "The exact text a professional wants to show (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_by": {
+      "type": "string"
+     },
+     "completed_on": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "published": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/quotes/{id}/accept",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -80810,6 +89170,467 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/directory/certificates/verify",
+   "audience": "public",
+   "tag": "Training",
+   "summary": "Check a certificate by its code",
+   "status": 200,
+   "request": {
+    "properties": {
+     "code": {
+      "maxLength": 100,
+      "minLength": 10,
+      "type": "string"
+     }
+    },
+    "required": [
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "issued_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "learner_name": {
+      "type": "string"
+     },
+     "licence": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "signature_valid": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/directory/courses",
+   "audience": "public",
+   "tag": "Training",
+   "summary": "Open courses, workshops and events",
+   "query": [
+    {
+     "name": "kind",
+     "description": "COURSE, WORKSHOP or EVENT."
+    },
+    {
+     "name": "service",
+     "description": "Only this service code."
+    },
+    {
+     "name": "region",
+     "description": "Only this region."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accessibility": {
+         "type": "string"
+        },
+        "accreditation": {
+         "type": "string"
+        },
+        "accreditation_by": {
+         "type": "string"
+        },
+        "accreditation_media": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "accreditation_reason": {
+         "type": "string"
+        },
+        "capacity": {
+         "type": "integer"
+        },
+        "cpd_rule_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credit_tenths": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "digest": {
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "language": {
+         "type": "string"
+        },
+        "materials": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "min_attendance": {
+         "type": "integer"
+        },
+        "mode": {
+         "type": "string"
+        },
+        "notice": {
+         "type": "string"
+        },
+        "pass_score": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "place": {
+         "type": "string"
+        },
+        "price_minor": {
+         "type": "integer"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "published_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "refund_days": {
+         "type": "integer"
+        },
+        "region": {
+         "type": "string"
+        },
+        "seats_left": {
+         "type": "integer"
+        },
+        "seats_taken": {
+         "type": "integer"
+        },
+        "service": {
+         "type": "string"
+        },
+        "sessions": {
+         "items": {
+          "properties": {
+           "course_id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "ends_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "starts_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "title": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "timezone": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "trainer": {
+         "type": "string"
+        },
+        "trainer_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/directory/courses/{id}",
+   "audience": "public",
+   "tag": "Training",
+   "summary": "One published course",
+   "status": 200,
+   "response": {
+    "properties": {
+     "accessibility": {
+      "type": "string"
+     },
+     "accreditation": {
+      "type": "string"
+     },
+     "accreditation_by": {
+      "type": "string"
+     },
+     "accreditation_media": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "accreditation_reason": {
+      "type": "string"
+     },
+     "capacity": {
+      "type": "integer"
+     },
+     "cpd_rule_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "credit_tenths": {
+      "type": "integer"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "materials": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "min_attendance": {
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "pass_score": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "place": {
+      "type": "string"
+     },
+     "price_minor": {
+      "type": "integer"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "published_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "published_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "refund_days": {
+      "type": "integer"
+     },
+     "region": {
+      "type": "string"
+     },
+     "seats_left": {
+      "type": "integer"
+     },
+     "seats_taken": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "sessions": {
+      "items": {
+       "properties": {
+        "course_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ends_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "summary": {
+      "type": "string"
+     },
+     "timezone": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "trainer": {
+      "type": "string"
+     },
+     "trainer_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/directory/practices/{id}/reviews",
    "audience": "public",
@@ -80886,6 +89707,80 @@
      },
      "next_cursor": {
       "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/directory/profiles/{id}",
+   "audience": "public",
+   "tag": "Training",
+   "summary": "Permitted experience and certificates a professional chose to show",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "certificates": {
+      "items": {
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "provider": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "experience": {
+      "items": {
+       "properties": {
+        "completed_on": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "region": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "name": {
+      "type": "string"
+     },
+     "notice": {
       "type": "string"
      }
     },
@@ -81580,14 +90475,20 @@
   "case_entries": "OPEN\u003eDONE,OPEN\u003eWAIVED,OPEN\u003eREMOVED,OPEN\u003eREPAIRED,OPEN\u003eAPPROVED,DONE\u003eOPEN,WAIVED\u003eOPEN,REPAIRED\u003eOPEN,REPAIRED\u003eDONE,APPROVED\u003eSUPERSEDED,OPEN\u003eSUPERSEDED",
   "case_templates": "DRAFT\u003ePUBLISHED,PUBLISHED\u003eRETIRED,DRAFT\u003eRETIRED",
   "cases": "OPEN\u003eCLOSED,CLOSED\u003eOPEN",
+  "certificates": "VALID\u003eSUPERSEDED,VALID\u003eREVOKED",
   "challenges": "OPEN\u003eUPHELD,OPEN\u003eREJECTED",
   "charges": "PROPOSED\u003eAPPROVED,PROPOSED\u003eDECLINED,PROPOSED\u003eCANCELLED,DECLINED\u003eCANCELLED,DECLINED\u003ePROPOSED,APPROVED\u003eCOLLECTING,APPROVED\u003eCANCELLED,APPROVED\u003ePAID_EXTERNAL,PROPOSED\u003ePAID_EXTERNAL,COLLECTING\u003eUNKNOWN,COLLECTING\u003ePAID,COLLECTING\u003eFAILED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,UNKNOWN\u003eCOLLECTING,PAID\u003eREVERSED,REVERSED\u003ePAID,FAILED\u003ePAID,APPROVED\u003eFAILED",
   "clients": "ACTIVE\u003eINACTIVE,INACTIVE\u003eACTIVE,ACTIVE\u003eARCHIVED,INACTIVE\u003eARCHIVED",
   "complaints": "OPEN\u003eANSWERED,OPEN\u003eWITHDRAWN,OPEN\u003eESCALATED,ANSWERED\u003eRESOLVED,ANSWERED\u003eWITHDRAWN,ANSWERED\u003eESCALATED,ESCALATED\u003eUPHELD,ESCALATED\u003eDISMISSED,UPHELD\u003eDISMISSED,DISMISSED\u003eUPHELD",
   "conversation_members": "PENDING\u003eACTIVE,PENDING\u003eREVOKING,PENDING\u003eREVOKED,ACTIVE\u003eREVOKING,REVOKING\u003eREVOKED",
   "conversations": "OPEN\u003eCLOSED",
+  "courses": "DRAFT\u003ePUBLISHED,DRAFT\u003eCANCELLED,PUBLISHED\u003eCLOSED,PUBLISHED\u003eCANCELLED",
+  "cpd_entries": "CLAIMED\u003eVERIFIED,CLAIMED\u003eREJECTED,VERIFIED\u003eREVOKED",
+  "cpd_plans": "ACTIVE\u003eENDED",
+  "cpd_rules": "ACTIVE\u003eRETIRED",
   "credentials": "DRAFT\u003eSUBMITTED,DRAFT\u003eUNDER_REVIEW,SUBMITTED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,UNDER_REVIEW\u003eEXPIRED,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,EXPIRED\u003eVERIFIED,VERIFIED\u003eUNDER_REVIEW,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,VERIFIED\u003eREVOKED,EXPIRED\u003eREVOKED,SUSPENDED\u003eVERIFIED,SUSPENDED\u003eEXPIRED,SUSPENDED\u003eREVOKED",
   "credit_notes": "DRAFT\u003eISSUED,DRAFT\u003eCANCELLED",
+  "enrolments": "WAITLISTED\u003ePAYMENT_DUE,WAITLISTED\u003eENROLLED,WAITLISTED\u003eCANCELLED,PAYMENT_DUE\u003eENROLLED,PAYMENT_DUE\u003eEXPIRED,PAYMENT_DUE\u003eCANCELLED,ENROLLED\u003eCOMPLETED,ENROLLED\u003eNOT_COMPLETED,NOT_COMPLETED\u003eCOMPLETED,ENROLLED\u003eCANCELLED",
   "escalations": "OPEN\u003eACKNOWLEDGED,OPEN\u003eRESOLVED,ACKNOWLEDGED\u003eRESOLVED",
   "evidence_items": "REQUESTED\u003ePROVIDED,REQUESTED\u003eUNAVAILABLE,UNAVAILABLE\u003ePROVIDED,PROVIDED\u003eACCEPTED,PROVIDED\u003eREJECTED,REJECTED\u003ePROVIDED,ACCEPTED\u003ePROVIDED,PROVIDED\u003eQUARANTINED,ACCEPTED\u003eQUARANTINED,REJECTED\u003eQUARANTINED,QUARANTINED\u003ePROVIDED",
   "external_payments": "RECORDED\u003eCONFIRMED,RECORDED\u003eREJECTED",
@@ -81599,9 +90500,11 @@
   "legal_holds": "ACTIVE\u003eRELEASED",
   "mandate_changes": "PROPOSED\u003eACCEPTED,PROPOSED\u003eDECLINED,PROPOSED\u003eWITHDRAWN",
   "mandates": "PENDING\u003eACTIVE,PENDING\u003eTERMINATED,PENDING\u003eEXPIRED,ACTIVE\u003ePAUSED,PAUSED\u003eACTIVE,ACTIVE\u003eCOMPLETED,ACTIVE\u003eTERMINATED,PAUSED\u003eTERMINATED,ACTIVE\u003eEXPIRED,PAUSED\u003eEXPIRED,EXPIRED\u003eACTIVE,COMPLETED\u003eCLOSED,TERMINATED\u003eCLOSED,EXPIRED\u003eCLOSED",
+  "mentorships": "PROPOSED\u003eACTIVE,PROPOSED\u003eDECLINED,ACTIVE\u003eENDED",
   "offerings": "DRAFT\u003ePUBLISHED,PUBLISHED\u003ePAUSED,PAUSED\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,PAUSED\u003eWITHDRAWN,DRAFT\u003eWITHDRAWN",
   "passport_components": "PROPOSED\u003eACCEPTED,PROPOSED\u003eREJECTED,PROPOSED\u003eWITHDRAWN,ACCEPTED\u003eREVOKED,ACCEPTED\u003eSUPERSEDED,ACCEPTED\u003eWITHDRAWN",
   "payouts": "REQUESTED\u003eAPPROVED,REQUESTED\u003eREJECTED,APPROVED\u003eREJECTED,APPROVED\u003eSUBMITTED,APPROVED\u003eUNKNOWN,UNKNOWN\u003eSUBMITTED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,SUBMITTED\u003ePAID,SUBMITTED\u003eFAILED,SUBMITTED\u003eUNKNOWN,PAID\u003eFAILED",
+  "portfolio_items": "REQUESTED\u003ePERMITTED,REQUESTED\u003eREFUSED,REQUESTED\u003eWITHDRAWN,PERMITTED\u003eWITHDRAWN",
   "protected_reports": "RECEIVED\u003eUNDER_REVIEW,RECEIVED\u003eCLOSED,UNDER_REVIEW\u003eCLOSED",
   "quotes": "DRAFT\u003eISSUED,DRAFT\u003eWITHDRAWN,ISSUED\u003eACCEPTED,ISSUED\u003eDECLINED,ISSUED\u003eWITHDRAWN,ISSUED\u003eEXPIRED,ISSUED\u003eSUPERSEDED",
   "reports": "DRAFT\u003eREVIEW,DRAFT\u003eWITHDRAWN,REVIEW\u003eDRAFT,REVIEW\u003eFINAL,FINAL\u003eDRAFT,FINAL\u003eSIGNED,SIGNED\u003eSUPERSEDED,SIGNED\u003eWITHDRAWN,SIGNED\u003eQUARANTINED,QUARANTINED\u003eSIGNED,QUARANTINED\u003eWITHDRAWN",

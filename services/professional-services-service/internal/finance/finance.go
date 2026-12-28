@@ -305,9 +305,9 @@ func (m *Module) redraft(c *core.C, in InvoiceInput) (Invoice, error) {
 	return i, lockEntries(c, i, refs(in.EntryIDs))
 }
 
-func number(c *core.C, series string) (string, error) {
+func number(c *core.C, workspace ids.ID, series string) (string, error) {
 	var n int
-	_, err := c.Scan([]any{&n}, `INSERT INTO document_numbers(workspace_id,series,last) VALUES($1,$2,1) ON CONFLICT (workspace_id,series) DO UPDATE SET last=document_numbers.last+1 RETURNING last`, c.P.Workspace, series)
+	_, err := c.Scan([]any{&n}, `INSERT INTO document_numbers(workspace_id,series,last) VALUES($1,$2,1) ON CONFLICT (workspace_id,series) DO UPDATE SET last=document_numbers.last+1 RETURNING last`, workspace, series)
 	return fmt.Sprintf("%s-%06d", series, n), err
 }
 
@@ -332,7 +332,7 @@ func (m *Module) issue(c *core.C, _ core.None) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	n, err := number(c, "INV")
+	n, err := number(c, i.WorkspaceID, "INV")
 	if err != nil {
 		return Detail{}, err
 	}
@@ -513,7 +513,7 @@ func (m *Module) issueCredit(c *core.C, _ core.None) (Credit, error) {
 	if x.State == "COLLECTING" || x.State == "UNKNOWN" || x.State == "REVERSED" || x.State == "CANCELLED" || x.State == "FAILED" {
 		return k, core.Refuse("CHARGE_NOT_CREDITABLE", "Wait until Payment has decided about this charge.")
 	}
-	n, err := number(c, "CN")
+	n, err := number(c, k.WorkspaceID, "CN")
 	if err != nil {
 		return k, err
 	}

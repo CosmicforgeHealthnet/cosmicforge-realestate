@@ -20,7 +20,7 @@
       "media-document-service": 2,
       "notification-service": 17,
       "payment-service": 15,
-      "professional-services-service": 18,
+      "professional-services-service": 19,
       "property-manager-service": 25,
       "property-operations-service": 8,
       "vendor-artisan-service": 209,
@@ -1731,6 +1731,10 @@
       {
         "file": "00018_passport.sql",
         "sha256_lf": "e8e310502176a63dc234229cce81f1281eb05a8e03b42e1e6db11bc6d8357235"
+      },
+      {
+        "file": "00019_learning.sql",
+        "sha256_lf": "800eccf69f000f78049ef3f13df7e9b238e1de76fc380ec99a74db3b354b6bf0"
       }
     ],
     "property-manager-service": [

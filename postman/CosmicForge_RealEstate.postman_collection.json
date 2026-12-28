@@ -785953,6 +785953,82 @@
               }
             },
             {
+              "name": "GET /commissions/portfolio-requests/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/portfolio-requests/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "portfolio-requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "The exact text a professional wants to show (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/portfolio-requests/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/portfolio-requests/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "portfolio-requests",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Permit or refuse it, or take the permission back (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"allow\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /commissions/quotes/{id}/accept",
               "request": {
                 "method": "POST",
@@ -787646,6 +787722,80 @@
                   ]
                 },
                 "description": "A copy of my own data as a client (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/portfolio-requests/{id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/portfolio-requests/{{id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "portfolio-requests",
+                    "{{id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Permit or refuse it, or take the permission back (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/portfolio-requests/{id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/portfolio-requests/{{id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "portfolio-requests",
+                    "{{id}}",
+                    "read"
+                  ]
+                },
+                "description": "The exact text a professional wants to show (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",
@@ -791700,6 +791850,70 @@
               }
             },
             {
+              "name": "POST /commissions/charges/{id}/pay",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/charges/{{id}}/pay",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "charges",
+                    "{{id}}",
+                    "pay"
+                  ]
+                },
+                "description": "Pay a charge the firm approved, through Payment's own checkout"
+              }
+            },
+            {
+              "name": "POST /commissions/charges/{id}/settle",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/charges/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "charges",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Read from Payment whether the firm's payment arrived"
+              }
+            },
+            {
               "name": "POST /credit-notes/{id}/issue",
               "request": {
                 "method": "POST",
@@ -793567,6 +793781,845 @@
                   ]
                 },
                 "description": "Resume a paused mandate once authority is current"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mentorship and portfolio",
+          "item": [
+            {
+              "name": "GET /learning/mentorships",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/mentorships",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "mentorships"
+                  ]
+                },
+                "description": "My mentorships"
+              }
+            },
+            {
+              "name": "POST /learning/mentorships",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/mentorships",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "mentorships"
+                  ]
+                },
+                "description": "Ask a qualified professional to be a mentor",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"discipline\": \"\",\n  \"ends_on\": \"\",\n  \"goals\": \"\",\n  \"mentor_email\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /learning/mentorships/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/mentorships/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "mentorships",
+                    "{{id}}"
+                  ]
+                },
+                "description": "A mentorship with its notes"
+              }
+            },
+            {
+              "name": "POST /learning/mentorships/{id}/notes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/mentorships/{{id}}/notes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "mentorships",
+                    "{{id}}",
+                    "notes"
+                  ]
+                },
+                "description": "Note a meeting",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"met_on\": \"\",\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /learning/mentorships/{id}/state",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/mentorships/{{id}}/state",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "mentorships",
+                    "{{id}}",
+                    "state"
+                  ]
+                },
+                "description": "Accept, decline or end a mentorship",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"outcome\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /learning/portfolio",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/portfolio",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "portfolio"
+                  ]
+                },
+                "description": "My portfolio"
+              }
+            },
+            {
+              "name": "POST /learning/portfolio",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/portfolio",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "portfolio"
+                  ]
+                },
+                "description": "Ask a client to permit a finished assignment in my portfolio",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mandate_id\": \"{{id}}\",\n  \"summary\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /learning/portfolio/{id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/portfolio/{{id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "portfolio",
+                    "{{id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Show, hide or withdraw a permitted item",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"show\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "My learning",
+          "item": [
+            {
+              "name": "POST /directory/courses/{id}/enrol",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/courses/{{id}}/enrol",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "courses",
+                    "{{id}}",
+                    "enrol"
+                  ]
+                },
+                "description": "Take a place on the published terms, or wait for one",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\",\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /learning/certificates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/certificates",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "certificates"
+                  ]
+                },
+                "description": "My certificates"
+              }
+            },
+            {
+              "name": "POST /learning/certificates/{id}/badge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/certificates/{{id}}/badge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "certificates",
+                    "{{id}}",
+                    "badge"
+                  ]
+                },
+                "description": "Show or hide a certificate on my public profile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"show\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /learning/cpd",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/cpd",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "cpd"
+                  ]
+                },
+                "description": "My CPD periods and credit"
+              }
+            },
+            {
+              "name": "GET /learning/cpd-rules",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/cpd-rules",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "cpd-rules"
+                  ]
+                },
+                "description": "CPD rules that administrators recorded"
+              }
+            },
+            {
+              "name": "POST /learning/cpd/claims",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/cpd/claims",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "cpd",
+                    "claims"
+                  ]
+                },
+                "description": "Claim training done elsewhere, with proof",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"credit_tenths\": 1,\n  \"done_on\": \"\",\n  \"media_id\": \"{{id}}\",\n  \"provider\": \"\",\n  \"rule_id\": \"{{id}}\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /learning/cpd/plans",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/cpd/plans",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "cpd",
+                    "plans"
+                  ]
+                },
+                "description": "Follow a CPD rule for a period",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rule_id\": \"{{id}}\",\n  \"starts_on\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /learning/enrolments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments"
+                  ]
+                },
+                "description": "My places"
+              }
+            },
+            {
+              "name": "GET /learning/enrolments/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}"
+                  ]
+                },
+                "description": "My place, records and result"
+              }
+            },
+            {
+              "name": "POST /learning/enrolments/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Give my place back",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /learning/enrolments/{id}/evidence",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}/evidence",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}",
+                    "evidence"
+                  ]
+                },
+                "description": "Hand in work",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"media_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /learning/enrolments/{id}/materials/{media_id}/download",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}/materials/{{media_id}}/download",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}",
+                    "materials",
+                    "{{media_id}}",
+                    "download"
+                  ]
+                },
+                "description": "Open course material"
+              }
+            },
+            {
+              "name": "POST /learning/enrolments/{id}/pay",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}/pay",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}",
+                    "pay"
+                  ]
+                },
+                "description": "Pay for my place through Payment's checkout"
+              }
+            },
+            {
+              "name": "POST /learning/enrolments/{id}/settle",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/learning/enrolments/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "learning",
+                    "enrolments",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Read from Payment whether my payment arrived"
               }
             }
           ]
@@ -800370,6 +801423,566 @@
                     }
                   }
                 }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Training",
+          "item": [
+            {
+              "name": "POST /course-certificates/{id}/correct",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/course-certificates/{{id}}/correct",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "course-certificates",
+                    "{{id}}",
+                    "correct"
+                  ]
+                },
+                "description": "Replace a certificate with a corrected one",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /course-certificates/{id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/course-certificates/{{id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "course-certificates",
+                    "{{id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "Revoke a certificate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /course-enrolments/{id}/finish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/course-enrolments/{{id}}/finish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "course-enrolments",
+                    "{{id}}",
+                    "finish"
+                  ]
+                },
+                "description": "Give the result; a completion issues a signed certificate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"completed\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /course-enrolments/{id}/records",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/course-enrolments/{{id}}/records",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "course-enrolments",
+                    "{{id}}",
+                    "records"
+                  ]
+                },
+                "description": "Record attendance or a score",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"\",\n  \"present\": false,\n  \"score\": 0,\n  \"session_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /courses",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses"
+                  ]
+                },
+                "description": "Courses of this workspace"
+              }
+            },
+            {
+              "name": "POST /courses",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses"
+                  ]
+                },
+                "description": "Draft a course",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accessibility\": \"\",\n  \"capacity\": 1,\n  \"currency\": \"\",\n  \"kind\": \"COURSE\",\n  \"language\": \"\",\n  \"min_attendance\": 1,\n  \"mode\": \"ONLINE\",\n  \"region\": \"\",\n  \"summary\": \"\",\n  \"timezone\": \"\",\n  \"title\": \"\",\n  \"trainer_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /courses/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses",
+                    "{{id}}"
+                  ]
+                },
+                "description": "A course of this workspace"
+              }
+            },
+            {
+              "name": "PUT /courses/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a draft course",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accessibility\": \"\",\n  \"capacity\": 1,\n  \"currency\": \"\",\n  \"kind\": \"COURSE\",\n  \"language\": \"\",\n  \"min_attendance\": 1,\n  \"mode\": \"ONLINE\",\n  \"region\": \"\",\n  \"summary\": \"\",\n  \"timezone\": \"\",\n  \"title\": \"\",\n  \"trainer_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /courses/{id}/end",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses/{{id}}/end",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses",
+                    "{{id}}",
+                    "end"
+                  ]
+                },
+                "description": "Close a finished course or cancel it with refunds",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"outcome\": \"CLOSED\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /courses/{id}/enrolments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses/{{id}}/enrolments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses",
+                    "{{id}}",
+                    "enrolments"
+                  ]
+                },
+                "description": "Learners of a course, for its trainer and managers"
+              }
+            },
+            {
+              "name": "POST /courses/{id}/publish",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/courses/{{id}}/publish",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "courses",
+                    "{{id}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish a course on fixed terms",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /directory/certificates/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/certificates/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "certificates",
+                    "verify"
+                  ]
+                },
+                "description": "Check a certificate by its code",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /directory/courses",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/courses",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "courses"
+                  ]
+                },
+                "description": "Open courses, workshops and events"
+              }
+            },
+            {
+              "name": "GET /directory/courses/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/courses/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "courses",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One published course"
+              }
+            },
+            {
+              "name": "GET /directory/profiles/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/profiles/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "profiles",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Permitted experience and certificates a professional chose to show"
               }
             }
           ]

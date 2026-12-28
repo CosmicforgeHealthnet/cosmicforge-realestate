@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.certificate.changed.v1.schema.json",
+  "title": "professional.certificate.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.certificate.changed.v1. Aggregate: certificate.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.certificate.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "certificate"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "badge": {
+          "type": "boolean"
+        },
+        "certificate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "badge",
+        "certificate_id",
+        "kind",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}

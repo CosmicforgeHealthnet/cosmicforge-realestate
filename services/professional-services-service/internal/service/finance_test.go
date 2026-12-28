@@ -23,11 +23,15 @@ type payments struct {
 	payouts     map[string]map[string]any
 	down        bool
 	withdrawals int
+	quotes      map[string]map[string]any // by quote id
+	intents     map[string]string         // quote to intent
+	collection  string                    // state of every collection
+	collected   int                       // payment intents made
 }
 
 func withPayment(p *payments) func(*world, map[string]string) {
 	return func(w *world, env map[string]string) {
-		*p = payments{wallets: map[string]string{}, authorities: map[string]map[string]any{}, allocations: map[string]map[string]any{}, refunds: map[string]map[string]any{}, payouts: map[string]map[string]any{}}
+		*p = payments{wallets: map[string]string{}, authorities: map[string]map[string]any{}, allocations: map[string]map[string]any{}, refunds: map[string]map[string]any{}, payouts: map[string]map[string]any{}, quotes: map[string]map[string]any{}, intents: map[string]string{}, collection: "INITIALIZED"}
 		p.rec, env["PAYMENT_SERVICE_URL"] = w.NewRecorder(platform.PaymentService, p.reply)
 	}
 }
@@ -60,6 +64,46 @@ func (p *payments) reply(c domaintest.Call) (int, any) {
 		}
 		p.authorities[id] = c.Body
 		return 200, c.Body
+	case parts[0] == "financial-policies":
+		return 200, map[string]any{"policy_id": ids.New(), "version": "v1", "schedules": []string{"ONE_TIME"}, "owner_commission_bps": 1000}
+	case parts[0] == "locked-quotes" && len(parts) == 1:
+		id := c.Body["quote_id"].(string)
+		if p.quotes[id] == nil {
+			p.quotes[id] = c.Body
+		}
+		return 200, p.quotes[id]
+	case parts[0] == "locked-quotes":
+		q := p.quotes[parts[1]]
+		if q == nil {
+			return 404, nil
+		}
+		out := map[string]any{"quote": q, "intent_id": p.intents[parts[1]], "collection_state": p.collection, "funding_confirmed": p.collection == "VERIFIED_SUCCESS", "allocations": []any{}}
+		for _, a := range p.allocations {
+			if a["quote_id"] == parts[1] {
+				out["allocations"] = []any{map[string]any{"allocation_id": a["allocation_id"], "quote_id": parts[1], "version": 1}}
+			}
+		}
+		return 200, out
+	case parts[0] == "payment-intents":
+		id := c.Body["locked_quote_id"].(string)
+		if p.intents[id] == "" {
+			p.intents[id], p.collected = ids.New().String(), p.collected+1
+		}
+		return 200, map[string]any{"intent_id": p.intents[id], "wallet_id": c.Body["wallet_id"], "amount_minor": c.Body["amount_minor"], "currency": c.Body["currency"], "state": "INITIALIZED", "checkout_url": "https://payment.test/checkout/" + p.intents[id]}
+	case parts[0] == "allocations" && len(parts) == 1:
+		for quote, intent := range p.intents {
+			if intent == c.Body["intent_id"] {
+				a := map[string]any{"allocation_id": ids.New().String(), "intent_id": intent, "quote_id": quote, "currency": p.quotes[quote]["currency"], "lines": []any{}}
+				for _, l := range c.Body["lines"].([]any) {
+					l := l.(map[string]any)
+					l["line_id"], l["state"] = ids.New().String(), "PROTECTED"
+					a["lines"] = append(a["lines"].([]any), l)
+				}
+				p.allocations[a["allocation_id"].(string)] = a
+				return 200, a
+			}
+		}
+		return 404, nil
 	case parts[0] == "allocations":
 		return fake(p.allocations)
 	case parts[0] == "refunds":
@@ -405,4 +449,72 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 		}
 	}
 	clerk.refused(403, "", "GET", "/invoices/"+inv, nil)
+}
+
+// decides plays the payer at Payment's checkout: every collection ends so.
+func (p *payments) decides(state string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.collection = state
+}
+
+// earner makes p ready to receive personal earnings.
+func (p *person) earner() {
+	p.w.T.Helper()
+	p.stepUp()
+	p.ok("POST", "/finance/identity", obj{"media_id": ids.New()})
+	p.w.decide("VERIFIED", 300*24*time.Hour)
+	if s := p.payee(nil)["state"]; s != "VERIFIED" {
+		p.w.T.Fatalf("payee: %v", s)
+	}
+}
+
+// A firm that commissions another practice pays with its own wallet and only
+// for the charge it approved; a lost answer never collects twice.
+func TestPS16FirmPaysAnotherPractice(t *testing.T) {
+	var pay payments
+	w := newWorld(t, withPayment(&pay))
+	in := w.signUp("inspector")
+	in.qualify("INSPECTOR", "NG")
+	off := in.offer("BUILDING_INSPECTION", "NG")
+	head := w.signUp("head")
+	head.firm("Lagos Housing Partners")
+	d := work("BUILDING_INSPECTION", "NG-LA", "DEVELOPER", obj{"offering_id": off, "requester_name": "Lagos Housing Partners", "origin_type": "PORTFOLIO", "origin_id": ids.New()})
+	r := head.ok("POST", "/commissions/requests", d)["id"].(string)
+	in.clear(r)
+	q := in.quote(r, 5000000, nil)
+	m := head.ok("POST", "/commissions/quotes/"+q["id"].(string)+"/accept", acceptance(q))
+	in.stepUp()
+	in.ok("POST", "/mandates/"+m["id"].(string)+"/accept", obj{"terms_digest": m["terms_digest"]})
+	i := in.ok("POST", "/mandates/"+m["id"].(string)+"/invoices", obj{"lines": []any{obj{"description": "Agreed work", "component": "MILESTONE", "amount_minor": 5000000}}})["id"].(string)
+	x := charge(in.ok("POST", "/invoices/"+i+"/issue", nil), 0)
+	path := "/commissions/charges/" + x["id"].(string)
+	head.stepUp()
+	head.refused(409, "CHARGE_NOT_APPROVED", "POST", path+"/pay", nil)
+	head.ok("POST", path+"/answer", approve(x, true))
+	in.earner()
+	head.stepUp()
+	other := w.signUp("other")
+	other.firm("Another firm")
+	other.stepUp()
+	other.refused(404, "CHARGE_NOT_FOUND", "POST", path+"/pay", nil)
+	a, b := head.ok("POST", path+"/pay", nil), head.ok("POST", path+"/pay", nil)
+	if a["intent_id"] != b["intent_id"] || pay.collected != 1 || a["checkout_url"] == "" {
+		t.Fatalf("collection %v %v %d", a, b, pay.collected)
+	}
+	if v := pay.quotes[x["id"].(string)]; v["payer_type"] != "PROFESSIONAL_FIRM" || v["domain"] != "professional-services" {
+		t.Fatalf("payer %v", v)
+	}
+	if s := head.ok("POST", path+"/settle", nil)["state"]; s != "COLLECTING" {
+		t.Fatalf("paid before Payment confirmed it: %v", s)
+	}
+	pay.decides("VERIFIED_SUCCESS")
+	w.now += 5 * time.Minute
+	w.sweep() // the payer closed the app
+	if v := in.ok("GET", "/invoices/"+i, nil); v["state"] != "PAID" || charge(v, 0)["net_minor"] != 4500000.0 {
+		t.Fatalf("invoice %v", v)
+	}
+	if len(pay.allocations) != 1 || head.ok("POST", path+"/settle", nil)["state"] != "PAID" {
+		t.Fatalf("%d allocations", len(pay.allocations))
+	}
 }

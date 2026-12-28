@@ -19,11 +19,16 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
 
-// Policy selector of professional work.
+// Policy selectors of professional work and of the platform's own plans.
 const (
 	PolicyKey    = "PROFESSIONAL_SERVICE"
 	ContractType = "PROFESSIONAL_MANDATE"
 	Product      = "PROFESSIONAL_WORK"
+
+	PlanComponent    = "SUBSCRIPTION"
+	PlanPolicyKey    = "PROMOTION_SUBSCRIPTION"
+	PlanContractType = "PROFESSIONAL_SUBSCRIPTION"
+	PlanProduct      = "WORKSPACE_PLAN"
 )
 
 // Terms are what Professional Services answers for one approved charge. The
@@ -43,6 +48,23 @@ type Terms struct {
 	Expires   time.Time `json:"expires_at"`
 }
 
+// plan is a fee owed to the platform. It names no beneficiary.
+func (t Terms) plan() bool { return t.Component == PlanComponent }
+
+func (t Terms) business() string {
+	if t.plan() {
+		return "professional-subscription:" + t.Charge.String()
+	}
+	return BusinessRef(t.Charge)
+}
+
+func (t Terms) policyKey() string {
+	if t.plan() {
+		return PlanPolicyKey
+	}
+	return PolicyKey
+}
+
 // BusinessRef ties the quote, the authority and the payout to the charge.
 func BusinessRef(charge ids.ID) string { return "professional-charge:" + charge.String() }
 
@@ -51,7 +73,7 @@ type Payer struct {
 	Domain       platform.Domain
 	Account      ids.ID
 	Organization ids.ID // the sponsoring company, for a business payer
-	Type         string // BUYER, OWNER or BUSINESS
+	Type         string // BUYER, OWNER, BUSINESS, PROFESSIONAL or PROFESSIONAL_FIRM
 	Wallet       ids.ID
 	Email        string
 }
@@ -131,7 +153,11 @@ func post[T any](ctx context.Context, c *httpx.Client, path, key string, body an
 }
 
 func resolve(ctx context.Context, pay *httpx.Client, t Terms, now time.Time) (policy, error) {
-	p, err := post[policy](ctx, pay, "/financial-policies/resolve", "professional-policy-"+t.Charge.String(), map[string]any{"policy_key": PolicyKey, "jurisdiction": t.Country, "currency": t.Currency, "contract_type": ContractType, "product": Product, "effective_at": now.UTC()})
+	contract, product := ContractType, Product
+	if t.plan() {
+		contract, product = PlanContractType, PlanProduct
+	}
+	p, err := post[policy](ctx, pay, "/financial-policies/resolve", "professional-policy-"+t.Charge.String(), map[string]any{"policy_key": t.policyKey(), "jurisdiction": t.Country, "currency": t.Currency, "contract_type": contract, "product": product, "effective_at": now.UTC()})
 	if err == nil && (p.ID.IsZero() || p.Version == "") {
 		err = changed()
 	}
@@ -148,7 +174,7 @@ func Start(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.T
 	if a, err := mail.ParseAddress(by.Email); err != nil || a.Address != by.Email {
 		return Checkout{}, apperrors.Unprocessable("EMAIL_REQUIRED", "A receipt email is required.")
 	}
-	if t.Amount <= 0 || t.Charge.ValidateV7() != nil || t.Authority.IsZero() || len(t.Digest) != 64 || !t.Expires.After(now) {
+	if t.Amount <= 0 || t.Charge.ValidateV7() != nil || t.Authority.IsZero() != t.plan() || len(t.Digest) != 64 || !t.Expires.After(now) {
 		return Checkout{}, changed()
 	}
 	ctx = by.context(ctx)
@@ -157,9 +183,13 @@ func Start(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.T
 		return Checkout{}, err
 	}
 	party := by.party()
-	quote := map[string]any{"quote_id": t.Charge, "domain": by.Domain, "business_ref": BusinessRef(t.Charge), "payer_wallet_id": by.Wallet, "payer_type": by.Type, "payer_consent_ref": "professional-approval:" + t.Digest, "legal_party_ref": party,
+	component := map[string]any{"component_ref": "work", "kind": t.Component, "amount_minor": t.Amount, "payer_ref": party, "recurrence": "ONE_TIME"}
+	if !t.plan() {
+		component["beneficiary_authority_id"] = t.Authority
+	}
+	quote := map[string]any{"quote_id": t.Charge, "domain": by.Domain, "business_ref": t.business(), "payer_wallet_id": by.Wallet, "payer_type": by.Type, "payer_consent_ref": "professional-approval:" + t.Digest, "legal_party_ref": party,
 		"quote_version": t.Digest, "agreement_ref": t.Mandate.String(), "agreement_version": t.Agreement, "policy_id": p.ID, "currency": t.Currency, "jurisdiction": t.Country, "schedule": "ONE_TIME", "amount_minor": t.Amount, "expires_at": t.Expires.UTC(),
-		"components": []any{map[string]any{"component_ref": "work", "kind": t.Component, "amount_minor": t.Amount, "payer_ref": party, "recurrence": "ONE_TIME", "beneficiary_authority_id": t.Authority}}}
+		"components": []any{component}}
 	locked, err := post[struct {
 		ID     ids.ID `json:"quote_id"`
 		Amount int64  `json:"amount_minor"`
@@ -170,7 +200,7 @@ func Start(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.T
 	if locked.ID != t.Charge || locked.Amount != t.Amount {
 		return Checkout{}, changed()
 	}
-	out, err := post[Checkout](ctx, pay, "/payment-intents", "professional-collect-"+t.Charge.String(), map[string]any{"locked_quote_id": t.Charge, "wallet_id": by.Wallet, "amount_minor": t.Amount, "currency": t.Currency, "country": t.Country, "category": PolicyKey,
+	out, err := post[Checkout](ctx, pay, "/payment-intents", "professional-collect-"+t.Charge.String(), map[string]any{"locked_quote_id": t.Charge, "wallet_id": by.Wallet, "amount_minor": t.Amount, "currency": t.Currency, "country": t.Country, "category": t.policyKey(),
 		"evidence_ref": t.Digest, "policy_version": p.Version, "requires_custody": p.RequiresCustody, "required_liquidity_minor": 0, "email": by.Email})
 	if err == nil && (out.Intent.ValidateV7() != nil || out.Wallet != by.Wallet || out.Amount != t.Amount || out.Currency != t.Currency || out.State == "") {
 		return Checkout{}, changed()
@@ -200,7 +230,7 @@ func read(ctx context.Context, pay *httpx.Client, t Terms) (Receipt, error) {
 		return Receipt{}, httpx.ToAppError(err)
 	}
 	q, r := out.Data.Quote, out.Data.Receipt
-	if q.ID != t.Charge || q.Business != BusinessRef(t.Charge) || q.Amount != t.Amount || q.Currency != t.Currency || q.Version != t.Digest {
+	if q.ID != t.Charge || q.Business != t.business() || q.Amount != t.Amount || q.Currency != t.Currency || q.Version != t.Digest {
 		return Receipt{}, changed()
 	}
 	r.Allocation = ids.Nil
@@ -228,12 +258,15 @@ func Sync(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.Ti
 	if err != nil {
 		return r, err
 	}
-	net, err := p.net(t)
-	if err != nil {
-		return r, err
+	lines := []any{}
+	if !t.plan() {
+		net, err := p.net(t)
+		if err != nil {
+			return r, err
+		}
+		lines = append(lines, map[string]any{"authority_id": t.Authority, "component_ref": "work", "kind": "BENEFICIARY", "amount_minor": net, "currency": t.Currency})
 	}
-	_, submitted := post[struct{}](ctx, pay, "/allocations", "professional-allocation-"+t.Charge.String(), map[string]any{"intent_id": r.Intent, "version": 1,
-		"lines": []any{map[string]any{"authority_id": t.Authority, "component_ref": "work", "kind": "BENEFICIARY", "amount_minor": net, "currency": t.Currency}}})
+	_, submitted := post[struct{}](ctx, pay, "/allocations", "professional-allocation-"+t.Charge.String(), map[string]any{"intent_id": r.Intent, "version": 1, "lines": lines})
 	if r, err = read(ctx, pay, t); err == nil && r.Allocation.IsZero() && submitted != nil {
 		err = submitted
 	}

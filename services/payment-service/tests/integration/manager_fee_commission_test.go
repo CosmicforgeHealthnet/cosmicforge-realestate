@@ -132,3 +132,46 @@ func TestProfessionalCommissionIsPolicyDefined(t *testing.T) {
 		}
 	}
 }
+
+// TestProfessionalPayers: a professional pays another professional and the
+// platform's subscription fee from its own wallet. The fee is posted whole to
+// the platform; nobody names a beneficiary for it, and nobody else pays.
+func TestProfessionalPayers(t *testing.T) {
+	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
+	f.fund(t)
+	account := ids.New()
+	payer := ctx(platform.ProfessionalServicesService, platform.DomainProfessionalServices, account)
+	w, e := f.s.EnsureWallet(payer, core.Provision{Domain: "professional-services", AccountID: account, Role: "PROFESSIONAL_FIRM", PartyKind: "ORGANIZATION", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "professional-earnings"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	policy := makePolicy("PROMOTION_SUBSCRIPTION")
+	policy.Conditions = []string{"SERVICE_PERIOD"}
+	if _, e = f.l.PutPolicy(admin(), policy); e != nil {
+		t.Fatal(e)
+	}
+	q := f.quote
+	q.ID, q.PolicyID, q.Domain, q.PayerWalletID, q.PayerType, q.BusinessRef, q.AmountMinor = ids.New(), policy.ID, "professional-services", w.WalletID, "PROFESSIONAL_FIRM", "professional-subscription:fixture", 7500
+	q.LegalPartyRef = "professional-services:" + account.String()
+	q.Components = []lifecycle.Component{{Ref: "plan", Kind: "SUBSCRIPTION", AmountMinor: 7500, PayerRef: q.LegalPartyRef, Recurrence: "RECURRING"}}
+	wrong := q
+	wrong.ID, wrong.PayerType = ids.New(), "CUSTOMER"
+	if _, e = f.l.LockQuote(payer, wrong, "wrong-payer"); e == nil {
+		t.Fatal("an unlisted payer type was accepted")
+	}
+	mine := *f
+	mine.user = payer
+	mine.w = w
+	i := collectQuote(t, &mine, q, policy, "professional-subscription")
+	a, e := f.l.Allocate(payer, lifecycle.AllocationInput{IntentID: i.ID, Version: 1})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(a.Lines) != 1 || a.Lines[0].Kind != "PLATFORM" || a.Lines[0].AmountMinor != 7500 || a.Lines[0].WalletID != nil {
+		t.Fatalf("platform fee %+v", a.Lines)
+	}
+	again, e := f.l.Allocate(payer, lifecycle.AllocationInput{IntentID: i.ID, Version: 1})
+	if e != nil || again.ID != a.ID {
+		t.Fatalf("the fee was posted twice: %v %v", again.ID, e)
+	}
+}

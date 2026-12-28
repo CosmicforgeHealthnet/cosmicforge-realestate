@@ -126,27 +126,43 @@ func pay[T any](c *core.C, as ids.ID, method, path, key string, body any) (T, er
 	return out, nil
 }
 
+func legalEntity(c *core.C) string {
+	return c.E.RT.Cfg.Loader.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
+}
+
+func walletRef(h owner, currency string) string {
+	return "professional-earnings:" + h.holder.String() + ":" + currency
+}
+
+type wallet struct {
+	Wallet   ids.ID `json:"wallet_id"`
+	Identity ids.ID `json:"identity_id"`
+	Role     string `json:"role"`
+	Currency string `json:"currency"`
+	State    string `json:"state"`
+}
+
+// wallet returns the holder's wallet, making it on first use.
+func (m *Module) wallet(c *core.C, h owner, currency string) (wallet, error) {
+	ref := walletRef(h, currency)
+	w, err := pay[wallet](c, h.holder, http.MethodPost, "/wallets/ensure", ref, map[string]any{"domain": platform.DomainProfessionalServices, "account_id": h.holder, "role": h.role, "party_kind": h.kind, "legal_entity": legalEntity(c), "currency": currency, "registration_ref": ref})
+	if err == nil && (w.Wallet.IsZero() || w.Identity.IsZero() || w.Role != h.role || w.Currency != currency || w.State != "ACTIVE") {
+		err = core.Refuse("WALLET_NOT_ACTIVE", "Payment did not confirm an active wallet for this workspace.")
+	}
+	return w, err
+}
+
 // register makes the wallet, and binds the verified identity to it.
 func (m *Module) register(c *core.C, in PayeeInput) (Payee, error) {
 	if (in.BeneficiaryRef == "") != (in.Country == "") {
 		return Payee{}, core.Bad("PAYOUT_REFERENCE_INCOMPLETE", "Give the provider's reference and its country together.")
 	}
 	h := holder(c.P.Kind, c.P.Account, c.P.Firm)
-	entity := c.E.RT.Cfg.Loader.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
-	ref := "professional-earnings:" + h.holder.String() + ":" + in.Currency
-	w, err := pay[struct {
-		Wallet   ids.ID `json:"wallet_id"`
-		Identity ids.ID `json:"identity_id"`
-		Role     string `json:"role"`
-		Currency string `json:"currency"`
-		State    string `json:"state"`
-	}](c, h.holder, http.MethodPost, "/wallets/ensure", ref, map[string]any{"domain": platform.DomainProfessionalServices, "account_id": h.holder, "role": h.role, "party_kind": h.kind, "legal_entity": entity, "currency": in.Currency, "registration_ref": ref})
+	w, err := m.wallet(c, h, in.Currency)
 	if err != nil {
 		return Payee{}, err
 	}
-	if w.Wallet.IsZero() || w.Identity.IsZero() || w.Role != h.role || w.Currency != in.Currency || w.State != "ACTIVE" {
-		return Payee{}, core.Refuse("WALLET_NOT_ACTIVE", "Payment did not confirm an active wallet for this workspace.")
-	}
+	ref, entity := walletRef(h, in.Currency), legalEntity(c)
 	p := Payee{Base: core.Base{State: "REGISTERED"}, HolderID: h.holder, Currency: in.Currency, WalletID: w.Wallet, IdentityID: w.Identity, LegalEntity: entity}
 	id, until, err := m.verification(c, h)
 	if err != nil || until == nil {
@@ -194,7 +210,11 @@ func (m *Module) savePayee(c *core.C, _ PayeeInput, p Payee) (Payee, error) {
 // authority registers, before the transaction, the exact entitlement of one
 // approved charge. Repeating it is harmless: the charge id is its identity.
 func (m *Module) authority(c *core.C, p engagements.Party, _ core.None) (Charge, error) {
-	x, v, err := party(c, p, c.ID("id"))
+	return m.entitle(c, p, c.ID("id"))
+}
+
+func (m *Module) entitle(c *core.C, p engagements.Party, id ids.ID) (Charge, error) {
+	x, v, err := party(c, p, id)
 	if err != nil {
 		return x, err
 	}
@@ -258,7 +278,11 @@ func status(err error) int {
 
 // terms answers the payer's service with the exact charge to collect.
 func (m *Module) terms(c *core.C, p engagements.Party, _ core.None, _ Charge) (professionalpay.Terms, error) {
-	x, v, err := party(c, p, c.ID("id"))
+	return m.collect(c, p, c.ID("id"))
+}
+
+func (m *Module) collect(c *core.C, p engagements.Party, id ids.ID) (professionalpay.Terms, error) {
+	x, v, err := party(c, p, id)
 	if err != nil {
 		return professionalpay.Terms{}, err
 	}
@@ -275,6 +299,11 @@ func (m *Module) terms(c *core.C, p engagements.Party, _ core.None, _ Charge) (p
 	} else if x.State != "COLLECTING" && x.State != "UNKNOWN" {
 		return professionalpay.Terms{}, core.Refuse("CHARGE_NOT_APPROVED", "This charge cannot be paid now.")
 	}
+	return m.exact(c, x, v)
+}
+
+// exact states a charge as Payment has to quote it.
+func (m *Module) exact(c *core.C, x Charge, v engagements.Mandate) (professionalpay.Terms, error) {
 	i, err := core.One[Invoice](c, "invoice", `invoices WHERE id=$1`, x.InvoiceID)
 	if err != nil {
 		return professionalpay.Terms{}, err
@@ -339,7 +368,11 @@ type confirmed struct {
 }
 
 func (m *Module) checkReport(c *core.C, p engagements.Party, in Report) (confirmed, error) {
-	x, _, err := party(c, p, c.ID("id"))
+	return m.confirm(c, p, c.ID("id"), in)
+}
+
+func (m *Module) confirm(c *core.C, p engagements.Party, id ids.ID, in Report) (confirmed, error) {
+	x, _, err := party(c, p, id)
 	if err != nil || in.AllocationID == nil {
 		return confirmed{}, err
 	}
@@ -354,7 +387,11 @@ func (m *Module) checkReport(c *core.C, p engagements.Party, in Report) (confirm
 }
 
 func (m *Module) report(c *core.C, p engagements.Party, in Report, k confirmed) (Charge, error) {
-	x, _, err := party(c, p, c.ID("id"))
+	return m.record(c, p, c.ID("id"), in, k)
+}
+
+func (m *Module) record(c *core.C, p engagements.Party, id ids.ID, in Report, k confirmed) (Charge, error) {
+	x, _, err := party(c, p, id)
 	if err != nil {
 		return x, err
 	}
@@ -405,12 +442,12 @@ func (m *Module) apply(c *core.C, x Charge, in Report, k confirmed) (Charge, err
 // refresh reads Payment again; an unanswered question stays open.
 func (m *Module) refresh(c *core.C, x Charge) error {
 	if x.AllocationID == nil {
-		_, err := c.Exec(`UPDATE charges SET checked_at=$2 WHERE id=$1`, x.ID, c.Now())
+		_, err := c.Exec(`UPDATE charges SET checked_at=$2,version=version+1,updated_at=now() WHERE id=$1`, x.ID, c.Now())
 		return err
 	}
 	l, _, err := m.readback(c, x, *x.AllocationID)
 	if err != nil {
-		if _, e2 := c.Exec(`UPDATE charges SET checked_at=$2 WHERE id=$1`, x.ID, c.Now()); e2 != nil {
+		if _, e2 := c.Exec(`UPDATE charges SET checked_at=$2,version=version+1,updated_at=now() WHERE id=$1`, x.ID, c.Now()); e2 != nil {
 			return e2
 		}
 		return err
@@ -843,7 +880,7 @@ func (m *Module) refreshPayout(c *core.C, w Payout) error {
 		err = core.Refuse("PAYMENT_MISMATCH", "Payment answered for another payout.")
 	}
 	if err != nil {
-		_, e2 := c.Exec(`UPDATE payouts SET checked_at=$2 WHERE id=$1`, w.ID, c.Now())
+		_, e2 := c.Exec(`UPDATE payouts SET checked_at=$2,version=version+1,updated_at=now() WHERE id=$1`, w.ID, c.Now())
 		return errors.Join(err, e2)
 	}
 	return c.InTx(func() error {
@@ -894,6 +931,7 @@ func (m *Module) Sweep(c *core.C) error {
 			}
 		}
 	}
+	failed = append(failed, m.settleOwn(c))
 	return errors.Join(append(failed, c.InTx(func() error {
 		// The quote has expired with the authority: nobody can pay it any more.
 		late, err := core.All[Charge](c, `charges WHERE state IN ('APPROVED','COLLECTING') AND intent_id IS NULL AND authority_until<$1::timestamptz-interval '1 day' ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED`, c.Now())
@@ -917,7 +955,7 @@ func (m *Module) Sweep(c *core.C) error {
 			if err != nil {
 				return err
 			}
-			if _, err = c.Exec(`UPDATE charges SET reminded_at=$2 WHERE id=$1`, x.ID, c.Now()); err != nil {
+			if _, err = c.Exec(`UPDATE charges SET reminded_at=$2,version=version+1,updated_at=now() WHERE id=$1`, x.ID, c.Now()); err != nil {
 				return err
 			}
 			if err = engagements.TellClient(c, i.ClientID, "An invoice is due soon", "invoice", i.ID, "due:"+x.ID.String()); err != nil {

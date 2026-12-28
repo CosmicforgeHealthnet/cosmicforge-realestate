@@ -79,3 +79,30 @@ func canonical(v any) (string, error) {
 }
 
 func hash(s string) string { return security.SHA256Hex([]byte(s)) }
+
+// Seal is a signed statement about something other than a report.
+type Seal struct {
+	Statement string
+	Algorithm string
+	KeyID     string
+	Signature string
+}
+
+// Seal signs v in its canonical form with the service's own key.
+func (s *Signer) Seal(c *core.C, v any) (Seal, error) {
+	if s == nil {
+		return Seal{}, core.Unavailable("The signing key")
+	}
+	text, err := canonical(v)
+	if err != nil {
+		return Seal{}, err
+	}
+	return Seal{text, "Ed25519", s.ID, s.sign(text)}, s.register(c)
+}
+
+// Valid checks a seal against the stored public key.
+func (s Seal) Valid(c *core.C) (bool, error) {
+	var public string
+	found, err := c.Scan([]any{&public}, `SELECT public_key FROM signing_keys WHERE id=$1`, s.KeyID)
+	return err == nil && found && Verify(public, s.Statement, s.Signature), err
+}

@@ -78,6 +78,8 @@ func (m *Module) Routes() []core.Route {
 			return c.File(in.MediaID, platform.DomainProfessionalServices, c.P.Account)
 		}, m.recordExternal, core.Status(201)),
 		core.Post("/external-payments/{id}/decide", "finance.approve", "Confirm or reject an external payment another person recorded", m.checkExternal),
+		core.Plain("POST", "/commissions/charges/{id}/pay", "finance.approve", "Pay a charge the firm approved, through Payment's own checkout", m.commissionPay, core.StepUp()),
+		core.Plain("POST", "/commissions/charges/{id}/settle", "finance.view", "Read from Payment whether the firm's payment arrived", m.commissionSettle),
 		core.Get("/finance/payees", "finance.view", "Where earnings go", func(c *core.C) (core.Page[Payee], error) {
 			return core.List[Payee](c, "payees", `workspace_id=$1`, c.P.Workspace)
 		}, core.Paging()),

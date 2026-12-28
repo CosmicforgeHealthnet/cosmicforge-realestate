@@ -544,7 +544,7 @@ func (s *Service) Allocate(ctx context.Context, in AllocationInput) (Allocation,
 	if q.Project != nil && (q.Project.Mode != domainkit.ProjectInApp || finance.ProjectPayer(ctx, *q.Project) != nil) {
 		return Allocation{}, core.Fail(403, "PROJECT_PAYER_SCOPE_REQUIRED")
 	}
-	if in.Version < 1 || len(in.Lines) == 0 && !projectDeposit(q) || len(in.Lines) > 100 {
+	if in.Version < 1 || len(in.Lines) == 0 && !projectDeposit(q) && !platformFee(q, policy) || len(in.Lines) > 100 {
 		return Allocation{}, fail("INVALID_ALLOCATION")
 	}
 	ctx = trusted(ctx)
@@ -861,6 +861,17 @@ func commissioned(family string) []string {
 	return nil
 }
 
+// platformFee is a subscription fee owed to the platform itself. Its payer's
+// service names no beneficiary; Payment posts the whole locked amount.
+func platformFee(q Quote, p Policy) bool {
+	for _, c := range q.Components {
+		if c.Kind != "SUBSCRIPTION" || c.Beneficiary != nil {
+			return false
+		}
+	}
+	return p.Key == "PROMOTION_SUBSCRIPTION" && len(q.Components) > 0
+}
+
 // policyCommission applies locked commerce fees or adds the platform commission of a MANAGER_FEE
 // allocation. The commission is the Admin-authored policy's
 // owner_commission_bps of each fee component (rounded down, the remainder
@@ -870,7 +881,8 @@ func commissioned(family string) []string {
 // business. Without a configured commission the lines are unchanged.
 func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, policy Policy, in []LineInput) ([]LineInput, error) {
 	commerce := finance.CommerceCategory(policy.Key)
-	if !commerce && (commissioned(policy.Key) == nil || policy.CommissionBPS <= 0) {
+	whole := len(in) == 0 && platformFee(q, policy)
+	if !commerce && !whole && (commissioned(policy.Key) == nil || policy.CommissionBPS <= 0) {
 		return in, nil
 	}
 	out := append([]LineInput(nil), in...)
@@ -893,7 +905,9 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 			kind = "TAX"
 			commission = c.AmountMinor
 		}
-		if !commerce {
+		if whole {
+			commission = c.AmountMinor
+		} else if !commerce {
 			if !has(commissioned(policy.Key), c.Kind) {
 				continue
 			}
@@ -921,6 +935,9 @@ func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, family strin
 	var id ids.ID
 	evidence := "policy:" + q.PolicyID.String()
 	components := commissioned(family)
+	if family == "PROMOTION_SUBSCRIPTION" {
+		components = []string{"SUBSCRIPTION"}
+	}
 	if commerce {
 		evidence = "quote:" + q.ID.String()
 		components = nil
