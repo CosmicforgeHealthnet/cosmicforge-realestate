@@ -1,23 +1,23 @@
 # Load and security report
 
 An engineering measurement on one shared container (4 cores, 15 GB), with PostgreSQL,
-the service and the load on the same machine. It is not a forecast and not a service
+the service, the load and one process test suite on the same machine. It is not a forecast and not a service
 level.
 
 ## Load
 
 `TestPS32ScaleRecoveryAndConsistency` builds a practice with 10,000 assignments and
 100,000 evidence and report records, and runs the profile of the specification. The
-numbers below were measured at commit `8417f3e`; the test repeats them and fails above
+numbers below were measured at commit `bb00251`; the test repeats them and fails above
 its limits. The limits hold for the program as it is built; under the race detector,
 which slows it many times over, the same run checks correctness only.
 
 | Measurement | Result | Aim in the specification |
 |---|---|---|
-| 100 readers, 1,920 requests | p50 18 ms, p95 33 ms, p99 66 ms, about 4,500 a second | p95 below 500 ms |
-| Lists of the large practice | p95 61 ms | p95 below 500 ms |
-| 25 writers | p50 44 ms, p95 62 ms, p99 66 ms | p95 below 1.5 s |
-| Portfolio batch of 1,000 rows | accepted in 65 ms; two workers assigned all rows in 8.7 s | no row lost or doubled |
+| 100 readers, 1,920 requests | p50 20 ms, p95 33 ms, p99 73 ms, about 4,200 a second | p95 below 500 ms |
+| Lists of the large practice | p95 64 ms | p95 below 500 ms |
+| 25 writers | p50 48 ms, p95 68 ms, p99 72 ms | p95 below 1.5 s |
+| Portfolio batch of 1,000 rows | accepted in 72 ms; two workers assigned all rows in 8.0 s | no row lost or doubled |
 | Memory | heap 16 MiB before, 9 MiB after; 8 database connections | no growth |
 
 The same test starts two workers, stops one in the middle of its work, repeats
