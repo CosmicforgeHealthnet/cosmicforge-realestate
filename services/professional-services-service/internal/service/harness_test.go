@@ -65,7 +65,15 @@ func aloneWorld(t *testing.T, more ...func(*world, map[string]string)) *world {
 		env := map[string]string{"PROFESSIONAL_MFA_ENCRYPTION_KEY": base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))),
 			"PROFESSIONAL_REPORT_SIGNING_KEY": base64.StdEncoding.EncodeToString([]byte(strings.Repeat("s", 32))), "PROFESSIONAL_REPORT_SIGNING_KEY_ID": "test-1"}
 		k.Media.Reply = w.mediaReply
-		w.mail, env["NOTIFICATION_SERVICE_URL"] = k.NewRecorder(platform.NotificationService, func(domaintest.Call) (int, any) {
+		w.mail, env["NOTIFICATION_SERVICE_URL"] = k.NewRecorder(platform.NotificationService, func(c domaintest.Call) (int, any) {
+			// The rule of notification-service about whom this service may tell.
+			if c.Method == "POST" {
+				to, _ := c.Body["recipient"].(map[string]any)
+				template, _ := c.Body["template_key"].(string)
+				if to["recipient_domain"] != string(platform.DomainProfessionalServices) && !strings.HasPrefix(template, "professional.") {
+					t.Errorf("a notice that notification-service refuses: %v", c.Body)
+				}
+			}
 			return 201, map[string]any{"notification_id": ids.New()}
 		})
 		w.verification, env["VERIFICATION_SERVICE_URL"] = k.NewRecorder(platform.VerificationService, w.verify)

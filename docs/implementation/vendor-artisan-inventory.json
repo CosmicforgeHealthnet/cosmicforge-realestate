@@ -18,7 +18,7 @@
       "individual-owner-service": 41,
       "marketplace-service": 21,
       "media-document-service": 3,
-      "notification-service": 17,
+      "notification-service": 18,
       "payment-service": 15,
       "professional-services-service": 23,
       "property-manager-service": 25,
@@ -1599,6 +1599,10 @@
       {
         "file": "00017_whatsapp_consent.sql",
         "sha256_lf": "864f5ece3e6b7cec3243583243593a7e0afb758892a69738d873d54b8cda9402"
+      },
+      {
+        "file": "00018_professional_notices.sql",
+        "sha256_lf": "92d3fdace61fed59a7d2ed4abf8df75ca314084b3822dc6e209d0a4a93e8e72c"
       }
     ],
     "payment-service": [

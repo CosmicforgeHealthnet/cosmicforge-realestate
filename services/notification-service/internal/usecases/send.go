@@ -116,9 +116,34 @@ var (
 	dataKey    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 )
 
+// authorizeClientNotice lets Professional Services reach its clients, whose
+// accounts are in other domains, with its own templates only.
+func authorizeClientNotice(p Principal, in *SendInput) error {
+	if p.Service != platform.ProfessionalServicesService {
+		return apperrors.PermissionDenied("Only Professional Services may issue these notices.")
+	}
+	switch in.Recipient.Domain {
+	case platform.DomainProfessionalServices:
+	case platform.DomainMarketplace, platform.DomainIndividualOwner, platform.DomainBusinessOperations, platform.DomainPropertyManager:
+		if in.Email != "" || in.Phone != "" {
+			return apperrors.PermissionDenied("Only the client's own service knows their address.")
+		}
+	default:
+		return apperrors.PermissionDenied("These notices are for clients and professionals.")
+	}
+	if in.Recipient.ID.ValidateV7() != nil {
+		return apperrors.InvalidRequest("recipient must have a UUIDv7 recipient_id.")
+	}
+	return nil
+}
+
 // ValidateSend checks the request shape and recipient authorization.
 func (s *Service) ValidateSend(p Principal, in *SendInput) error {
-	if err := AuthorizeRecipient(p, in.Recipient); err != nil {
+	if strings.HasPrefix(in.TemplateKey, "professional.") {
+		if err := authorizeClientNotice(p, in); err != nil {
+			return err
+		}
+	} else if err := AuthorizeRecipient(p, in.Recipient); err != nil {
 		return err
 	}
 	if in.TemplateKey == "admin.provider_escalation" && (p.Service != platform.AdminService || in.Recipient.Domain != platform.DomainAdmin) {

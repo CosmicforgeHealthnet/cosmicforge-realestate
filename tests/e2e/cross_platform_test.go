@@ -331,13 +331,15 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		platform.VerificationService: {"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "PROVIDER_POLL_INTERVAL", "200ms", "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]},
 		platform.NotificationService: notificationCapture(p.platformEnv),
 		platform.PaymentService: {"PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
-			"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["HOTEL","SHORT_LET","MANAGER_FEE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)},
+			"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["HOTEL","SHORT_LET","MANAGER_FEE","PROFESSIONAL_SERVICE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)},
 		platform.BusinessOperationsService: {"BUSINESS_ACCESS_KEY_ID", bk.kid, "BUSINESS_ACCESS_PRIVATE_KEY", security.EncodeEd25519Seed(bk.priv), "BUSINESS_CODE_PEPPER", strings.Repeat("cross-e2e-pepper", 2),
 			"BUSINESS_MFA_KEY_ID", "mfa-cross", "BUSINESS_MFA_KEY", base64.StdEncoding.EncodeToString([]byte("cross-e2e-business-mfa-key-32byt")),
 			"VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService],
-			"BUSINESS_INVITATION_ACCEPT_URL", "https://business.cosmicforge.test/invitations/accept", "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService]},
-		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng"),
+			"BUSINESS_INVITATION_ACCEPT_URL", "https://business.cosmicforge.test/invitations/accept", "PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService],
+			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]},
+		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
+			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
 		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 			"ADMIN_SERVICE_URL", p.internal[platform.AdminService], "PM_SWEEP_INTERVAL", "1s", "PM_INVITATION_ACCEPT_URL", "https://manager.cross.test/invitations/accept", "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
@@ -345,7 +347,9 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		platform.ArtisanService: append(userTokens(platform.ArtisanService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService]),
 		platform.ProfessionalServicesService: append(userTokens(platform.ProfessionalServicesService), "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "MARKETPLACE_SERVICE_URL", p.internal[platform.MarketplaceService],
-			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PROFESSIONAL_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))),
+			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PROFESSIONAL_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32)),
+			"PROFESSIONAL_REPORT_SIGNING_KEY_ID", "reports-cross", "PROFESSIONAL_REPORT_SIGNING_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{8}, 32)),
+			"PROFESSIONAL_WEBHOOK_SECRET_KEY", base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{9}, 32))),
 		platform.AdminService: append(userTokens(platform.AdminService), "ADMIN_MFA_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(p.adminMFAKey), "ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-cross",
 			// Test bootstrap of admin identities only (roles granted at
 			// registration); every financial-policy action goes through the
@@ -366,6 +370,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"PROPERTY_MANAGER_SERVICE_URL", p.internal[platform.PropertyManagerService],
 			"VENDOR_ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService],
+			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 		}
 		extra[platform.ArtisanService] = append(extra[platform.ArtisanService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService])
 		extra[platform.MarketplaceService] = append(extra[platform.MarketplaceService], "INDIVIDUAL_OWNER_SERVICE_URL", p.internal[platform.IndividualOwnerService])
@@ -398,6 +403,7 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 			"PROPERTY_OPERATIONS_RUN_ORIGINS", "true",
 			"PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS", string(sourceTrust),
 			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
+			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 		}
 		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService} {
 			extra[caller] = append(extra[caller], "PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])

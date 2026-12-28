@@ -52,6 +52,34 @@ func TestAuthorizeRecipient(t *testing.T) {
 	}
 }
 
+func TestProfessionalClientNoticeIssuer(t *testing.T) {
+	s := &Service{}
+	send := func(from platform.Service, to platform.Domain, template, email string) error {
+		in := SendInput{Recipient: Recipient{Domain: to, ID: ids.New()}, TemplateKey: template, Locale: "en", Email: email}
+		return s.ValidateSend(Principal{Service: from}, &in)
+	}
+	const ps = platform.ProfessionalServicesService
+	for _, template := range []string{"professional.client_update", "professional.mandatory_notice"} {
+		for _, to := range []platform.Domain{platform.DomainProfessionalServices, platform.DomainMarketplace, platform.DomainIndividualOwner, platform.DomainBusinessOperations, platform.DomainPropertyManager} {
+			if err := send(ps, to, template, ""); err != nil {
+				t.Fatal(to, err)
+			}
+			for _, from := range []platform.Service{platform.MarketplaceService, platform.AdminService, platform.APIGateway} {
+				if send(from, to, template, "") == nil {
+					t.Fatal("another issuer", from, to)
+				}
+			}
+		}
+		if send(ps, platform.DomainAdmin, template, "") == nil || send(ps, platform.DomainArtisan, template, "") == nil || send(ps, platform.DomainMarketplace, template, "a@example.com") == nil {
+			t.Fatal("recipient outside the client contract")
+		}
+	}
+	// Every other template stays inside the sender's own domain.
+	if send(ps, platform.DomainMarketplace, "activity.generic_update", "") == nil || send(ps, platform.DomainMarketplace, "account.security_alert", "") == nil {
+		t.Fatal("the exception reaches other templates")
+	}
+}
+
 func TestMarketplaceNoticeIssuer(t *testing.T) {
 	s := &Service{}
 	for _, template := range []string{"marketplace.claim_changed", "marketplace.provider_restriction", "marketplace.product_recall", "marketplace.visit_team", "marketplace.visit_due"} {

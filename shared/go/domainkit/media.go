@@ -38,7 +38,7 @@ func (rt *Runtime) MediaMetadata(ctx context.Context, id ids.ID) (MediaRef, erro
 	if err := rt.Media.Do(ctx, httpx.Request{Method: http.MethodGet, Path: "/internal/v1/media/" + url.PathEscape(id.String())}, &env); err != nil {
 		var re *httpx.RemoteError
 		if errors.As(err, &re) && re.Status == http.StatusNotFound {
-			return MediaRef{}, apperrors.Unprocessable("EVIDENCE_NOT_FOUND", "Evidence "+id.String()+" is not a file you uploaded.")
+			return MediaRef{}, apperrors.Unprocessable("EVIDENCE_NOT_FOUND", "Evidence "+id.String()+" is not a file of yours that this service may read.")
 		}
 		return MediaRef{}, httpx.ToAppError(err)
 	}
@@ -61,7 +61,7 @@ func (rt *Runtime) VerifyEvidence(ctx context.Context, actor ids.ID, media []ids
 			return err
 		}
 		if m.OwnerDomain != string(rt.Cfg.Domain) || m.OwnerID != actor {
-			return apperrors.Unprocessable("EVIDENCE_NOT_FOUND", "Evidence "+id.String()+" is not a file you uploaded.")
+			return apperrors.Unprocessable("EVIDENCE_NOT_FOUND", "Evidence "+id.String()+" is not a file of yours that this service may read.")
 		}
 		if m.Status != "READY" {
 			return apperrors.Conflict("EVIDENCE_NOT_READY", "Evidence "+id.String()+" is "+m.Status+"; wait until Media has scanned it.")

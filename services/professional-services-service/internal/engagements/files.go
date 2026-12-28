@@ -118,7 +118,7 @@ func StartUpload(c *core.C, p Party, in UploadInput) (Upload, error) {
 func uploadOf(c *core.C, p Party, id ids.ID) (path string, f core.File, err error) {
 	path = url.PathEscape(id.String())
 	if err = media(c, http.MethodGet, path, "", nil, &f); err == nil && (f.OwnerDomain != string(platform.DomainProfessionalServices) || f.OwnerID != p.holder()) {
-		err = core.ErrFile
+		err = core.Missing("file")
 	}
 	return path, f, err
 }

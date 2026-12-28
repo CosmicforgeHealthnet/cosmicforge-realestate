@@ -91,6 +91,10 @@ Every placeholder must be declared and every declared variable used. New version
 by `admin-service` only (audited). Seeded: `account.security_alert`, `account.verification_code`,
 `verification.status_changed`, `activity.generic_update`.
 
+`professional.client_update` and `professional.mandatory_notice` are the one exception to the own-domain
+recipient rule: only `professional-services-service` may send them, to its clients in Marketplace,
+Owner, Business and Property Manager (push only; it never supplies an address there).
+
 ## Internal endpoints (`Authorization: Bearer <service JWT>`)
 
 | Method | Path | Capability |

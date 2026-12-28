@@ -24,6 +24,7 @@ type Message struct {
 	Channels  []string
 	Variables map[string]string
 	Email     string
+	Data      map[string]string // opaque push data for the deep link
 	Key       string
 }
 
@@ -46,6 +47,9 @@ func (e *Env) Send(ctx context.Context, m Message) (ids.ID, error) {
 	body := map[string]any{"recipient": map[string]any{"recipient_domain": m.Domain, "recipient_id": m.Recipient}, "template_key": m.Template, "channels": m.Channels, "variables": m.Variables, "caller_reference": m.Key}
 	if m.Email != "" {
 		body["destinations"] = map[string]any{"email": m.Email}
+	}
+	if len(m.Data) > 0 {
+		body["data"] = m.Data
 	}
 	var out struct {
 		Data struct {
@@ -304,6 +308,8 @@ func (e *Env) DeliverNotices(ctx context.Context) error {
 		Email     string          `json:"email"`
 		Title     string          `json:"title"`
 		Message   string          `json:"message"`
+		LinkType  string          `json:"link_type"`
+		Link      *ids.ID         `json:"link_id"`
 		Attempts  int             `json:"attempts"`
 	}
 	list, err := All[due](c, `notices WHERE state='PENDING' AND next_attempt_at<=now() ORDER BY urgent DESC,next_attempt_at LIMIT 100`)
@@ -335,7 +341,17 @@ func (e *Env) DeliverNotices(ctx context.Context) error {
 		if !slices.Contains(channels, "EMAIL") {
 			n.Email = ""
 		}
-		id, serr := e.Send(ctx, Message{Domain: n.Domain, Recipient: n.Recipient, Template: "activity.generic_update", Channels: channels, Variables: map[string]string{"title": n.Title, "message": n.Message}, Email: n.Email, Key: "ps-notice:" + n.ID.String()})
+		template := "activity.generic_update"
+		if slices.Contains(Mandatory, n.Kind) {
+			template = "professional.mandatory_notice"
+		} else if n.Domain != platform.DomainProfessionalServices {
+			template = "professional.client_update"
+		}
+		var data map[string]string
+		if n.Link != nil {
+			data = map[string]string{"link_type": n.LinkType, "link_id": n.Link.String()}
+		}
+		id, serr := e.Send(ctx, Message{Domain: n.Domain, Recipient: n.Recipient, Template: template, Data: data, Channels: channels, Variables: map[string]string{"title": n.Title, "message": n.Message}, Email: n.Email, Key: "ps-notice:" + n.ID.String()})
 		state := "ACCEPTED"
 		if serr != nil {
 			if state = "PENDING"; Rejected(serr) || n.Attempts >= 20 {

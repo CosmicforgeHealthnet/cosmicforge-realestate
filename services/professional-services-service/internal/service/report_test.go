@@ -309,8 +309,8 @@ func TestPS05ClientUploads(t *testing.T) {
 	if sent["media_class"] != "DESIGN_MODEL" || sent["resumable"] != true || sent["access_classification"] != "PRIVATE" || up["parts"].(map[string]any)["part_count"].(float64) != 3 {
 		t.Fatalf("upload %v as %v", up, sent)
 	}
-	other.refused(422, "", "GET", "/files/"+id+"/parts", nil)
-	other.refused(422, "", "POST", "/files/"+id+"/complete", nil)
+	other.refused(404, "FILE_NOT_FOUND", "GET", "/files/"+id+"/parts", nil)
+	other.refused(404, "FILE_NOT_FOUND", "POST", "/files/"+id+"/complete", nil)
 	if v := u.ok("GET", "/files/"+id+"/parts", nil); len(v["next"].([]any)) != 1 || len(v["received"].([]any)) != 2 {
 		t.Fatalf("parts %v", v)
 	}
