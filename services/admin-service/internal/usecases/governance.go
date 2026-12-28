@@ -130,6 +130,9 @@ func (s *svc) verifyCode(ctx context.Context, tx pgx.Tx, account ids.ID, code st
 // stepUp verifies the X-MFA-Code of the acting supervisor in its own
 // transaction, before any authoritative call to another service.
 func (s *svc) stepUp(ctx context.Context, r *http.Request) error {
+	if proven, _ := r.Context().Value(provenElsewhere{}).(bool); proven {
+		return nil
+	}
 	_, err := s.stepUpStep(ctx, r)
 	return err
 }

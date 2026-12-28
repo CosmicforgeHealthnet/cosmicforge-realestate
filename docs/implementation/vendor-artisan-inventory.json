@@ -13,7 +13,7 @@
     "durables": 18,
     "sweep_calls": 55,
     "migration_heads": {
-      "admin-service": 18,
+      "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
       "marketplace-service": 23,
@@ -1059,6 +1059,10 @@
       {
         "file": "00018_administration.sql",
         "sha256_lf": "103e0a4114ae610f0aaa0a4e563c9d1a49b34218a4032ea9a0eebff8dda2603d"
+      },
+      {
+        "file": "00019_centralized_admin.sql",
+        "sha256_lf": "e4d8371a3b2d610e431a8f3d61843dadf7490a3808f89d9555ff7baf1fe0f972"
       }
     ],
     "business-operations-service": [

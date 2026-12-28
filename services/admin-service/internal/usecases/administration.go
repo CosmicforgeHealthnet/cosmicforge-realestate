@@ -100,6 +100,7 @@ func (s *svc) administration(r chi.Router) {
 	r.With(s.require("staff.manage")).Post("/staff/{id}/sign-out", s.staffSignOut)
 	r.With(s.require("staff.manage")).Post("/staff/{id}/second-factor/reset", s.resetFactor)
 	r.With(s.require("staff.manage")).Post("/staff/{id}/permissions", s.setPermission)
+	r.With(s.require("staff.manage")).Post("/staff/{id}/central-identity", s.linkCentral)
 }
 
 // permissionsOf is what an account may do now: its roles, plus what it was

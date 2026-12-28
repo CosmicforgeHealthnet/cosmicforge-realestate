@@ -1,0 +1,2189 @@
+{
+ "companies.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "RESTRICT",
+     "SUSPEND",
+     "RELEASE"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "disputes.damage": {
+  "additionalProperties": false,
+  "properties": {
+   "awarded_minor": {
+    "minimum": 0,
+    "type": "integer"
+   },
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "disputes.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "admin_case_ref": {
+    "maxLength": 128,
+    "type": "string"
+   },
+   "information_request": {
+    "maxLength": 2000,
+    "type": "string"
+   },
+   "resolution_code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+    "type": "string"
+   },
+   "resolution_note": {
+    "maxLength": 2000,
+    "type": "string"
+   },
+   "status": {
+    "enum": [
+     "UNDER_REVIEW",
+     "AWAITING_INFORMATION",
+     "RESOLVED",
+     "REJECTED"
+    ],
+    "type": "string"
+   }
+  },
+  "required": [
+   "status"
+  ],
+  "type": "object"
+ },
+ "disputes.deposit": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "owner_awarded_minor": {
+    "minimum": 0,
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "disputes.maintenance": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "outcome": {
+    "enum": [
+     "REWORK",
+     "COMPLETED",
+     "CANCELLED"
+    ],
+    "type": "string"
+   }
+  },
+  "required": [
+   "outcome"
+  ],
+  "type": "object"
+ },
+ "documents.access": {
+  "additionalProperties": false,
+  "properties": {
+   "access_classification": {
+    "enum": [
+     "PUBLIC",
+     "PRIVATE",
+     "DOMAIN_RESTRICTED",
+     "ADMIN_RESTRICTED"
+    ]
+   },
+   "grants": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "actor_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "case_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "domain": {
+       "enum": [
+        "marketplace",
+        "individual-owner",
+        "business-operations",
+        "property-manager",
+        "artisan",
+        "professional-services",
+        "admin"
+       ]
+      },
+      "expires_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "grantee_type": {
+       "enum": [
+        "SERVICE",
+        "ACTOR"
+       ]
+      },
+      "service": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "grantee_type"
+     ],
+     "type": "object"
+    },
+    "maxItems": 50,
+    "type": "array"
+   }
+  },
+  "required": [
+   "access_classification"
+  ],
+  "type": "object"
+ },
+ "documents.delete": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 64,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "documents.hold": {
+  "additionalProperties": false,
+  "properties": {
+   "action": {
+    "enum": [
+     "PLACE",
+     "RELEASE"
+    ]
+   },
+   "case_id": {
+    "format": "uuid",
+    "type": "string"
+   }
+  },
+  "required": [
+   "case_id",
+   "action"
+  ],
+  "type": "object"
+ },
+ "documents.open": {
+  "additionalProperties": false,
+  "properties": {
+   "purpose": {
+    "maxLength": 100,
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "listings.owner.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "action": {
+    "enum": [
+     "PAUSE",
+     "WITHDRAW",
+     "RELEASE"
+    ],
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "action",
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "managers.account.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "SUSPEND",
+     "REINSTATE",
+     "SIGN_OUT"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "managers.complaints.appeal": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "UPHELD",
+     "OVERTURNED"
+    ],
+    "type": "string"
+   },
+   "note": {
+    "maxLength": 2000,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "note"
+  ],
+  "type": "object"
+ },
+ "managers.complaints.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "UPHELD",
+     "DISMISSED"
+    ],
+    "type": "string"
+   },
+   "note": {
+    "maxLength": 2000,
+    "minLength": 3,
+    "type": "string"
+   },
+   "restrict": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "decision",
+   "note"
+  ],
+  "type": "object"
+ },
+ "managers.fees.remedy": {
+  "additionalProperties": false,
+  "properties": {
+   "action": {
+    "enum": [
+     "WAIVE",
+     "HOLD",
+     "RELEASE_HOLD",
+     "RECORD_REFUND"
+    ],
+    "type": "string"
+   },
+   "case_ref": {
+    "maxLength": 120,
+    "minLength": 3,
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^[A-Z][A-Z0-9_]{1",
+    "type": "string"
+   }
+  },
+  "required": [
+   "action",
+   "reason_code",
+   "case_ref"
+  ],
+  "type": "object"
+ },
+ "managers.holds.place": {
+  "additionalProperties": false,
+  "properties": {
+   "account_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 500,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "account_id",
+   "reason"
+  ],
+  "type": "object"
+ },
+ "managers.holds.release": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 500,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "managers.privacy.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "APPROVED",
+     "REJECTED"
+    ],
+    "type": "string"
+   },
+   "note": {
+    "maxLength": 2000,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision"
+  ],
+  "type": "object"
+ },
+ "managers.ratings.hide": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 2000,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "note"
+  ],
+  "type": "object"
+ },
+ "marketplace.account.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "SUSPEND",
+     "REINSTATE",
+     "SIGN_OUT"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "notifications.retry": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "notifications.templates.create": {
+  "additionalProperties": false,
+  "properties": {
+   "category": {
+    "enum": [
+     "SECURITY",
+     "ACCOUNT",
+     "TRANSACTIONAL",
+     "ACTIVITY"
+    ]
+   },
+   "channels": {
+    "items": {
+     "enum": [
+      "PUSH",
+      "EMAIL",
+      "SMS",
+      "WHATSAPP"
+     ]
+    },
+    "minItems": 1,
+    "type": "array",
+    "uniqueItems": true
+   },
+   "email_html": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "email_subject": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "email_text": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "locale": {
+    "type": "string"
+   },
+   "push_body": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "push_title": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "required_variables": {
+    "items": {
+     "pattern": "^[a-z][a-z0-9_]{0,39}$",
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "sms_text": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "template_key": {
+    "type": "string"
+   },
+   "ttl_seconds": {
+    "maximum": 604800,
+    "minimum": 60,
+    "type": "integer"
+   }
+  },
+  "required": [
+   "template_key",
+   "locale",
+   "category",
+   "channels"
+  ],
+  "type": "object"
+ },
+ "notifications.templates.retire": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "operations.owner.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "REPLAY_APPROVED",
+     "NO_ACTION"
+    ],
+    "type": "string"
+   },
+   "evidence_ref": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason_code",
+   "evidence_ref"
+  ],
+  "type": "object"
+ },
+ "owners.account.reinstate": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+    "type": "string"
+   },
+   "resolution_reference": {
+    "pattern": "^[A-Za-z0-9._:/-]{3,128}$",
+    "type": "string"
+   },
+   "target_status": {
+    "enum": [
+     "ACTIVE",
+     "RESTRICTED"
+    ]
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "owners.account.restrict": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+    "type": "string"
+   },
+   "resolution_reference": {
+    "pattern": "^[A-Za-z0-9._:/-]{3,128}$",
+    "type": "string"
+   },
+   "target_status": {
+    "enum": [
+     "ACTIVE",
+     "RESTRICTED"
+    ]
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "owners.account.suspend": {
+  "additionalProperties": false,
+  "properties": {
+   "note": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+    "type": "string"
+   },
+   "resolution_reference": {
+    "pattern": "^[A-Za-z0-9._:/-]{3,128}$",
+    "type": "string"
+   },
+   "target_status": {
+    "enum": [
+     "ACTIVE",
+     "RESTRICTED"
+    ]
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "owners.assistance.property": {
+  "additionalProperties": false,
+  "properties": {
+   "authorization_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "note": {
+    "maxLength": 2000,
+    "minLength": 3,
+    "type": "string"
+   },
+   "property": {
+    "additionalProperties": false,
+    "properties": {
+     "address": {
+      "additionalProperties": false,
+      "properties": {
+       "area_label": {
+        "maxLength": 120,
+        "type": "string"
+       },
+       "city": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "country_code": {
+        "pattern": "^[A-Z]{2}$",
+        "type": "string"
+       },
+       "latitude": {
+        "maximum": 90,
+        "minimum": -90,
+        "type": "number"
+       },
+       "line1": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "line2": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "longitude": {
+        "maximum": 180,
+        "minimum": -180,
+        "type": "number"
+       },
+       "postal_code": {
+        "maxLength": 20,
+        "type": "string"
+       },
+       "state_region": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "visibility": {
+        "enum": [
+         "EXACT",
+         "APPROXIMATE",
+         "HIDDEN"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "line1",
+       "city",
+       "state_region",
+       "country_code"
+      ],
+      "type": "object"
+     },
+     "bathrooms": {
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "bedrooms": {
+      "maximum": 500,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "category": {
+      "enum": [
+       "RESIDENTIAL",
+       "COMMERCIAL",
+       "LAND",
+       "MIXED_USE"
+      ],
+      "type": "string"
+     },
+     "claim_type": {
+      "enum": [
+       "SOLE",
+       "JOINT",
+       "FAMILY",
+       "INHERITED",
+       "PROBATE",
+       "POWER_OF_ATTORNEY",
+       "SUBLETTING_AUTHORITY",
+       "LEASEHOLD"
+      ],
+      "type": "string"
+     },
+     "description": {
+      "maxLength": 10000,
+      "type": "string"
+     },
+     "external_ref": {
+      "maxLength": 128,
+      "type": "string"
+     },
+     "features": {
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "category": {
+         "enum": [
+          "AMENITY",
+          "UTILITY",
+          "ACCESSIBILITY",
+          "FACILITY",
+          "CONDITION",
+          "SECURITY"
+         ],
+         "type": "string"
+        },
+        "key": {
+         "pattern": "^(?:[a-z][a-z0-9_]{1,59})$",
+         "type": "string"
+        },
+        "value": {
+         "maxLength": 200,
+         "type": "string"
+        }
+       },
+       "required": [
+        "key",
+        "category"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "floor_area_sqm": {
+      "maximum": 100000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "property_type": {
+      "pattern": "^(?:[A-Z][A-Z0-9_]{1,39})$",
+      "type": "string"
+     },
+     "timezone": {
+      "maxLength": 64,
+      "pattern": "^(?:[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2})$",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 160,
+      "minLength": 3,
+      "type": "string"
+     },
+     "year_built": {
+      "maximum": 2200,
+      "minimum": 1600,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "category",
+     "property_type",
+     "title",
+     "address"
+    ],
+    "type": "object"
+   }
+  },
+  "required": [
+   "authorization_id",
+   "property",
+   "note"
+  ],
+  "type": "object"
+ },
+ "owners.assistance.record": {
+  "additionalProperties": false,
+  "properties": {
+   "activity_type": {
+    "enum": [
+     "ONBOARDING_GUIDANCE",
+     "PHOTOGRAPHY_CAPTURED",
+     "DOCUMENT_SCANNED",
+     "REMOTE_HELP",
+     "ACCESSIBILITY_ASSISTANCE"
+    ],
+    "type": "string"
+   },
+   "authorization_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "media_ids": {
+    "items": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "maxItems": 20,
+    "type": "array"
+   },
+   "note": {
+    "maxLength": 2000,
+    "minLength": 3,
+    "type": "string"
+   },
+   "property_id": {
+    "format": "uuid",
+    "type": "string"
+   }
+  },
+  "required": [
+   "authorization_id",
+   "activity_type",
+   "note"
+  ],
+  "type": "object"
+ },
+ "owners.sessions.revoke": {
+  "additionalProperties": false,
+  "properties": {
+   "reason_code": {
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "payments.capability.evidence": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "capability": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "effective_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "issuer_ref": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "jurisdiction": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "legal_entity": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "provider_account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "stage": {
+      "enum": [
+       "IMPLEMENTATION",
+       "LOCAL_TEST",
+       "PROVIDER_TEST",
+       "ACCOUNT",
+       "COMMERCIAL",
+       "REGULATORY",
+       "SAFEGUARDING",
+       "JURISDICTION",
+       "STAGING",
+       "PRODUCTION"
+      ]
+     },
+     "status": {
+      "enum": [
+       "NOT_RUN",
+       "CERTIFIED",
+       "APPROVED",
+       "BLOCKED",
+       "REVOKED"
+      ]
+     },
+     "version": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "evidence_id",
+     "capability",
+     "stage",
+     "legal_entity",
+     "jurisdiction",
+     "version",
+     "status",
+     "evidence_ref",
+     "issuer_ref",
+     "effective_at",
+     "expires_at"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.case.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "type": "string"
+     },
+     "award_authority_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "award_minor": {
+      "type": "integer"
+     },
+     "case_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "extension_until": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "fact_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "outcome": {
+      "type": "string"
+     },
+     "reason_ref": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_id",
+     "case_id",
+     "kind",
+     "authority_ref",
+     "reason_ref",
+     "evidence_ids",
+     "outcome",
+     "award_minor"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.case.fact": {
+  "additionalProperties": false,
+  "properties": {
+   "authority_ref": {
+    "type": "string"
+   },
+   "case_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "evidence_ids": {
+    "items": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "type": [
+     "array",
+     "null"
+    ]
+   },
+   "fact_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "reason_ref": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "fact_id",
+   "case_id",
+   "kind",
+   "authority_ref",
+   "reason_ref",
+   "evidence_ids"
+  ],
+  "type": "object"
+ },
+ "payments.case.open": {
+  "additionalProperties": false,
+  "properties": {
+   "authority_ref": {
+    "type": "string"
+   },
+   "case_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "claimant_ref": {
+    "type": "string"
+   },
+   "contested_minor": {
+    "type": "integer"
+   },
+   "deposit_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "evidence_ids": {
+    "items": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "type": [
+     "array",
+     "null"
+    ]
+   },
+   "kind": {
+    "type": "string"
+   },
+   "line_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "reason_ref": {
+    "type": "string"
+   },
+   "refund_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "respondent_ref": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "case_id",
+   "line_id",
+   "kind",
+   "contested_minor",
+   "claimant_ref",
+   "respondent_ref",
+   "authority_ref",
+   "reason_ref",
+   "evidence_ids"
+  ],
+  "type": "object"
+ },
+ "payments.case.override": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "type": "string"
+     },
+     "case_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "override_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason_ref": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "override_id",
+     "case_id",
+     "authority_ref",
+     "reason_ref",
+     "evidence_ids",
+     "expires_at"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.destination.revoke": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "authority_ref"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.identity.state": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "policy_version": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "ACTIVE",
+       "RESTRICTED",
+       "CLOSED"
+      ]
+     }
+    },
+    "required": [
+     "state",
+     "evidence_ref",
+     "policy_version"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.payout.check": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "payments.reconcile.credit": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "authority_ref"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.reconcile.message": {
+  "additionalProperties": false,
+  "properties": {
+   "evidence_ref": {
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "evidence_ref"
+  ],
+  "type": "object"
+ },
+ "payments.reconcile.provider": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "payments.reconcile.readback": {
+  "additionalProperties": false,
+  "properties": {
+   "authority_ref": {
+    "minLength": 1,
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "COLLECTION",
+     "PAYOUT",
+     "REFUND"
+    ]
+   }
+  },
+  "required": [
+   "kind",
+   "authority_ref"
+  ],
+  "type": "object"
+ },
+ "payments.reconcile.resolve": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "type": "string"
+     },
+     "evidence_ref": {
+      "type": "string"
+     },
+     "finding_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "followup_run_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "resolution_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "resolution_id",
+     "finding_id",
+     "followup_run_id",
+     "authority_ref",
+     "evidence_ref"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.reconcile.run": {
+  "additionalProperties": false,
+  "properties": {
+   "authority_ref": {
+    "type": "string"
+   },
+   "provider_account_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "run_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "stale_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "run_id",
+   "provider_account_id",
+   "authority_ref",
+   "stale_after_seconds"
+  ],
+  "type": "object"
+ },
+ "payments.reconcile.settlement": {
+  "additionalProperties": false,
+  "properties": {
+   "reference": {
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reference"
+  ],
+  "type": "object"
+ },
+ "payments.refund.cancel": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "authority_ref"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.refund.check": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "payments.refund.create": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "amount_minor": {
+      "type": "integer"
+     },
+     "authority_ref": {
+      "type": "string"
+     },
+     "case_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "destination_strategy": {
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "line_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "line_id",
+     "case_id",
+     "amount_minor",
+     "destination_strategy",
+     "authority_ref",
+     "evidence_ids"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.refund.submit": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "payments.reversal.create": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "authority_ref": {
+      "type": "string"
+     },
+     "intent_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "provider_reference": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "intent_id",
+     "provider_reference",
+     "authority_ref"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.transfers.policy": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "currency": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "daily_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "effective_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "jurisdiction": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "legal_entity": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "local_test_only": {
+      "const": true
+     },
+     "max_minor": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "policy_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "pool_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "source_domains": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "version": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "policy_id",
+     "pool_id",
+     "legal_entity",
+     "currency",
+     "jurisdiction",
+     "version",
+     "source_domains",
+     "max_minor",
+     "daily_minor",
+     "local_test_only",
+     "evidence_ref",
+     "effective_at",
+     "expires_at"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "payments.wallet.state": {
+  "additionalProperties": false,
+  "properties": {
+   "approvals": {
+    "enum": [
+     1,
+     2
+    ],
+    "type": "integer"
+   },
+   "operation": {
+    "additionalProperties": false,
+    "properties": {
+     "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "policy_version": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "ACTIVE",
+       "RESTRICTED",
+       "CLOSED"
+      ]
+     }
+    },
+    "required": [
+     "state",
+     "evidence_ref",
+     "policy_version"
+    ],
+    "type": "object"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason",
+   "operation"
+  ],
+  "type": "object"
+ },
+ "policies.agreements.create": {
+  "additionalProperties": false,
+  "properties": {
+   "agreement_kind": {
+    "enum": [
+     "RESIDENTIAL_LEASE",
+     "COMMERCIAL_LEASE",
+     "LAND_LEASE",
+     "RENEWAL_ADDENDUM"
+    ],
+    "type": "string"
+   },
+   "clauses": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "code": {
+       "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+       "type": "string"
+      },
+      "required": {
+       "type": "boolean"
+      },
+      "title": {
+       "maxLength": 200,
+       "type": "string"
+      }
+     },
+     "required": [
+      "code",
+      "title"
+     ],
+     "type": "object"
+    },
+    "maxItems": 100,
+    "type": "array"
+   },
+   "code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{2,63})$",
+    "type": "string"
+   },
+   "country": {
+    "pattern": "^[A-Z]{2}$",
+    "type": "string"
+   },
+   "document_media_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "code",
+   "country",
+   "agreement_kind",
+   "title",
+   "document_media_id"
+  ],
+  "type": "object"
+ },
+ "policies.agreements.retire": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "policies.jurisdictions.approve": {
+  "additionalProperties": false,
+  "properties": {
+   "legal_approval_ref": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "legal_approval_ref"
+  ],
+  "type": "object"
+ },
+ "policies.jurisdictions.draft": {
+  "additionalProperties": false,
+  "properties": {
+   "country": {
+    "pattern": "^[A-Z]{2}$",
+    "type": "string"
+   },
+   "region": {
+    "maxLength": 100,
+    "minLength": 1,
+    "type": "string"
+   },
+   "rules": {
+    "additionalProperties": false,
+    "properties": {
+     "automatic_late_fees": {
+      "type": "boolean"
+     },
+     "damage_claim_response_hours": {
+      "maximum": 720,
+      "minimum": 24,
+      "type": "integer"
+     },
+     "deposit_release_days_max": {
+      "maximum": 180,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "deposit_response_days": {
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "deposit_silence_acceptance": {
+      "type": "boolean"
+     },
+     "max_late_fee_bps": {
+      "maximum": 5000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "shortlet_approval_hours": {
+      "maximum": 72,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "shortlet_payment_hold_minutes": {
+      "maximum": 1440,
+      "minimum": 5,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "damage_claim_response_hours",
+     "deposit_response_days",
+     "deposit_release_days_max",
+     "shortlet_approval_hours",
+     "shortlet_payment_hold_minutes"
+    ],
+    "type": "object"
+   },
+   "summary": {
+    "maxLength": 500,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "country",
+   "summary"
+  ],
+  "type": "object"
+ },
+ "policies.jurisdictions.retire": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "policies.notices.create": {
+  "additionalProperties": false,
+  "properties": {
+   "code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{2,63})$",
+    "type": "string"
+   },
+   "country": {
+    "pattern": "^[A-Z]{2}$",
+    "type": "string"
+   },
+   "document_media_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "min_notice_days": {
+    "maximum": 730,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "notice_type": {
+    "enum": [
+     "RENT_REMINDER",
+     "ARREARS",
+     "RENT_REVIEW",
+     "RENEWAL",
+     "TERMINATION",
+     "ENTRY",
+     "BREACH",
+     "GENERAL"
+    ],
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "code",
+   "country",
+   "notice_type",
+   "title"
+  ],
+  "type": "object"
+ },
+ "policies.notices.retire": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "privacy.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "outcome": {
+    "enum": [
+     "FULFILLED",
+     "PARTIALLY_FULFILLED",
+     "DENIED_WITH_REASON"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 2000,
+    "type": "string"
+   },
+   "retained_categories": {
+    "items": {
+     "enum": [
+      "TENANCY_RECORDS",
+      "FINANCIAL_RECORDS",
+      "OWNERSHIP_RECORDS",
+      "AUDIT_TRAIL",
+      "DISPUTE_RECORDS",
+      "LEGAL_HOLD",
+      "SECURITY_LOGS"
+     ],
+     "type": "string"
+    },
+    "maxItems": 20,
+    "type": "array"
+   }
+  },
+  "required": [
+   "outcome",
+   "reason"
+  ],
+  "type": "object"
+ },
+ "professionals.account.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "SUSPEND",
+     "REINSTATE",
+     "SIGN_OUT"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "properties.release": {
+  "additionalProperties": false,
+  "properties": {
+   "reason_code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "properties.restrict": {
+  "additionalProperties": false,
+  "properties": {
+   "reason_code": {
+    "pattern": "^(?:[A-Z][A-Z0-9_]{1,63})$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ },
+ "providers.account.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "SUSPEND",
+     "REINSTATE",
+     "SIGN_OUT"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "verification.assign": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
+ "verification.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "VERIFIED",
+     "REJECTED"
+    ]
+   },
+   "notes": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "reason_code": {
+    "pattern": "^[A-Z0-9_]{1,64}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision"
+  ],
+  "type": "object"
+ },
+ "verification.expire": {
+  "additionalProperties": false,
+  "properties": {
+   "reason_code": {
+    "pattern": "^[A-Z0-9_]{1,64}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason_code"
+  ],
+  "type": "object"
+ }
+}

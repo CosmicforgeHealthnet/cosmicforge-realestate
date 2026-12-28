@@ -28,6 +28,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/internal/centraladmin"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -93,6 +94,8 @@ type Deps struct {
 	Notifications *httpx.Client
 	// Services are signed clients of every service administration covers.
 	Services map[platform.Service]*httpx.Client
+	// Central is the enrolment with Centralized Admin; nil when not connected.
+	Central *centraladmin.Config
 	// SweepEvery is the worker reconciliation interval (default 1 minute).
 	SweepEvery time.Duration
 }
@@ -125,6 +128,11 @@ func New(rt *domainkit.Runtime) domainkit.App {
 			}
 		}
 		d.SweepEvery = l.Duration("FINANCIAL_POLICY_SWEEP_INTERVAL", time.Minute)
+		var err error
+		if d.Central, err = centraladmin.Load(l, rt.Cfg.Environment); err != nil {
+			d.Central = nil
+			rt.Log.Error("Centralized Admin stays disconnected", "error", err)
+		}
 		if raw := l.Secret("ADMIN_MFA_ENCRYPTION_KEY", false); !raw.IsEmpty() {
 			if key, err := base64.StdEncoding.DecodeString(raw.Reveal()); err == nil {
 				if s, err := totp.NewSealer(l.String("ADMIN_MFA_ENCRYPTION_KEY_ID", "mfa-1"), key); err == nil {
@@ -262,6 +270,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 				r.Post("/professional-services/commercial/gates", s.decideProfessionals)
 			})
 		},
+		Raw:             s.centralRoutes,
 		InternalCallers: standardCaseCallers,
 		Internal: func(r chi.Router) {
 			r.Post("/cases", s.intake)
@@ -276,7 +285,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		// The sweep reconciles financial-policy activations and revocations
 		// whose Payment outcome is unknown, by Payment readback only.
 		Sweep: func(ctx context.Context) error {
-			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx), s.sendReplays(ctx), s.escalateProviderCases(ctx))
+			return errors.Join(s.SweepFinancialPolicies(ctx), s.deliverReturnDecisions(ctx), s.deliverProviderDecisions(ctx), s.sendReplays(ctx), s.escalateProviderCases(ctx), s.countForCentral(ctx))
 		},
 		SweepEvery: d.SweepEvery,
 	}

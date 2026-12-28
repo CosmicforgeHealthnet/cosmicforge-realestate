@@ -814926,6 +814926,54 @@
           }
         },
         {
+          "name": "POST /staff/{id}/central-identity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/staff/{{id}}/central-identity",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "staff",
+                "{{id}}",
+                "central-identity"
+              ]
+            },
+            "description": "Link a member of staff to their Centralized Admin identity. Permission staff.manage. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staff_ref\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "GET /investigations",
           "request": {
             "method": "GET",

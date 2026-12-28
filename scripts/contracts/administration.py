@@ -54,6 +54,7 @@ TARGETS = {
 OWN = {
     "/staff/{id}/suspend": WHY, "/staff/{id}/reinstate": WHY, "/staff/{id}/sign-out": WHY, "/staff/{id}/second-factor/reset": WHY,
     "/staff/{id}/permissions": body(["permission", "effect", "reason"], permission=S, effect=one_of("ALLOW", "DENY", "CLEAR"), reason=REASON, expires_at=TIME),
+    "/staff/{id}/central-identity": body(["staff_ref", "reason"], staff_ref={"type": "string", "maxLength": 128}, reason=REASON),
     "/investigations": body(["subject_service", "subject_type", "subject_id", "title", "severity", "note"], subject_service=S, subject_type=S, subject_id=UUID,
                             title={"type": "string", "minLength": 5, "maxLength": 200}, severity=one_of("LOW", "MEDIUM", "HIGH", "CRITICAL"), note=S, evidence_ids=UUIDS),
     "/investigations/{id}/entries": body(["kind", "note"], kind=one_of("NOTE", "EVIDENCE", "ACTION"), note=S, evidence_ids=UUIDS),
@@ -201,3 +202,45 @@ def internal():
         add(method, path, summary, servers, {"type": "object"}, schema)
     return {"openapi": "3.1.0", "info": {"title": "Administration endpoints of the services", "version": "1.0.0", "description": "What every service offers to platform administration: its record lists, and the platform decisions on accounts, companies and listings. Never routed by the public gateway. The lists by service are in contracts/registry/administration.json."},
             "paths": dict(sorted(paths.items())), "components": {"securitySchemes": {"serviceToken": {"type": "http", "scheme": "bearer", "bearerFormat": "service JWT"}}}}
+
+
+# What a later connection to Centralized Admin may ask for (dormant: see
+# docs/architecture/CENTRALIZED_ADMIN.md). Its schemas accept these keywords.
+KEYWORDS = {"type", "enum", "const", "pattern", "minLength", "maxLength", "minimum", "maximum", "items", "minItems", "maxItems", "uniqueItems", "properties", "required", "additionalProperties", "format"}
+
+
+def _closed(node):
+    """node in the keywords of the protocol, with every object closed, or None."""
+    if not isinstance(node, dict) or any(k in node for k in ("oneOf", "anyOf", "allOf", "not", "$ref", "patternProperties")):
+        return None
+    out = {k: v for k, v in node.items() if k in KEYWORDS}
+    if out.get("format") not in (None, "date-time", "uuid"):
+        del out["format"]
+    if node.get("nullable") and isinstance(out.get("type"), str):
+        out["type"] = [out["type"], "null"]
+    if "object" in (out.get("type") if isinstance(out.get("type"), list) else [out.get("type")]):
+        if not out.get("properties"):
+            return None
+        out["properties"] = {k: _closed(v) for k, v in out["properties"].items()}
+        if None in out["properties"].values():
+            return None
+        out["additionalProperties"] = False
+    if "items" in out:
+        out["items"] = _closed(out["items"])
+        if out["items"] is None:
+            return None
+    return out or None
+
+
+def commands():
+    """The closed request schema of every action that names at most one record."""
+    schemas = {(m, p): s for m, p, _, s, _ in routes()}
+    out = {}
+    for op in catalogue()["operations"]:
+        if op["kind"] != "ACTION" or op["path"].count("{") > 1 or "{template_key}" in op["path"]:
+            continue
+        schema = schemas[(op["method"], op["path"])]
+        closed = body([]) if schema is None else _closed(schema)
+        if closed:
+            out[op["id"]] = closed
+    return out

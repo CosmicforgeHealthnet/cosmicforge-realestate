@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/internal/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/internal/centraladmin"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/admin-service/migrations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -56,7 +57,7 @@ type office struct {
 	secrets map[ids.ID][]byte
 }
 
-func newOffice(t *testing.T) *office {
+func newOffice(t *testing.T, central ...*centraladmin.Config) *office {
 	o := &office{clk: &clock{now: time.Now().UTC()}, double: &services{}, secrets: map[ids.ID][]byte{}}
 	sealer, _ := totp.NewSealer("mfa-test", []byte("0123456789abcdef0123456789abcdef"))
 	o.Kit = domaintest.New(t, platform.AdminService, migrations.FS, func(rt *domainkit.Runtime) domainkit.App {
@@ -86,7 +87,11 @@ func newOffice(t *testing.T) *office {
 			}
 			clients[name] = c
 		}
-		return usecases.NewWith(rt, usecases.Deps{Sealer: sealer, Services: clients})
+		deps := usecases.Deps{Sealer: sealer, Services: clients}
+		if len(central) > 0 {
+			deps.Central = central[0]
+		}
+		return usecases.NewWith(rt, deps)
 	})
 	return o
 }

@@ -2052,6 +2052,7 @@ def main():
         if internal_doc:
             outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_doc, indent=2) + "\n"
     outputs[ROOT / "contracts/internal/openapi/administration.yaml"] = json.dumps(administration.internal(), indent=2) + "\n"
+    outputs[ROOT / "services/admin-service/internal/centraladmin/commands.json"] = json.dumps(administration.commands(), indent=1, sort_keys=True) + "\n"
     existing = {v["key"] for v in collection.setdefault("variable", [])}
     for key in ["gateway_url", "marketplace_access_token", "property_manager_access_token", "artisan_access_token", "professional_services_access_token", "admin_access_token", "admin_totp_code", "institution_api_key"]:
         if key not in existing:

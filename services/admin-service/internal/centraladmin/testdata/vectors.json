@@ -1,0 +1,23 @@
+{
+ "made_with": "signServiceRequest, signDelegation and digestOf of the Centralized Admin reference packages",
+ "now": "2026-12-28T12:00:00.000Z",
+ "uri": "/internal/product-admin/v1/operations?x=1",
+ "body": "{\"b\":\"<a>&é\",\"a\":[1,null,true],\"z\":{\"y\":2,\"x\":-3}}",
+ "service_key": "test vector service key",
+ "delegation_key": "test vector delegation key",
+ "headers": {
+  "x-cf-service-id": "hq-product-integration-core",
+  "x-cf-key-id": "svc-1",
+  "x-cf-timestamp": "1798459200",
+  "x-cf-nonce": "00112233445566778899aabbccddeeff",
+  "x-cf-signature-version": "cf-svc-v1",
+  "x-cf-signature": "42b9cbd4eab5bdd49ead824ff8b20e961547f511987d5dcd8d01d88fe93262ed"
+ },
+ "delegation": [
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6ImNmLXByb2R1Y3QtZGVsZWdhdGlvbitqd3QiLCJraWQiOiJkZWwtMSJ9",
+  "eyJqdGkiOiJqdGktMSIsImlhdCI6MTc5ODQ1OTIwMCwiZXhwIjoxNzk4NDU5MjMwLCJtZmFfYXQiOjE3OTg0NTkxNDAsImlzcyI6InByb2R1Y3QtaW50ZWdyYXRpb24tY29yZSIsImF1ZCI6ImNvc21pY2ZvcmdlLXJlYWxlc3RhdGU6cmVhbGVzdGF0ZS1hZG1pbi10ZXN0LTEiLCJzdWIiOiJzdGFmZi00MiIsInNpZCI6InNlc3Npb24tMSIsImF1dGhfdGltZSI6MTc5ODQ1ODYwMCwiYm5kIjoiZjkyZjY0Mzk1MzIyMjcxMmU0YWI5ODg2YzBkNzZmMzcwNDMzNDgxYzRiNzk1Mzk4ZjAzYWY4MGUwOTFlNTJmZSIsInByb2R1Y3RfaWQiOiJjb3NtaWNmb3JnZS1yZWFsZXN0YXRlIiwiYWN0aW9uIjoib3BlcmF0aW9uLnN1Ym1pdCIsImRhdGFzZXRfaWQiOm51bGwsInNjb3BlIjp7fSwicm9sZSI6Ik9QRVJBVE9SIiwiZ3JhbnRfaWQiOiJncmFudC0xIn0",
+  "Vuj9epnjpW45PKzvD97pOPk3ig9yselFKmwvrZggRh0"
+ ],
+ "canonical": "{\"a\":[1,null,true],\"b\":\"<a>&é\",\"z\":{\"x\":-3,\"y\":2}}",
+ "digest": "sha256:6bd31a6dc1f8e61d480e4a83951e98e8028bf78086a6d9efc3e7a94c8c49a4b7"
+}

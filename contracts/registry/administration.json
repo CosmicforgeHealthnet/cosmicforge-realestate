@@ -1264,6 +1264,19 @@
       "no_body": false
     },
     {
+      "id": "staff.central_identity",
+      "module": "staff",
+      "title": "Link a member of staff to their Centralized Admin identity",
+      "kind": "ACTION",
+      "permission": "staff.manage",
+      "service": "",
+      "method": "POST",
+      "path": "/staff/{id}/central-identity",
+      "target": "",
+      "two_people": false,
+      "no_body": false
+    },
+    {
       "id": "investigations.list",
       "module": "fraud",
       "title": "Investigations",

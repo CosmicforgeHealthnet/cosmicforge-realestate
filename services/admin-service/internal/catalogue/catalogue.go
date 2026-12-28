@@ -305,6 +305,7 @@ var Own = []Capability{
 	{ID: "staff.sign_out", Module: "staff", Title: "Sign a member of staff out everywhere", Kind: Act, Permission: "staff.manage", Method: "POST", Path: "/staff/{id}/sign-out"},
 	{ID: "staff.reset_factor", Module: "staff", Title: "Remove a lost second factor", Kind: Act, Permission: "staff.manage", Method: "POST", Path: "/staff/{id}/second-factor/reset"},
 	{ID: "staff.permission", Module: "staff", Title: "Allow or refuse one permission", Kind: Act, Permission: "staff.manage", Method: "POST", Path: "/staff/{id}/permissions"},
+	{ID: "staff.central_identity", Module: "staff", Title: "Link a member of staff to their Centralized Admin identity", Kind: Act, Permission: "staff.manage", Method: "POST", Path: "/staff/{id}/central-identity"},
 	{ID: "investigations.list", Module: "fraud", Title: "Investigations", Kind: Read, Permission: "fraud.read", Method: "GET", Path: "/investigations"},
 	{ID: "investigations.view", Module: "fraud", Title: "An investigation and its history", Kind: Read, Permission: "fraud.read", Method: "GET", Path: "/investigations/{id}"},
 	{ID: "investigations.open", Module: "fraud", Title: "Open an investigation", Kind: Act, Permission: "fraud.investigate", Method: "POST", Path: "/investigations"},
