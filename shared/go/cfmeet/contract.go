@@ -1,6 +1,6 @@
 // Package cfmeet is a domain adapter to CF Meet, the authoritative
 // human conversation system (ADR-0003). The authenticated client in client.go
-// speaks CF Meet's published public Messaging contract (messaging v1.16.0,
+// speaks CF Meet's published public Messaging contract (messaging v1.34.0,
 // repository CosmicforgeHealthnet/cfmeet,
 // packages/contracts/bundled/public/messaging/v1.openapi.json). Without a
 // configured CF Meet API credential the default implementation fails closed and

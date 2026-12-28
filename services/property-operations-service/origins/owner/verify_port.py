@@ -136,6 +136,24 @@ def main():
                 if expected.count(original_check) != 1:
                     raise SystemExit("Review the Owner professional evidence consumer")
                 expected = expected.replace(original_check, b'return s.professionalReportEvidence(ctx, actor(p.ProfessionalRef), e, p)')
+            if path == "internal/usecases/availability.go":
+                # A listing that comes back online needs the same identity and
+                # records the same proof as one that is published.
+                for old, changed in (
+                    (b'\t"context"\n', b'\t"context"\n\t"errors"\n'),
+                    (b"\t\t\tif problems, err := s.readiness(ctx, l); err != nil {\n\t\t\t\treturn err\n\t\t\t} else if len(problems) == 0 {\n",
+                     b"\t\t\tproblems, err := s.readiness(ctx, l)\n\t\t\tif err != nil {\n\t\t\t\treturn err\n\t\t\t}\n"
+                     b"\t\t\t// The same owner's identity that publishing needs. Without it the\n"
+                     b"\t\t\t// confirmation counts and the listing stays paused.\n"
+                     b"\t\t\tidentity := s.requireIdentity(ctx, s.actingAccount(ctx, subj, l.PropertyID), GateListingPublish)\n"
+                     b"\t\t\tvar refused *apperrors.Error\n"
+                     b"\t\t\tif identity != nil && !errors.As(identity, &refused) {\n\t\t\t\treturn identity\n\t\t\t}\n"
+                     b"\t\t\tif len(problems) == 0 && identity == nil {\n"
+                     b"\t\t\t\tif err := s.recordProof(ctx, l, false); err != nil {\n\t\t\t\t\treturn err\n\t\t\t\t}\n"),
+                ):
+                    if expected.count(old) != 1:
+                        raise SystemExit("Review the Owner availability confirmation")
+                    expected = expected.replace(old, changed)
             if path == "internal/usecases/verification.go":
                 # Both reads in SyncMyVerification must see the command transaction.
                 # A pool read after reconciliation returns the previous decision.

@@ -49,7 +49,7 @@ func run() error {
 	}
 	defer func() { _ = shutdownTel(context.Background()) }()
 
-	opts := &redis.Options{Addr: cfg.RedisAddr, Password: cfg.RedisPassword.Reveal(), DB: cfg.RedisDB}
+	opts := ratelimit.Options(cfg.RedisAddr, cfg.RedisPassword.Reveal(), cfg.RedisDB)
 	if cfg.RedisTLS {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}

@@ -1,5 +1,5 @@
 {
-  "note": "Pinned subset of the CF Meet public Messaging contract used by business-operations-service internal/integrations/cfmeet. Regenerate from the source file; do not edit by hand.",
+  "note": "Pinned part of the CF Meet public Messaging contract that Real Estate calls. Written by scripts/contracts/cf_meet_subset.py; do not edit by hand.",
   "operations": {
     "addMember": {
       "method": "POST",
@@ -50,7 +50,7 @@
         ],
         "properties": {
           "cfMeetId": {
-            "pattern": "^CF-[A-Z2-7]{26}$",
+            "pattern": "^CF-[A-HJ-NP-Z2-9]{6}$",
             "type": "string"
           },
           "invite": {
@@ -212,11 +212,16 @@
             "type": "string"
           },
           "counterpartCfMeetId": {
-            "pattern": "^CF-[A-Z2-7]{26}$",
+            "pattern": "^CF-[A-HJ-NP-Z2-9]{6}$",
             "type": "string"
           },
           "counterpartPrincipalId": {
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 512,
+            "minLength": 1,
             "type": "string"
           },
           "expectedPolicyVersion": {
@@ -350,7 +355,8 @@
       ],
       "security": [
         "customerCredential",
-        "clientToken"
+        "clientToken",
+        "oauthAccessToken"
       ],
       "successStatus": [
         "200"
@@ -397,7 +403,7 @@
         }
       ],
       "path": "/v1/conversations/{conversationId}/members/{principalId}",
-      "responseRequired": null,
+      "responseRequired": [],
       "security": [
         "customerCredential"
       ],
@@ -413,11 +419,11 @@
     }
   },
   "source": {
-    "commit": "b9dc15be072107b79bac8c49ca6b4b9ed65d12ca",
+    "commit": "59cd00d1e8bfb6b70f12469fc72cc491275e6bc3",
     "file": "packages/contracts/bundled/public/messaging/v1.openapi.json",
     "repository": "CosmicforgeHealthnet/cfmeet",
     "server": "https://api.cfmeet.com",
-    "title": "CF Meet public API \u2014 messaging",
-    "version": "1.16.0"
+    "title": "CF Meet Platform API — messaging",
+    "version": "1.34.0"
   }
 }

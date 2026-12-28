@@ -4,6 +4,8 @@ For David and the design team · PO-12 · implementation review
 
 The [Flutter application](../../../apps/property-operations/mobile) provides one entry point for verified individual and business memberships. The working screens cover source sign-in and registration, secondary authentication, account linking, workspace selection, property search and details, the scoped Business inventory, verification information, the signed-in member’s role and appearance. Both origin apps keep their existing APIs. No real account data is bundled.
 
+**Start with [One sign-in for personal and company work](#one-sign-in-for-personal-and-company-work).** There are no passwords. Everything else on this page that mentions a password, a source chooser or a separate company sign-in describes the earlier app and is history.
+
 ## Local client checks
 
 On 20 December 2026, the app passed static analysis and all 58 tests on Windows with Flutter 3.44.2. Run these commands from `apps/property-operations/mobile` after offline dependency resolution.
@@ -123,6 +125,7 @@ Registration: `POST /auth/register` with `email`, `phone` and `display_name`. Th
 7. To attach an earlier company sign-in that used another address, use `/auth/identities/login` with that address and `/auth/identities/verify` with explicit consent.
 8. Screens that still call the earlier `/api/v1/owner` or `/api/v1/business` paths get their access token from `POST /auth/origin-access`. Ask for a new one when it expires.
 9. Change a contact with `/auth/phone/start|confirm` and `/auth/email/start|confirm`.
+10. Somebody who lost both email and phone uses `POST /auth/identity-recovery` and `/auth/identity-recovery/verify` for the new contacts, `/evidence` and `/evidence/complete` for documents, then `/submit`. A person reviews it; poll `/status`, or call `/cancel`. Show it as a review that takes time, never as a reset. The [authentication model](../../architecture/AUTHENTICATION_MODEL.md) explains the rules.
 
 404 on a record means that this workspace has no such record. Offer the workspace switch; do not say that it exists elsewhere. Any `/auth/password/*` route answers 410 `PASSWORDS_NOT_USED`, and the earlier company sign-in routes answer 410 `ONE_SIGN_IN`.
 

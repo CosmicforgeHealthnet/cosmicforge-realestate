@@ -71,6 +71,13 @@ type Decision struct {
 // ErrUnavailable is returned for fail-closed policies when Redis is down.
 var ErrUnavailable = errors.New("ratelimit: backend unavailable")
 
+// Options are the Redis settings of a gateway. The client ignores the time limit
+// of a check once connected unless told to respect it, and every request would
+// then wait seconds for a Redis that hangs.
+func Options(addr, password string, db int) *redis.Options {
+	return &redis.Options{Addr: addr, Password: password, DB: db, ContextTimeoutEnabled: true}
+}
+
 // Limiter checks keys against policies.
 type Limiter struct {
 	rdb    redis.UniversalClient

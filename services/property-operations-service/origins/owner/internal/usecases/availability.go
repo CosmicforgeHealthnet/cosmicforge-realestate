@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -168,9 +169,21 @@ func (s *Service) ConfirmAvailability(ctx context.Context, subj authz.Subject, l
 			return err
 		}
 		if l.Status == "PAUSED" && deref(l.PauseSource) == "SYSTEM" && deref(l.PauseReason) == "FRESHNESS_EXPIRED" {
-			if problems, err := s.readiness(ctx, l); err != nil {
+			problems, err := s.readiness(ctx, l)
+			if err != nil {
 				return err
-			} else if len(problems) == 0 {
+			}
+			// The same owner's identity that publishing needs. Without it the
+			// confirmation counts and the listing stays paused.
+			identity := s.requireIdentity(ctx, s.actingAccount(ctx, subj, l.PropertyID), GateListingPublish)
+			var refused *apperrors.Error
+			if identity != nil && !errors.As(identity, &refused) {
+				return identity
+			}
+			if len(problems) == 0 && identity == nil {
+				if err := s.recordProof(ctx, l, false); err != nil {
+					return err
+				}
 				if _, _, err := s.transition(ctx, domain.Listing, l.ID, lifecycle.Change{To: "PUBLISHED", Command: "resume_after_confirmation"}); err != nil {
 					return err
 				}

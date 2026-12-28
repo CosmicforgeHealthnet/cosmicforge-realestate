@@ -2,6 +2,7 @@ package ratelimit
 
 import (
 	"context"
+	"net"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -96,6 +97,13 @@ func TestDistributedBudgetAcrossReplicas(t *testing.T) {
 	rdb := redisClient(t)
 	prefix := "test:" + ids.New().String()
 	a, b := New(rdb, prefix, logging.Discard()), New(rdb, prefix, logging.Discard())
+	// A gateway loads the script before it takes traffic. Without this, the first
+	// answer of a cold Redis can exceed the time one check may take.
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := Prime(ctx, rdb); err != nil {
+		t.Fatal(err)
+	}
 	p := Policy{Rate: 10, Period: time.Minute, Burst: 10}
 	var allowed atomic.Int32
 	var wg sync.WaitGroup
@@ -126,6 +134,62 @@ func TestDistributedBudgetAcrossReplicas(t *testing.T) {
 	d, _ := a.Allow(context.Background(), "authenticated", "actor:x", p)
 	if d.Allowed || d.RetryAfter <= 0 || d.RetryAfter > 7*time.Second {
 		t.Fatalf("retry-after %v", d.RetryAfter)
+	}
+}
+
+// Redis accepts connections and never answers. Each replica then holds its own
+// budget and says so, sensitive work is refused, and nobody waits for long.
+func TestStalledRedisKeepsABudgetPerReplica(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go func() {
+		for {
+			if _, err := listener.Accept(); err != nil {
+				return
+			}
+		}
+	}()
+	p := Policy{Rate: 10, Period: time.Minute, Burst: 10}
+	var allowed, steady atomic.Int32
+	var wg sync.WaitGroup
+	start := time.Now()
+	for range 2 {
+		opts := Options(listener.Addr().String(), "", 0)
+		opts.PoolSize = 40
+		rdb := redis.NewClient(opts)
+		defer rdb.Close()
+		l := New(rdb, "x", logging.Discard())
+		for range 20 {
+			wg.Go(func() {
+				d, err := l.Allow(context.Background(), "authenticated", "actor:x", p)
+				if err != nil {
+					t.Error(err)
+				}
+				if d.Allowed {
+					allowed.Add(1)
+				}
+				if !d.Degraded {
+					steady.Add(1)
+				}
+			})
+		}
+		wg.Go(func() {
+			p := p
+			p.FailClosed = true
+			if d, err := l.Allow(context.Background(), "auth-sensitive", "ip:1", p); err != ErrUnavailable || d.Allowed {
+				t.Errorf("sensitive work with a stalled Redis: %+v %v", d, err)
+			}
+		})
+	}
+	wg.Wait()
+	if allowed.Load() != 20 || steady.Load() != 0 {
+		t.Fatalf("allowed %d, want 10 for each of 2 replicas; %d not marked as degraded", allowed.Load(), steady.Load())
+	}
+	if waited := time.Since(start); waited > 2*time.Second {
+		t.Fatalf("callers waited %v for a stalled Redis", waited)
 	}
 }
 

@@ -18,7 +18,7 @@ import (
 )
 
 // ContractVersion is the CF Meet public Messaging contract this client targets.
-const ContractVersion = "messaging/v1.16.0"
+const ContractVersion = "messaging/v1.34.0"
 
 // Namespace is the opaque CF Meet ContextRef namespace for Business contexts.
 const Namespace = "cosmicforge-realestate-business"
