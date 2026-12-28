@@ -37,6 +37,12 @@ type WithToken[T any] struct {
 	Input T `json:"input"`
 }
 
+// WithAccount leaves out the private-link variants of routes that need a
+// client with an account.
+func WithAccount(routes ...[]core.Route) []core.Route {
+	return slices.DeleteFunc(slices.Concat(routes...), func(r core.Route) bool { return r.Audience == core.Public })
+}
+
 // Both declares one client command for the services whose users are clients,
 // for off-platform clients with a private access link, and for firms that
 // commission other practices. They differ only in how the client is proven.

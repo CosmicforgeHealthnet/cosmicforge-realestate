@@ -676,6 +676,25 @@ func (m *Module) partyRead(c *core.C, p engagements.Party) (Detail, error) {
 	return d, err
 }
 
+// prior shows a report that the client handed over to this practice. The
+// author, signatures and state stay those of the original.
+func (m *Module) prior(c *core.C) (Detail, error) {
+	v, err := engagements.Working(c, c.ID("id"), false)
+	if err != nil {
+		return Detail{}, err
+	}
+	r, err := core.One[Report](c, "report", `reports WHERE id=$1 AND EXISTS(SELECT 1 FROM handovers h WHERE h.to_mandate=$2 AND reports.id=ANY(h.report_ids))`, c.ID("report_id"), v.ID)
+	if err != nil {
+		return Detail{}, err
+	}
+	if _, err = evidence.Log(c, r.WorkspaceID, &r.MandateID, "REPORT", r.ID, "successor:"+c.P.Account.String(), "READ", "handover", "", true); err != nil {
+		return Detail{}, err
+	}
+	d, err := m.detail(c, r)
+	d.Reviews = []Review{}
+	return d, err
+}
+
 // Acknowledge confirms receipt of exact bytes; it does not approve findings
 // and never authorises a payment.
 type Acknowledge struct {
@@ -1061,6 +1080,7 @@ func (m *Module) Routes() []core.Route {
 			}
 			return core.List[Export](c, "report_exports", "report_id=$1", c.ID("id"))
 		}, core.Paging()),
+		core.Get("/mandates/{id}/prior-reports/{report_id}", "report.view", "A report that the client handed over from another professional", m.prior),
 		core.Get("/reports/legacy", "report.view", "Reports from before verifiable signatures", m.legacy, core.Paging()),
 		core.Plain("POST", "/reports/verify", "", "Check a report by its reference and digest", m.check, core.Anonymous()),
 		core.Post("/professionals/integrity-decisions", "", "Lock or restore a file or report by decision", m.decide, core.From(platform.AdminService), core.Status(201)),

@@ -137,6 +137,18 @@ func (m *Module) count(ctx context.Context, kind, key string, window time.Durati
 	return n, err
 }
 
+// Limit counts one anonymous request of the caller's network.
+func (m *Module) Limit(c *core.C, kind string) error {
+	cl, err := m.limit(c, kind)
+	if err == nil && cl.ip == "" { // an unknown network shares one allowance
+		var n int
+		if n, err = m.count(c, "ip:"+kind, "unknown", time.Hour, true); err == nil && n >= requestsPerIP {
+			err = errLimited
+		}
+	}
+	return err
+}
+
 func (m *Module) limit(c *core.C, kind string) (client, error) {
 	cl := m.client(c.R)
 	if cl.ip == "" {

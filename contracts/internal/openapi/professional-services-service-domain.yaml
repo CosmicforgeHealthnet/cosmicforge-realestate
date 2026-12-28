@@ -1822,6 +1822,1019 @@
         }
       }
     },
+    "/internal/v1/professionals/complaints": {
+      "get": {
+        "summary": "My complaints",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_complaints",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "client_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "closed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "evidence_ids": {
+                                "items": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "party_domain": {
+                                "type": "string"
+                              },
+                              "party_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "party_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "proposal": {
+                                "type": "string"
+                              },
+                              "resolution": {
+                                "type": "string"
+                              },
+                              "respond_by": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "responded_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "responded_by": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "response": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "statement": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "wanted": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/complaints/{id}/appeal": {
+      "post": {
+        "summary": "Appeal a dismissed complaint once",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_complaints_id_appeal",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "raised_by": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "side": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        },
+                        "subject_version": {
+                          "type": "integer"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "FACTUALLY_WRONG",
+                      "CONFIDENTIAL",
+                      "ABUSIVE",
+                      "NOT_A_CLIENT",
+                      "WRONG_DECISION",
+                      "NEW_EVIDENCE"
+                    ],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 3000,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "statement"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/complaints/{id}/settle": {
+      "post": {
+        "summary": "Accept the proposal, withdraw or escalate",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_complaints_id_settle",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "client_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "closed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "evidence_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "proposal": {
+                          "type": "string"
+                        },
+                        "resolution": {
+                          "type": "string"
+                        },
+                        "respond_by": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "responded_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "responded_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "response": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "wanted": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "ACCEPT",
+                      "WITHDRAW",
+                      "ESCALATE"
+                    ],
+                    "type": "string"
+                  },
+                  "note": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "action"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/conversations": {
+      "post": {
+        "summary": "Open the conversation of a matter and say how I may be reached",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_conversations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consent": {
+                          "properties": {
+                            "messages": {
+                              "type": "boolean"
+                            },
+                            "video": {
+                              "type": "boolean"
+                            },
+                            "voice": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "join": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "contact_mode": {
+                              "type": "string"
+                            },
+                            "conversation_ref": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "modes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "member_state": {
+                          "type": "string"
+                        },
+                        "member_version": {
+                          "type": "integer"
+                        },
+                        "other_members": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "messages": {
+                    "type": "boolean"
+                  },
+                  "subject_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "subject_type": {
+                    "enum": [
+                      "REQUEST",
+                      "MANDATE",
+                      "BOOKING",
+                      "COMPLAINT"
+                    ],
+                    "type": "string"
+                  },
+                  "video": {
+                    "type": "boolean"
+                  },
+                  "voice": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "subject_type",
+                  "subject_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/conversations/{id}": {
+      "get": {
+        "summary": "My access to a conversation and how to join in CF Meet",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_conversations_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consent": {
+                          "properties": {
+                            "messages": {
+                              "type": "boolean"
+                            },
+                            "video": {
+                              "type": "boolean"
+                            },
+                            "voice": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "join": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "contact_mode": {
+                              "type": "string"
+                            },
+                            "conversation_ref": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "modes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "member_state": {
+                          "type": "string"
+                        },
+                        "member_version": {
+                          "type": "integer"
+                        },
+                        "other_members": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/conversations/{id}/consent": {
+      "post": {
+        "summary": "Change how I may be reached",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_conversations_id_consent",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "consent": {
+                          "properties": {
+                            "messages": {
+                              "type": "boolean"
+                            },
+                            "video": {
+                              "type": "boolean"
+                            },
+                            "voice": {
+                              "type": "boolean"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "join": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "contact_mode": {
+                              "type": "string"
+                            },
+                            "conversation_ref": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "modes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "provider": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "member_state": {
+                          "type": "string"
+                        },
+                        "member_version": {
+                          "type": "integer"
+                        },
+                        "other_members": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "messages": {
+                    "type": "boolean"
+                  },
+                  "video": {
+                    "type": "boolean"
+                  },
+                  "voice": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/conversations/{id}/leave": {
+      "post": {
+        "summary": "Leave a conversation",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_conversations_id_leave",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/credential-conflicts": {
       "get": {
         "summary": "Open licence conflicts found by migration or verification",
@@ -4378,6 +5391,207 @@
         }
       }
     },
+    "/internal/v1/professionals/mandates/{id}/complaints": {
+      "post": {
+        "summary": "Complain about a mandate; its records are then kept",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_mandates_id_complaints",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "client_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "closed_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "evidence_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "proposal": {
+                          "type": "string"
+                        },
+                        "resolution": {
+                          "type": "string"
+                        },
+                        "respond_by": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "responded_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "responded_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "response": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "wanted": {
+                          "type": "string"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "evidence_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 30,
+                    "type": "array"
+                  },
+                  "kind": {
+                    "enum": [
+                      "SERVICE",
+                      "DELAY",
+                      "BILLING",
+                      "CONDUCT",
+                      "CONFLICT_OF_INTEREST",
+                      "CONFIDENTIALITY",
+                      "REPORT_QUALITY",
+                      "OTHER"
+                    ],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 5000,
+                    "minLength": 20,
+                    "type": "string"
+                  },
+                  "wanted": {
+                    "maxLength": 1000,
+                    "minLength": 5,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "statement",
+                  "wanted"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/v1/professionals/mandates/{id}/escalations": {
       "get": {
         "summary": "Safety warnings about my property",
@@ -4710,6 +5924,149 @@
             }
           }
         ]
+      }
+    },
+    "/internal/v1/professionals/mandates/{id}/handover": {
+      "post": {
+        "summary": "Give my file to the professional who takes over",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_mandates_id_handover",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "evidence_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "from_mandate": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "ordered_by": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "report_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "to_mandate": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "evidence_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  },
+                  "reason": {
+                    "maxLength": 1000,
+                    "minLength": 5,
+                    "type": "string"
+                  },
+                  "report_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "to_mandate": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "to_mandate",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/internal/v1/professionals/mandates/{id}/invoices": {
@@ -5375,6 +6732,531 @@
             }
           }
         }
+      }
+    },
+    "/internal/v1/professionals/mandates/{id}/review": {
+      "post": {
+        "summary": "Review finished work, or change the review",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_mandates_id_review",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "clarity": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "client_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "comment": {
+                          "type": "string"
+                        },
+                        "communication": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "professionalism": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "quality": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "replied_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "replied_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reply": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "service": {
+                          "type": "string"
+                        },
+                        "show_comment": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "timeliness": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "communication",
+                        "timeliness",
+                        "clarity",
+                        "professionalism",
+                        "quality"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "clarity": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "comment": {
+                    "maxLength": 2000,
+                    "type": "string"
+                  },
+                  "communication": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "professionalism": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "quality": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "show_comment": {
+                    "type": "boolean"
+                  },
+                  "timeliness": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "communication",
+                  "timeliness",
+                  "clarity",
+                  "professionalism",
+                  "quality"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/mandates/{id}/review/object": {
+      "post": {
+        "summary": "Object to the hiding of my review",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_mandates_id_review_object",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "raised_by": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "side": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        },
+                        "subject_version": {
+                          "type": "integer"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "FACTUALLY_WRONG",
+                      "CONFIDENTIAL",
+                      "ABUSIVE",
+                      "NOT_A_CLIENT",
+                      "WRONG_DECISION",
+                      "NEW_EVIDENCE"
+                    ],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 3000,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "statement"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/mandates/{id}/review/withdraw": {
+      "post": {
+        "summary": "Withdraw my review",
+        "tags": [
+          "Clients of professionals"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_mandates_id_review_withdraw",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "clarity": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "client_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "comment": {
+                          "type": "string"
+                        },
+                        "communication": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "party_domain": {
+                          "type": "string"
+                        },
+                        "party_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "party_org": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "professionalism": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "quality": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "replied_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "replied_by": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "reply": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        },
+                        "service": {
+                          "type": "string"
+                        },
+                        "show_comment": {
+                          "type": "boolean"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "timeliness": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "communication",
+                        "timeliness",
+                        "clarity",
+                        "professionalism",
+                        "quality"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/internal/v1/professionals/mandates/{id}/terminate": {
@@ -6323,6 +8205,142 @@
         ]
       }
     },
+    "/internal/v1/professionals/practices/{id}/reviews": {
+      "get": {
+        "summary": "Signed read of published reviews",
+        "tags": [
+          "Reputation and complaints"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_practices_id_reviews",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "clarity": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "comment": {
+                                "type": "string"
+                              },
+                              "communication": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "month": {
+                                "type": "string"
+                              },
+                              "professionalism": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "quality": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "reply": {
+                                "type": "string"
+                              },
+                              "service": {
+                                "type": "string"
+                              },
+                              "timeliness": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "communication",
+                              "timeliness",
+                              "clarity",
+                              "professionalism",
+                              "quality"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: marketplace-service, individual-owner-service, business-operations-service, property-operations-service, property-manager-service.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/internal/v1/professionals/project-contracts/{id}/defects": {
       "get": {
         "summary": "Matching signed property source and delegated actor only. Read post-handover findings, optionally before a reference.",
@@ -6494,6 +8512,738 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/quality/challenges": {
+      "get": {
+        "summary": "Challenges to decide",
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_quality_challenges",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "raised_by": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "side": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "statement": {
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "subject_type": {
+                                "type": "string"
+                              },
+                              "subject_version": {
+                                "type": "integer"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/quality/complaints": {
+      "get": {
+        "summary": "Escalated and decided complaints",
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_quality_complaints",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "client_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "closed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "evidence_ids": {
+                                "items": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "mandate_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "party_domain": {
+                                "type": "string"
+                              },
+                              "party_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "party_org": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "proposal": {
+                                "type": "string"
+                              },
+                              "resolution": {
+                                "type": "string"
+                              },
+                              "respond_by": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "responded_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "responded_by": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "response": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "statement": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "wanted": {
+                                "type": "string"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/quality/decisions": {
+      "post": {
+        "summary": "Decide one exact version of a challenge, complaint or protected report",
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "internalprofessional_servicesPOST_professionals_quality_decisions",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_by": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "decision_reference": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "regulator": {
+                          "type": "string"
+                        },
+                        "regulator_reference": {
+                          "type": "string"
+                        },
+                        "subject_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "subject_type": {
+                          "type": "string"
+                        },
+                        "subject_version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision_reference": {
+                    "maxLength": 100,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "message": {
+                    "maxLength": 3000,
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "UPHELD",
+                      "REJECTED",
+                      "DISMISSED",
+                      "UNDER_REVIEW",
+                      "CLOSED",
+                      "REFERRED"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 3000,
+                    "minLength": 20,
+                    "type": "string"
+                  },
+                  "regulator": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "regulator_reference": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "subject_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "subject_type": {
+                    "enum": [
+                      "CHALLENGE",
+                      "COMPLAINT",
+                      "PROTECTED_REPORT"
+                    ],
+                    "type": "string"
+                  },
+                  "subject_version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "subject_type",
+                  "subject_id",
+                  "subject_version",
+                  "outcome",
+                  "reason",
+                  "decision_reference"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/professionals/quality/protected-reports": {
+      "get": {
+        "summary": "Protected reports",
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_quality_protected_reports",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "contact": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "outcome": {
+                                "type": "string"
+                              },
+                              "receipt_hash": {
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "statement": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "Only this state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1-100 (default 50).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "next_cursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/professionals/quality/protected-reports/{id}": {
+      "get": {
+        "summary": "One protected report with its messages",
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "internalprofessional_servicesGET_professionals_quality_protected_reports_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "contact": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "report_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "side": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "outcome": {
+                          "type": "string"
+                        },
+                        "receipt_hash": {
+                          "type": "string"
+                        },
+                        "report_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "description": "Callers: admin-service.",
         "parameters": [
           {
             "name": "id",

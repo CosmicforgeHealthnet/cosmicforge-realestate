@@ -528,6 +528,36 @@ func (m *Module) hold(c *core.C, v engagements.Mandate, in HoldInput, by string)
 	return h, err
 }
 
+// Keep places a hold once for a reference.
+func (m *Module) Keep(c *core.C, v engagements.Mandate, reason, reference, by string) error {
+	if held, err := c.Exists(`legal_holds WHERE mandate_id=$1 AND reference=$2`, v.ID, reference); err != nil || held {
+		return err
+	}
+	_, err := m.hold(c, v, HoldInput{MandateID: v.ID, Reason: reason, Reference: reference}, by)
+	return err
+}
+
+// HandOver copies the references of documents to a new professional of the
+// same client. The bytes, their digest and their origin stay the same.
+func (m *Module) HandOver(c *core.C, from, to engagements.Mandate, items []ids.ID, by string) error {
+	for _, id := range items {
+		i, err := core.One[Item](c, "document", `evidence_items WHERE id=$1 AND mandate_id=$2 AND client_visible AND confidentiality='STANDARD' AND state IN ('PROVIDED','ACCEPTED')`, id, from.ID)
+		if err != nil {
+			return err
+		}
+		n := i
+		n.Base, n.MandateID, n.Required, n.RequestedFrom, n.Revision, n.CreatedBy = core.Base{ID: ids.New(), WorkspaceID: to.WorkspaceID, State: "REQUESTED"}, to.ID, false, "CLIENT", 0, nil
+		if n, err = core.Insert(c, "evidence_items", n); err != nil {
+			return err
+		}
+		f := core.File{ID: *i.MediaID, SHA256: i.SHA256, Size: i.SizeBytes, MIME: i.MIME}
+		if _, err = m.provide(c, n, FileInput{MediaID: f.ID, Provenance: "Handed over from mandate " + from.ID.String() + ". " + i.Provenance}, f, "CLIENT", by); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (m *Module) release(c *core.C, h Hold, by string) (Hold, error) {
 	h, err := core.Transition[Hold](c, "legal_holds", h.Base, "RELEASED", core.Set{"released_by": by, "released_at": c.Now()})
 	if err != nil {

@@ -272,7 +272,7 @@ const backs = `k.profession=ANY(s.professions) AND k.state='VERIFIED' AND NOT k.
  AND NOT EXISTS(SELECT 1 FROM restrictions r WHERE r.target_id=k.id AND r.state='ACTIVE' AND (r.expires_at IS NULL OR r.expires_at>now()) AND r.effect IN ('FULL','UNLISTED','NO_NEW_WORK'))`
 
 const cards = `SELECT o.id,o.workspace_id,w.kind AS provider_kind,CASE WHEN f.id IS NULL THEN (SELECT display_name FROM domain_accounts WHERE id=w.account_id) ELSE coalesce(nullif(f.trading_name,''),f.legal_name) END AS provider_name,f.id IS NOT NULL AS verified_firm,o.service,o.title,o.description,o.jurisdictions,o.focus,o.languages,o.consultation_modes,o.accessibility,o.logo_media_id,
- o.fee_basis,o.fee_from_minor,o.fee_to_minor,o.currency,o.turnaround_days,o.accepting,o.published_version,coalesce(q.completed,0) AS completed,coalesce(q.rating_count,0) AS rating_count,CASE WHEN q.rating_count>0 THEN round(q.rating_sum::numeric/q.rating_count,2)::float8 END AS rating_average,coalesce(q.upheld_complaints,0) AS upheld_complaints,
+ o.fee_basis,o.fee_from_minor,o.fee_to_minor,o.currency,o.turnaround_days,o.accepting,o.published_version,coalesce(q.completed,0) AS completed,coalesce(q.rating_count,0) AS rating_count,CASE WHEN q.rating_count>0 THEN round(q.rating_sum::numeric/(5*q.rating_count),2)::float8 END AS rating_average,coalesce(q.upheld_complaints,0) AS upheld_complaints,
  coalesce((SELECT jsonb_agg(jsonb_build_object('account_id',x.id,'name',x.display_name,'profession',x.profession,'issuing_body',x.issuing_body,'region',x.jurisdiction,'valid_until',x.expires_at)) FROM (SELECT a.id,a.display_name,k.profession,k.issuing_body,k.jurisdiction,k.expires_at FROM credentials k JOIN domain_accounts a ON a.id=k.account_id WHERE k.account_id=ANY(o.practitioner_ids) AND ` + backs + ` ORDER BY a.display_name,k.id LIMIT 20) x),'[]') AS practitioners,
  '` + notice + `' AS notice,o.published_at
  FROM offerings o JOIN workspaces w ON w.id=o.workspace_id LEFT JOIN firms f ON f.id=w.firm_id JOIN current_services s ON s.code=o.service AND s.active LEFT JOIN reputations q ON q.workspace_id=o.workspace_id WHERE ` + listed
@@ -326,7 +326,7 @@ func (m *Module) search(c *core.C) (Results, error) {
 		return Results{}, err
 	}
 	if rating > 0 {
-		add("q.rating_count>0 AND q.rating_sum::numeric/q.rating_count>=$%d", rating)
+		add("q.rating_count>0 AND q.rating_sum::numeric/(5*q.rating_count)>=$%d", rating)
 	}
 	if c.Query("verified_firm") == "true" {
 		where += " AND f.id IS NOT NULL"

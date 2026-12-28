@@ -2,8 +2,11 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
+	"time"
 
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -139,6 +142,91 @@ func (c *C) Notify(n Notice) error {
 	return err
 }
 
+// Mandatory kinds concern safety, a licence or a restriction. Nobody can
+// mute them.
+var Mandatory = []string{"SAFETY", "RESTRICTION", "CREDENTIAL"}
+
+type delivery struct {
+	off   map[string]bool
+	until time.Time
+}
+
+// plan applies the recipient's own preferences.
+func (c *C) plan(account *ids.ID, kind string, urgent bool) (delivery, error) {
+	d := delivery{off: map[string]bool{}}
+	if account == nil || urgent || slices.Contains(Mandatory, kind) {
+		return d, nil
+	}
+	var push, email, muted bool
+	var from, to, zone string
+	found, err := c.Scan([]any{&push, &email, &muted, &from, &to, &zone}, `SELECT p.push,p.email,$2=ANY(p.muted),p.quiet_from,p.quiet_to,a.timezone FROM account_preferences p JOIN domain_accounts a ON a.id=p.account_id WHERE p.account_id=$1`, *account, kind)
+	if err != nil || !found {
+		return d, err
+	}
+	d.off["PUSH"], d.off["EMAIL"] = muted || !push, muted || !email
+	loc, lerr := time.LoadLocation(zone)
+	if from == "" || lerr != nil || muted {
+		return d, nil
+	}
+	now := time.Now().In(loc)
+	clock := now.Format("15:04")
+	if from <= to && clock >= from && clock < to || from > to && (clock >= from || clock < to) {
+		end, _ := time.ParseInLocation("2006-01-02 15:04", now.Format(time.DateOnly)+" "+to, loc)
+		if !end.After(now) {
+			end = end.AddDate(0, 0, 1)
+		}
+		d.until = end
+	}
+	return d, nil
+}
+
+// ReadDeliveries asks notification-service what became of accepted notices.
+func (e *Env) ReadDeliveries(ctx context.Context) error {
+	if e.Notification == nil {
+		return nil
+	}
+	c := &C{Context: ctx, E: e}
+	type sent struct {
+		ID           ids.ID `json:"id"`
+		Notification ids.ID `json:"notification_id"`
+	}
+	list, err := All[sent](c, `notices WHERE state='ACCEPTED' AND notification_id IS NOT NULL AND delivery NOT IN ('DELIVERED','FAILED','SUPPRESSED') AND created_at>now()-interval '7 days' AND (delivery_checked_at IS NULL OR delivery_checked_at<now()-interval '10 minutes') ORDER BY delivery_checked_at NULLS FIRST LIMIT 50`)
+	for _, n := range list {
+		var v struct {
+			Deliveries []struct {
+				Channel string `json:"channel"`
+				Status  string `json:"status"`
+			} `json:"deliveries"`
+			Suppressed []json.RawMessage `json:"suppressed"`
+		}
+		if cerr := e.Call(ctx, Remote{Client: e.Notification, Name: "The Notification Service", Method: http.MethodGet, Path: "/internal/v1/notifications/" + n.Notification.String()}, &v); cerr != nil {
+			e.RT.Log.Warn("delivery not read", "notice_id", n.ID, "error", cerr)
+			return nil
+		}
+		result := "SENDING"
+		failed := 0
+		for _, d := range v.Deliveries {
+			switch d.Status {
+			case "SENT":
+				result = "DELIVERED"
+			case "FAILED_FINAL":
+				failed++
+			}
+		}
+		switch {
+		case result == "DELIVERED":
+		case len(v.Deliveries) == 0 && len(v.Suppressed) > 0:
+			result = "SUPPRESSED"
+		case len(v.Deliveries) > 0 && failed == len(v.Deliveries):
+			result = "FAILED"
+		}
+		if _, err = c.Exec(`UPDATE notices SET delivery=$2,delivery_checked_at=now() WHERE id=$1`, n.ID, result); err != nil {
+			return err
+		}
+	}
+	return err
+}
+
 // DeliverNotices submits due notices. An outage keeps them queued; only a
 // definite refusal fails them.
 func (e *Env) DeliverNotices(ctx context.Context) error {
@@ -147,6 +235,9 @@ func (e *Env) DeliverNotices(ctx context.Context) error {
 	}
 	c := &C{Context: ctx, E: e}
 	type due struct {
+		Account   *ids.ID         `json:"account_id"`
+		Kind      string          `json:"kind"`
+		Urgent    bool            `json:"urgent"`
 		ID        ids.ID          `json:"id"`
 		Domain    platform.Domain `json:"recipient_domain"`
 		Recipient ids.ID          `json:"recipient_id"`
@@ -157,12 +248,32 @@ func (e *Env) DeliverNotices(ctx context.Context) error {
 	}
 	list, err := All[due](c, `notices WHERE state='PENDING' AND next_attempt_at<=now() ORDER BY urgent DESC,next_attempt_at LIMIT 100`)
 	for _, n := range list {
+		plan, perr := c.plan(n.Account, n.Kind, n.Urgent)
+		if perr != nil {
+			return perr
+		}
+		if !plan.until.IsZero() {
+			if _, err = c.Exec(`UPDATE notices SET next_attempt_at=$2 WHERE id=$1`, n.ID, plan.until); err != nil {
+				return err
+			}
+			continue
+		}
 		channels := []string{"PUSH"}
 		if n.Email != "" {
 			channels = []string{"EMAIL"}
 			if n.Recipient != n.ID {
 				channels = []string{"PUSH", "EMAIL"}
 			}
+		}
+		channels = slices.DeleteFunc(channels, func(s string) bool { return plan.off[s] })
+		if len(channels) == 0 { // it stays in the inbox
+			if _, err = c.Exec(`UPDATE notices SET state='MUTED' WHERE id=$1`, n.ID); err != nil {
+				return err
+			}
+			continue
+		}
+		if !slices.Contains(channels, "EMAIL") {
+			n.Email = ""
 		}
 		id, serr := e.Send(ctx, Message{Domain: n.Domain, Recipient: n.Recipient, Template: "activity.generic_update", Channels: channels, Variables: map[string]string{"title": n.Title, "message": n.Message}, Email: n.Email, Key: "ps-notice:" + n.ID.String()})
 		state := "ACCEPTED"

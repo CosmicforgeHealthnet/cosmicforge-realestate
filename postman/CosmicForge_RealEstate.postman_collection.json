@@ -784379,6 +784379,281 @@
               }
             },
             {
+              "name": "GET /commissions/complaints",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "complaints"
+                  ]
+                },
+                "description": "My complaints (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/complaints/{id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/complaints/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "complaints",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Appeal a dismissed complaint once (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"FACTUALLY_WRONG\",\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/complaints/{id}/settle",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/complaints/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "complaints",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Accept the proposal, withdraw or escalate (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"ACCEPT\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/conversations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/conversations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "conversations"
+                  ]
+                },
+                "description": "Open the conversation of a matter and say how I may be reached (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subject_id\": \"{{id}}\",\n  \"subject_type\": \"REQUEST\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /commissions/conversations/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/conversations/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "conversations",
+                    "{{id}}"
+                  ]
+                },
+                "description": "My access to a conversation and how to join in CF Meet (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/conversations/{id}/consent",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/conversations/{{id}}/consent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "conversations",
+                    "{{id}}",
+                    "consent"
+                  ]
+                },
+                "description": "Change how I may be reached (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"messages\": false,\n  \"video\": false,\n  \"voice\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/conversations/{id}/leave",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/conversations/{{id}}/leave",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "conversations",
+                    "{{id}}",
+                    "leave"
+                  ]
+                },
+                "description": "Leave a conversation (as a commissioning firm)"
+              }
+            },
+            {
               "name": "POST /commissions/escalations/{id}/acknowledge",
               "request": {
                 "method": "POST",
@@ -784676,6 +784951,51 @@
               }
             },
             {
+              "name": "POST /commissions/mandates/{id}/complaints",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "complaints"
+                  ]
+                },
+                "description": "Complain about a mandate; its records are then kept (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"SERVICE\",\n  \"statement\": \"\",\n  \"wanted\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /commissions/mandates/{id}/escalations",
               "request": {
                 "method": "GET",
@@ -784737,6 +785057,51 @@
                   ]
                 },
                 "description": "Documents shared with me or requested from me (as a commissioning firm)"
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/handover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/handover",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Give my file to the professional who takes over (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"to_mandate\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {
@@ -784893,6 +785258,134 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/review",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/review",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "review"
+                  ]
+                },
+                "description": "Review finished work, or change the review (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clarity\": 1,\n  \"communication\": 1,\n  \"professionalism\": 1,\n  \"quality\": 1,\n  \"timeliness\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/review/object",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/review/object",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "review",
+                    "object"
+                  ]
+                },
+                "description": "Object to the hiding of my review (as a commissioning firm)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"FACTUALLY_WRONG\",\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /commissions/mandates/{id}/review/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/commissions/mandates/{{id}}/review/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "commissions",
+                    "mandates",
+                    "{{id}}",
+                    "review",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw my review (as a commissioning firm)"
               }
             },
             {
@@ -785638,6 +786131,116 @@
               }
             },
             {
+              "name": "POST /client-access/complaints/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/complaints/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "complaints",
+                    "read"
+                  ]
+                },
+                "description": "My complaints (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/complaints/{id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/complaints/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "complaints",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Appeal a dismissed complaint once (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/complaints/{id}/settle",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/complaints/{{id}}/settle",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "complaints",
+                    "{{id}}",
+                    "settle"
+                  ]
+                },
+                "description": "Accept the proposal, withdraw or escalate (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/escalations/{id}/acknowledge",
               "request": {
                 "method": "POST",
@@ -786010,6 +786613,43 @@
               }
             },
             {
+              "name": "POST /client-access/mandates/{id}/complaints",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "complaints"
+                  ]
+                },
+                "description": "Complain about a mandate; its records are then kept (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /client-access/mandates/{id}/escalations/read",
               "request": {
                 "method": "POST",
@@ -786074,6 +786714,43 @@
                   ]
                 },
                 "description": "Documents shared with me or requested from me (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/handover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/handover",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Give my file to the professional who takes over (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",
@@ -786263,6 +786940,119 @@
                   ]
                 },
                 "description": "One mandate with its team and changes (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/review",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/review",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "review"
+                  ]
+                },
+                "description": "Review finished work, or change the review (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/review/object",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/review/object",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "review",
+                    "object"
+                  ]
+                },
+                "description": "Object to the hiding of my review (private link)",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"access_token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /client-access/mandates/{id}/review/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/client-access/mandates/{{id}}/review/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "client-access",
+                    "mandates",
+                    "{{id}}",
+                    "review",
+                    "withdraw"
+                  ]
+                },
+                "description": "Withdraw my review (private link)",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"access_token\": \"\"\n}",
@@ -787877,6 +788667,162 @@
                   ]
                 },
                 "description": "Construction and monitoring projects with their current figures"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conversations",
+          "item": [
+            {
+              "name": "POST /conversations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/conversations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "conversations"
+                  ]
+                },
+                "description": "Open the conversation of a matter and say how I may be reached",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subject_id\": \"{{id}}\",\n  \"subject_type\": \"REQUEST\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /conversations/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/conversations/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "conversations",
+                    "{{id}}"
+                  ]
+                },
+                "description": "My access to a conversation and how to join in CF Meet"
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/consent",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/conversations/{{id}}/consent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "conversations",
+                    "{{id}}",
+                    "consent"
+                  ]
+                },
+                "description": "Change how I may be reached",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"messages\": false,\n  \"video\": false,\n  \"voice\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/leave",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/conversations/{{id}}/leave",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "conversations",
+                    "{{id}}",
+                    "leave"
+                  ]
+                },
+                "description": "Leave a conversation"
               }
             }
           ]
@@ -792070,6 +793016,156 @@
           ]
         },
         {
+          "name": "Notices and preferences",
+          "item": [
+            {
+              "name": "GET /me/preferences",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/me/preferences",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "me",
+                    "preferences"
+                  ]
+                },
+                "description": "My contact, accessibility and notice settings"
+              }
+            },
+            {
+              "name": "POST /me/preferences",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/me/preferences",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "me",
+                    "preferences"
+                  ]
+                },
+                "description": "Change my settings; safety and licence notices always arrive",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"captions\": false,\n  \"email\": false,\n  \"high_contrast\": false,\n  \"large_text\": false,\n  \"messaging_consent_at\": \"2030-01-01T09:00:00Z\",\n  \"muted\": [],\n  \"phone\": \"\",\n  \"photo_media_id\": \"{{id}}\",\n  \"plain_language\": false,\n  \"preferred_name\": \"\",\n  \"push\": false,\n  \"quiet_from\": \"\",\n  \"quiet_to\": \"\",\n  \"screen_reader\": false,\n  \"sms_consent\": false,\n  \"version\": 0,\n  \"whatsapp_consent\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /notices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/notices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "notices"
+                  ]
+                },
+                "description": "My notices and whether they were delivered"
+              }
+            },
+            {
+              "name": "POST /notices/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/notices/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "notices",
+                    "read"
+                  ]
+                },
+                "description": "Mark notices as read",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ids\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Planning and permits",
           "item": [
             {
@@ -793298,6 +794394,80 @@
           ]
         },
         {
+          "name": "Protected reports",
+          "item": [
+            {
+              "name": "POST /protected-reports",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/protected-reports",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "protected-reports"
+                  ]
+                },
+                "description": "Report a serious concern without a name",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"FORGED_DOCUMENT\",\n  \"statement\": \"\",\n  \"subject\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /protected-reports/follow",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/protected-reports/follow",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "protected-reports",
+                    "follow"
+                  ]
+                },
+                "description": "Follow a report with its receipt",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"receipt\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Qualifications",
           "item": [
             {
@@ -794177,6 +795347,38 @@
           "name": "Reports",
           "item": [
             {
+              "name": "GET /mandates/{id}/prior-reports/{report_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/mandates/{{id}}/prior-reports/{{report_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "mandates",
+                    "{{id}}",
+                    "prior-reports",
+                    "{{report_id}}"
+                  ]
+                },
+                "description": "A report that the client handed over from another professional"
+              }
+            },
+            {
               "name": "POST /mandates/{id}/reports",
               "request": {
                 "method": "POST",
@@ -794783,6 +795985,302 @@
                     }
                   }
                 }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reputation and complaints",
+          "item": [
+            {
+              "name": "GET /complaints",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/complaints",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "complaints"
+                  ]
+                },
+                "description": "Complaints about this practice"
+              }
+            },
+            {
+              "name": "POST /complaints/{id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/complaints/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "complaints",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Appeal an upheld complaint once",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"FACTUALLY_WRONG\",\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /complaints/{id}/respond",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/complaints/{{id}}/respond",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "complaints",
+                    "{{id}}",
+                    "respond"
+                  ]
+                },
+                "description": "Answer a complaint and propose a solution",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"proposal\": \"\",\n  \"response\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /performance",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/performance",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "performance"
+                  ]
+                },
+                "description": "Measured performance with its period and sources"
+              }
+            },
+            {
+              "name": "GET /reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "reviews"
+                  ]
+                },
+                "description": "Reviews of this practice"
+              }
+            },
+            {
+              "name": "POST /reviews/{id}/challenge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/reviews/{{id}}/challenge",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "reviews",
+                    "{{id}}",
+                    "challenge"
+                  ]
+                },
+                "description": "Ask for an independent check; the review stays visible meanwhile",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"FACTUALLY_WRONG\",\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /reviews/{id}/reply",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/reviews/{{id}}/reply",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "reviews",
+                    "{{id}}",
+                    "reply"
+                  ]
+                },
+                "description": "Reply once to a review in public",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /directory/practices/{id}/reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/directory/practices/{{id}}/reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "directory",
+                    "practices",
+                    "{{id}}",
+                    "reviews"
+                  ]
+                },
+                "description": "Published reviews without client details"
               }
             }
           ]

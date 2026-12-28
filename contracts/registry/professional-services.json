@@ -112,6 +112,52 @@
     "workspace_id"
    ]
   },
+  "professional.complaint.changed.v1": {
+   "aggregate": "complaint",
+   "payload": {
+    "complaint_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "mandate_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "party_domain": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "party_id": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "party_org": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "state": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "complaint_id",
+    "mandate_id",
+    "party_domain",
+    "state",
+    "workspace_id"
+   ]
+  },
   "professional.evidence.changed.v1": {
    "aggregate": "evidence",
    "payload": {
@@ -494,6 +540,34 @@
     "revision",
     "series_id",
     "state",
+    "workspace_id"
+   ]
+  },
+  "professional.reputation.changed.v1": {
+   "aggregate": "workspace",
+   "payload": {
+    "completed": {
+     "type": "integer"
+    },
+    "rating_count": {
+     "type": "integer"
+    },
+    "rating_sum": {
+     "type": "integer"
+    },
+    "upheld_complaints": {
+     "type": "integer"
+    },
+    "workspace_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "required": [
+    "completed",
+    "rating_count",
+    "rating_sum",
+    "upheld_complaints",
     "workspace_id"
    ]
   },
@@ -23173,6 +23247,658 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/commissions/complaints",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "My complaints (as a commissioning firm)",
+   "permission": "institution.manage",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "proposal": {
+         "type": "string"
+        },
+        "resolution": {
+         "type": "string"
+        },
+        "respond_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wanted": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/complaints/{id}/appeal",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Appeal a dismissed complaint once (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/complaints/{id}/settle",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Accept the proposal, withdraw or escalate (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "action": {
+      "enum": [
+       "ACCEPT",
+       "WITHDRAW",
+       "ESCALATE"
+      ],
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "action"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/conversations",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Open the conversation of a matter and say how I may be reached (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "enum": [
+       "REQUEST",
+       "MANDATE",
+       "BOOKING",
+       "COMPLAINT"
+      ],
+      "type": "string"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "subject_type",
+     "subject_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commissions/conversations/{id}",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "My access to a conversation and how to join in CF Meet (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/conversations/{id}/consent",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Change how I may be reached (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/conversations/{id}/leave",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Leave a conversation (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/commissions/escalations/{id}/acknowledge",
    "audience": "actor",
@@ -24641,6 +25367,149 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/complaints",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Complain about a mandate; its records are then kept (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "SERVICE",
+       "DELAY",
+       "BILLING",
+       "CONDUCT",
+       "CONFLICT_OF_INTEREST",
+       "CONFIDENTIALITY",
+       "REPORT_QUALITY",
+       "OTHER"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "wanted": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "statement",
+     "wanted"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/commissions/mandates/{id}/escalations",
    "audience": "actor",
@@ -24873,6 +25742,91 @@
        "type": "object"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/handover",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Give my file to the professional who takes over (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "report_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "to_mandate": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to_mandate",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "from_mandate": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ordered_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "report_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "to_mandate": {
+      "format": "uuid",
+      "type": "string"
      }
     },
     "type": "object"
@@ -25313,6 +26267,364 @@
       "type": "string"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/review",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Review finished work, or change the review (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "comment": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/review/object",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Object to the hiding of my review (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/review/withdraw",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "Withdraw my review (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
     "type": "object"
    }
   },
@@ -31090,6 +32402,661 @@
      "criteria",
      "closes_at"
     ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/complaints",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Complaints about this practice",
+   "permission": "complaint.manage",
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "proposal": {
+         "type": "string"
+        },
+        "resolution": {
+         "type": "string"
+        },
+        "respond_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wanted": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/complaints/{id}/appeal",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Appeal an upheld complaint once",
+   "permission": "complaint.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/complaints/{id}/respond",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Answer a complaint and propose a solution",
+   "permission": "complaint.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "proposal": {
+      "maxLength": 2000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "response": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "response",
+     "proposal"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Open the conversation of a matter and say how I may be reached",
+   "permission": "communication.manage",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "enum": [
+       "REQUEST",
+       "MANDATE",
+       "BOOKING",
+       "COMPLAINT"
+      ],
+      "type": "string"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "subject_type",
+     "subject_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/conversations/{id}",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "My access to a conversation and how to join in CF Meet",
+   "permission": "communication.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/consent",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Change how I may be reached",
+   "permission": "communication.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/leave",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Leave a conversation",
+   "permission": "communication.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
     "type": "object"
    }
   },
@@ -44000,6 +45967,372 @@
   },
   {
    "method": "GET",
+   "path": "/mandates/{id}/prior-reports/{report_id}",
+   "audience": "actor",
+   "tag": "Reports",
+   "summary": "A report that the client handed over from another professional",
+   "permission": "report.view",
+   "status": 200,
+   "response": {
+    "properties": {
+     "acknowledged_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "acknowledged_by": {
+      "type": "string"
+     },
+     "author_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "blocking": {
+      "type": "boolean"
+     },
+     "body": {
+      "properties": {
+       "assumptions": {
+        "items": {
+         "maxLength": 1000,
+         "type": "string"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       "attachments": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maxItems": 200,
+        "type": "array"
+       },
+       "conclusion": {
+        "maxLength": 10000,
+        "minLength": 5,
+        "type": "string"
+       },
+       "findings": {
+        "items": {
+         "properties": {
+          "detail": {
+           "maxLength": 5000,
+           "minLength": 3,
+           "type": "string"
+          },
+          "evidence_ids": {
+           "items": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "maxItems": 50,
+           "type": "array"
+          },
+          "recommendation": {
+           "maxLength": 3000,
+           "type": "string"
+          },
+          "severity": {
+           "enum": [
+            "INFO",
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+           ],
+           "type": "string"
+          },
+          "title": {
+           "maxLength": 200,
+           "minLength": 3,
+           "type": "string"
+          }
+         },
+         "required": [
+          "title",
+          "detail",
+          "severity"
+         ],
+         "type": "object"
+        },
+        "maxItems": 300,
+        "type": "array"
+       },
+       "limitations": {
+        "maxLength": 5000,
+        "minLength": 5,
+        "type": "string"
+       },
+       "methodology": {
+        "maxLength": 10000,
+        "minLength": 5,
+        "type": "string"
+       },
+       "plain_summary": {
+        "maxLength": 3000,
+        "type": "string"
+       },
+       "reliance": {
+        "maxLength": 3000,
+        "minLength": 5,
+        "type": "string"
+       },
+       "summary": {
+        "maxLength": 5000,
+        "minLength": 10,
+        "type": "string"
+       }
+      },
+      "required": [
+       "summary",
+       "methodology",
+       "conclusion",
+       "limitations",
+       "reliance"
+      ],
+      "type": "object"
+     },
+     "case_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "change_reason": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "delivered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "end_reason": {
+      "type": "string"
+     },
+     "expiry_notified": {
+      "type": "boolean"
+     },
+     "frozen_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "integrity": {
+      "nullable": true,
+      "properties": {
+       "content_intact": {
+        "type": "boolean"
+       },
+       "current": {
+        "type": "boolean"
+       },
+       "legal_equivalence": {
+        "type": "string"
+       },
+       "manifest_intact": {
+        "type": "boolean"
+       },
+       "signature_class": {
+        "type": "string"
+       },
+       "signatures_valid": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "manifest": {
+      "type": "string"
+     },
+     "manifest_digest": {
+      "type": "string"
+     },
+     "outcome": {
+      "type": "string"
+     },
+     "previous_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "property_ref": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reviews": {
+      "items": {
+       "properties": {
+        "author": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "manifest_digest": {
+         "type": "string"
+        },
+        "notes": {
+         "type": "string"
+        },
+        "outcome": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "side": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "series_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "signatures": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "algorithm": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "credential_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "credential_version": {
+         "type": "integer"
+        },
+        "discipline": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "key_id": {
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "manifest_digest": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "signature": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "signed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "signers": {
+      "items": {
+       "properties": {
+        "account_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "discipline": {
+         "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+         "type": "string"
+        },
+        "section": {
+         "maxLength": 200,
+         "type": "string"
+        }
+       },
+       "required": [
+        "account_id",
+        "discipline"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "valid_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/mandates/{id}/questions",
    "audience": "actor",
    "tag": "Data room",
@@ -45042,6 +47375,364 @@
      },
      "status": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/me/preferences",
+   "audience": "actor",
+   "tag": "Notices and preferences",
+   "summary": "My contact, accessibility and notice settings",
+   "status": 200,
+   "response": {
+    "properties": {
+     "captions": {
+      "type": "boolean"
+     },
+     "channels": {
+      "type": "object"
+     },
+     "email": {
+      "type": "boolean"
+     },
+     "high_contrast": {
+      "type": "boolean"
+     },
+     "large_text": {
+      "type": "boolean"
+     },
+     "mandatory": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "messaging_consent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "muted": {
+      "items": {
+       "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "phone": {
+      "maxLength": 30,
+      "type": "string"
+     },
+     "photo_media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "plain_language": {
+      "type": "boolean"
+     },
+     "preferred_name": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "push": {
+      "type": "boolean"
+     },
+     "quiet_from": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "quiet_to": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "screen_reader": {
+      "type": "boolean"
+     },
+     "sms_consent": {
+      "type": "boolean"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "whatsapp_consent": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/me/preferences",
+   "audience": "actor",
+   "tag": "Notices and preferences",
+   "summary": "Change my settings; safety and licence notices always arrive",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "captions": {
+      "type": "boolean"
+     },
+     "email": {
+      "type": "boolean"
+     },
+     "high_contrast": {
+      "type": "boolean"
+     },
+     "large_text": {
+      "type": "boolean"
+     },
+     "messaging_consent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "muted": {
+      "items": {
+       "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "phone": {
+      "maxLength": 30,
+      "type": "string"
+     },
+     "photo_media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "plain_language": {
+      "type": "boolean"
+     },
+     "preferred_name": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "push": {
+      "type": "boolean"
+     },
+     "quiet_from": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "quiet_to": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "screen_reader": {
+      "type": "boolean"
+     },
+     "sms_consent": {
+      "type": "boolean"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "whatsapp_consent": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "captions": {
+      "type": "boolean"
+     },
+     "channels": {
+      "type": "object"
+     },
+     "email": {
+      "type": "boolean"
+     },
+     "high_contrast": {
+      "type": "boolean"
+     },
+     "large_text": {
+      "type": "boolean"
+     },
+     "mandatory": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "messaging_consent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "muted": {
+      "items": {
+       "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "phone": {
+      "maxLength": 30,
+      "type": "string"
+     },
+     "photo_media_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "plain_language": {
+      "type": "boolean"
+     },
+     "preferred_name": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "push": {
+      "type": "boolean"
+     },
+     "quiet_from": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "quiet_to": {
+      "maxLength": 5,
+      "type": "string"
+     },
+     "screen_reader": {
+      "type": "boolean"
+     },
+     "sms_consent": {
+      "type": "boolean"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "whatsapp_consent": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/notices",
+   "audience": "actor",
+   "tag": "Notices and preferences",
+   "summary": "My notices and whether they were delivered",
+   "query": [
+    {
+     "name": "unread",
+     "description": "Any value shows only unread notices."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "delivery": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "link_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "link_type": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        },
+        "read_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "urgent": {
+         "type": "boolean"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/notices/read",
+   "audience": "actor",
+   "tag": "Notices and preferences",
+   "summary": "Mark notices as read",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "read": {
+      "type": "integer"
      }
     },
     "type": "object"
@@ -46482,6 +49173,87 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/performance",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Measured performance with its period and sources",
+   "permission": "analytics.view",
+   "query": [
+    {
+     "name": "from",
+     "description": "First day."
+    },
+    {
+     "name": "to",
+     "description": "Last day."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "active_mandates": {
+      "type": "integer"
+     },
+     "active_restriction": {
+      "type": "boolean"
+     },
+     "average_rating": {
+      "nullable": true,
+      "type": "number"
+     },
+     "complaints": {
+      "type": "integer"
+     },
+     "complaints_answered_late": {
+      "type": "integer"
+     },
+     "complaints_upheld": {
+      "type": "integer"
+     },
+     "completed": {
+      "type": "integer"
+     },
+     "completed_late": {
+      "type": "integer"
+     },
+     "from": {
+      "type": "string"
+     },
+     "measured_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "median_quote_hours": {
+      "nullable": true,
+      "type": "number"
+     },
+     "overdue_now": {
+      "type": "integer"
+     },
+     "reports_corrected": {
+      "type": "integer"
+     },
+     "reports_signed": {
+      "type": "integer"
+     },
+     "reports_withdrawn": {
+      "type": "integer"
+     },
+     "review_count": {
+      "type": "integer"
+     },
+     "source": {
+      "type": "string"
+     },
+     "to": {
       "type": "string"
      }
     },
@@ -52056,6 +54828,354 @@
   },
   {
    "method": "GET",
+   "path": "/reviews",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Reviews of this practice",
+   "permission": "engagement.view",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "clarity": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "comment": {
+         "type": "string"
+        },
+        "communication": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "professionalism": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "quality": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "replied_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "replied_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "reply": {
+         "type": "string"
+        },
+        "revision": {
+         "type": "integer"
+        },
+        "service": {
+         "type": "string"
+        },
+        "show_comment": {
+         "type": "boolean"
+        },
+        "state": {
+         "type": "string"
+        },
+        "timeliness": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "required": [
+        "communication",
+        "timeliness",
+        "clarity",
+        "professionalism",
+        "quality"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/reviews/{id}/challenge",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Ask for an independent check; the review stays visible meanwhile",
+   "permission": "review.respond",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/reviews/{id}/reply",
+   "audience": "actor",
+   "tag": "Reputation and complaints",
+   "summary": "Reply once to a review in public",
+   "permission": "review.respond",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "text": {
+      "maxLength": 2000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/tasks",
    "audience": "actor",
    "tag": "Practice operations",
@@ -55752,6 +58872,700 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/complaints",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "My complaints",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "proposal": {
+         "type": "string"
+        },
+        "resolution": {
+         "type": "string"
+        },
+        "respond_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wanted": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/complaints/{id}/appeal",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Appeal a dismissed complaint once",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/complaints/{id}/settle",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Accept the proposal, withdraw or escalate",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "action": {
+      "enum": [
+       "ACCEPT",
+       "WITHDRAW",
+       "ESCALATE"
+      ],
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "action"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/conversations",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Open the conversation of a matter and say how I may be reached",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "enum": [
+       "REQUEST",
+       "MANDATE",
+       "BOOKING",
+       "COMPLAINT"
+      ],
+      "type": "string"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "subject_type",
+     "subject_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/conversations/{id}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "My access to a conversation and how to join in CF Meet",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/conversations/{id}/consent",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Change how I may be reached",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "messages": {
+      "type": "boolean"
+     },
+     "video": {
+      "type": "boolean"
+     },
+     "voice": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent": {
+      "properties": {
+       "messages": {
+        "type": "boolean"
+       },
+       "video": {
+        "type": "boolean"
+       },
+       "voice": {
+        "type": "boolean"
+       }
+      },
+      "type": "object"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "join": {
+      "properties": {
+       "available": {
+        "type": "boolean"
+       },
+       "contact_mode": {
+        "type": "string"
+       },
+       "conversation_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "modes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "provider": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "member_state": {
+      "type": "string"
+     },
+     "member_version": {
+      "type": "integer"
+     },
+     "other_members": {
+      "type": "integer"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/conversations/{id}/leave",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Leave a conversation",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/credential-conflicts",
    "audience": "internal",
    "tag": "Oversight",
@@ -57653,6 +61467,155 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/complaints",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Complain about a mandate; its records are then kept",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "kind": {
+      "enum": [
+       "SERVICE",
+       "DELAY",
+       "BILLING",
+       "CONDUCT",
+       "CONFLICT_OF_INTEREST",
+       "CONFIDENTIALITY",
+       "REPORT_QUALITY",
+       "OTHER"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "wanted": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "statement",
+     "wanted"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/professionals/mandates/{id}/escalations",
    "audience": "internal",
@@ -57897,6 +61860,97 @@
        "type": "object"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/handover",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Give my file to the professional who takes over",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 200,
+      "type": "array"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 5,
+      "type": "string"
+     },
+     "report_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "to_mandate": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to_mandate",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "from_mandate": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ordered_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "report_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "to_mandate": {
+      "format": "uuid",
+      "type": "string"
      }
     },
     "type": "object"
@@ -58361,6 +62415,382 @@
       "type": "string"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/review",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Review finished work, or change the review",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "comment": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/review/object",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Object to the hiding of my review",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "reason": {
+      "enum": [
+       "FACTUALLY_WRONG",
+       "CONFIDENTIAL",
+       "ABUSIVE",
+       "NOT_A_CLIENT",
+       "WRONG_DECISION",
+       "NEW_EVIDENCE"
+      ],
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/review/withdraw",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "Withdraw my review",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
     "type": "object"
    }
   },
@@ -59028,6 +63458,601 @@
      },
      "work_mandate_ref": {
       "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/practices/{id}/reviews",
+   "audience": "internal",
+   "tag": "Reputation and complaints",
+   "summary": "Signed read of published reviews",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "clarity": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "comment": {
+         "type": "string"
+        },
+        "communication": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "month": {
+         "type": "string"
+        },
+        "professionalism": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "quality": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "reply": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "timeliness": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "communication",
+        "timeliness",
+        "clarity",
+        "professionalism",
+        "quality"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/quality/challenges",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Challenges to decide",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "raised_by": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "side": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "subject_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "subject_type": {
+         "type": "string"
+        },
+        "subject_version": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/quality/complaints",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Escalated and decided complaints",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "proposal": {
+         "type": "string"
+        },
+        "resolution": {
+         "type": "string"
+        },
+        "respond_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wanted": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/quality/decisions",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Decide one exact version of a challenge, complaint or protected report",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "decision_reference": {
+      "maxLength": 100,
+      "minLength": 3,
+      "type": "string"
+     },
+     "message": {
+      "maxLength": 3000,
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "UPHELD",
+       "REJECTED",
+       "DISMISSED",
+       "UNDER_REVIEW",
+       "CLOSED",
+       "REFERRED"
+      ],
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 3000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "regulator": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "regulator_reference": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "enum": [
+       "CHALLENGE",
+       "COMPLAINT",
+       "PROTECTED_REPORT"
+      ],
+      "type": "string"
+     },
+     "subject_version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "subject_type",
+     "subject_id",
+     "subject_version",
+     "outcome",
+     "reason",
+     "decision_reference"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "decision_reference": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "outcome": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "regulator": {
+      "type": "string"
+     },
+     "regulator_reference": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/quality/protected-reports",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "Protected reports",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "state",
+     "description": "Only this state."
+    },
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "contact": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "outcome": {
+         "type": "string"
+        },
+        "receipt_hash": {
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "subject": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/quality/protected-reports/{id}",
+   "audience": "internal",
+   "tag": "Administration",
+   "summary": "One protected report with its messages",
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "contact": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "side": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "outcome": {
+      "type": "string"
+     },
+     "receipt_hash": {
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
      },
      "workspace_id": {
       "format": "uuid",
@@ -66540,6 +71565,374 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/complaints/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "My complaints (private link)",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "evidence_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "party_domain": {
+         "type": "string"
+        },
+        "party_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "party_org": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "proposal": {
+         "type": "string"
+        },
+        "resolution": {
+         "type": "string"
+        },
+        "respond_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "statement": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "wanted": {
+         "type": "string"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/complaints/{id}/appeal",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Appeal a dismissed complaint once (private link)",
+   "status": 201,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "reason": {
+        "enum": [
+         "FACTUALLY_WRONG",
+         "CONFIDENTIAL",
+         "ABUSIVE",
+         "NOT_A_CLIENT",
+         "WRONG_DECISION",
+         "NEW_EVIDENCE"
+        ],
+        "type": "string"
+       },
+       "statement": {
+        "maxLength": 3000,
+        "minLength": 20,
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason",
+       "statement"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/complaints/{id}/settle",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Accept the proposal, withdraw or escalate (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "action": {
+        "enum": [
+         "ACCEPT",
+         "WITHDRAW",
+         "ESCALATE"
+        ],
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       "version": {
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "version",
+       "action"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/escalations/{id}/acknowledge",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -67972,6 +73365,160 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/mandates/{id}/complaints",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Complain about a mandate; its records are then kept (private link)",
+   "status": 201,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "evidence_ids": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maxItems": 30,
+        "type": "array"
+       },
+       "kind": {
+        "enum": [
+         "SERVICE",
+         "DELAY",
+         "BILLING",
+         "CONDUCT",
+         "CONFLICT_OF_INTEREST",
+         "CONFIDENTIALITY",
+         "REPORT_QUALITY",
+         "OTHER"
+        ],
+        "type": "string"
+       },
+       "statement": {
+        "maxLength": 5000,
+        "minLength": 20,
+        "type": "string"
+       },
+       "wanted": {
+        "maxLength": 1000,
+        "minLength": 5,
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "statement",
+       "wanted"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "proposal": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "wanted": {
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/mandates/{id}/escalations/read",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -68227,6 +73774,102 @@
        "type": "object"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/handover",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Give my file to the professional who takes over (private link)",
+   "status": 201,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "evidence_ids": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maxItems": 200,
+        "type": "array"
+       },
+       "reason": {
+        "maxLength": 1000,
+        "minLength": 5,
+        "type": "string"
+       },
+       "report_ids": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maxItems": 100,
+        "type": "array"
+       },
+       "to_mandate": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "required": [
+       "to_mandate",
+       "reason"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "evidence_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "from_mandate": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ordered_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "report_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "to_mandate": {
+      "format": "uuid",
+      "type": "string"
      }
     },
     "type": "object"
@@ -69005,6 +74648,401 @@
       "type": "string"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/review",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Review finished work, or change the review (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "clarity": {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "comment": {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       "communication": {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "professionalism": {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "quality": {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "show_comment": {
+        "type": "boolean"
+       },
+       "timeliness": {
+        "maximum": 5,
+        "minimum": 1,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "communication",
+       "timeliness",
+       "clarity",
+       "professionalism",
+       "quality"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/review/object",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Object to the hiding of my review (private link)",
+   "status": 201,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "reason": {
+        "enum": [
+         "FACTUALLY_WRONG",
+         "CONFIDENTIAL",
+         "ABUSIVE",
+         "NOT_A_CLIENT",
+         "WRONG_DECISION",
+         "NEW_EVIDENCE"
+        ],
+        "type": "string"
+       },
+       "statement": {
+        "maxLength": 3000,
+        "minLength": 20,
+        "type": "string"
+       }
+      },
+      "required": [
+       "reason",
+       "statement"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "raised_by": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "side": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "subject_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "subject_type": {
+      "type": "string"
+     },
+     "subject_version": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/review/withdraw",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "Withdraw my review (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {},
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "clarity": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "client_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "comment": {
+      "type": "string"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "party_domain": {
+      "type": "string"
+     },
+     "party_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "party_org": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "professionalism": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "quality": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "replied_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "replied_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "reply": {
+      "type": "string"
+     },
+     "revision": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "show_comment": {
+      "type": "boolean"
+     },
+     "state": {
+      "type": "string"
+     },
+     "timeliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "communication",
+     "timeliness",
+     "clarity",
+     "professionalism",
+     "quality"
+    ],
     "type": "object"
    }
   },
@@ -71476,6 +77514,89 @@
   },
   {
    "method": "GET",
+   "path": "/directory/practices/{id}/reviews",
+   "audience": "public",
+   "tag": "Reputation and complaints",
+   "summary": "Published reviews without client details",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "clarity": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "comment": {
+         "type": "string"
+        },
+        "communication": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "month": {
+         "type": "string"
+        },
+        "professionalism": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "quality": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "reply": {
+         "type": "string"
+        },
+        "service": {
+         "type": "string"
+        },
+        "timeliness": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "communication",
+        "timeliness",
+        "clarity",
+        "professionalism",
+        "quality"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/directory/{id}",
    "audience": "public",
    "tag": "Services and directory",
@@ -71611,6 +77732,138 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/protected-reports",
+   "audience": "public",
+   "tag": "Protected reports",
+   "summary": "Report a serious concern without a name",
+   "status": 201,
+   "request": {
+    "properties": {
+     "contact": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "FORGED_DOCUMENT",
+       "IMPERSONATION",
+       "BRIBERY",
+       "UNSAFE_PROPERTY",
+       "MONEY_LAUNDERING",
+       "HARASSMENT",
+       "OTHER"
+      ],
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "maxLength": 5000,
+      "minLength": 20,
+      "type": "string"
+     },
+     "subject": {
+      "maxLength": 300,
+      "minLength": 3,
+      "type": "string"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "subject",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "notice": {
+      "type": "string"
+     },
+     "receipt": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "receipt"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/protected-reports/follow",
+   "audience": "public",
+   "tag": "Protected reports",
+   "summary": "Follow a report with its receipt",
+   "status": 200,
+   "request": {
+    "properties": {
+     "message": {
+      "maxLength": 3000,
+      "type": "string"
+     },
+     "receipt": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "receipt"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "report_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "side": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "outcome": {
+      "type": "string"
+     },
+     "state": {
       "type": "string"
      }
     },
@@ -72029,8 +78282,12 @@
   "case_entries": "OPEN\u003eDONE,OPEN\u003eWAIVED,OPEN\u003eREMOVED,OPEN\u003eREPAIRED,OPEN\u003eAPPROVED,DONE\u003eOPEN,WAIVED\u003eOPEN,REPAIRED\u003eOPEN,REPAIRED\u003eDONE,APPROVED\u003eSUPERSEDED,OPEN\u003eSUPERSEDED",
   "case_templates": "DRAFT\u003ePUBLISHED,PUBLISHED\u003eRETIRED,DRAFT\u003eRETIRED",
   "cases": "OPEN\u003eCLOSED,CLOSED\u003eOPEN",
+  "challenges": "OPEN\u003eUPHELD,OPEN\u003eREJECTED",
   "charges": "PROPOSED\u003eAPPROVED,PROPOSED\u003eDECLINED,PROPOSED\u003eCANCELLED,DECLINED\u003eCANCELLED,DECLINED\u003ePROPOSED,APPROVED\u003eCOLLECTING,APPROVED\u003eCANCELLED,APPROVED\u003ePAID_EXTERNAL,PROPOSED\u003ePAID_EXTERNAL,COLLECTING\u003eUNKNOWN,COLLECTING\u003ePAID,COLLECTING\u003eFAILED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,UNKNOWN\u003eCOLLECTING,PAID\u003eREVERSED,REVERSED\u003ePAID,FAILED\u003ePAID,APPROVED\u003eFAILED",
   "clients": "ACTIVE\u003eINACTIVE,INACTIVE\u003eACTIVE,ACTIVE\u003eARCHIVED,INACTIVE\u003eARCHIVED",
+  "complaints": "OPEN\u003eANSWERED,OPEN\u003eWITHDRAWN,OPEN\u003eESCALATED,ANSWERED\u003eRESOLVED,ANSWERED\u003eWITHDRAWN,ANSWERED\u003eESCALATED,ESCALATED\u003eUPHELD,ESCALATED\u003eDISMISSED,UPHELD\u003eDISMISSED,DISMISSED\u003eUPHELD",
+  "conversation_members": "PENDING\u003eACTIVE,PENDING\u003eREVOKING,PENDING\u003eREVOKED,ACTIVE\u003eREVOKING,REVOKING\u003eREVOKED",
+  "conversations": "OPEN\u003eCLOSED",
   "credentials": "DRAFT\u003eSUBMITTED,DRAFT\u003eUNDER_REVIEW,SUBMITTED\u003eUNDER_REVIEW,UNDER_REVIEW\u003eVERIFIED,UNDER_REVIEW\u003eREJECTED,UNDER_REVIEW\u003eEXPIRED,REJECTED\u003eUNDER_REVIEW,EXPIRED\u003eUNDER_REVIEW,EXPIRED\u003eVERIFIED,VERIFIED\u003eUNDER_REVIEW,VERIFIED\u003eEXPIRED,VERIFIED\u003eSUSPENDED,VERIFIED\u003eREVOKED,EXPIRED\u003eREVOKED,SUSPENDED\u003eVERIFIED,SUSPENDED\u003eEXPIRED,SUSPENDED\u003eREVOKED",
   "credit_notes": "DRAFT\u003eISSUED,DRAFT\u003eCANCELLED",
   "escalations": "OPEN\u003eACKNOWLEDGED,OPEN\u003eRESOLVED,ACKNOWLEDGED\u003eRESOLVED",
@@ -72046,9 +78303,11 @@
   "mandates": "PENDING\u003eACTIVE,PENDING\u003eTERMINATED,PENDING\u003eEXPIRED,ACTIVE\u003ePAUSED,PAUSED\u003eACTIVE,ACTIVE\u003eCOMPLETED,ACTIVE\u003eTERMINATED,PAUSED\u003eTERMINATED,ACTIVE\u003eEXPIRED,PAUSED\u003eEXPIRED,EXPIRED\u003eACTIVE,COMPLETED\u003eCLOSED,TERMINATED\u003eCLOSED,EXPIRED\u003eCLOSED",
   "offerings": "DRAFT\u003ePUBLISHED,PUBLISHED\u003ePAUSED,PAUSED\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,PAUSED\u003eWITHDRAWN,DRAFT\u003eWITHDRAWN",
   "payouts": "REQUESTED\u003eAPPROVED,REQUESTED\u003eREJECTED,APPROVED\u003eREJECTED,APPROVED\u003eSUBMITTED,APPROVED\u003eUNKNOWN,UNKNOWN\u003eSUBMITTED,UNKNOWN\u003ePAID,UNKNOWN\u003eFAILED,SUBMITTED\u003ePAID,SUBMITTED\u003eFAILED,SUBMITTED\u003eUNKNOWN,PAID\u003eFAILED",
+  "protected_reports": "RECEIVED\u003eUNDER_REVIEW,RECEIVED\u003eCLOSED,UNDER_REVIEW\u003eCLOSED",
   "quotes": "DRAFT\u003eISSUED,DRAFT\u003eWITHDRAWN,ISSUED\u003eACCEPTED,ISSUED\u003eDECLINED,ISSUED\u003eWITHDRAWN,ISSUED\u003eEXPIRED,ISSUED\u003eSUPERSEDED",
   "reports": "DRAFT\u003eREVIEW,DRAFT\u003eWITHDRAWN,REVIEW\u003eDRAFT,REVIEW\u003eFINAL,FINAL\u003eDRAFT,FINAL\u003eSIGNED,SIGNED\u003eSUPERSEDED,SIGNED\u003eWITHDRAWN,SIGNED\u003eQUARANTINED,QUARANTINED\u003eSIGNED,QUARANTINED\u003eWITHDRAWN",
   "restrictions": "ACTIVE\u003eLIFTED",
+  "reviews": "PUBLISHED\u003eHIDDEN,HIDDEN\u003ePUBLISHED,PUBLISHED\u003eWITHDRAWN,WITHDRAWN\u003ePUBLISHED",
   "room_questions": "OPEN\u003eANSWERED",
   "service_requests": "OPEN\u003eQUOTED,OPEN\u003eDECLINED,OPEN\u003eREFERRED,OPEN\u003eWITHDRAWN,OPEN\u003eEXPIRED,QUOTED\u003eOPEN,QUOTED\u003eACCEPTED,QUOTED\u003eDECLINED,QUOTED\u003eREFERRED,QUOTED\u003eWITHDRAWN,QUOTED\u003eEXPIRED",
   "tasks": "OPEN\u003eIN_PROGRESS,OPEN\u003eDONE,OPEN\u003eCANCELLED,IN_PROGRESS\u003eOPEN,IN_PROGRESS\u003eDONE,IN_PROGRESS\u003eCANCELLED,DONE\u003eOPEN",

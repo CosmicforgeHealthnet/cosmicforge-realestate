@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.complaint.changed.v1.schema.json",
+  "title": "professional.complaint.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.complaint.changed.v1. Aggregate: complaint.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.complaint.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "complaint"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "complaint_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "mandate_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "party_domain": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "party_id": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "party_org": {
+          "format": "uuid",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "complaint_id",
+        "mandate_id",
+        "party_domain",
+        "state",
+        "workspace_id"
+      ]
+    }
+  }
+}

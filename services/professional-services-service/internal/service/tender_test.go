@@ -201,7 +201,7 @@ func TestPS27FirmIssuerTwoEnvelopesAndSubcontract(t *testing.T) {
 	pt := lead.ok("POST", path+"/partners", obj{"workspace_id": sub.workspace(""), "service": "QUANTITY_SURVEYING", "responsibility": "The bill of quantities.", "share_minor": 2000000})
 	sub.ok("POST", "/bid-invitations/"+pt["id"].(string)+"/answer", obj{"version": 1, "approve": true})
 	lead.stepUp()
-	b = lead.ok("POST", path+"/submit", obj{"version": 2})
+	lead.ok("POST", path+"/submit", obj{"version": 2})
 	// A partner who leaves takes the sealed bid back.
 	sub.ok("POST", "/bid-invitations/"+pt["id"].(string)+"/answer", obj{"version": 2, "approve": false})
 	if s := w.scan(`SELECT state FROM bids`); s != "DRAFT" {

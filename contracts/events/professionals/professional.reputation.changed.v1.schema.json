@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/professionals/professional.reputation.changed.v1.schema.json",
+  "title": "professional.reputation.changed.v1",
+  "description": "Producer: professional-services-service. Subject: realestate.professional.reputation.changed.v1. Aggregate: workspace.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "professional.reputation.changed.v1"
+    },
+    "producer": {
+      "const": "professional-services-service"
+    },
+    "aggregate_type": {
+      "const": "workspace"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "completed": {
+          "type": "integer"
+        },
+        "rating_count": {
+          "type": "integer"
+        },
+        "rating_sum": {
+          "type": "integer"
+        },
+        "upheld_complaints": {
+          "type": "integer"
+        },
+        "workspace_id": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "completed",
+        "rating_count",
+        "rating_sum",
+        "upheld_complaints",
+        "workspace_id"
+      ]
+    }
+  }
+}

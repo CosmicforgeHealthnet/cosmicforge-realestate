@@ -584,7 +584,7 @@ func TestPS23PlanningPermitLifecycle(t *testing.T) {
 // Two routes on one path would silently hide one of them.
 func TestPSAPIRoutesAreUnique(t *testing.T) {
 	seen := map[string]bool{}
-	for _, r := range build(&accounts.Module{}).routes() {
+	for _, r := range build(&accounts.Module{}, nil).routes() {
 		if k := r.Method + " " + r.Path; seen[k] {
 			t.Errorf("declared twice: %s", k)
 		} else {

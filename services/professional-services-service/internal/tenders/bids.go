@@ -478,7 +478,7 @@ type Detail struct {
 
 // Routes declares the tender API.
 func (m *Module) Routes() []core.Route {
-	issuer := slices.Concat(
+	issuer := engagements.WithAccount(
 		engagements.Reads("/tenders", "My tenders", func(c *core.C, p engagements.Party) (core.Page[Tender], error) {
 			cond, args := p.Match(1)
 			return core.List[Tender](c, "tenders", cond, args...)
@@ -523,7 +523,6 @@ func (m *Module) Routes() []core.Route {
 		engagements.Both("/bids/{id}/score", "Score one exact bid", m.score, core.Status(201)),
 		engagements.Both("/tenders/{id}/award", "Award to one exact bid; the contract and any payment are decided separately", m.award),
 	)
-	issuer = slices.DeleteFunc(issuer, func(r core.Route) bool { return r.Audience == core.Public }) // tenders need an account
 	for i := range issuer {
 		if r := &issuer[i]; strings.HasPrefix(r.Path, "/commissions/") {
 			switch {
