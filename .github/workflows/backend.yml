@@ -158,6 +158,9 @@ jobs:
           else
             go test "${args[@]}" | tee test-results.jsonl
           fi
+      - name: Response times and recovery at volume (without the race detector)
+        if: matrix.module == 'services/professional-services-service'
+        run: go test -count=1 -v -run '^TestPS32ScaleRecoveryAndConsistency$' ./internal/service
       - name: Verify the isolated test carrier without enabling it in deployed binaries
         if: matrix.module == 'services/vendor-artisan-service'
         run: |

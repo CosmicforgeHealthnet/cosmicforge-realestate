@@ -38,7 +38,9 @@ func (m *timing) at(share float64) time.Duration {
 func (m *timing) under(t *testing.T, target, wall time.Duration) {
 	t.Helper()
 	t.Logf("%s: %d requests, p50 %v, p95 %v, p99 %v, %.0f/s", m.name, len(m.all), m.at(.5).Round(time.Millisecond), m.at(.95).Round(time.Millisecond), m.at(.99).Round(time.Millisecond), float64(len(m.all))/wall.Seconds())
-	if p := m.at(.95); p > target {
+	// The race detector slows the service many times over, so the limit
+	// holds for the program as it is built; the workflow runs it that way too.
+	if p := m.at(.95); p > target && !instrumented {
 		t.Errorf("%s: p95 %v is over %v", m.name, p, target)
 	}
 }

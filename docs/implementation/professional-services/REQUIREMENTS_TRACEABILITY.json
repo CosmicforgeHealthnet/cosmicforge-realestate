@@ -11745,7 +11745,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     },
     {
@@ -14683,7 +14683,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     },
     {
@@ -14769,7 +14769,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     },
     {
@@ -20517,7 +20517,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     }
    ]
@@ -20846,7 +20846,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     },
     {
@@ -21105,7 +21105,7 @@
      "name": "TestPS32ScaleRecoveryAndConsistency",
      "result": "NOT_RUN",
      "at": [
-      "services/professional-services-service/internal/service/scale_test.go:64"
+      "services/professional-services-service/internal/service/scale_test.go:66"
      ]
     },
     {

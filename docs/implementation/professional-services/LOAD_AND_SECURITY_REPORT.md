@@ -9,7 +9,8 @@ level.
 `TestPS32ScaleRecoveryAndConsistency` builds a practice with 10,000 assignments and
 100,000 evidence and report records, and runs the profile of the specification. The
 numbers below were measured at commit `8417f3e`; the test repeats them and fails above
-its limits.
+its limits. The limits hold for the program as it is built; under the race detector,
+which slows it many times over, the same run checks correctness only.
 
 | Measurement | Result | Aim in the specification |
 |---|---|---|
