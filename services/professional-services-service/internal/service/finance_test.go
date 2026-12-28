@@ -437,6 +437,19 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 		t.Fatalf("projection %v", v)
 	}
 	mate.refused(403, "", "GET", "/analytics/practice?from="+w.day(-30)+"&to="+w.day(1), nil)
+	// Age the debt day by day: each group starts the day after its limit.
+	due := w.scan("SELECT due_on::text FROM charges WHERE id=$1", first["id"])
+	for _, x := range []struct {
+		days                 int
+		late, late30, late90 float64
+	}{{0, 0, 0, 0}, {1, 490000, 0, 0}, {30, 490000, 0, 0}, {31, 490000, 490000, 0}, {90, 490000, 490000, 0}, {91, 490000, 490000, 490000}} {
+		w.exec("UPDATE charges SET due_on=$2::date,version=version+1 WHERE id=$1", first["id"], w.day(-x.days))
+		m := figures(-30, 1)["money"].([]any)[0].(map[string]any)
+		if m["overdue_minor"] != x.late || m["overdue_over_30_minor"] != x.late30 || m["overdue_over_90_minor"] != x.late90 || m["outstanding_minor"] != 490000.0 {
+			t.Fatalf("debt due %d days ago: %v", x.days, m)
+		}
+	}
+	w.exec("UPDATE charges SET due_on=$2::date,version=version+1 WHERE id=$1", first["id"], due)
 
 	// Earnings of the firm go to the firm's wallet; payouts need two people.
 	lead.payee(map[string]any{"beneficiary_ref": "RCP_9", "country": "NG"})
