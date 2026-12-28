@@ -133,6 +133,11 @@ func (m *Module) request(c *core.C, in Requests) (Items, error) {
 const canSee = `(EXISTS(SELECT 1 FROM mandate_members k WHERE k.mandate_id=evidence_items.mandate_id AND k.account_id=$1 AND k.active AND (k.role='LEAD' AND evidence_items.confidentiality<>'SEALED' OR evidence_items.confidentiality='STANDARD' AND (evidence_items.disciplines='{}' OR k.discipline=ANY(evidence_items.disciplines)))) AND evidence_items.workspace_id=$2
  OR (evidence_items.created_by=$1 OR EXISTS(SELECT 1 FROM evidence_grants g WHERE g.item_id=evidence_items.id AND g.account_id=$1 AND g.revoked_at IS NULL AND g.expires_at>now())) AND EXISTS(SELECT 1 FROM mandate_members k WHERE k.mandate_id=evidence_items.mandate_id AND k.account_id=$1 AND k.active) AND evidence_items.workspace_id=$2)`
 
+// Seen reports whether an account may still see a file at the given bytes.
+func Seen(c *core.C, account, workspace, id ids.ID, sha256 string) (bool, error) {
+	return c.Exists(`evidence_items WHERE id=$3 AND sha256=$4 AND confidentiality='STANDARD' AND state IN ('PROVIDED','ACCEPTED') AND `+canSee, account, workspace, id, sha256)
+}
+
 // Visible loads an item the principal may see.
 func Visible(c *core.C, id ids.ID, lock bool) (Item, error) {
 	q := `evidence_items WHERE id=$3 AND ` + canSee

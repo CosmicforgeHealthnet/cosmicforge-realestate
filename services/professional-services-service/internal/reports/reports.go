@@ -261,6 +261,26 @@ func (m *Module) edit(c *core.C, in Input) (Report, error) {
 	return core.Update[Report](c, "reports", r.ID, in.Version, core.Set{"case_id": r.CaseID, "kind": r.Kind, "title": r.Title, "language": r.Language, "body": r.Body, "signers": r.Signers, "valid_until": r.ValidUntil})
 }
 
+// AddFinding puts a finding that a professional accepted into a draft.
+func AddFinding(c *core.C, id, mandate ids.ID, f Finding) error {
+	r, err := core.Lock[Report](c, "reports", "report", id)
+	if err != nil {
+		return err
+	}
+	if r.MandateID != mandate || r.State != "DRAFT" {
+		return core.Refuse("REPORT_FROZEN", "Only a draft of the same mandate can be edited.")
+	}
+	if len(r.Body.Findings) >= 300 {
+		return core.Refuse("REPORT_FULL", "The report holds the most findings it can.")
+	}
+	r.Body.Findings = append(r.Body.Findings, f)
+	if _, err = files(c, r); err != nil {
+		return err
+	}
+	_, err = core.Update[Report](c, "reports", r.ID, r.Version, core.Set{"body": r.Body})
+	return err
+}
+
 // attachment binds a file by digest and by the evidence version it was.
 type attachment struct {
 	EvidenceID ids.ID `json:"evidence_id"`

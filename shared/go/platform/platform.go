@@ -112,6 +112,14 @@ func KnownService(s string) bool {
 	return false
 }
 
+// CentralAIService is the central CosmicForge AI, which another product
+// operates. This platform may address it; it is never a caller, an issuer or
+// a component here.
+const CentralAIService Service = "cosmicforge-ai-service"
+
+// KnownAudience reports whether a service token may be addressed to s.
+func KnownAudience(s string) bool { return s == string(CentralAIService) || KnownService(s) }
+
 // KnownDomain reports whether d is an approved user domain.
 func KnownDomain(d string) bool { _, ok := domainServices[Domain(d)]; return ok }
 

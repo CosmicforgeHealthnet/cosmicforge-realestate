@@ -1302,6 +1302,768 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/ai",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Whether assistance is connected and allowed",
+   "permission": "ai.assist",
+   "status": 200,
+   "response": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "policy": {
+      "nullable": true,
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "retention_days": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "updated_by": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "uses": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "workspace_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "units_this_month": {
+      "type": "integer"
+     },
+     "uses": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "waiting": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/ai/jobs/{id}",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "A request and its suggestions, if every right still holds",
+   "permission": "ai.assist",
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dropped": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "failure": {
+      "type": "string"
+     },
+     "final_text": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "output": {
+      "nullable": true,
+      "properties": {
+       "limitations": {
+        "type": "string"
+       },
+       "suggestions": {
+        "items": {
+         "properties": {
+          "sources": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "text": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "unsupported_figures": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "prompt_version": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "question": {
+      "type": "string"
+     },
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "review_note": {
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reviewed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "sent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "properties": {
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ref": {
+         "type": "integer"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ai/jobs/{id}/delete",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Delete a request's content here and at the central service",
+   "permission": "ai.assist",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dropped": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "failure": {
+      "type": "string"
+     },
+     "final_text": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "output": {
+      "nullable": true,
+      "properties": {
+       "limitations": {
+        "type": "string"
+       },
+       "suggestions": {
+        "items": {
+         "properties": {
+          "sources": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "text": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "unsupported_figures": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "prompt_version": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "question": {
+      "type": "string"
+     },
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "review_note": {
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reviewed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "sent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "properties": {
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ref": {
+         "type": "integer"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/ai/jobs/{id}/review",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Accept, rewrite or reject a suggestion; only a draft report can take it",
+   "permission": "ai.review",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "ACCEPT",
+       "EDIT",
+       "REJECT"
+      ],
+      "type": "string"
+     },
+     "final_text": {
+      "maxLength": 5000,
+      "type": "string"
+     },
+     "note": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "",
+       "INFO",
+       "LOW",
+       "MEDIUM",
+       "HIGH",
+       "CRITICAL"
+      ],
+      "type": "string"
+     },
+     "suggestion": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "decision"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dropped": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "failure": {
+      "type": "string"
+     },
+     "final_text": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "output": {
+      "nullable": true,
+      "properties": {
+       "limitations": {
+        "type": "string"
+       },
+       "suggestions": {
+        "items": {
+         "properties": {
+          "sources": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "text": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "unsupported_figures": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "prompt_version": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "question": {
+      "type": "string"
+     },
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "review_note": {
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reviewed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "sent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "properties": {
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ref": {
+         "type": "integer"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/ai/policy",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Allow assistance for named uses; off by default",
+   "permission": "ai.manage",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "enabled": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "retention_days": {
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "uses": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "version": {
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "enabled",
+     "retention_days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "retention_days": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "updated_by": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "uses": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/analytics/benchmark-consent",
    "audience": "actor",
@@ -26948,6 +27710,79 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/commissions/mandates/{id}/ai-consent",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Whether the client agrees to assistance (as a commissioning firm)",
+   "permission": "institution.manage",
+   "status": 200,
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/commissions/mandates/{id}/ai-consent",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Agree to assistance on this mandate, or end it and delete what was made (as a commissioning firm)",
+   "permission": "institution.manage",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "allow": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "statement": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "allow"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
       "type": "string"
      }
     },
@@ -52686,6 +53521,312 @@
   },
   {
    "method": "GET",
+   "path": "/mandates/{id}/ai-jobs",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Your requests on a mandate, without content",
+   "permission": "ai.assist",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "failure": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/mandates/{id}/ai-jobs",
+   "audience": "actor",
+   "tag": "Assistance",
+   "summary": "Ask for a suggestion from chosen, permitted sources",
+   "permission": "ai.assist",
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "language": {
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "type": "string"
+     },
+     "purpose": {
+      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+      "type": "string"
+     },
+     "question": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "properties": {
+        "excerpt": {
+         "maxLength": 8000,
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": {
+         "enum": [
+          "EVIDENCE",
+          "CASE",
+          "CASE_ENTRY",
+          "REPORT",
+          "CHARGE"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "id"
+       ],
+       "type": "object"
+      },
+      "maxItems": 20,
+      "type": "array"
+     }
+    },
+    "required": [
+     "purpose",
+     "language"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "dropped": {
+      "type": "integer"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "failure": {
+      "type": "string"
+     },
+     "final_text": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "language": {
+      "type": "string"
+     },
+     "mandate_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "next_attempt_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "output": {
+      "nullable": true,
+      "properties": {
+       "limitations": {
+        "type": "string"
+       },
+       "suggestions": {
+        "items": {
+         "properties": {
+          "sources": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          "text": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "unsupported_figures": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "prompt_version": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "question": {
+      "type": "string"
+     },
+     "ready_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "report_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "review_note": {
+      "type": "string"
+     },
+     "reviewed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "reviewed_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "sent_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "properties": {
+        "digest": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "mandate_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "ref": {
+         "type": "integer"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "state": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/mandates/{id}/approvals",
    "audience": "actor",
    "tag": "Specialist cases",
@@ -78010,6 +79151,91 @@
   },
   {
    "method": "GET",
+   "path": "/professionals/mandates/{id}/ai-consent",
+   "audience": "internal",
+   "tag": "Assistance",
+   "summary": "Whether the client agrees to assistance",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/professionals/mandates/{id}/ai-consent",
+   "audience": "internal",
+   "tag": "Assistance",
+   "summary": "Agree to assistance on this mandate, or end it and delete what was made",
+   "idempotency_key": true,
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "allow": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "statement": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "allow"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/professionals/mandates/{id}/approvals",
    "audience": "internal",
    "tag": "Clients of professionals",
@@ -91298,6 +92524,102 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/mandates/{id}/ai-consent",
+   "audience": "public",
+   "tag": "Assistance",
+   "summary": "Agree to assistance on this mandate, or end it and delete what was made (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     },
+     "input": {
+      "properties": {
+       "allow": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "statement": {
+        "maxLength": 1000,
+        "type": "string"
+       }
+      },
+      "required": [
+       "allow"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/client-access/mandates/{id}/ai-consent/read",
+   "audience": "public",
+   "tag": "Assistance",
+   "summary": "Whether the client agrees to assistance (private link)",
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "allowed": {
+      "type": "boolean"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "statement": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/mandates/{id}/approvals/read",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -97314,6 +98636,7 @@
  "permissions": {
   "account.close": "Close the workspace.",
   "ai.assist": "Request AI assistance.",
+  "ai.manage": "Allow AI assistance and set its retention.",
   "ai.review": "Accept or reject AI suggestions.",
   "analytics.view": "Read workspace analytics.",
   "batch.run": "Import and run portfolio batches.",
@@ -97534,6 +98857,7 @@
   "PROPRIETOR": [
    "account.close",
    "ai.assist",
+   "ai.manage",
    "ai.review",
    "analytics.view",
    "batch.run",
@@ -97634,6 +98958,7 @@
  "service": "professional-services-service",
  "state_machines": {
   "accounting_exports": "READY\u003eACCEPTED,READY\u003eFAILED,FAILED\u003eACCEPTED",
+  "ai_jobs": "QUEUED\u003eSENT,QUEUED\u003eFAILED,QUEUED\u003eCANCELLED,SENT\u003eREADY,SENT\u003eFAILED,SENT\u003eCANCELLED,READY\u003eACCEPTED,READY\u003eEDITED,READY\u003eREJECTED,QUEUED\u003ePURGED,SENT\u003ePURGED,READY\u003ePURGED,FAILED\u003ePURGED,CANCELLED\u003ePURGED,ACCEPTED\u003ePURGED,EDITED\u003ePURGED,REJECTED\u003ePURGED",
   "approvals": "PENDING\u003eAPPROVED,PENDING\u003eDECLINED,PENDING\u003eSTALE,APPROVED\u003eSTALE",
   "assistants": "INVITED\u003eACTIVE,INVITED\u003eDECLINED,INVITED\u003eENDED,INVITED\u003eEXPIRED,ACTIVE\u003eENDED,ACTIVE\u003eEXPIRED",
   "batch_rows": "VALID\u003eQUEUED,VALID\u003eCANCELLED,QUEUED\u003eASSIGNED,QUEUED\u003eUNALLOCATED,QUEUED\u003eCANCELLED,UNALLOCATED\u003eQUEUED,UNALLOCATED\u003eASSIGNED,UNALLOCATED\u003eCANCELLED,ASSIGNED\u003eACCEPTED,ASSIGNED\u003eQUEUED,ACCEPTED\u003eDELIVERED,ACCEPTED\u003eCOMPLETED,ACCEPTED\u003eENDED,DELIVERED\u003eCOMPLETED,DELIVERED\u003eENDED,ENDED\u003eQUEUED,ENDED\u003eCANCELLED",

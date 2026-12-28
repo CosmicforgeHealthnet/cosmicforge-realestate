@@ -117,7 +117,7 @@ func (s *Signer) Token(ctx context.Context, audience string) (string, error) {
 
 // TokenFor mints a token for audience with explicit delegation.
 func (s *Signer) TokenFor(audience string, d Delegation) (string, error) {
-	if !platform.KnownService(audience) {
+	if !platform.KnownAudience(audience) {
 		return "", fmt.Errorf("serviceauth: unknown audience %q", audience)
 	}
 	now := s.cfg.Now().UTC()

@@ -34,6 +34,7 @@ type Env struct {
 	Marketplace  *httpx.Client
 	Vendor       *httpx.Client
 	Manager      *httpx.Client
+	AI           *httpx.Client // central CosmicForge AI, off unless enabled
 	// ClientAuth authenticates institution API credentials (enterprise module).
 	ClientAuth func(*C) error
 }
@@ -56,7 +57,11 @@ func NewEnv(rt *domainkit.Runtime) *Env {
 		{&e.Marketplace, "MARKETPLACE_SERVICE_URL", "", platform.MarketplaceService, 8 * time.Second},
 		{&e.Vendor, "VENDOR_ARTISAN_SERVICE_URL", "ARTISAN_SERVICE_URL", platform.ArtisanService, 25 * time.Second},
 		{&e.Manager, "PROPERTY_MANAGER_SERVICE_URL", "", platform.PropertyManagerService, 8 * time.Second},
+		{&e.AI, "COSMICFORGE_AI_SERVICE_URL", "", platform.CentralAIService, 15 * time.Second},
 	} {
+		if d.dst == &e.AI && rt.Cfg.Loader.String("PROFESSIONAL_AI_ENABLED", "false") != "true" {
+			continue
+		}
 		url := rt.Cfg.Loader.String(d.key, "")
 		if url == "" && d.alt != "" {
 			url = rt.Cfg.Loader.String(d.alt, "")

@@ -47,7 +47,7 @@ var Permissions = map[string]string{
 	"communication.manage": "Open and revoke communication contexts.", "passport.publish": "Contribute records to a property passport.",
 	"institution.manage": "Manage institutional clients, portfolios and API access.", "batch.run": "Import and run portfolio batches.",
 	"learning.view": "See learning and CPD records.", "learning.manage": "Publish programmes and record completion.",
-	"ai.assist": "Request AI assistance.", "ai.review": "Accept or reject AI suggestions.",
+	"ai.manage": "Allow AI assistance and set its retention.", "ai.assist": "Request AI assistance.", "ai.review": "Accept or reject AI suggestions.",
 	"subscription.manage": "Manage subscriptions.", "analytics.view": "Read workspace analytics.", "export.create": "Export workspace records.", "account.close": "Close the workspace.",
 }
 

@@ -27,6 +27,9 @@ func TestTwelveComponentsSevenDomains(t *testing.T) {
 	if KnownService("identity-service") {
 		t.Fatal("there is no central identity service")
 	}
+	if ai := string(CentralAIService); !KnownAudience(ai) || KnownService(ai) || KnownAudience("identity-service") {
+		t.Fatal("the central AI is only an audience")
+	}
 	if KnownDomain("identity") || !KnownDomain("artisan") {
 		t.Fatal("domain lookup wrong")
 	}
