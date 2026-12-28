@@ -49,7 +49,10 @@ func (m *timing) under(t *testing.T, target, wall time.Duration) {
 // that this test decides rests on a copied row.
 func (w *world) clone(table, id string, n int, change string) {
 	w.T.Helper()
-	w.exec(fmt.Sprintf(`INSERT INTO %[1]s SELECT (jsonb_populate_record(t,jsonb_build_object('id',gen_random_uuid())||%[2]s)).* FROM %[1]s t CROSS JOIN generate_series(1,$2) i WHERE t.id=$1`, table, change), id, n)
+	// In parts, because the service's limit on one statement holds here too.
+	for ; n > 0; n -= 5000 {
+		w.exec(fmt.Sprintf(`INSERT INTO %[1]s SELECT (jsonb_populate_record(t,jsonb_build_object('id',gen_random_uuid())||%[2]s)).* FROM %[1]s t CROSS JOIN generate_series(1,$2) i WHERE t.id=$1`, table, change), id, min(n, 5000))
+	}
 }
 
 func together(n int, fn func(i int)) time.Duration {
