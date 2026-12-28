@@ -151,7 +151,7 @@ def certification():
              *([f"- **{r['id']}** ({r['status']}): {r['note'] or r['requirement']}" for r in open_] or ["Nothing inside this repository."]), "", prose("acceptance.md")]
     if "commit" in ci:
         w = ["## Staging workflows\n", f"Commit `{ci['commit']}` of `staging`. The workflow *Professional Services acceptance* repeats this\njudgement for every later staging commit and keeps it as the artifact\n`professional-services-acceptance` of that commit.\n", "| Workflow | Run | Attempt | Jobs | Result |", "|---|---|---:|---:|---|",
-             *[f"| {n} | [{r['run']}]({r['url']}) | {r['attempt']} | {r['jobs']} | {r['conclusion']} |" for n, r in ci["workflows"].items()], "", "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped |", "|---|---:|---:|---:|---:|",
+             *[f"| {n} | [{r['run']}]({r['url']}) | {r['attempt']} | {r['jobs']} | {r['conclusion']} |" for n, r in ci["workflows"].items()], "", "Repeated after a failure on this commit: " + ("; ".join(x for r in ci["workflows"].values() for x in r["repeated"]) or "none") + ".", "", "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped |", "|---|---:|---:|---:|---:|",
              *[f"| {n} | {s['tests']} | {s['with_subtests'].get('pass', 0)} | {s['with_subtests'].get('fail', 0)} | {s['with_subtests'].get('skip', 0)} |" for n, s in ci["suites"].items()], "", "Published images, by digest:\n", *[f"- `{i}`" for _, i in sorted(ci["images"].items())],
              "", "Problems: " + ("none." if not ci["problems"] else "; ".join(ci["problems"])), ""]
         text += ["", *w]

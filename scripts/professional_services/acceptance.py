@@ -73,10 +73,14 @@ def gates(sha, minutes):
 
 
 def fetch(run, wanted, folder):
-    """Downloads the artifacts of one run and checks each against its digest."""
+    """Downloads the artifacts of one run and checks each against its digest.
+
+    A repeated job adds another artifact of the same name; the newest one counts."""
+    newest = {}
     for a in pages(f"actions/runs/{run}/artifacts", "artifacts"):
-        if not wanted(a["name"]):
-            continue
+        if wanted(a["name"]) and a["id"] > newest.get(a["name"], {"id": 0})["id"]:
+            newest[a["name"]] = a
+    for a in newest.values():
         body = api(f"actions/artifacts/{a['id']}/zip")
         if a.get("digest") and a["digest"] != "sha256:" + hashlib.sha256(body).hexdigest():
             sys.exit(f"{a['name']} differs from its recorded digest")
@@ -89,8 +93,11 @@ def judge(sha, found, waiting):
     evidence = {"repository": REPO, "commit": sha, "workflows": {}, "images": {}, "suites": {}, "logs_sha256": {}}
     for name, run in found.items():
         jobs = pages(f"actions/runs/{run['id']}/jobs?filter=latest", "jobs")
+        latest = {j["id"] for j in jobs}
+        repeated = sorted({f"{name}: {j['name']}, attempt {j['run_attempt']}, {j['conclusion']}" for j in pages(f"actions/runs/{run['id']}/jobs?filter=all", "jobs")
+                           if j["id"] not in latest and j["conclusion"] != "success"})
         bad = [f"{j['name']}: {j['conclusion']}" for j in jobs if j["conclusion"] != "success"]
-        evidence["workflows"][name] = {"run": run["id"], "attempt": run["run_attempt"], "url": run["html_url"], "conclusion": run["conclusion"], "jobs": len(jobs)}
+        evidence["workflows"][name] = {"run": run["id"], "attempt": run["run_attempt"], "url": run["html_url"], "conclusion": run["conclusion"], "jobs": len(jobs), "repeated": repeated}
         if run["conclusion"] != "success" or bad:
             problems.append(f"{name} is {run['conclusion']} ({', '.join(bad)})")
     with tempfile.TemporaryDirectory() as tmp:
@@ -151,6 +158,8 @@ def report(e):
     text = ["# Professional Services acceptance", "", f"**{e['verdict']}**", "", f"Staging commit `{e['commit']}`. Nothing was deployed and no external provider was activated.", "",
             "| Workflow | Run | Attempt | Jobs | Result |", "|---|---|---:|---:|---|"]
     text += [f"| {n} | [{w['run']}]({w['url']}) | {w['attempt']} | {w['jobs']} | {w['conclusion']} |" for n, w in e["workflows"].items()]
+    again = [x for w in e["workflows"].values() for x in w["repeated"]]
+    text += ["", "Repeated after a failure on this commit: " + ("; ".join(again) if again else "none") + "."]
     text += ["", "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped |", "|---|---:|---:|---:|---:|"]
     text += [f"| {n} | {s['tests']} | {s['with_subtests'].get('pass', 0)} | {s['with_subtests'].get('fail', 0)} | {s['with_subtests'].get('skip', 0)} |" for n, s in e["suites"].items()]
     i = e["inventory"]

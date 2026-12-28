@@ -10,7 +10,8 @@
 - Nothing was deployed, and no external provider was activated or called.
   `EXTERNAL_ACTIVATION_REGISTER.md` names each decision that is still needed.
 - A document cannot name its own commit. The commit below is the last one before this
-  document was written; only documents changed after it. The answer for the newest
+  document was written; only documents and the scripts that
+  write them changed after it. The answer for the newest
   staging commit is the artifact of the workflow *Professional Services acceptance* on
   that commit.
 - Screens, mobile builds and device tests are outside this work.

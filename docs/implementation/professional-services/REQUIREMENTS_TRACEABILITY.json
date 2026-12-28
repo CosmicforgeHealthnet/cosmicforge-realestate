@@ -1,8 +1,7 @@
 {
- "tested_commit": "bb002514213bf98c33a924308dadb602407c39f4",
+ "tested_commit": "229c981080d2d2be2f67bc640e36576459b710c2",
  "status": {
-  "PASS_VERIFIED": 250,
-  "IN_PROGRESS": 5,
+  "PASS_VERIFIED": 255,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 3
  },
  "requirements": [
@@ -11013,7 +11012,7 @@
   {
    "id": "PS-SEC-03",
    "requirement": "Authorization intersection",
-   "status": "IN_PROGRESS",
+   "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
    "workflows": false,
@@ -11175,7 +11174,7 @@
    "tests": [
     {
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "services/property-operations-service/tests/integration/canonical_work_test.go:598"
      ]
@@ -14973,7 +14972,7 @@
   {
    "id": "PS-INT-01",
    "requirement": "Property Operations",
-   "status": "IN_PROGRESS",
+   "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
    "workflows": false,
@@ -15088,7 +15087,7 @@
    "tests": [
     {
      "name": "TestProfessionalUnifiedIdentityRealProcess",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "tests/e2e/professional_unified_test.go:98"
      ]
@@ -16265,7 +16264,7 @@
   {
    "id": "PS-CERT-01",
    "requirement": "Required certification method",
-   "status": "IN_PROGRESS",
+   "status": "PASS_VERIFIED",
    "external": null,
    "note": "Proven by the required workflows of one exact staging commit.",
    "workflows": true,
@@ -17417,7 +17416,7 @@
   {
    "id": "PS-J11",
    "requirement": "Source user with personal + company workspaces uses one canonical session (when latest correction present); separate PS auth, legal context and finances; no leakage cross-origin ID collision. If native source auth absent, report specific blocker, certify only retained source flows.",
-   "status": "IN_PROGRESS",
+   "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
    "workflows": false,
@@ -17431,28 +17430,28 @@
    "tests": [
     {
      "name": "TestProfessionalUnifiedIdentityRealProcess",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "tests/e2e/professional_unified_test.go:98"
      ]
     },
     {
      "name": "TestPSJ11CanonicalSignInAndProfessionalWork",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "services/property-operations-service/tests/integration/canonical_work_test.go:363"
      ]
     },
     {
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "services/property-operations-service/tests/integration/canonical_work_test.go:598"
      ]
     },
     {
      "name": "TestProfessionalWorkInventory",
-     "result": "NOT_RUN",
+     "result": "pass",
      "at": [
       "services/property-operations-service/internal/app/professional_work_test.go:18"
      ]
@@ -21471,7 +21470,7 @@
   {
    "id": "PS-J60",
    "requirement": "Exact staging commit: build all deployable images, invariant database owners, strict security/full history scan, migrations, route and schema parity, all required CI workflows; evidence manifest, no skipped required internal test.",
-   "status": "IN_PROGRESS",
+   "status": "PASS_VERIFIED",
    "external": null,
    "note": "Proven by the required workflows of one exact staging commit.",
    "workflows": true,

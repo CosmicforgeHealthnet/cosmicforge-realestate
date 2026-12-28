@@ -6,7 +6,7 @@ Every numbered requirement of the specification, the tests that prove it and
 its status. `REQUIREMENTS_TRACEABILITY.json` adds the operations, permissions,
 tables, code and source services of each line.
 
-Results come from `test-results.json`, recorded at commit `bb002514213bf98c33a924308dadb602407c39f4`.
+Results come from `test-results.json`, recorded at commit `229c981080d2d2be2f67bc640e36576459b710c2`.
 
 How to read a line: a *term* is a field or code of the contract that the named
 tests must use; the generator refuses a line whose tests do not. A test name
@@ -16,8 +16,7 @@ ready for production.
 | Status | Lines |
 |---|---:|
 | EQUIVALENT_IMPLEMENTATION_VERIFIED | 3 |
-| IN_PROGRESS | 5 |
-| PASS_VERIFIED | 250 |
+| PASS_VERIFIED | 255 |
 
 ## Original feature list
 
@@ -176,7 +175,7 @@ ready for production.
 |---|---|---|---|---|
 | PS-SEC-01 | Canonical native identity |  | TestPS02NativeAuthLifecycle<br>TestPS02ThrottlingAndEmailChange<br>TestPS01ProfessionEligibilityAndScope | PASS_VERIFIED |
 | PS-SEC-02 | Workspace session |  | TestPS02WorkspacesFirmsAndSuccession<br>TestPSSECActorAndServiceBoundary<br>TestProfessionalRemoteOwnerRealProcess | PASS_VERIFIED |
-| PS-SEC-03 | Authorization intersection |  | TestPSJ11ColleagueWorksWithinCompanyPermissions (NOT_RUN)<br>TestPSSECActorAndServiceBoundary<br>TestPS01ProfessionEligibilityAndScope<br>TestPS05DataRoomIsolationAndEvidence<br>TestPS16FinancialLifecycleAndIsolation | IN_PROGRESS |
+| PS-SEC-03 | Authorization intersection |  | TestPSJ11ColleagueWorksWithinCompanyPermissions<br>TestPSSECActorAndServiceBoundary<br>TestPS01ProfessionEligibilityAndScope<br>TestPS05DataRoomIsolationAndEvidence<br>TestPS16FinancialLifecycleAndIsolation | PASS_VERIFIED |
 | PS-SEC-04 | Design permissions and role matrix (create explicit permissions with deny-by-default |  | TestPS02WorkspacesFirmsAndSuccession<br>TestPSSECActorAndServiceBoundary<br>TestPSAPIRoutesAreUnique | PASS_VERIFIED |
 | PS-SEC-05 | Migration and account recovery |  | TestPSMigrationPopulatedUpgrade<br>TestPS02NativeAuthLifecycle<br>TestPS02WorkspacesFirmsAndSuccession | PASS_VERIFIED |
 | PS-DATA-01 | Model database entities as normalized, service-owned data |  | TestPSStateMachinesMatchTriggers<br>TestGuardedUpdatesAdvanceTheVersion<br>TestPSMigrationPopulatedUpgrade | PASS_VERIFIED |
@@ -229,7 +228,7 @@ ready for production.
 | ID | Requirement | Terms proven | Tests | Status |
 |---|---|---|---|---|
 | PS-INT-00 | Common protocol |  | TestPSSECActorAndServiceBoundary<br>TestRejections<br>TestPS32ScaleRecoveryAndConsistency<br>TestProfessionalSourcesRealProcess | PASS_VERIFIED |
-| PS-INT-01 | Property Operations |  | TestProfessionalUnifiedIdentityRealProcess (NOT_RUN)<br>TestOwnerWorksWithProfessionals<br>TestCompanyWorksWithProfessionals<br>TestOwnerReportEvidenceScope<br>TestPartnerProfessionalAppointmentFindingCertificationAndGrant<br>TestProfessionalSourcesRealProcess<br>TestProfessionalRemoteOwnerRealProcess | IN_PROGRESS |
+| PS-INT-01 | Property Operations |  | TestProfessionalUnifiedIdentityRealProcess<br>TestOwnerWorksWithProfessionals<br>TestCompanyWorksWithProfessionals<br>TestOwnerReportEvidenceScope<br>TestPartnerProfessionalAppointmentFindingCertificationAndGrant<br>TestProfessionalSourcesRealProcess<br>TestProfessionalRemoteOwnerRealProcess | PASS_VERIFIED |
 | PS-INT-02 | Property Manager |  | TestManagerWorksWithProfessionalsUnderMandate<br>TestProfessionalRemoteOwnerRealProcess<br>TestPMJ11LandFitOutProfessionalRealProcess | PASS_VERIFIED |
 | PS-INT-03 | Vendor & Artisan |  | TestProjectSupply<br>TestProjectMaterialCompletion<br>TestConflictProjectAwards<br>TestProjectEquipmentHire<br>TestVendorArtisanPublicRouteCompatibility | PASS_VERIFIED |
 | PS-INT-04 | Marketplace |  | TestCustomersReachProfessionals<br>TestProfessionalCustomerJourneyRealProcess | PASS_VERIFIED |
@@ -248,7 +247,7 @@ ready for production.
 |---|---|---|---|---|
 | PS-MIG-01 | Data migration and rollback |  | TestPSMigrationPopulatedUpgrade<br>TestPSMigrationInterruptionAndRestore<br>TestPSStateMachinesMatchTriggers | PASS_VERIFIED |
 | PS-DOC-01 | Structured contract handoff |  | TestPS32AlertRules<br>TestPSAPIRoutesAreUnique | PASS_VERIFIED<br>This directory; the generator fails when a named test, term or document is missing. |
-| PS-CERT-01 | Required certification method |  | TestPSAPIRoutesAreUnique | IN_PROGRESS<br>Proven by the required workflows of one exact staging commit. |
+| PS-CERT-01 | Required certification method |  | TestPSAPIRoutesAreUnique | PASS_VERIFIED<br>Proven by the required workflows of one exact staging commit. |
 | PS-REL-01 | Build production-capable integration ports, settings, provider status, health/readback, retry/timeout, unavailable behavior and audit for actual existing providers |  | TestPS32OperationsShowAndRetry<br>TestPS26OffByDefault<br>TestPS18ContextConsentAndNotifications<br>TestBreakerRestsAndRecovers | PASS_VERIFIED |
 | PS-REL-02 | Release runbook |  | TestPS32AlertRules<br>TestPSMigrationInterruptionAndRestore | PASS_VERIFIED<br>The runbook is written; no deployment was made. |
 
@@ -266,7 +265,7 @@ ready for production.
 | PS-J08 | Direct external client CRM → proposal → quote → accepted mandate without fake platform property/customer identity; consent/access and unrelated firm denied. |  | TestPS21OffPlatformClient<br>TestPS05OffPlatformUpload | PASS_VERIFIED |
 | PS-J09 | Individual Owner uses consolidated source to request professional, quote, conflict check, source acceptance/start/report; same-property proof, wrong owner/sale and revoked scope denied. |  | TestProfessionalSourcesRealProcess<br>TestOwnerWorksWithProfessionals<br>TestOwnerEngagementProjectionAndProviderUpdates<br>TestOwnerReportEvidenceScope | PASS_VERIFIED |
 | PS-J10 | Business source requests same workflow under company authority; unauthorized staff/company/property denied, exact source acceptance and evidence state agree. |  | TestProfessionalSourcesRealProcess<br>TestCompanyWorksWithProfessionals<br>TestPartnerProfessionalAppointmentFindingCertificationAndGrant | PASS_VERIFIED |
-| PS-J11 | Source user with personal + company workspaces uses one canonical session (when latest correction present); separate PS auth, legal context and finances; no leakage cross-origin ID collision. If native source auth absent, report specific blocker, certify only retained source flows. |  | TestProfessionalUnifiedIdentityRealProcess (NOT_RUN)<br>TestPSJ11CanonicalSignInAndProfessionalWork (NOT_RUN)<br>TestPSJ11ColleagueWorksWithinCompanyPermissions (NOT_RUN)<br>TestProfessionalWorkInventory (NOT_RUN)<br>TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation<br>TestPropertyOperationsWorkspaceAndPropertyAuthority<br>TestProfessionalSessionDelegation<br>TestProfessionalSourcesRealProcess | IN_PROGRESS |
+| PS-J11 | Source user with personal + company workspaces uses one canonical session (when latest correction present); separate PS auth, legal context and finances; no leakage cross-origin ID collision. If native source auth absent, report specific blocker, certify only retained source flows. |  | TestProfessionalUnifiedIdentityRealProcess<br>TestPSJ11CanonicalSignInAndProfessionalWork<br>TestPSJ11ColleagueWorksWithinCompanyPermissions<br>TestProfessionalWorkInventory<br>TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation<br>TestPropertyOperationsWorkspaceAndPropertyAuthority<br>TestProfessionalSessionDelegation<br>TestProfessionalSourcesRealProcess | PASS_VERIFIED |
 | PS-J12 | Manager with current mandate appoints and coordinates specialist, accesses scoped report only; mandate revocation invalidates appointment actions and deferred jobs. |  | TestManagerWorksWithProfessionalsUnderMandate<br>TestProfessionalRemoteOwnerRealProcess<br>TestPMJ11LandFitOutProfessionalRealProcess | PASS_VERIFIED |
 | PS-J13 | Quote fixed/hourly/milestone/expenses, stale/version mismatch, new fees, expiry/decline and acceptance; duplicate command no duplicate mandate. |  | TestPS04FeeBasesDeclineAndExpiry<br>TestPS04QuoteConflictMandateLifecycle | PASS_VERIFIED |
 | PS-J14 | Conflict search and declaration; non-waivable conflict or same contractor/inspector certification denied; valid team/joint engagement separate authors and lead. |  | TestPS04QuoteConflictMandateLifecycle<br>TestPS04IndependenceAcrossWorkspaces<br>TestPS27TenderCompetitionAndConsortium | PASS_VERIFIED |
@@ -315,4 +314,4 @@ ready for production.
 | PS-J57 | Populated DB migration, all old rows/IDs/digests, credential conflict, backfill interruption/replay and backup/restore, pending outbox survives, no credential elevation. |  | TestPSMigrationPopulatedUpgrade<br>TestPSMigrationInterruptionAndRestore | PASS_VERIFIED |
 | PS-J58 | Scope/security load: concurrent bookings, bids, report signing and payment intent retries; institutional 1,000-row batch; large scoped reads; documented benchmarks; no lost/duplicated state. |  | TestPS32ScaleRecoveryAndConsistency<br>TestPS15CalendarConcurrencyAndVisit<br>TestPS27TenderCompetitionAndConsortium<br>TestPS16FinancialLifecycleAndIsolation | PASS_VERIFIED |
 | PS-J59 | Existing Professional, Owner/Business, Manager, Vendor & Artisan, Marketplace, Payment, Verification, Admin, Media/Notification and Gateway regressions; every pre-existing route/event and migration preserved or verified equivalence. |  | TestCrossPlatformBootsEveryOwningService<br>TestVendorArtisanPublicRouteCompatibility<br>TestProfessionalVerifiedCredentialAppointmentFindingsCertificationAndDocuments | PASS_VERIFIED<br>Every original suite also runs in full; see TEST_AND_CERTIFICATION_REPORT.md. |
-| PS-J60 | Exact staging commit: build all deployable images, invariant database owners, strict security/full history scan, migrations, route and schema parity, all required CI workflows; evidence manifest, no skipped required internal test. |  | TestStagingBrokerPermissions | IN_PROGRESS<br>Proven by the required workflows of one exact staging commit. |
+| PS-J60 | Exact staging commit: build all deployable images, invariant database owners, strict security/full history scan, migrations, route and schema parity, all required CI workflows; evidence manifest, no skipped required internal test. |  | TestStagingBrokerPermissions | PASS_VERIFIED<br>Proven by the required workflows of one exact staging commit. |

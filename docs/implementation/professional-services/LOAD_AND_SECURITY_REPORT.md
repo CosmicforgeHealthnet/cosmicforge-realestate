@@ -20,6 +20,10 @@ which slows it many times over, the same run checks correctness only.
 | Portfolio batch of 1,000 rows | accepted in 72 ms; two workers assigned all rows in 8.0 s | no row lost or doubled |
 | Memory | heap 16 MiB before, 9 MiB after; 8 database connections | no growth |
 
+On the smaller GitHub machine, at staging commit `229c981`, the same run gave p95 83 ms
+for readers, 133 ms for the large practice and 186 ms for writers, and two workers
+assigned the 1,000 rows in 18.3 s. All limits held.
+
 The same test starts two workers, stops one in the middle of its work, repeats
 commands and counts the effects: no double booking, award, signature, charge or
 assignment, and no read of another practice's records.
