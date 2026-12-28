@@ -252,7 +252,7 @@ func (c *C) load(q Querier) error {
 	var expires *time.Time
 	err := q.QueryRow(c, `SELECT w.id,w.kind,w.firm_id,m.id,m.version,m.roles,m.expires_at,coalesce(f.denied_permissions,'{}')
 		FROM workspaces w JOIN workspace_memberships m ON m.workspace_id=w.id AND m.account_id=$1 AND m.state='ACTIVE' LEFT JOIN firms f ON f.id=w.firm_id
-		WHERE w.state='ACTIVE' AND (w.id=$2 OR $2::uuid IS NULL AND w.kind='PERSONAL')`, p.Account, selected).
+		WHERE w.state='ACTIVE' AND (w.id=$2 OR $2::uuid IS NULL AND w.kind='PERSONAL' AND w.account_id=$1)`, p.Account, selected).
 		Scan(&p.Workspace, &p.Kind, &p.Firm, &p.Membership, &p.MemberVer, &p.Roles, &expires, &denied)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows) || err == nil && expires != nil && !c.Now().Before(*expires):

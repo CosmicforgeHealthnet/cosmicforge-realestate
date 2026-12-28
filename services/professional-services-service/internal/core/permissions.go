@@ -16,6 +16,7 @@ const (
 	RoleScheduler    = "SCHEDULER"
 	RoleSupport      = "CLIENT_SUPPORT"
 	RoleRecords      = "RECORDS_ADMIN"
+	RoleAssistant    = "ASSISTANT" // helper of a sole professional; not offered by firms
 )
 
 // RolePolicyVersion identifies the role matrix below; it is recorded on
@@ -51,6 +52,7 @@ var Permissions = map[string]string{
 }
 
 var rolePermissions = map[string][]string{
+	RoleAssistant: {"workspace.view", "client.view", "client.manage", "engagement.view", "calendar.view", "calendar.manage", "evidence.view", "evidence.contribute", "report.view", "report.draft", "case.view", "case.edit", "project.view", "communication.manage", "time.record", "learning.view"},
 	RoleLead: {"workspace.view", "credential.view", "firm.members.invite", "offering.manage", "client.view", "client.manage", "engagement.view", "engagement.view_all", "engagement.manage", "engagement.quote", "conflict.declare",
 		"mandate.accept", "calendar.view", "calendar.manage", "evidence.view", "evidence.contribute", "evidence.share", "report.view", "report.draft", "report.review", "report.deliver", "case.view", "case.edit",
 		"project.view", "project.edit", "project.approve", "tender.view", "tender.manage", "tender.bid", "tender.evaluate", "time.record", "time.approve", "review.respond", "complaint.manage", "communication.manage", "passport.publish",
@@ -73,7 +75,9 @@ var rolePermissions = map[string][]string{
 func Roles() []string {
 	out := []string{RoleProprietor}
 	for r := range rolePermissions {
-		out = append(out, r)
+		if r != RoleAssistant {
+			out = append(out, r)
+		}
 	}
 	slices.Sort(out)
 	return out

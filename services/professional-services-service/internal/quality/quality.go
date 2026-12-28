@@ -393,6 +393,11 @@ func (m *Module) settle(c *core.C, p engagements.Party, in Settle) (Complaint, e
 		return x, err
 	}
 	c.Audit("complaint."+strings.ToLower(to), "complaint", x.ID, map[string]any{"by": p.Name()})
+	if to != "ESCALATED" { // settled between the parties; nothing is left to decide
+		if err = m.Evidence.LetGo(c, x.MandateID, "complaint:"+x.ID.String(), p.Name()); err != nil {
+			return x, err
+		}
+	}
 	v, err := core.One[engagements.Mandate](c, "mandate", `mandates WHERE id=$1`, x.MandateID)
 	if err != nil {
 		return x, err
@@ -748,9 +753,22 @@ func (m *Module) Blockers(c *core.C, spaces []ids.ID) ([]string, error) {
 	return []string{"Settle open complaints first."}, nil
 }
 
-// Sweep tells clients that they may escalate an unanswered complaint.
+// appealDays is how long a decided complaint keeps its records on hold.
+const appealDays = 30
+
+// Sweep tells clients that they may escalate an unanswered complaint, and
+// ends the hold of a complaint that was decided and not appealed.
 func (m *Module) Sweep(c *core.C) error {
 	return c.InTx(func() error {
+		done, err := core.All[Complaint](c, `complaints WHERE state IN ('UPHELD','DISMISSED') AND closed_at<=$1 AND EXISTS(SELECT 1 FROM legal_holds h WHERE h.mandate_id=complaints.mandate_id AND h.reference='complaint:'||complaints.id AND h.state='ACTIVE') AND NOT EXISTS(SELECT 1 FROM challenges q WHERE q.subject_id=complaints.id AND q.state='OPEN') ORDER BY closed_at LIMIT 200`, c.Now().AddDate(0, 0, -appealDays))
+		if err != nil {
+			return err
+		}
+		for _, x := range done {
+			if err = m.Evidence.LetGo(c, x.MandateID, "complaint:"+x.ID.String(), "SERVICE:complaint-closed"); err != nil {
+				return err
+			}
+		}
 		l, err := core.All[Complaint](c, `complaints WHERE state='OPEN' AND respond_by<=$1 AND respond_by>$1::timestamptz-interval '3 days' LIMIT 200`, c.Now())
 		for _, x := range l {
 			if err = engagements.TellClient(c, x.ClientID, "Your complaint was not answered in time; you can escalate it", "complaint", x.ID, "complaint-late:"+x.ID.String()); err != nil {

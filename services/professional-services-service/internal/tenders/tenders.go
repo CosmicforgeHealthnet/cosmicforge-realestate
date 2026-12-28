@@ -834,3 +834,16 @@ func (m *Module) Sweep(c *core.C) error {
 
 // current refuses work for a practice that is not verified.
 func current(c *core.C) error { return workspaces.Verified(c) }
+
+// Blockers keeps a practice open while it runs a tender or has a bid in one.
+func (m *Module) Blockers(c *core.C, spaces []ids.ID) ([]string, error) {
+	open, err := c.Exists(`tenders WHERE workspace_id=ANY($1) AND state IN ('OPEN','EVALUATION','PRICED')`, spaces)
+	if err != nil {
+		return nil, err
+	}
+	bids, err := c.Exists(`bids WHERE workspace_id=ANY($1) AND state='SUBMITTED'`, spaces)
+	if err != nil || !open && !bids {
+		return nil, err
+	}
+	return []string{"Finish or cancel tenders and withdraw bids first."}, nil
+}

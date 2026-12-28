@@ -528,12 +528,33 @@ func (m *Module) hold(c *core.C, v engagements.Mandate, in HoldInput, by string)
 	return h, err
 }
 
+// Blockers keeps a practice open while a legal hold is active.
+func (m *Module) Blockers(c *core.C, spaces []ids.ID) ([]string, error) {
+	held, err := c.Exists(`legal_holds WHERE state='ACTIVE' AND mandate_id IN (SELECT id FROM mandates WHERE workspace_id=ANY($1))`, spaces)
+	if err != nil || !held {
+		return nil, err
+	}
+	return []string{"Release or resolve legal holds first."}, nil
+}
+
 // Keep places a hold once for a reference.
 func (m *Module) Keep(c *core.C, v engagements.Mandate, reason, reference, by string) error {
 	if held, err := c.Exists(`legal_holds WHERE mandate_id=$1 AND reference=$2`, v.ID, reference); err != nil || held {
 		return err
 	}
 	_, err := m.hold(c, v, HoldInput{MandateID: v.ID, Reason: reason, Reference: reference}, by)
+	return err
+}
+
+// LetGo releases the hold that Keep placed for a reference.
+func (m *Module) LetGo(c *core.C, mandate ids.ID, reference, by string) error {
+	h, err := core.One[Hold](c, "hold", `legal_holds WHERE mandate_id=$1 AND reference=$2 AND state='ACTIVE' FOR UPDATE`, mandate, reference)
+	if core.Code(err) == "HOLD_NOT_FOUND" {
+		return nil
+	}
+	if err == nil {
+		_, err = m.release(c, h, by)
+	}
 	return err
 }
 

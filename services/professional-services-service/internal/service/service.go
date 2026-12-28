@@ -16,6 +16,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/calendar"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/casework"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/contact"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/continuity"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/core"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/credentials"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/directory"
@@ -55,6 +56,7 @@ type modules struct {
 	tenders     *tenders.Module
 	quality     *quality.Module
 	contact     *contact.Module
+	continuity  *continuity.Module
 }
 
 func build(a *accounts.Module, loader *config.Loader) modules {
@@ -73,10 +75,14 @@ func build(a *accounts.Module, loader *config.Loader) modules {
 	m.firmops, m.finance = &firmops.Module{Calendar: m.calendar}, &finance.Module{}
 	m.workspaces.Removed = append(m.workspaces.Removed, m.firmops.MemberRemoved)
 	m.quality, m.contact = &quality.Module{Evidence: m.evidence}, contact.New(loader)
-	m.workspaces.Blockers = append(m.workspaces.Blockers, m.finance.Blockers, m.quality.Blockers)
+	m.workspaces.Blockers = append(m.workspaces.Blockers, m.finance.Blockers, m.quality.Blockers, m.evidence.Blockers, m.tenders.Blockers)
 	if a != nil {
-		a.Blockers = append(a.Blockers, m.finance.Blockers, m.quality.Blockers)
+		a.Blockers = append(a.Blockers, m.finance.Blockers, m.quality.Blockers, m.evidence.Blockers, m.tenders.Blockers)
 		m.quality.Limit = a.Limit
+	}
+	m.continuity = &continuity.Module{Removed: m.workspaces.MemberRemoved, Firm: m.workspaces.Open}
+	if a != nil {
+		a.Left, m.continuity.Account = m.workspaces.MemberRemoved, a.Open
 	}
 	m.engagements.Ended = append(m.engagements.Ended, m.calendar.Ended, m.evidence.Ended)
 	m.engagements.Left = append(m.engagements.Left, m.evidence.Left)
@@ -84,7 +90,7 @@ func build(a *accounts.Module, loader *config.Loader) modules {
 }
 
 func (m modules) routes() []core.Route {
-	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes())
+	return slices.Concat(m.accounts.Routes(), m.workspaces.Routes(), m.credentials.Routes(), m.directory.Routes(), m.engagements.Routes(), m.calendar.Routes(), m.evidence.Routes(), m.reports.Routes(), m.casework.Routes(), m.firmops.Routes(), m.finance.Routes(), m.tenders.Routes(), m.quality.Routes(), m.contact.Routes(), m.continuity.Routes())
 }
 
 // Routes declares every module route for the contract inventory.
@@ -122,7 +128,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }
 	}
-	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), system(mods.tenders.Sweep), system(mods.quality.Sweep), system(mods.contact.Sweep), evidence.SyncHolds(e), e.DeliverNotices, e.ReadDeliveries}
+	sweeps := []func(context.Context) error{legacy.Sweep, system(mods.credentials.Sweep), system(mods.workspaces.Sweep), system(mods.engagements.Sweep), system(mods.calendar.Sweep), system(mods.reports.Sweep), system(mods.casework.Sweep), system(mods.finance.Sweep), system(mods.tenders.Sweep), system(mods.quality.Sweep), system(mods.contact.Sweep), system(mods.continuity.Sweep), evidence.SyncHolds(e), e.DeliverNotices, e.ReadDeliveries}
 	if rt.Accounts != nil { // API process
 		m, err := accounts.New(e, usecases.Role, sealer(rt))
 		if err != nil {

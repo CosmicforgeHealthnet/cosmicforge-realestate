@@ -711,10 +711,8 @@ func (m *Module) end(c *core.C, v Member, to, reason string) (Member, error) {
 		return v, err
 	}
 	if to != "ACTIVE" {
-		for _, f := range m.Removed {
-			if err := f(c, v.WorkspaceID, v.AccountID); err != nil {
-				return v, err
-			}
+		if err := m.MemberRemoved(c, v.WorkspaceID, v.AccountID); err != nil {
+			return v, err
 		}
 	}
 	c.Audit("firm.member_"+strings.ToLower(to), "membership", v.ID, map[string]any{"reason": reason})
@@ -845,6 +843,32 @@ func (m *Module) decline(c *core.C, _ core.None) (core.Ref, error) {
 	return core.Ref{ID: v.ID, State: "DECLINED"}, err
 }
 
+// Open lists what the acting firm must finish before it closes.
+func (m *Module) Open(c *core.C) ([]string, error) {
+	var out []string
+	if c.P.Kind != "FIRM" {
+		return out, core.Refuse("NOT_A_FIRM", "Choose the firm's workspace first.")
+	}
+	for _, b := range m.Blockers {
+		more, err := b(c, []ids.ID{c.P.Workspace})
+		if err != nil {
+			return out, err
+		}
+		out = append(out, more...)
+	}
+	return out, nil
+}
+
+// MemberRemoved closes what a former member has open.
+func (m *Module) MemberRemoved(c *core.C, workspace, account ids.ID) error {
+	for _, f := range m.Removed {
+		if err := f(c, workspace, account); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (m *Module) close(c *core.C, in Reason) (Firm, error) {
 	f, err := firm(c, true)
 	if err != nil {
@@ -853,13 +877,9 @@ func (m *Module) close(c *core.C, in Reason) (Firm, error) {
 	if f.RepresentativeID != c.P.Account {
 		return f, core.Denied("NOT_REPRESENTATIVE", "Only the firm's representative closes it.")
 	}
-	var blockers []string
-	for _, b := range m.Blockers {
-		more, err := b(c, []ids.ID{c.P.Workspace})
-		if err != nil {
-			return f, err
-		}
-		blockers = append(blockers, more...)
+	blockers, err := m.Open(c)
+	if err != nil {
+		return f, err
 	}
 	if len(blockers) > 0 {
 		return f, core.Refuse("OPEN_OBLIGATIONS", strings.Join(blockers, " "))

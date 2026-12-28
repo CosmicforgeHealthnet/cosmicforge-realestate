@@ -895,15 +895,16 @@ type Closing struct {
 	Reason string `json:"reason" schema:"required,min=5,max=500"`
 }
 
-func (m *Module) close(c *core.C, in Closing) (AccountView, error) {
+// Open lists what the person must finish before the account closes.
+func (m *Module) Open(c *core.C) ([]string, error) {
 	var personal ids.ID
-	if _, err := c.Scan([]any{&personal}, `SELECT id FROM workspaces WHERE account_id=$1 FOR UPDATE`, c.P.Account); err != nil {
-		return AccountView{}, err
+	if _, err := c.Scan([]any{&personal}, `SELECT id FROM workspaces WHERE account_id=$1`, c.P.Account); err != nil {
+		return nil, err
 	}
 	var blockers []string
 	rep, err := c.Exists(`firms WHERE representative_id=$1 AND state<>'CLOSED'`, c.P.Account)
 	if err != nil {
-		return AccountView{}, err
+		return nil, err
 	}
 	if rep {
 		blockers = append(blockers, "You represent an open firm. Complete a succession or close the firm first.")
@@ -911,14 +912,41 @@ func (m *Module) close(c *core.C, in Closing) (AccountView, error) {
 	for _, b := range m.Blockers {
 		more, err := b(c, []ids.ID{personal})
 		if err != nil {
-			return AccountView{}, err
+			return nil, err
 		}
 		blockers = append(blockers, more...)
+	}
+	return blockers, nil
+}
+
+func (m *Module) close(c *core.C, in Closing) (AccountView, error) {
+	if _, err := c.Exec(`SELECT 1 FROM workspaces WHERE account_id=$1 FOR UPDATE`, c.P.Account); err != nil {
+		return AccountView{}, err
+	}
+	blockers, err := m.Open(c)
+	if err != nil {
+		return AccountView{}, err
 	}
 	if len(blockers) > 0 {
 		return AccountView{}, core.Refuse("OPEN_OBLIGATIONS", strings.Join(blockers, " "))
 	}
+	// Firms keep their records; a mandate the person led waits for a new lead.
+	type place struct {
+		WorkspaceID ids.ID `json:"workspace_id"`
+	}
+	others, err := core.All[place](c, `workspace_memberships WHERE account_id=$1 AND state IN ('ACTIVE','SUSPENDED') AND workspace_id IN (SELECT id FROM workspaces WHERE account_id IS DISTINCT FROM $1) ORDER BY workspace_id`, c.P.Account)
+	if err != nil {
+		return AccountView{}, err
+	}
+	for _, o := range others {
+		if err = m.Left(c, o.WorkspaceID, c.P.Account); err != nil {
+			return AccountView{}, err
+		}
+	}
 	for _, q := range []string{
+		`UPDATE workspace_memberships m SET state='REVOKED',ended_reason='ACCOUNT_CLOSED',version=version+1,updated_at=now() FROM workspaces w WHERE w.id=m.workspace_id AND w.account_id=$1 AND m.account_id<>$1 AND m.state IN ('ACTIVE','SUSPENDED')`,
+		`UPDATE assistants SET state='ENDED',version=version+1,updated_at=now() WHERE (principal_id=$1 OR assistant_id=$1) AND state IN ('INVITED','ACTIVE')`,
+		`DELETE FROM account_preferences WHERE account_id=$1`,
 		`UPDATE workspace_memberships SET state='LEFT',ended_reason='ACCOUNT_CLOSED',version=version+1,updated_at=now() WHERE account_id=$1 AND state IN ('ACTIVE','SUSPENDED')`,
 		`UPDATE workspaces SET state='CLOSED',updated_at=now() WHERE account_id=$1`,
 		`UPDATE domain_accounts SET status='CLOSED',version=version+1,updated_at=now() WHERE id=$1`,

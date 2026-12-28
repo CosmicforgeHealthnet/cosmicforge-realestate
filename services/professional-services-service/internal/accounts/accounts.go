@@ -59,6 +59,8 @@ type Module struct {
 	bg       sync.WaitGroup
 	// Blockers are asked before an account closes.
 	Blockers []Closer
+	// Left closes what the person has open in a workspace of others.
+	Left func(c *core.C, workspace, account ids.ID) error
 }
 
 // New wires the module. sealer may be nil: enrolling a second factor is then

@@ -865,6 +865,71 @@
   },
   {
    "method": "GET",
+   "path": "/account/closure",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "What stands in the way of closing my account",
+   "status": 200,
+   "response": {
+    "properties": {
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "kept": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ready": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/account/data/{section}",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "A copy of my own data",
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "digest": {
+      "type": "string"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "rows": {
+      "items": {},
+      "type": "array"
+     },
+     "section": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/accounting/codes",
    "audience": "actor",
    "tag": "Practice operations",
@@ -1282,6 +1347,434 @@
       "type": "array"
      },
      "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/assistance",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "People I may help",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "assistant_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "ended_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "principal_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/assistance/{id}/accept",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Accept to help; I act under my own name",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "assistant_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "ended_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "principal_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/assistance/{id}/decline",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Decline to help",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "assistant_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "ended_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "principal_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/assistants",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "People who may help me",
+   "query": [
+    {
+     "name": "limit",
+     "description": "Page size, 1-100 (default 50)."
+    },
+    {
+     "name": "cursor",
+     "description": "next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "assistant_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "email": {
+         "type": "string"
+        },
+        "ended_by": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "principal_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "purpose": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        },
+        "workspace_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/assistants",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Invite a helper for a purpose and a time",
+   "permission": "workspace.view",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "days": {
+      "maximum": 365,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "email": {
+      "pattern": "^[^@\\s]{1,64}@[^@\\s]{1,189}$",
+      "type": "string"
+     },
+     "purpose": {
+      "maxLength": 500,
+      "minLength": 10,
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "purpose",
+     "days"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "assistant_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "ended_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "principal_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/assistants/{id}/end",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "End the help, as the professional or as the helper",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "assistant_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "ended_by": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "principal_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workspace_id": {
+      "format": "uuid",
       "type": "string"
      }
     },
@@ -26814,6 +27307,40 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/commissions/my-data/{section}",
+   "audience": "actor",
+   "tag": "Clients of professionals",
+   "summary": "A copy of my own data as a client (as a commissioning firm)",
+   "permission": "institution.manage",
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "digest": {
+      "type": "string"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "rows": {
+      "items": {},
+      "type": "array"
+     },
+     "section": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/commissions/quotes/{id}/accept",
    "audience": "actor",
@@ -35211,6 +35738,109 @@
   },
   {
    "method": "POST",
+   "path": "/exports",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Prepare an export of records I may read",
+   "permission": "export.create",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "purpose": {
+      "maxLength": 300,
+      "minLength": 5,
+      "type": "string"
+     },
+     "sections": {
+      "items": {
+       "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     }
+    },
+    "required": [
+     "purpose"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "account_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "counts": {
+      "type": "object"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "sections": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/exports/{id}/{section}",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Read one section of an export",
+   "permission": "export.create",
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "digest": {
+      "type": "string"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "rows": {
+      "items": {},
+      "type": "array"
+     },
+     "section": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/external-payments/{id}/decide",
    "audience": "actor",
    "tag": "Invoices and payments",
@@ -36073,6 +36703,39 @@
      "workforce_size": {
       "nullable": true,
       "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/firm/closure",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "What stands in the way of closing the firm",
+   "permission": "account.close",
+   "status": 200,
+   "response": {
+    "properties": {
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "checked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "kept": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ready": {
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -55175,6 +55838,92 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/sync/status",
+   "audience": "actor",
+   "tag": "Assistance and closing",
+   "summary": "Which offline drafts reached the server",
+   "permission": "workspace.view",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_ref": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "TASK",
+          "WORK_ENTRY",
+          "CASE_RECORD"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "kind",
+        "client_ref"
+       ],
+       "type": "object"
+      },
+      "maxItems": 200,
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "client_ref": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "TASK",
+          "WORK_ENTRY",
+          "CASE_RECORD"
+         ],
+         "type": "string"
+        },
+        "record_state": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "client_ref"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "GET",
    "path": "/tasks",
    "audience": "actor",
@@ -62979,6 +63728,46 @@
      },
      "workspace_id": {
       "format": "uuid",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/professionals/my-data/{section}",
+   "audience": "internal",
+   "tag": "Clients of professionals",
+   "summary": "A copy of my own data as a client",
+   "callers": [
+    "marketplace-service",
+    "individual-owner-service",
+    "business-operations-service",
+    "property-operations-service",
+    "property-manager-service"
+   ],
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "digest": {
+      "type": "string"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "rows": {
+      "items": {},
+      "type": "array"
+     },
+     "section": {
       "type": "string"
      }
     },
@@ -75244,6 +76033,52 @@
   },
   {
    "method": "POST",
+   "path": "/client-access/my-data/{section}/read",
+   "audience": "public",
+   "tag": "Clients of professionals",
+   "summary": "A copy of my own data as a client (private link)",
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page."
+    }
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "access_token": {
+      "maxLength": 80,
+      "minLength": 40,
+      "type": "string"
+     }
+    },
+    "required": [
+     "access_token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "digest": {
+      "type": "string"
+     },
+     "next_cursor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "rows": {
+      "items": {},
+      "type": "array"
+     },
+     "section": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/client-access/quotes/{id}/accept",
    "audience": "public",
    "tag": "Clients of professionals",
@@ -78276,6 +79111,7 @@
  "state_machines": {
   "accounting_exports": "READY\u003eACCEPTED,READY\u003eFAILED,FAILED\u003eACCEPTED",
   "approvals": "PENDING\u003eAPPROVED,PENDING\u003eDECLINED,PENDING\u003eSTALE,APPROVED\u003eSTALE",
+  "assistants": "INVITED\u003eACTIVE,INVITED\u003eDECLINED,INVITED\u003eENDED,INVITED\u003eEXPIRED,ACTIVE\u003eENDED,ACTIVE\u003eEXPIRED",
   "bid_partners": "INVITED\u003eACCEPTED,INVITED\u003eDECLINED,INVITED\u003eREMOVED,ACCEPTED\u003eREMOVED,ACCEPTED\u003eDECLINED",
   "bids": "DRAFT\u003eSUBMITTED,DRAFT\u003eWITHDRAWN,SUBMITTED\u003eDRAFT,SUBMITTED\u003eWITHDRAWN,WITHDRAWN\u003eDRAFT,SUBMITTED\u003eINADMISSIBLE,SUBMITTED\u003eREJECTED,SUBMITTED\u003eAWARDED",
   "bookings": "PROPOSED\u003eCONFIRMED,PROPOSED\u003eCANCELLED,CONFIRMED\u003eIN_PROGRESS,CONFIRMED\u003eCANCELLED,CONFIRMED\u003ePROPOSED,CONFIRMED\u003eNO_SHOW,CONFIRMED\u003eCOMPLETED,IN_PROGRESS\u003eCOMPLETED,IN_PROGRESS\u003eCANCELLED",
