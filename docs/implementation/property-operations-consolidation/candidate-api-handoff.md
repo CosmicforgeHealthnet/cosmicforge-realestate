@@ -2,11 +2,16 @@
 
 Use the [canonical API definition](../../../contracts/public/openapi/property-operations.v1.yaml) through the configured gateway. The [mobile permission index](screen-api-permission-index.csv) records actual client coverage separately. Its `REFERENCE_ONLY` designation does not authorize a call or attest that a client implements it.
 
+
+## Professional work and canonical sign-in
+
+The API also serves sign-in, set-up, step-up, identity linking, the lists of legal contexts and property references, and the whole of each origin's work with professionals. [Identity and authorization](identity-linking-and-authz-model.md) states the order of checks. [The frontend handoff](frontend-handoff.md) gives the sequence for a client. Migration 00009 must be applied before this version starts, and the API reports not ready without it.
+
 ## Selecting a property
 
 1. Use the current Property Operations session to select an authorized workspace with `POST /api/v1/property-operations/workspaces/{id}/switch`.
 2. With the resulting workspace token, get `/api/v1/property-operations/workspaces/{id}/properties`. Use a canonical property ID returned for that workspace. A matching name or street address gives no authority.
-3. Use the appropriate feature path below. All entries are `GET` only. The gateway signs the account, session and selected workspace. The service checks the live account session, linked source account, legal workspace, membership, property grant and source session. A source-backed grant also requires matching current verification evidence. The checked alias must resolve to exactly one property for the selected origin. For an imported grant, the current case must match its recorded authority reference, account, origin, legal workspace and original property alias. A reassigned alias or replaced authority reference invalidates that evidence for both the canonical list and the detail. A separately issued grant without imported title evidence still needs an active membership, an unexpired grant and the original source permission for feature reads.
+3. Use the appropriate feature path below. Every entry in this property-view section is `GET` only. The gateway signs the account, session and selected workspace. The service checks the live account session, linked source account, legal workspace, membership, property grant and source session. A source-backed grant also requires matching current verification evidence. The checked alias must resolve to exactly one property for the selected origin. For an imported grant, the current case must match its recorded authority reference, account, origin, legal workspace and original property alias. A reassigned alias or replaced authority reference invalidates that evidence for both the canonical list and the detail. A separately issued grant without imported title evidence still needs an active membership, an unexpired grant and the original source permission for feature reads.
 4. Verify `X-Canonical-Property-ID` equals the requested canonical ID on success. A source `id`, `property_id` or utility account ID in the body retains its original meaning. Never substitute it for the canonical path ID. Success responses carry `Cache-Control: no-store`. Discard state on a workspace change or loss of access.
 
 ## Renewing an imported grant

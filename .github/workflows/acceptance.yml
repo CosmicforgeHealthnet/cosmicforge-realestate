@@ -1,0 +1,39 @@
+name: Professional Services acceptance
+
+# Judges every requirement line by the five required workflows of the same
+# staging commit and keeps the answer as an artifact of that commit. Reads
+# only: it deploys, tags and changes nothing.
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  acceptance:
+    name: acceptance evidence of this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Wait for the required workflows and judge every requirement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/professional_services/acceptance.py "$GITHUB_SHA" "$RUNNER_TEMP/acceptance" --wait 180
+      - name: Show the answer
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/acceptance/acceptance.md" ]; then cat "$RUNNER_TEMP/acceptance/acceptance.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: professional-services-acceptance
+          path: ${{ runner.temp }}/acceptance
+          if-no-files-found: error

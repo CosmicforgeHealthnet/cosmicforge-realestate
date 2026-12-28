@@ -30,12 +30,12 @@ type API struct {
 }
 
 func Build(rt *domainkit.Runtime) domainkit.App {
-	return build(rt, nil)
+	return newAPI(rt, nil).app(rt)
 }
 
-func build(rt *domainkit.Runtime, originTokens *auth.Verifier) domainkit.App {
+func newAPI(rt *domainkit.Runtime, originTokens *auth.Verifier) API {
 	if rt.Accounts == nil {
-		return domainkit.App{}
+		return API{}
 	}
 	// The narrower generic registration and login do not meet the Owner MFA
 	// and recovery contract. The canonical routes use live session authority.
@@ -47,8 +47,14 @@ func build(rt *domainkit.Runtime, originTokens *auth.Verifier) domainkit.App {
 	}
 	store := authority.New(rt.Pool)
 	lifetime := originSessionLifetime(rt.Cfg.SessionTTL)
-	s := API{store: store, issuer: issuer, originTokens: originTokens, sessionLifetime: lifetime,
+	return API{store: store, issuer: issuer, originTokens: originTokens, sessionLifetime: lifetime,
 		sessions: sessions.NewManager(store, sessions.Config{MaxSessionLifetime: lifetime, Now: rt.Now})}
+}
+
+func (s API) app(rt *domainkit.Runtime) domainkit.App {
+	if s.store == nil {
+		return domainkit.App{}
+	}
 	return domainkit.App{Raw: func(r chi.Router) {
 		r.Route(Prefix, func(r chi.Router) {
 			r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(domainkit.MaxBody))

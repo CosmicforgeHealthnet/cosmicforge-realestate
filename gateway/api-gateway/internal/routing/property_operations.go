@@ -1,6 +1,10 @@
 package routing
 
-import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+import (
+	"strings"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
 
 const propertyOperationsPrefix = "/api/v1/property-operations/"
 
@@ -16,6 +20,23 @@ func propertyOperationsRoutes() []Route {
 		}
 		routes = append(routes, Route{
 			Name:   "property-operations-auth-" + action,
+			Prefix: propertyOperationsPrefix + "auth/" + action + "/", Exact: true,
+			Service: platform.PropertyOperationsService, Auth: mode, Category: CategoryAuthSensitive,
+			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},
+		})
+	}
+	// Sign-in and set-up carry credentials or a set-up token in the body. The
+	// service alone checks them with the identity that owns the password.
+	for action, mode := range map[string]AuthMode{
+		"register": AuthOptional, "login": AuthOptional, "mfa/send": AuthOptional, "mfa/verify": AuthOptional,
+		"setup/email/send": AuthOptional, "setup/email/confirm": AuthOptional,
+		"setup/mfa/start": AuthOptional, "setup/mfa/confirm": AuthOptional, "setup/complete": AuthOptional,
+		"password/forgot": AuthOptional, "password/reset": AuthOptional, "password/change": AuthRequired,
+		"step-up": AuthRequired, "step-up/challenge": AuthRequired,
+		"identities/login": AuthRequired, "identities/verify": AuthRequired, "invitations/accept": AuthOptional,
+	} {
+		routes = append(routes, Route{
+			Name:   "property-operations-auth-" + strings.ReplaceAll(action, "/", "-"),
 			Prefix: propertyOperationsPrefix + "auth/" + action + "/", Exact: true,
 			Service: platform.PropertyOperationsService, Auth: mode, Category: CategoryAuthSensitive,
 			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},

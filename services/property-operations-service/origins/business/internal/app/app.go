@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
@@ -23,6 +24,8 @@ type App struct {
 	// Professionals builds the router of the company's work with
 	// Professional Services, once the identity is enabled.
 	Professionals func(prefix string) http.Handler
+	// Accounts opens and closes the company sessions of canonical sign-in.
+	Accounts *businessauth.Service
 }
 
 // Bind never creates or closes a second database. NewRouter is installed

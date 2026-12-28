@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/legacyview"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
@@ -69,8 +71,8 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 	return enabled, cfg.Loader.Err()
 }
 
-func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 8)}}
+func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 9)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -144,7 +146,12 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool) (domainkit
 	mount := a.Raw
 	a.Raw = func(r chi.Router) {
 		mount(r)
+		mountProfessionalWork(r, rt, personal, legacyview.Personal, authority.Owner)
+		mountProfessionalWork(r, rt, enterprise, legacyview.Business, authority.Business)
 		mountFeatureViews(r, rt, personal, enterprise)
+		for _, api := range signIn {
+			mountSignIn(r, rt, api, personal, enterprise)
+		}
 		mountWorkspaceImport(r, rt, ownerCase, businessCase)
 		mountProfessionals(r, personal, "/api/v1/owner"+professionalWork)
 		mountProfessionals(r, enterprise, "/api/v1/business"+professionalWork)

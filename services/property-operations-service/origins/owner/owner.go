@@ -65,6 +65,15 @@ func (o *Origin) Professionals(prefix string) http.Handler {
 	return ownerHTTP.NewProfessionalRouter(ownerHTTP.Config{Service: o.app.Service, Verifier: o.app.Cfg.Identity.Verifier, Logger: o.app.Log}, prefix)
 }
 
+// CanonicalProfessionals serves the same work for a person whom the parent
+// authenticated in their personal workspace.
+func (o *Origin) CanonicalProfessionals(prefix string) func(w http.ResponseWriter, r *http.Request, account, session, organization ids.ID) {
+	h := o.Professionals(prefix)
+	return func(w http.ResponseWriter, r *http.Request, account, session, _ ids.ID) {
+		h.ServeHTTP(w, r.WithContext(ownerHTTP.WithCanonicalSession(r.Context(), account, session)))
+	}
+}
+
 // FinishProfessionalPayments is one run of the worker.
 func (o *Origin) FinishProfessionalPayments(ctx context.Context) error {
 	return o.app.Service.FinishProfessionalPayments(ctx)

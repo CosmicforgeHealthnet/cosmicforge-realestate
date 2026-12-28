@@ -3012,12 +3012,19 @@
         "PUT /api/v1/owner/properties/{property_id}/shortlet/rates",
         "PUT /api/v1/owner/properties/{property_id}/shortlet/settings",
         "PUT /api/v1/owner/tax-profile",
+        "GET /api/v1/property-operations/personal/professional-appointments",
+        "GET /api/v1/property-operations/personal/professional-appointments/{appointment_id}",
         "GET /api/v1/property-operations/personal/properties/{property_id}",
         "GET /api/v1/property-operations/personal/properties/{property_id}/assets",
         "GET /api/v1/property-operations/personal/properties/{property_id}/history",
         "GET /api/v1/property-operations/personal/properties/{property_id}/ownership",
         "GET /api/v1/property-operations/personal/properties/{property_id}/units",
-        "GET /api/v1/property-operations/personal/properties/{property_id}/utilities"
+        "GET /api/v1/property-operations/personal/properties/{property_id}/utilities",
+        "GET /api/v1/property-operations/personal/transactions/sales",
+        "GET /api/v1/property-operations/personal/transactions/sales/{sale_id}",
+        "PATCH /api/v1/property-operations/personal/professional-appointments/{appointment_id}",
+        "POST /api/v1/property-operations/personal/professional-appointments",
+        "POST /api/v1/property-operations/personal/transactions/sales/{sale_id}/data-room"
       ],
       "entity_map": [],
       "migration_transform": null,
@@ -3042,7 +3049,7 @@
         "generated": {
           "target_module": "5ffda67d7c63108b04d9f1f7d8001e803dc7b9075403bdea1bf2a70faf0b1994",
           "legacy_operations": "4a425d9eb30de810b86b930d96ede00e4b70dc427e873662827e800582173e0a",
-          "target_operations": "980937b063b17e25c2fc00b4e03aa9e753ed3b2f2b428cf49ba218ada1796759",
+          "target_operations": "795424f3c4a5bef4226a02c16e8b3eb4ff3f6167c3184917499ea3a95fbc4358",
           "authorization": "c54dd249aeee0faff80cc2f464562317578a4d527fe647e4b88cbdd0fd7828df"
         }
       }
@@ -4882,7 +4889,8 @@
       "target_operations": [
         "GET /api/v1/owner/commercial-lois",
         "GET /api/v1/owner/transactions/sales",
-        "POST /api/v1/owner/transactions/sales"
+        "POST /api/v1/owner/transactions/sales",
+        "GET /api/v1/property-operations/personal/transactions/sales"
       ],
       "entity_map": [
         "property_operations_db.po_owner.agreements",
@@ -4928,7 +4936,7 @@
           "entity_map": "7faf12e4549c6b80ca704c3b2ef7e419f6e4956fce0f2b5e0294d9b78edcf323",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "59dc0970d02c0f4d5d5c06839739f1f291f0f175bc865a7fb34b46d80b6891d7",
-          "target_operations": "59dc0970d02c0f4d5d5c06839739f1f291f0f175bc865a7fb34b46d80b6891d7",
+          "target_operations": "b7302cf559c730eae32074335662f2bedd64bc82e99c2a26f1d4cb644d0b2ec4",
           "authorization": "3e92bceeb9d8d455d13caad6fc648dadcb617431daa4c30590dc586f04d0be23",
           "consumer_impact": "e46bf7e651031121b533817f310e08425a4e7d2f80d345eb9a1b7df42a4e540c",
           "positive_tests": "c954a2b25364e19600e0cd0ce9e6340be67850137ce41ccd0a4ddc592b2b43cb",
@@ -4955,7 +4963,8 @@
         "GET /api/v1/owner/properties/{property_id}/land-terms",
         "GET /api/v1/owner/transactions/sales",
         "POST /api/v1/owner/transactions/sales",
-        "PUT /api/v1/owner/properties/{property_id}/land-terms"
+        "PUT /api/v1/owner/properties/{property_id}/land-terms",
+        "GET /api/v1/property-operations/personal/transactions/sales"
       ],
       "entity_map": [
         "property_operations_db.po_owner.closing_milestones",
@@ -5013,7 +5022,7 @@
           "entity_map": "29ea4d3844f6bacb5f15242bfb584cf7c922b3dfb3cdb50cadccc3ace9f27b71",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "bbdfbf1a3ce63c933860078d1664b7dfce8242157ca4d545fd3bf23210c11d92",
-          "target_operations": "bbdfbf1a3ce63c933860078d1664b7dfce8242157ca4d545fd3bf23210c11d92",
+          "target_operations": "2b506733182956820677e4ab1c264d74d14cc3c34d25f62a3f39623aabe87165",
           "authorization": "3e92bceeb9d8d455d13caad6fc648dadcb617431daa4c30590dc586f04d0be23",
           "consumer_impact": "e46bf7e651031121b533817f310e08425a4e7d2f80d345eb9a1b7df42a4e540c",
           "positive_tests": "cff8f551b39236d0a4cd02a0fa0ca683719c6c0c29773a4c00c9c7357f141dd7",
@@ -5037,7 +5046,8 @@
       ],
       "target_operations": [
         "GET /api/v1/owner/transactions/sales",
-        "POST /api/v1/owner/transactions/sales"
+        "POST /api/v1/owner/transactions/sales",
+        "GET /api/v1/property-operations/personal/transactions/sales"
       ],
       "entity_map": [
         "property_operations_db.po_owner.closing_milestones",
@@ -5109,7 +5119,7 @@
           "entity_map": "8aa304847c3fbc9ebdf3414181a1a681073829a0d1e23aaa949a1427eb5993f4",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "94393e04e94cd68350dd3eb93f9fd23c7d56c061e437360a1cf91aa75660c858",
-          "target_operations": "94393e04e94cd68350dd3eb93f9fd23c7d56c061e437360a1cf91aa75660c858",
+          "target_operations": "a296c9de99359d3c11a645f87a077bc2716a6b119a1b7e7b870241bae8db91d9",
           "authorization": "3e92bceeb9d8d455d13caad6fc648dadcb617431daa4c30590dc586f04d0be23",
           "consumer_impact": "e46bf7e651031121b533817f310e08425a4e7d2f80d345eb9a1b7df42a4e540c",
           "positive_tests": "a056e5775523414c91a4465f800b4e8dbb356d4bef4123976acff2a0a02f0cd1",
@@ -5401,7 +5411,9 @@
       ],
       "target_operations": [
         "GET /api/v1/owner/professional-appointments",
-        "POST /api/v1/owner/professional-appointments"
+        "POST /api/v1/owner/professional-appointments",
+        "GET /api/v1/property-operations/personal/professional-appointments",
+        "POST /api/v1/property-operations/personal/professional-appointments"
       ],
       "entity_map": [
         "property_operations_db.po_owner.data_room_grants",
@@ -5471,7 +5483,7 @@
           "entity_map": "b21a0d4eb697fd6610ec94a6b958922bbad23090ee34499cfc57d288cfc9abb9",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "347ca8cf65d132faae0cc4bc1769c3ac4fe8e071e7f9591b3600483d2729ca68",
-          "target_operations": "347ca8cf65d132faae0cc4bc1769c3ac4fe8e071e7f9591b3600483d2729ca68",
+          "target_operations": "63cffb71ee1ea09adcf251aa768fca45d32930b55dc132731e16c4cc28384f26",
           "authorization": "3e92bceeb9d8d455d13caad6fc648dadcb617431daa4c30590dc586f04d0be23",
           "consumer_impact": "875230e38e338d4ea8d6e6645cb236cc2365909b46871ffd2fc1a95f1874ca73",
           "positive_tests": "f280ea84ac91158d159f4d745837ef7e3816240d34cb80f0cf68dedd94ff66ee",
@@ -5993,7 +6005,9 @@
         "GET /api/v1/business/staff",
         "POST /api/v1/business/approvals",
         "POST /api/v1/business/roles",
-        "POST /api/v1/business/staff"
+        "POST /api/v1/business/staff",
+        "GET /api/v1/property-operations/business/approvals",
+        "POST /api/v1/property-operations/business/approvals"
       ],
       "entity_map": [
         "property_operations_db.po_business.business_accounts",
@@ -6055,7 +6069,7 @@
           "entity_map": "d10e7f624d3b0a66f338f3161a5ae666931c4e93771f3badad6f903d747937b2",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "cd5bcccf72fa92edc44d6e89af7bbbf41285675ca5692974616cfe65eccdbacd",
-          "target_operations": "cd5bcccf72fa92edc44d6e89af7bbbf41285675ca5692974616cfe65eccdbacd",
+          "target_operations": "9abafe10faf4190405af9ecefd9e835b009a9a1e649ec2f9095d4c648a687472",
           "authorization": "82580b101eef7482937d8a6d24e26e8503422c9929f31506572104e1a2734f13",
           "consumer_impact": "497598b4c13202c53ef79145c48e785723708e5732324a59f446c35621523204",
           "positive_tests": "6e7bcca36e3e9b0007876a7dcd7ae2c929c7548c0a9bb19985b10d994ae82132",
@@ -7587,7 +7601,9 @@
         "POST /api/v1/business/branches",
         "POST /api/v1/business/departments",
         "POST /api/v1/business/roles",
-        "POST /api/v1/business/staff"
+        "POST /api/v1/business/staff",
+        "GET /api/v1/property-operations/business/approvals",
+        "POST /api/v1/property-operations/business/approvals"
       ],
       "entity_map": [
         "property_operations_db.po_business.approval_policies",
@@ -7663,7 +7679,7 @@
           "entity_map": "1e66636332300e6f8810d9efca228c74f219525ff443a827cef894495680ef24",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "5f092eb1f995c64932ada6cda80b300a3d52a25d0dd4964408503ea3db2509c7",
-          "target_operations": "5f092eb1f995c64932ada6cda80b300a3d52a25d0dd4964408503ea3db2509c7",
+          "target_operations": "3d3b904f81f99acea89c2d10a1798375509e5c2f14bf47413df65b7c63f727ef",
           "authorization": "64f8d0c3fbf84f91265484cee58cc8c14c56761f60361149582b8dcb7f11d2bb",
           "consumer_impact": "132bf5470712916afe93d1d3967e22dec322e51723837fe0b3039f89b78afec4",
           "positive_tests": "a545ca93f6f9c560316b5157a1927ecf779e2096aecd4fc5c6d31e0c5faa58cf",
@@ -7695,7 +7711,9 @@
         "GET /api/v1/business/payout-destinations",
         "POST /api/v1/business/approval-policies",
         "POST /api/v1/business/budgets",
-        "POST /api/v1/business/payout-destinations"
+        "POST /api/v1/business/payout-destinations",
+        "GET /api/v1/property-operations/business/approval-policies",
+        "POST /api/v1/property-operations/business/approval-policies"
       ],
       "entity_map": [
         "property_operations_db.po_business.budgets",
@@ -7755,7 +7773,7 @@
           "entity_map": "15a21d7763e858f10c738efe52387702f2ed2a61b5286d9ff01c68a0e95cb02a",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "9cf98f310bd314b71bc6091e552acd83a65762c17d0e7b9739a5491b630aafaa",
-          "target_operations": "9cf98f310bd314b71bc6091e552acd83a65762c17d0e7b9739a5491b630aafaa",
+          "target_operations": "b4d4464dc5a4dc74360d78ea9e18a5925cfa99921a2ae540f2621dc12a27bb47",
           "authorization": "8ab401785ada168a5c5ccea5ca0d0e2daa9eadbffcb46d1d910f3ae290783e78",
           "consumer_impact": "6180ff9505763f9a951fd8c1afcbca5fbada51ee206f654ca2572803421e4eb3",
           "positive_tests": "59a0735704d5a5cb39a35fe3ec5c2457f21b47f5a0d4d485e49b73ae600f90da",
@@ -8258,7 +8276,9 @@
       ],
       "target_operations": [
         "GET /api/v1/business/data-rooms",
-        "POST /api/v1/business/data-rooms"
+        "POST /api/v1/business/data-rooms",
+        "GET /api/v1/property-operations/business/data-rooms",
+        "POST /api/v1/property-operations/business/data-rooms"
       ],
       "entity_map": [
         "property_operations_db.po_business.closing_milestones",
@@ -8300,7 +8320,7 @@
           "entity_map": "4db165d83dcc11e182c84e6ae27e1c1568513c2667819a4e90a8748702c24963",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "36aed0cafa5905b24f93129c30513d1a539740a0153a7cda136c7264342b3011",
-          "target_operations": "36aed0cafa5905b24f93129c30513d1a539740a0153a7cda136c7264342b3011",
+          "target_operations": "a9394ba8534ab63cdc22a42bbefa2b9ee09c94f37164d6f65d9a37e9cda0cdce",
           "authorization": "3fcc31ec40365b9dddc428e9e4b5dfc3692fcb95ddb4eee2dc08cd791a04ce57",
           "consumer_impact": "391a900a09af3c3e18bdc38ec5be4e04f1c3f5898f38934afc86e7c43db331a2"
         }
@@ -8972,7 +8992,11 @@
         "GET /api/v1/business/data-rooms",
         "GET /api/v1/business/professional-appointments",
         "POST /api/v1/business/data-rooms",
-        "POST /api/v1/business/professional-appointments"
+        "POST /api/v1/business/professional-appointments",
+        "GET /api/v1/property-operations/business/data-rooms",
+        "GET /api/v1/property-operations/business/professional-appointments",
+        "POST /api/v1/property-operations/business/data-rooms",
+        "POST /api/v1/property-operations/business/professional-appointments"
       ],
       "entity_map": [
         "property_operations_db.po_business.data_room_grants",
@@ -9036,7 +9060,7 @@
           "entity_map": "ba3d0d1b59aae049191b5392f07f61b9282252200a0139b66cadc49d8d812246",
           "migration_transform": "0c1906a7ed37c6d28edf507b1a1f9cae1a9ba9b4f90f2d2990f0a841a45b173e",
           "legacy_operations": "f8ccfdf4e974b188096e209f113305f5fb2bce0d554985f770f9d2156346c1de",
-          "target_operations": "f8ccfdf4e974b188096e209f113305f5fb2bce0d554985f770f9d2156346c1de",
+          "target_operations": "4e5043a54641d8ab016137f1d0736c622d692ca60a2fdc1d3774178f032f212d",
           "authorization": "964ed19e3c453ae64a0b6eb78f53c058dd14a3e534a898dfd6dcd32b3701c673",
           "consumer_impact": "79f1f1b93220f63789416349d24678ae71d6f50e5e71ce4cab67a089010533e0",
           "positive_tests": "fad7552d286108ee2d6e6fda060da1007557da42e20db00642c657747316733c",

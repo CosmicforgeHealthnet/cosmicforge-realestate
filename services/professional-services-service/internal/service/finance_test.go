@@ -473,6 +473,19 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 	if m["expected_soon_minor"] != 0.0 {
 		t.Fatalf("paid money is still expected: %v", m)
 	}
+	if m["expense_minor"] != 90000.0 || m["overhead_minor"] != 0.0 || m["margin_estimate_minor"] != 400000.0 {
+		t.Fatalf("margin before overhead: %v", m)
+	}
+	// Rent belongs to no mandate; it lowers the margin once it is approved.
+	rent := lead.ok("POST", "/work-entries", obj{"kind": "EXPENSE", "done_on": w.day(0), "description": "Office rent", "category": "RENT", "amount_minor": 150000, "currency": "NGN", "media_id": ids.New()})["id"].(string)
+	lead.ok("POST", "/work-entries/"+rent+"/submit", nil)
+	if m := figures(-30, 1)["money"].([]any)[0].(map[string]any); m["overhead_minor"] != 0.0 {
+		t.Fatalf("an unapproved cost counts: %v", m)
+	}
+	money.ok("POST", "/work-entries/"+rent+"/decide", obj{"version": 2, "approve": true})
+	if m := figures(-30, 1)["money"].([]any)[0].(map[string]any); m["expense_minor"] != 240000.0 || m["overhead_minor"] != 150000.0 || m["margin_estimate_minor"] != 250000.0 {
+		t.Fatalf("margin after overhead: %v", m)
+	}
 	// Utilisation: a corrected entry counts once, and five days of leave
 	// take five days off the 40 weekly hours.
 	usage := func(from, to int) string {
@@ -488,9 +501,9 @@ func TestPS21FirmCRMERPAndIsolation(t *testing.T) {
 	}
 	span := map[string]any{"from": w.day(-1), "to": w.day(1)}
 	lead.refused(422, "ACCOUNT_CODE_MISSING", "POST", "/accounting/exports", span)
-	lead.ok("PUT", "/accounting/codes", map[string]any{"codes": map[string]string{"FEES": "4000", "RECHARGED_EXPENSES": "4100", "SEARCH_FEES": "6100"}})
+	lead.ok("PUT", "/accounting/codes", map[string]any{"codes": map[string]string{"FEES": "4000", "RECHARGED_EXPENSES": "4100", "SEARCH_FEES": "6100", "RENT": "6200"}})
 	ex := lead.ok("POST", "/accounting/exports", span)
-	if again := lead.ok("POST", "/accounting/exports", span); again["id"] != ex["id"] || len(ex["content"].([]any)) != 3 {
+	if again := lead.ok("POST", "/accounting/exports", span); again["id"] != ex["id"] || len(ex["content"].([]any)) != 4 {
 		t.Fatalf("export %v", ex)
 	}
 	lead.ok("POST", "/accounting/exports/"+ex["id"].(string)+"/result", map[string]any{"accepted": false, "detail": "Period closed"})

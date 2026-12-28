@@ -21,8 +21,12 @@ type Money struct {
 	RefundedMinor     int64  `json:"refunded_minor"`
 	OutstandingMinor  int64  `json:"outstanding_minor"`
 	OverdueMinor      int64  `json:"overdue_minor"`
+	Overdue30Minor    int64  `json:"overdue_over_30_minor"`
+	Overdue90Minor    int64  `json:"overdue_over_90_minor"`
 	UnbilledMinor     int64  `json:"unbilled_minor"`
 	ExpenseMinor      int64  `json:"expense_minor"`
+	OverheadMinor     int64  `json:"overhead_minor"`
+	MarginMinor       int64  `json:"margin_estimate_minor"`
 	ExpectedSoonMinor int64  `json:"expected_soon_minor"`
 }
 
@@ -63,7 +67,7 @@ func period(from, to string) (a, b time.Time, err error) {
 }
 
 func (m *Module) figures(c *core.C) (Figures, error) {
-	f := Figures{From: c.Query("from"), To: c.Query("to"), Money: []Money{}, People: []Person{}, Sources: []string{"Invoices and credit notes issued here", "Collected, refunded amounts: read back from Payment", "External amounts: confirmed records of payments made elsewhere", "Expected soon: unpaid charges due within 30 days; it is not income", "Capacity: weekly hours of each membership less approved leave"}}
+	f := Figures{From: c.Query("from"), To: c.Query("to"), Money: []Money{}, People: []Person{}, Sources: []string{"Invoices and credit notes issued here", "Collected, refunded amounts: read back from Payment", "External amounts: confirmed records of payments made elsewhere", "Expected soon: unpaid charges due within 30 days; it is not income", "Overhead: approved expenses without a mandate; it is part of the expenses", "Margin estimate: invoiced less credited amounts and approved expenses, before taxes and pay", "Capacity: weekly hours of each membership less approved leave"}}
 	from, to, err := period(f.From, f.To)
 	if err != nil {
 		return f, err
@@ -80,10 +84,20 @@ func (m *Module) figures(c *core.C) (Figures, error) {
 		return f, err
 	}
 	if f.Money, err = core.All[Money](c, `(WITH x AS (
- SELECT currency,sum(total_minor) a,sum(credited_minor) b,0::numeric d,0::numeric e,0::numeric f,0::numeric g,0::numeric h,0::numeric i,0::numeric j,0::numeric k FROM invoices WHERE workspace_id=$1 AND issued_at>=$2 AND issued_at<$3 AND state<>'VOID' GROUP BY currency
- UNION ALL SELECT currency,0,0,coalesce(sum(amount_minor) FILTER (WHERE state='PAID' AND updated_at>=$2),0),coalesce(sum(amount_minor) FILTER (WHERE state='PAID_EXTERNAL'),0),coalesce(sum(refunded_minor),0),coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED','COLLECTING','UNKNOWN','DECLINED')),0),coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on<($4::timestamptz)::date),0),0,0,coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on BETWEEN ($4::timestamptz)::date AND ($4::timestamptz)::date+30),0) FROM charges WHERE workspace_id=$1 GROUP BY currency
- UNION ALL SELECT currency,0,0,0,0,0,0,0,coalesce(sum(amount_minor) FILTER (WHERE billable AND state='APPROVED'),0),coalesce(sum(amount_minor) FILTER (WHERE kind='EXPENSE' AND state IN ('APPROVED','LOCKED') AND done_on>=$2 AND done_on<$3),0),0 FROM work_entries WHERE workspace_id=$1 GROUP BY currency)
- SELECT currency,sum(a)::bigint invoiced_minor,sum(b)::bigint credited_minor,sum(d)::bigint collected_minor,sum(e)::bigint external_minor,sum(f)::bigint refunded_minor,sum(g)::bigint outstanding_minor,sum(h)::bigint overdue_minor,sum(i)::bigint unbilled_minor,sum(j)::bigint expense_minor,sum(k)::bigint expected_soon_minor FROM x GROUP BY currency) z ORDER BY currency`, c.P.Workspace, from, end, c.Now()); err != nil {
+ SELECT currency,sum(total_minor) invoiced,sum(credited_minor) credited,0::numeric collected,0::numeric external,0::numeric refunded,0::numeric outstanding,0::numeric late,0::numeric late30,0::numeric late90,0::numeric unbilled,0::numeric expense,0::numeric overhead,0::numeric soon
+  FROM invoices WHERE workspace_id=$1 AND issued_at>=$2 AND issued_at<$3 AND state<>'VOID' GROUP BY currency
+ UNION ALL SELECT currency,0,0,coalesce(sum(amount_minor) FILTER (WHERE state='PAID' AND updated_at>=$2),0),coalesce(sum(amount_minor) FILTER (WHERE state='PAID_EXTERNAL'),0),coalesce(sum(refunded_minor),0),
+  coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED','COLLECTING','UNKNOWN','DECLINED')),0),
+  coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on<($4::timestamptz)::date),0),
+  coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on<($4::timestamptz)::date-30),0),
+  coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on<($4::timestamptz)::date-90),0),
+  0,0,0,coalesce(sum(amount_minor) FILTER (WHERE state IN ('PROPOSED','APPROVED') AND due_on BETWEEN ($4::timestamptz)::date AND ($4::timestamptz)::date+30),0) FROM charges WHERE workspace_id=$1 GROUP BY currency
+ UNION ALL SELECT currency,0,0,0,0,0,0,0,0,0,coalesce(sum(amount_minor) FILTER (WHERE billable AND state='APPROVED'),0),
+  coalesce(sum(amount_minor) FILTER (WHERE kind='EXPENSE' AND state IN ('APPROVED','LOCKED') AND done_on>=$2 AND done_on<$3),0),
+  coalesce(sum(amount_minor) FILTER (WHERE kind='EXPENSE' AND mandate_id IS NULL AND state IN ('APPROVED','LOCKED') AND done_on>=$2 AND done_on<$3),0),0 FROM work_entries WHERE workspace_id=$1 GROUP BY currency)
+ SELECT currency,sum(invoiced)::bigint invoiced_minor,sum(credited)::bigint credited_minor,sum(collected)::bigint collected_minor,sum(external)::bigint external_minor,sum(refunded)::bigint refunded_minor,sum(outstanding)::bigint outstanding_minor,
+  sum(late)::bigint overdue_minor,sum(late30)::bigint overdue_over_30_minor,sum(late90)::bigint overdue_over_90_minor,sum(unbilled)::bigint unbilled_minor,sum(expense)::bigint expense_minor,sum(overhead)::bigint overhead_minor,
+  sum(invoiced-credited-expense)::bigint margin_estimate_minor,sum(soon)::bigint expected_soon_minor FROM x GROUP BY currency) z ORDER BY currency`, c.P.Workspace, from, end, c.Now()); err != nil {
 		return f, err
 	}
 	f.People, err = core.All[Person](c, `(SELECT w.account_id,

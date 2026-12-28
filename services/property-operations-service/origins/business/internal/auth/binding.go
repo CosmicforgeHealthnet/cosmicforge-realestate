@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+	"github.com/jackc/pgx/v5"
 )
 
 type bindingKey struct{}
@@ -19,6 +21,7 @@ type binding struct {
 	caller                serviceauth.Principal
 	method, path, header  string
 	account, session, org ids.ID
+	signIn                bool
 }
 
 // BindGateway and BindInternal are available only inside the Business origin.
@@ -32,6 +35,19 @@ func BindGateway(r *http.Request, account, session, org ids.ID) (context.Context
 		return nil, false
 	}
 	b := binding{caller: p, method: r.Method, path: r.URL.Path, header: serviceauth.HeaderServiceAuthorization, account: account, session: session, org: org}
+	return context.WithValue(r.Context(), bindingKey{}, b), true
+}
+
+// BindSignIn carries canonical sign-in and account set-up to this origin's own
+// account routes. The session is empty until the person has proven a password;
+// it needs no company, and it reaches none of the company routes.
+func BindSignIn(r *http.Request, account, session ids.ID) (context.Context, bool) {
+	p, ok := serviceauth.PrincipalFrom(r.Context())
+	if !ok || p.Service != platform.APIGateway || account.IsZero() != session.IsZero() ||
+		!account.IsZero() && (account.ValidateV7() != nil || session.ValidateV7() != nil) {
+		return nil, false
+	}
+	b := binding{caller: p, method: r.Method, path: r.URL.Path, header: serviceauth.HeaderServiceAuthorization, account: account, session: session, signIn: true}
 	return context.WithValue(r.Context(), bindingKey{}, b), true
 }
 
@@ -56,7 +72,7 @@ func InternalBinding(ctx context.Context) bool {
 // the canonical actor bridge. Network requests cannot set this marker.
 func GatewayBinding(ctx context.Context) bool {
 	b, ok := ctx.Value(bindingKey{}).(binding)
-	return ok && b.header == serviceauth.HeaderServiceAuthorization
+	return ok && b.header == serviceauth.HeaderServiceAuthorization && !b.signIn
 }
 
 func AuthenticateService(v *serviceauth.Verifier, header string) func(http.Handler) http.Handler {
@@ -74,6 +90,11 @@ func AuthenticateService(v *serviceauth.Verifier, header string) func(http.Handl
 				return
 			}
 			ctx := requestcontext.WithCallingService(r.Context(), string(p.Service))
+			if b.signIn {
+				// A canonical actor or workspace has no meaning to this origin.
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
 			if p.Delegation.HasActor() {
 				ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(p.Delegation.ActorDomain), ID: p.Delegation.ActorID})
 			}
@@ -92,6 +113,10 @@ func (h *Handler) canonicalActor(w http.ResponseWriter, r *http.Request, next ht
 	}
 	if b.header != serviceauth.HeaderServiceAuthorization {
 		httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+		return true
+	}
+	if b.signIn {
+		h.signInActor(w, r, next, b)
 		return true
 	}
 	var live bool
@@ -121,4 +146,32 @@ func (h *Handler) canonicalActor(w http.ResponseWriter, r *http.Request, next ht
 	ctx = requestcontext.WithOrganization(ctx, actor.OrganizationID)
 	next.ServeHTTP(w, r.WithContext(ctx))
 	return true
+}
+
+// signInActor admits the person's own account session, whatever company it is
+// for, so that they can finish set-up or confirm their second factor.
+func (h *Handler) signInActor(w http.ResponseWriter, r *http.Request, next http.Handler, b binding) {
+	if b.account.IsZero() {
+		httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+		return
+	}
+	var org *ids.ID
+	err := h.Service.Pool.QueryRow(r.Context(), `SELECT s.organisation_id FROM business_sessions s JOIN business_accounts a ON a.id=s.account_id
+        WHERE s.account_id=$1 AND s.id=$2 AND a.status='ACTIVE' AND s.revoked_at IS NULL AND s.expires_at>statement_timestamp()`, b.account, b.session).Scan(&org)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, apperrors.Internal(err))
+		return
+	}
+	actor := sharedauth.Principal{Domain: platform.DomainBusinessOperations, Issuer: string(platform.BusinessOperationsService), ActorID: b.account, SessionID: b.session}
+	if org != nil {
+		actor.OrganizationID = *org
+	}
+	ctx := context.WithValue(r.Context(), principalKey{}, actor)
+	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(actor.Domain), ID: actor.ActorID})
+	ctx = requestcontext.WithOrganization(ctx, actor.OrganizationID)
+	next.ServeHTTP(w, r.WithContext(ctx))
 }

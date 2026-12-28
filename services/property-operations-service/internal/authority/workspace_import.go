@@ -16,6 +16,9 @@ type WorkspaceCandidate struct {
 	Kind, Role, Name                                  string
 }
 
+// ErrChooseCompany means that the session covers several companies.
+var ErrChooseCompany = errors.New("select one of the account's companies")
+
 type rowQuery interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
@@ -29,11 +32,16 @@ const provenOrigins = `
 
 // WorkspaceCandidate derives the caller and verification case from the
 // verified origin session. No account, title, role or case is user-supplied.
-func (s *Store) WorkspaceCandidate(ctx context.Context, session Session, origin Origin) (WorkspaceCandidate, error) {
-	return workspaceCandidate(ctx, s.pool, session, origin)
+// A person who belongs to several companies names the one they mean.
+func (s *Store) WorkspaceCandidate(ctx context.Context, session Session, origin Origin, organization ...ids.ID) (WorkspaceCandidate, error) {
+	var company ids.ID
+	if len(organization) > 0 {
+		company = organization[0]
+	}
+	return workspaceCandidate(ctx, s.pool, session, origin, company)
 }
 
-func workspaceCandidate(ctx context.Context, q rowQuery, session Session, origin Origin) (WorkspaceCandidate, error) {
+func workspaceCandidate(ctx context.Context, q rowQuery, session Session, origin Origin, company ids.ID) (WorkspaceCandidate, error) {
 	c := WorkspaceCandidate{Origin: origin}
 	var query string
 	switch origin {
@@ -45,20 +53,21 @@ func workspaceCandidate(ctx context.Context, q rowQuery, session Session, origin
    JOIN po_owner.verification_links v ON v.account_id=a.account_id
    WHERE v.status='VERIFIED' AND v.verification_type='IDENTITY' AND v.subject_type='USER'
       AND v.subject_id=a.account_id AND v.decided_at IS NOT NULL AND a.status='ACTIVE'
-      AND (v.expires_at IS NULL OR v.expires_at>statement_timestamp())
+      AND (v.expires_at IS NULL OR v.expires_at>statement_timestamp()) AND $4::uuid IS NULL
    ORDER BY v.decided_at DESC,v.verification_id LIMIT 1`
 	case Business:
 		c.Kind = "BUSINESS"
 		query = `
    SELECT b.source_account_id,o.name,v.case_id,o.id,m.id,
-      CASE WHEN o.representative_account_id=m.account_id THEN 'REPRESENTATIVE' ELSE 'STAFF' END
+      CASE WHEN o.representative_account_id=m.account_id THEN 'REPRESENTATIVE' ELSE 'STAFF' END,count(*) OVER()
    FROM bindings b JOIN po_business.organisations o ON o.id=b.source_workspace_id
    JOIN po_business.verification_links v ON v.organisation_id=o.id AND v.purpose='KYB'
    JOIN po_business.staff_memberships m ON m.organisation_id=o.id AND m.account_id=b.source_account_id
    JOIN po_business.role_templates r ON r.id=m.role_id AND r.organisation_id=o.id
    WHERE o.state='ACTIVE' AND m.status='ACTIVE' AND r.active
      AND m.effective_at<=statement_timestamp() AND (m.expires_at IS NULL OR m.expires_at>statement_timestamp())
-     AND v.provider_status='VERIFIED' AND (v.expires_at IS NULL OR v.expires_at>statement_timestamp())`
+     AND v.provider_status='VERIFIED' AND (v.expires_at IS NULL OR v.expires_at>statement_timestamp())
+     AND ($4::uuid IS NULL OR o.id=$4) LIMIT 1`
 	default:
 		return c, ErrUnavailable
 	}
@@ -66,14 +75,18 @@ func workspaceCandidate(ctx context.Context, q rowQuery, session Session, origin
    SELECT b.* FROM candidates b JOIN property_operations.account_origins a ON a.origin=$3 AND a.source_account_id=b.source_account_id
    WHERE a.account_id=$1 AND a.state='LINKED' AND EXISTS (`+liveSession+`)
     AND property_operations.source_session_expiry($3,b.source_account_id,b.source_session_id,b.source_workspace_id,false)>statement_timestamp()
- )`+query, session.AccountID, session.SessionID, origin)
+ )`+query, session.AccountID, session.SessionID, origin, optionalID(company))
+	var companies int64
 	dest := []any{&c.SourceAccount, &c.Name, &c.Verification}
 	if origin == Business {
-		dest = append(dest, &c.Organization, &c.Member, &c.Role)
+		dest = append(dest, &c.Organization, &c.Member, &c.Role, &companies)
 	}
 	err := row.Scan(dest...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrUnavailable
+	}
+	if err == nil && companies > 1 {
+		return WorkspaceCandidate{}, ErrChooseCompany
 	}
 	return c, err
 }
@@ -91,7 +104,7 @@ func (s *Store) ImportWorkspace(ctx context.Context, session Session, expected W
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "po-workspace:"+key.String()); err != nil {
 			return err
 		}
-		current, err := workspaceCandidate(ctx, tx, session, expected.Origin)
+		current, err := workspaceCandidate(ctx, tx, session, expected.Origin, expected.Organization)
 		if err != nil {
 			return err
 		}

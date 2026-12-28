@@ -28,6 +28,7 @@ sections = load(MAP / "sections.json")
 requirements = load(MAP / "requirements.json")
 catalogue = load(DOCS / "database-catalogue.json")
 results = load(DOCS / "test-results.json") if (DOCS / "test-results.json").exists() else {"commit": None, "suites": {}}
+ci = load(DOCS / "ci-results.json") if (DOCS / "ci-results.json").exists() else {"problems": ["not run"]}
 WHERE = {"SEC": ["PS-02", "PS-04"], "DATA": ["PS-05", "PS-19"], "API": ["PS-32"], "FLOW": ["PS-04", "PS-14", "PS-16"], "MIG": ["PS-02"], "DOC": [], "CERT": [], "REL": ["PS-32"]}
 WORK = {"INT-00": ["PS-32"], "INT-01": ["PS-04", "PS-14", "PS-25"], "INT-02": ["PS-04"], "INT-03": ["PS-24"], "INT-04": ["PS-03"], "INT-05": ["PS-16"], "INT-06": ["PS-02"], "INT-07": ["PS-05", "PS-22"], "INT-08": ["PS-18"],
         "INT-09": ["PS-17", "PS-19"], "INT-10": ["PS-18"], "INT-11": ["PS-26"], "INT-12": ["PS-32"]}
@@ -95,11 +96,11 @@ def traceability():
         kind = kind if kind in ("BLOCKER", "EQUIVALENT", "EXTERNAL", "CI") else ""
         if kind == "BLOCKER":
             status = "INTERNAL_BLOCKER_REMAINS"
-        elif kind == "CI" or set(ran.values()) != {"pass"}:
+        elif kind == "CI" and ci["problems"] or set(ran.values()) != {"pass"}:
             status = "IN_PROGRESS"
         else:
             status = "EQUIVALENT_IMPLEMENTATION_VERIFIED" if kind == "EQUIVALENT" else "PASS_VERIFIED"
-        out.append({"id": key, "requirement": requirements[key], "status": status, "external": "EXTERNAL_ACTIVATION_PENDING" if kind == "EXTERNAL" else None, "note": text.strip() if kind else note, "areas": where,
+        out.append({"id": key, "requirement": requirements[key], "status": status, "external": "EXTERNAL_ACTIVATION_PENDING" if kind == "EXTERNAL" else None, "note": text.strip() if kind else note, "workflows": kind == "CI", "areas": where,
                     "contract_terms": terms, "operations": [f"{o['method']} {o['path']}" for o in operations], "permissions": sorted({o["permission"] for o in operations if o.get("permission")}),
                     "tables": sorted({t for a in where for t in sections[a]["tables"]}), "code": [f"services/professional-services-service/internal/{c}" for c in sorted({c for a in where for c in sections[a]["code"]})],
                     "source_services": sorted({s for a in where for s in sections[a]["sources"]}), "tests": [{"name": t, "result": ran[t], "at": [f"{f}:{n}" for f, n, _ in found[t]]} for t in tests]})
@@ -148,7 +149,14 @@ def certification():
     verdict = "INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING" if done else "INTERNAL_BLOCKER_REMAINS"
     final = [HEAD, "# Final acceptance\n", f"**{verdict}**\n", f"Evidence was recorded at commit `{results['commit']}`.\n", "| Status | Requirements |", "|---|---:|", *[f"| {k} | {v} |" for k, v in sorted(count.items())], "", "## Open\n",
              *([f"- **{r['id']}** ({r['status']}): {r['note'] or r['requirement']}" for r in open_] or ["Nothing inside this repository."]), "", prose("acceptance.md")]
-    return {"TEST_AND_CERTIFICATION_REPORT.md": "\n".join(text) + "\n", "FINAL_ACCEPTANCE.md": "\n".join(final)}
+    if "commit" in ci:
+        w = ["## Staging workflows\n", f"Commit `{ci['commit']}` of `staging`. The workflow *Professional Services acceptance* repeats this\njudgement for every later staging commit and keeps it as the artifact\n`professional-services-acceptance` of that commit.\n", "| Workflow | Run | Attempt | Jobs | Result |", "|---|---|---:|---:|---|",
+             *[f"| {n} | [{r['run']}]({r['url']}) | {r['attempt']} | {r['jobs']} | {r['conclusion']} |" for n, r in ci["workflows"].items()], "", "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped |", "|---|---:|---:|---:|---:|",
+             *[f"| {n} | {s['tests']} | {s['with_subtests'].get('pass', 0)} | {s['with_subtests'].get('fail', 0)} | {s['with_subtests'].get('skip', 0)} |" for n, s in ci["suites"].items()], "", "Published images, by digest:\n", *[f"- `{i}`" for _, i in sorted(ci["images"].items())],
+             "", "Problems: " + ("none." if not ci["problems"] else "; ".join(ci["problems"])), ""]
+        text += ["", *w]
+        final += ["", *w]
+    return {"TEST_AND_CERTIFICATION_REPORT.md": "\n".join(text) + "\n", "FINAL_ACCEPTANCE.md": "\n".join(final).rstrip() + "\n"}
 
 
 def authorization():

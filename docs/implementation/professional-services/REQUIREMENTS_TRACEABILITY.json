@@ -2,8 +2,7 @@
  "tested_commit": "bb002514213bf98c33a924308dadb602407c39f4",
  "status": {
   "PASS_VERIFIED": 252,
-  "IN_PROGRESS": 2,
-  "INTERNAL_BLOCKER_REMAINS": 1,
+  "IN_PROGRESS": 3,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 3
  },
  "requirements": [
@@ -13,6 +12,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -64,7 +64,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -96,6 +96,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -160,6 +161,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -211,7 +213,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -222,6 +224,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -286,6 +289,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -413,7 +417,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -431,6 +435,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -554,7 +559,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -586,6 +591,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -728,7 +734,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -739,6 +745,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -877,6 +884,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -928,6 +936,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -972,7 +981,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -983,6 +992,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -1026,7 +1036,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -1044,6 +1054,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -1091,7 +1102,7 @@
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -1102,6 +1113,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -1174,6 +1186,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1256,7 +1269,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1267,6 +1280,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1350,6 +1364,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1424,7 +1439,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1435,6 +1450,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1512,6 +1528,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1585,7 +1602,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1596,6 +1613,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -1674,7 +1692,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1685,6 +1703,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -1751,7 +1770,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1762,6 +1781,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -1834,6 +1854,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -1903,7 +1924,7 @@
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -1914,6 +1935,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -1981,7 +2003,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -1992,6 +2014,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -2068,6 +2091,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -2137,6 +2161,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2207,6 +2232,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2280,7 +2306,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2291,6 +2317,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2356,7 +2383,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -2374,6 +2401,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2441,7 +2469,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2452,6 +2480,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2520,7 +2549,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2531,6 +2560,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2598,7 +2628,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2609,6 +2639,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -2676,7 +2707,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2687,6 +2718,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -2760,7 +2792,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2771,6 +2803,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -2843,7 +2876,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2854,6 +2887,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -2922,7 +2956,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -2933,6 +2967,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -3002,14 +3037,14 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -3020,6 +3055,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -3089,6 +3125,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -3158,6 +3195,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3223,7 +3261,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3234,6 +3272,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3297,7 +3336,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3308,6 +3347,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3361,7 +3401,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -3379,6 +3419,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3448,7 +3489,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3459,6 +3500,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3519,7 +3561,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3530,6 +3572,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -3593,6 +3636,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -3649,7 +3693,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3660,6 +3704,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -3727,6 +3772,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -3793,7 +3839,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3804,6 +3850,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -3865,7 +3912,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -3876,6 +3923,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -3940,6 +3988,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -4001,7 +4050,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4012,6 +4061,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "Snagging is a HANDOVER inspection with defects and a reinspection.",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4076,7 +4126,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4087,6 +4137,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4145,14 +4196,14 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4163,6 +4214,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "The checklist template names the systems.",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4222,14 +4274,14 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -4240,6 +4292,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4302,7 +4355,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
@@ -4316,14 +4369,14 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -4334,6 +4387,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4392,7 +4446,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -4403,6 +4457,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4462,7 +4517,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -4473,6 +4528,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -4532,7 +4588,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
@@ -4546,7 +4602,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4557,6 +4613,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -4621,21 +4678,21 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -4646,6 +4703,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -4714,14 +4772,14 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4732,6 +4790,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -4796,7 +4855,7 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     }
    ]
@@ -4807,6 +4866,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -4870,14 +4930,14 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4888,6 +4948,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -4952,14 +5013,14 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -4970,6 +5031,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -5033,21 +5095,21 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -5058,6 +5120,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5119,28 +5182,28 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
      "name": "TestPS23PlanningPermitLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:556"
+      "services/professional-services-service/internal/service/casework_test.go:570"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -5151,6 +5214,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5211,7 +5275,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -5229,6 +5293,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5288,7 +5353,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     }
    ]
@@ -5299,6 +5364,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5359,7 +5425,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -5373,7 +5439,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -5384,6 +5450,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5444,7 +5511,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -5458,7 +5525,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -5469,6 +5536,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -5546,6 +5614,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -5606,7 +5675,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -5617,6 +5686,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -5670,7 +5740,7 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     },
     {
@@ -5688,6 +5758,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -5744,14 +5815,14 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     }
    ]
@@ -5762,6 +5833,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -5816,14 +5888,14 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     },
     {
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -5834,6 +5906,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -5888,14 +5961,14 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     },
     {
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -5906,6 +5979,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -5975,6 +6049,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -6042,7 +6117,7 @@
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -6053,6 +6128,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -6118,7 +6194,7 @@
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -6129,6 +6205,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -6193,7 +6270,7 @@
      "name": "TestPS14FindingsHistoryAndTrackRecord",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:352"
+      "services/professional-services-service/internal/service/vocabulary_test.go:367"
      ]
     }
    ]
@@ -6204,6 +6281,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -6279,6 +6357,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -6347,6 +6426,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -6393,7 +6473,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -6411,6 +6491,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -6464,7 +6545,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -6475,6 +6556,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -6528,7 +6610,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -6539,6 +6621,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -6596,14 +6679,14 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -6614,6 +6697,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -6657,7 +6741,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -6675,6 +6759,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -6792,7 +6877,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -6803,6 +6888,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -6911,7 +6997,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -6922,6 +7008,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -7042,6 +7129,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -7152,6 +7240,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -7269,6 +7358,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -7328,6 +7418,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -7386,6 +7477,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -7451,6 +7543,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -7521,6 +7614,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -7576,6 +7670,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -7632,6 +7727,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -7682,7 +7778,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -7693,6 +7789,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -7742,7 +7839,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -7753,6 +7850,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "Delivery by SMS or WhatsApp needs an activated provider.",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -7801,7 +7899,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -7812,6 +7910,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -7863,6 +7962,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -7918,7 +8018,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -7929,6 +8029,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -7981,6 +8082,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -8032,7 +8134,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -8043,6 +8145,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-20"
    ],
@@ -8103,6 +8206,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-20"
    ],
@@ -8163,6 +8267,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-20"
    ],
@@ -8222,6 +8327,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -8272,7 +8378,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -8283,6 +8389,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -8432,6 +8539,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -8493,6 +8601,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -8579,6 +8688,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -8652,6 +8762,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -8718,6 +8829,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -8792,6 +8904,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -8853,6 +8966,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -8914,6 +9028,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -8969,7 +9084,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -8980,6 +9095,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -9040,7 +9156,7 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
@@ -9058,6 +9174,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -9114,7 +9231,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -9132,6 +9249,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -9183,7 +9301,7 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     }
    ]
@@ -9194,6 +9312,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -9254,7 +9373,7 @@
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -9265,6 +9384,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -9323,6 +9443,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -9444,6 +9565,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -9497,6 +9619,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -9544,6 +9667,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -9600,6 +9724,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-20"
    ],
@@ -9650,6 +9775,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06",
     "PS-07"
@@ -9743,6 +9869,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08",
     "PS-15"
@@ -9834,6 +9961,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -9889,7 +10017,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
@@ -9907,6 +10035,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09",
     "PS-14"
@@ -10011,6 +10140,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -10067,7 +10197,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -10092,6 +10222,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -10234,6 +10365,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -10278,6 +10410,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -10399,6 +10532,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -10453,6 +10587,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -10509,6 +10644,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-04"
@@ -10694,6 +10830,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-04"
@@ -10879,6 +11016,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-04"
@@ -11071,6 +11209,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-04"
@@ -11245,7 +11384,7 @@
      "name": "TestPSAPIRoutesAreUnique",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:595"
+      "services/professional-services-service/internal/service/casework_test.go:609"
      ]
     }
    ]
@@ -11256,6 +11395,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-04"
@@ -11441,6 +11581,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05",
     "PS-19"
@@ -11539,6 +11680,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05",
     "PS-19"
@@ -11637,6 +11779,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -11676,7 +11819,7 @@
      "name": "TestPSAPIRoutesAreUnique",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:595"
+      "services/professional-services-service/internal/service/casework_test.go:609"
      ]
     },
     {
@@ -11701,6 +11844,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "The contract workflow regenerates every contract and fails on a difference.",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -11740,7 +11884,7 @@
      "name": "TestPSAPIRoutesAreUnique",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:595"
+      "services/professional-services-service/internal/service/casework_test.go:609"
      ]
     },
     {
@@ -11772,6 +11916,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04",
     "PS-14",
@@ -11975,6 +12120,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04",
     "PS-14",
@@ -12171,6 +12317,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04",
     "PS-14",
@@ -12367,6 +12514,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01"
    ],
@@ -12417,7 +12565,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -12428,6 +12576,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -12577,6 +12726,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -12631,6 +12781,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -12717,6 +12868,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -12797,6 +12949,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -12863,6 +13016,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -12930,6 +13084,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -12991,6 +13146,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -13052,6 +13208,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -13107,7 +13264,7 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     }
    ]
@@ -13118,6 +13275,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -13178,7 +13336,7 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     }
    ]
@@ -13189,6 +13347,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -13245,7 +13404,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -13263,6 +13422,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13"
    ],
@@ -13314,14 +13474,14 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     },
     {
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -13332,6 +13492,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14"
    ],
@@ -13392,7 +13553,7 @@
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     },
     {
@@ -13410,6 +13571,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15"
    ],
@@ -13468,6 +13630,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -13578,7 +13741,7 @@
      "name": "TestPS16FirmPaysAnotherPractice",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/finance_test.go:542"
+      "services/professional-services-service/internal/service/finance_test.go:555"
      ]
     },
     {
@@ -13596,6 +13759,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -13649,6 +13813,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -13696,6 +13861,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -13752,6 +13918,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-20"
    ],
@@ -13802,6 +13969,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-21"
    ],
@@ -13893,6 +14061,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-22"
    ],
@@ -13929,7 +14098,7 @@
      "name": "TestPS22DesignEngineeringRevisionControl",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:480"
+      "services/professional-services-service/internal/service/casework_test.go:494"
      ]
     },
     {
@@ -13954,6 +14123,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-23"
    ],
@@ -13985,7 +14155,7 @@
      "name": "TestPS23PlanningPermitLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:556"
+      "services/professional-services-service/internal/service/casework_test.go:570"
      ]
     }
    ]
@@ -13996,6 +14166,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-24"
    ],
@@ -14085,6 +14256,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-25"
    ],
@@ -14162,6 +14334,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "The central AI service and its data approval are outside this repository.",
+   "workflows": false,
    "areas": [
     "PS-26"
    ],
@@ -14228,6 +14401,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-27"
    ],
@@ -14321,6 +14495,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-28"
    ],
@@ -14369,6 +14544,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-29"
    ],
@@ -14465,6 +14641,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-30"
    ],
@@ -14579,6 +14756,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-31"
    ],
@@ -14646,6 +14824,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -14717,6 +14896,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -14789,6 +14969,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04",
     "PS-14",
@@ -14949,6 +15130,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -15035,6 +15217,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-24"
    ],
@@ -15138,6 +15321,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -15192,6 +15376,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -15320,6 +15505,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -15469,6 +15655,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05",
     "PS-22"
@@ -15572,6 +15759,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "Live channels need activated providers.",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -15633,6 +15821,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "The Centralized Admin bridge lives in another repository.",
+   "workflows": false,
    "areas": [
     "PS-17",
     "PS-19"
@@ -15711,6 +15900,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "The live CF Meet service is outside this repository.",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -15765,6 +15955,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "The live central AI service is outside this repository.",
+   "workflows": false,
    "areas": [
     "PS-26"
    ],
@@ -15824,6 +16015,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -15888,6 +16080,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -16030,6 +16223,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "This directory; the generator fails when a named test, term or document is missing.",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -16049,7 +16243,7 @@
      "name": "TestPSAPIRoutesAreUnique",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:595"
+      "services/professional-services-service/internal/service/casework_test.go:609"
      ]
     }
    ]
@@ -16059,7 +16253,8 @@
    "requirement": "Required certification method",
    "status": "IN_PROGRESS",
    "external": null,
-   "note": "Needs every required workflow green on one exact staging commit.",
+   "note": "Proven by the required workflows of one exact staging commit.",
+   "workflows": true,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -16072,7 +16267,7 @@
      "name": "TestPSAPIRoutesAreUnique",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:595"
+      "services/professional-services-service/internal/service/casework_test.go:609"
      ]
     }
    ]
@@ -16083,6 +16278,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -16154,6 +16350,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "The runbook is written; no deployment was made.",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -16211,6 +16408,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -16346,6 +16544,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -16369,6 +16568,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-01",
     "PS-02"
@@ -16516,6 +16716,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -16644,6 +16845,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -16786,6 +16988,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02"
    ],
@@ -16928,6 +17131,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-03"
    ],
@@ -16989,6 +17193,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05",
     "PS-21"
@@ -17117,6 +17322,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -17161,6 +17367,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -17196,9 +17403,10 @@
   {
    "id": "PS-J11",
    "requirement": "Source user with personal + company workspaces uses one canonical session (when latest correction present); separate PS auth, legal context and finances; no leakage cross-origin ID collision. If native source auth absent, report specific blocker, certify only retained source flows.",
-   "status": "INTERNAL_BLOCKER_REMAINS",
+   "status": "IN_PROGRESS",
    "external": null,
-   "note": "The canonical Property Operations session admits only a reviewed list of property reads and project payment grants. Every other operation answers 403 \"Canonical access is unavailable for this operation\", so professional work is certified on the retained Owner and Business sessions only. That workstream belongs to the Property Operations service.",
+   "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -17207,6 +17415,34 @@
    "code": [],
    "source_services": [],
    "tests": [
+    {
+     "name": "TestProfessionalUnifiedIdentityRealProcess",
+     "result": "NOT_RUN",
+     "at": [
+      "tests/e2e/professional_unified_test.go:98"
+     ]
+    },
+    {
+     "name": "TestPSJ11CanonicalSignInAndProfessionalWork",
+     "result": "NOT_RUN",
+     "at": [
+      "services/property-operations-service/tests/integration/canonical_work_test.go:363"
+     ]
+    },
+    {
+     "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
+     "result": "NOT_RUN",
+     "at": [
+      "services/property-operations-service/tests/integration/canonical_work_test.go:598"
+     ]
+    },
+    {
+     "name": "TestProfessionalWorkInventory",
+     "result": "NOT_RUN",
+     "at": [
+      "services/property-operations-service/internal/app/professional_work_test.go:18"
+     ]
+    },
     {
      "name": "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
      "result": "pass",
@@ -17243,6 +17479,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -17280,6 +17517,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04"
    ],
@@ -17359,6 +17597,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-04",
     "PS-27"
@@ -17501,6 +17740,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05"
    ],
@@ -17581,6 +17821,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-06"
    ],
@@ -17647,6 +17888,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-07"
    ],
@@ -17703,7 +17945,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -17721,6 +17963,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-08"
    ],
@@ -17771,7 +18014,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -17789,6 +18032,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-09"
    ],
@@ -17850,6 +18094,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-10"
    ],
@@ -17905,14 +18150,14 @@
      "name": "TestPS10InspectionDefectAndDanger",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:280"
+      "services/professional-services-service/internal/service/casework_test.go:294"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -17923,6 +18168,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-11"
    ],
@@ -17983,14 +18229,14 @@
      "name": "TestPS11BOQCostPlanAndVariation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:387"
+      "services/professional-services-service/internal/service/casework_test.go:401"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -18001,6 +18247,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-13",
     "PS-14"
@@ -18088,21 +18335,21 @@
      "name": "TestPS13SpecialistAssessmentAndEscalation",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:359"
+      "services/professional-services-service/internal/service/casework_test.go:373"
      ]
     },
     {
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     },
     {
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     }
    ]
@@ -18113,6 +18360,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14",
     "PS-19"
@@ -18210,6 +18458,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14",
     "PS-19"
@@ -18289,7 +18538,7 @@
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     },
     {
@@ -18307,6 +18556,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-14",
     "PS-15"
@@ -18397,7 +18647,7 @@
      "name": "TestPS14WithdrawalReassessmentAndRepresentative",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:291"
+      "services/professional-services-service/internal/service/vocabulary_test.go:306"
      ]
     }
    ]
@@ -18408,6 +18658,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-21"
    ],
@@ -18492,6 +18743,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-22"
    ],
@@ -18528,7 +18780,7 @@
      "name": "TestPS22DesignEngineeringRevisionControl",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:480"
+      "services/professional-services-service/internal/service/casework_test.go:494"
      ]
     },
     {
@@ -18546,6 +18798,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-23"
    ],
@@ -18577,7 +18830,7 @@
      "name": "TestPS23PlanningPermitLifecycle",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:556"
+      "services/professional-services-service/internal/service/casework_test.go:570"
      ]
     }
    ]
@@ -18588,6 +18841,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-24"
    ],
@@ -18663,6 +18917,7 @@
    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
    "external": null,
    "note": "The original construction flow is kept.",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -18709,6 +18964,7 @@
    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
    "external": null,
    "note": "The original Vendor project supply flow is kept.",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -18746,6 +19002,7 @@
    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
    "external": null,
    "note": "The original Vendor work and rental flows are kept.",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -18797,6 +19054,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-24"
    ],
@@ -18886,6 +19144,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-12"
    ],
@@ -18942,7 +19201,7 @@
      "name": "TestPS12ProgressCertificationAndHandover",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/casework_test.go:450"
+      "services/professional-services-service/internal/service/casework_test.go:464"
      ]
     },
     {
@@ -18967,6 +19226,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-24"
    ],
@@ -19065,6 +19325,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-27"
    ],
@@ -19165,6 +19426,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-27"
    ],
@@ -19258,6 +19520,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -19386,6 +19649,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -19507,6 +19771,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-16"
    ],
@@ -19614,6 +19879,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-17"
    ],
@@ -19667,6 +19933,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-18"
    ],
@@ -19728,6 +19995,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-19"
    ],
@@ -19766,7 +20034,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -19798,6 +20066,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-05",
     "PS-20"
@@ -19898,6 +20167,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-02",
     "PS-20"
@@ -20051,6 +20321,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-25"
    ],
@@ -20089,7 +20360,7 @@
      "name": "TestPSVocabulary",
      "result": "pass",
      "at": [
-      "services/professional-services-service/internal/service/vocabulary_test.go:65"
+      "services/professional-services-service/internal/service/vocabulary_test.go:68"
      ]
     },
     {
@@ -20128,6 +20399,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-25"
    ],
@@ -20198,6 +20470,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-28"
    ],
@@ -20246,6 +20519,7 @@
    "status": "PASS_VERIFIED",
    "external": "EXTERNAL_ACTIVATION_PENDING",
    "note": "Proven against a labelled local double of the central AI contract.",
+   "workflows": false,
    "areas": [
     "PS-26"
    ],
@@ -20312,6 +20586,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-29"
    ],
@@ -20401,6 +20676,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-30",
     "PS-32"
@@ -20530,6 +20806,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-30"
    ],
@@ -20637,6 +20914,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-31"
    ],
@@ -20697,6 +20975,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-31"
    ],
@@ -20764,6 +21043,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -20809,6 +21089,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-32"
    ],
@@ -20880,6 +21161,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -20910,6 +21192,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "",
+   "workflows": false,
    "areas": [
     "PS-15",
     "PS-16",
@@ -21139,6 +21422,7 @@
    "status": "PASS_VERIFIED",
    "external": null,
    "note": "Every original suite also runs in full; see TEST_AND_CERTIFICATION_REPORT.md.",
+   "workflows": false,
    "areas": [],
    "contract_terms": [],
    "operations": [],
@@ -21175,7 +21459,8 @@
    "requirement": "Exact staging commit: build all deployable images, invariant database owners, strict security/full history scan, migrations, route and schema parity, all required CI workflows; evidence manifest, no skipped required internal test.",
    "status": "IN_PROGRESS",
    "external": null,
-   "note": "Needs every required workflow green on one exact staging commit.",
+   "note": "Proven by the required workflows of one exact staging commit.",
+   "workflows": true,
    "areas": [],
    "contract_terms": [],
    "operations": [],

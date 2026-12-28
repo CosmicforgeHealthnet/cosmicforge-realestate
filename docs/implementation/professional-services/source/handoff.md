@@ -100,9 +100,17 @@ certified.
   Artisan owns; ordering happens there.
 - **Notices** contain no names, amounts or titles. Open the linked record:
   `link_type` and `link_id` give the screen.
-- **Canonical Property Operations sessions** cannot use professional work yet
-  (`403 Canonical access is unavailable for this operation`). Use the Owner or
-  Business session.
+- **One sign-in for owners and companies.** A person signs in once at
+  `/api/v1/property-operations/auth/login`, selects a workspace and uses
+  `/api/v1/property-operations/personal/professional-services/*` for their own
+  property or `/api/v1/property-operations/business/professional-services/*` for the
+  company. Each workspace has its own token. Send canonical property IDs. Accepting
+  and paying need a recent second factor of the identity behind that workspace
+  (`/auth/step-up`), and the company also needs its independent approval. The
+  Owner and Business paths keep working. The full sequence is in
+  `docs/implementation/property-operations-consolidation/frontend-handoff.md`.
+- **Professionals keep their own sign-in.** A Property Operations token never opens
+  `/api/v1/professional-services`, nor the reverse, even for the same email address.
 
 ## Institutions: partner API and callbacks
 

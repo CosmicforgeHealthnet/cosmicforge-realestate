@@ -78,3 +78,7 @@ The LF-normalized fixture SHA-256 was `275481e3f689aaa594510274ca7a6a6d79113f84e
 ## Recovery with the retained Business permissions
 
 The final local PostgreSQL 18 drill restored 409 rows across 16 batches, recovered both injected interruptions and replayed zero batches. The restricted target worker preserved the original leases and recovered both JetStream streams after restart. Once a target write committed, the drill fenced both writers and recovered from the latest target snapshot. Canonical migration 7 and all 99 origin migrations were present. The raw local rehearsal log had SHA-256 `cc5ca5679f121d69149c5149028c51729cd19c516cf2c43ccf44133030cb0866`.
+
+## Migration 00009
+
+Canonical sign-in needs migration 00009. Stop the previous API before it is applied: that version writes session bindings against a key which the migration replaces, so linking would fail until the new version runs. Existing sessions and bindings stay valid. Going back to schema 8 is refused while sessions opened by canonical sign-in exist. End those sessions and use a reviewed forward repair rather than deleting the records.

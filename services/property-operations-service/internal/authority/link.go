@@ -101,10 +101,17 @@ func recordLink(ctx context.Context, tx pgx.Tx, account ids.ID, proof OriginProo
 // Link records verified control of both origin identities. A source alias
 // already assigned to another account, or quarantined for review, stays intact.
 func (s *Store) Link(ctx context.Context, session Session, proof OriginProof) error {
+	_, err := s.LinkReplacing(ctx, session, proof)
+	return err
+}
+
+// LinkReplacing also returns the managed sessions that the new one replaced,
+// which nothing uses any more.
+func (s *Store) LinkReplacing(ctx context.Context, session Session, proof OriginProof) (replaced []ManagedSession, err error) {
 	if !proof.valid() || session.AccountID.ValidateV7() != nil || session.SessionID.ValidateV7() != nil {
-		return ErrUnavailable
+		return nil, ErrUnavailable
 	}
-	return database.WithTx(ctx, s.pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	err = database.WithTx(ctx, s.pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		if _, _, err := freshOrigin(ctx, tx, proof); err != nil {
 			return err
 		}
@@ -136,11 +143,34 @@ func (s *Store) Link(ctx context.Context, session Session, proof OriginProof) er
 				return err
 			}
 		}
+		// The proven session replaces one the server had opened for this scope,
+		// and lets the server replace those that were revoked since.
+		rows, err := tx.Query(ctx, `DELETE FROM property_operations.origin_session_bindings
+		 WHERE session_id=$1 AND origin=$2 AND managed AND (source_workspace_id IS NOT DISTINCT FROM $3::uuid
+		  OR property_operations.source_session_expiry(origin,source_account_id,source_session_id,source_workspace_id,false) IS NULL)
+		 RETURNING origin,source_account_id,source_session_id,source_workspace_id`,
+			session.SessionID, proof.Origin, optionalID(proof.WorkspaceID))
+		if err != nil {
+			return err
+		}
+		if replaced, err = managedSessions(rows); err != nil {
+			return err
+		}
+		if proof.Managed {
+			_, err = tx.Exec(ctx, `INSERT INTO property_operations.origin_session_bindings
+			 (session_id,origin,source_account_id,source_session_id,source_workspace_id,managed) VALUES($1,$2,$3,$4,$5,true)`,
+				session.SessionID, proof.Origin, proof.AccountID, proof.SessionID, optionalID(proof.WorkspaceID))
+			return err
+		}
 		_, err = tx.Exec(ctx, `INSERT INTO property_operations.origin_session_bindings
 		 (session_id,origin,source_account_id,source_session_id,source_workspace_id) VALUES($1,$2,$3,$4,$5)
-		 ON CONFLICT(session_id,origin) DO UPDATE SET source_account_id=EXCLUDED.source_account_id,
+		 ON CONFLICT(session_id,origin) WHERE NOT managed DO UPDATE SET source_account_id=EXCLUDED.source_account_id,
 		 source_session_id=EXCLUDED.source_session_id,source_workspace_id=EXCLUDED.source_workspace_id`,
 			session.SessionID, proof.Origin, proof.AccountID, proof.SessionID, optionalID(proof.WorkspaceID))
 		return err
 	})
+	if err != nil {
+		replaced = nil
+	}
+	return replaced, err
 }

@@ -91,7 +91,8 @@ func mountWorkspaceImport(r chi.Router, rt *domainkit.Runtime, personal, enterpr
 			return
 		}
 		var in struct {
-			Origin authority.Origin `json:"origin"`
+			Origin       authority.Origin `json:"origin"`
+			Organization ids.ID           `json:"organisation_id,omitempty"`
 		}
 		if err := httpx.DecodeJSON(w, r, &in, 4<<10); err != nil {
 			domainkit.Fail(w, r, err)
@@ -110,9 +111,12 @@ func mountWorkspaceImport(r chi.Router, rt *domainkit.Runtime, personal, enterpr
 			domainkit.Fail(w, r, apperrors.Unavailable("Verification is unavailable."))
 			return
 		}
-		workspace, err := s.importWorkspace(r.Context(), session, in.Origin, read)
+		workspace, err := s.importWorkspace(r.Context(), session, in.Origin, in.Organization, read)
 		if errors.Is(err, authority.ErrUnavailable) {
 			err = apperrors.PermissionDenied("Current verified workspace authority is required.")
+		}
+		if errors.Is(err, authority.ErrChooseCompany) {
+			err = apperrors.Conflict("COMPANY_REQUIRED", "You belong to several companies. Name one with organisation_id.")
 		}
 		if err != nil {
 			domainkit.Fail(w, r, err)
@@ -125,10 +129,14 @@ func mountWorkspaceImport(r chi.Router, rt *domainkit.Runtime, personal, enterpr
 		Post(Prefix+"/workspaces/import-origin", run)
 	r.With(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway)).
 		Post(Prefix+"/workspaces/{id}/properties/import-origin", propertyImporter(s, personal, enterprise))
+	r.With(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway)).
+		Get(Prefix+"/workspaces/origins", s.workspaceSources)
+	r.With(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway)).
+		Get(Prefix+"/workspaces/{id}/properties/origins", s.propertySources)
 }
 
-func (s API) importWorkspace(ctx context.Context, session authority.Session, origin authority.Origin, read caseReader) (authority.Workspace, error) {
-	c, err := s.store.WorkspaceCandidate(ctx, session, origin)
+func (s API) importWorkspace(ctx context.Context, session authority.Session, origin authority.Origin, organization ids.ID, read caseReader) (authority.Workspace, error) {
+	c, err := s.store.WorkspaceCandidate(ctx, session, origin, organization)
 	if err != nil {
 		return authority.Workspace{}, err
 	}

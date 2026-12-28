@@ -1,7 +1,10 @@
 """Render the published canonical Property Operations endpoints."""
 import argparse
 import json
+import re
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "contracts/public/openapi/property-operations.v1.yaml"
@@ -11,6 +14,7 @@ UUID = {"type": "string", "format": "uuid"}
 ORIGIN = {"type": "string", "enum": ["OWNER", "BUSINESS"]}
 PREFIX = "/api/v1/property-operations"
 ROUTES = ROOT / "services/property-operations-service/internal/legacyview/routes.tsv"
+WORK = ROOT / "services/property-operations-service/internal/app/testdata/professional_work.txt"
 PASSPORT_SCHEMA = "../../schemas/property-operations-passport.schema.json"
 PROJECT_SCHEMA = "../../schemas/property-operations-project-payment.schema.json"
 
@@ -235,6 +239,114 @@ def passport_paths():
     return paths
 
 
+def sign_in_schemas():
+    text = {"type": "string"}
+    when = {"type": "string", "format": "date-time"}
+    steps = {"type": "array", "items": {"enum": ["EMAIL_VERIFICATION", "MFA_ENROLMENT", "SIGN_IN", "CANONICAL_ACCOUNT"]}}
+    token = {"type": "string", "description": "Opens the listed set-up steps only. It is not an access token."}
+    return {
+        "SignInAnswer": {"oneOf": [
+            obj({"status": {"const": "AUTHENTICATED"}, "origin": ORIGIN, "tokens": ref("Session")}, ["status", "origin", "tokens"]),
+            obj({"status": {"const": "MFA_REQUIRED"}, "origin": ORIGIN, "mfa_token": text,
+                 "methods": {"type": ["array", "null"], "items": text}, "delivery_queued": {"type": "boolean"}},
+                ["status", "origin", "mfa_token", "methods", "delivery_queued"]),
+            obj({"status": {"enum": ["SETUP_REQUIRED", "SIGN_IN_REQUIRED"]}, "origin": ORIGIN, "setup_token": token,
+                 "expires_at": when, "required": steps}, ["status", "origin", "required"]),
+        ]},
+        "FactorEnrolment": {"type": "object", "description": "The new second factor, shown once. An authenticator app reads `secret`.", "properties": {"secret": text}},
+        "FactorConfirmed": obj({"recovery_codes": {"type": ["array", "null"], "items": text}, "required": steps}, ["recovery_codes", "required"]),
+        "CodeSent": {"type": "object", "properties": {"challenge_id": UUID, "expires_at": when}},
+        "StepUp": obj({"verified": {"const": True}, "origin": ORIGIN}, ["verified", "origin"]),
+        "IdentityLinked": obj({"status": {"const": "LINKED"}, "origin": ORIGIN}, ["status", "origin"]),
+        "WorkspaceSource": obj({"origin": ORIGIN, "organisation_id": UUID, "name": text, "role": {"enum": ["OWNER", "REPRESENTATIVE", "STAFF"]},
+                                "verified": {"type": "boolean"}, "workspace_id": UUID}, ["origin", "name", "role", "verified"]),
+        "PropertySource": obj({"origin": ORIGIN, "source_property_id": UUID, "property_id": UUID, "name": text}, ["origin", "source_property_id"]),
+    }
+
+
+def sign_in_paths():
+    text = {"type": "string"}
+    secret = {"type": "string", "writeOnly": True}
+    boolean = {"type": "boolean"}
+    answer = ref("SignInAnswer")
+    login = {"email": text, "password": secret}
+    code = {"mfa_token": secret, "method": {"enum": ["TOTP", "RECOVERY_CODE", "SMS", "EMAIL"]}, "code": secret}
+    setup = {"setup_token": secret}
+    done = {"type": "object"}
+    commands = {
+        "register": ("registerIdentity", answer, obj({"origin": ORIGIN, **login, "display_name": text, "phone": text, "locale": text, "organisation_name": text}, ["origin", "email", "password", "display_name"]), False,
+                     "Registers one personal (OWNER) or company (BUSINESS) identity. A company also sends organisation_name."),
+        "login": ("signIn", answer, obj({"origin": ORIGIN, **login}, login), False,
+                  "One form for both identities. Send origin only when the person chose one."),
+        "mfa/send": ("sendSignInCode", done, obj({"mfa_token": secret, "method": text}, ["mfa_token", "method"]), False, "Sends a personal sign-in code by the chosen channel."),
+        "mfa/verify": ("verifySignInCode", answer, obj({**code, "create_account": boolean}, code), False, "Set create_account when the person agrees to a new canonical account."),
+        "setup/email/send": ("sendSetupEmailCode", ref("CodeSent"), obj(setup, setup), False, "Sends the code that verifies a personal email address."),
+        "setup/email/confirm": ("confirmSetupEmail", done, obj({**setup, "challenge_id": UUID, "code": secret}, ["setup_token", "challenge_id", "code"]), False, "Verifies the email address."),
+        "setup/mfa/start": ("startSetupFactor", ref("FactorEnrolment"), obj({**setup, "password": secret, "kind": text, "phone": text}, setup), False, "A company identity repeats its password."),
+        "setup/mfa/confirm": ("confirmSetupFactor", ref("FactorConfirmed"), obj({**setup, "code": secret}, ["setup_token", "code"]), False, "The recovery codes are shown once."),
+        "setup/complete": ("completeSetup", answer, obj({**setup, "create_account": boolean}, setup), False, "Ends set-up. The person signs in again if the session has no second factor yet."),
+        "password/forgot": ("requestPasswordReset", done, obj({"origin": ORIGIN, "email": text, "phone": text}), False, "Personal identities only. A company identity answers RECOVERY_UNAVAILABLE."),
+        "password/reset": ("resetPassword", done, obj({"origin": ORIGIN, "challenge_id": UUID, "code": secret, "new_password": secret}, ["challenge_id", "code", "new_password"]), False, "Personal identities only."),
+        "password/change": ("changePassword", done, obj({"current_password": secret, "new_password": secret}, ["current_password", "new_password"]), True, "Changes the password of the identity behind the selected workspace."),
+        "step-up/challenge": ("startStepUp", done, obj({"method": text}), True, "Sends or prepares a second factor for the identity behind the selected workspace."),
+        "step-up": ("stepUp", ref("StepUp"), obj({"method": text, "password": secret, "code": secret, "challenge_id": UUID}), True,
+                    "Repeats the second factor of the identity behind the selected workspace. A personal factor never counts for a company, nor the reverse."),
+        "identities/login": ("startIdentityLink", answer, obj({"origin": ORIGIN, **login}, ["origin", *login]), True, "Starts linking the person's other identity."),
+        "identities/verify": ("linkIdentity", ref("IdentityLinked"), obj({**code, "consent": {"const": True}}, [*code, "consent"]), True, "Links it after its own second factor. The first identity needs a recent second factor too."),
+        "invitations/accept": ("acceptCompanyInvitation", done, obj({"invitation_token": secret, "password": secret, "display_name": text}, ["invitation_token"]), None,
+                               "Joins a company with the signed-in company identity, or activates a new one that then signs in."),
+    }
+    paths = {}
+    for action, (name, result, body, auth, note) in commands.items():
+        spec = operation(name, result, body, auth=bool(auth))
+        if auth is None:
+            spec["security"] = [{}, {"canonicalUser": []}]
+        spec["description"] = note
+        if action == "setup/mfa/start":
+            spec["responses"]["201"] = spec["responses"].pop("200")
+        spec["responses"]["422"] = {"description": "A code, token or value is not acceptable"}
+        spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
+        paths["/auth/" + action] = {"post": spec}
+    return paths
+
+
+def professional_work_paths():
+    """The appointments, projects, approvals and sale rooms of each origin,
+    with its own request and answer, for the selected canonical workspace."""
+    documents = {"personal": ("/api/v1/owner/", ("individual-owner-domain.yaml", "individual-owner.yaml")),
+                 "business": ("/api/v1/business/", ("business-operations.yaml",))}
+    loaded, paths = {}, {}
+    for line in WORK.read_text(encoding="utf-8").split():
+        method, name = line.split(":", 1)
+        view, rest = name.split("/", 1)
+        base, files = documents[view]
+        blank = lambda path: re.sub(r"{\w+}", "{}", path)
+        found = None
+        for file in files:
+            if file not in loaded:
+                raw = (ROOT / "contracts/public/openapi" / file).read_text(encoding="utf-8")
+                loaded[file] = yaml.load(raw, Loader=yaml.CSafeLoader)
+            for path, operations in loaded[file]["paths"].items():
+                if blank(path) in (blank(base + rest), blank("/" + rest)) and method.lower() in operations:
+                    found = file, path, operations[method.lower()]
+        if not found:
+            raise SystemExit("No origin contract for " + line)
+        file, source, spec = found
+        at = f"./{file}#/paths/" + source.replace("~", "~0").replace("/", "~1") + "/" + method.lower()
+        parameters = [{"name": n, "in": "path", "required": True, "schema": UUID} for n in re.findall(r"{(\w+)}", name)]
+        parameters += [{"$ref": f"{at}/parameters/{i}"} for i, p in enumerate(spec.get("parameters", []))
+                       if "$ref" in p or p["in"] != "path"]
+        out = {"operationId": view + "Work_" + method.lower() + "_" + re.sub(r"\W+", "_", rest).strip("_"),
+               "summary": spec.get("summary", rest).replace(source, PREFIX + "/" + name),
+               "description": f"Works like `{method} {source}` of `{file}`, for the selected {view} workspace. Property references are canonical property IDs; the answer keeps the origin's IDs and names the canonical property in X-Canonical-Property-ID.",
+               "security": [{"canonicalUser": []}], "parameters": parameters,
+               "responses": {status: {"$ref": f"{at}/responses/{status}"} for status in spec["responses"]}}
+        if "requestBody" in spec:
+            out["requestBody"] = {"$ref": at + "/requestBody"}
+        paths.setdefault("/" + name, {})[method.lower()] = out
+    return paths
+
+
 def build():
     text = {"type": "string"}
     datetime = {"type": "string", "format": "date-time"}
@@ -267,7 +379,9 @@ def build():
         "/auth/logout": {"post": operation("logoutPropertyOperationsSession")},
         "/account": {"get": operation("getCanonicalAccount", ref("Account"))},
         "/workspaces": {"get": operation("listWorkspaces", page("Workspace"), parameters=[after()])},
-        "/workspaces/import-origin": {"post": operation("importVerifiedWorkspace", ref("Workspace"), obj({"origin": ORIGIN}, ["origin"]))},
+        "/workspaces/import-origin": {"post": operation("importVerifiedWorkspace", ref("Workspace"), obj({"origin": ORIGIN, "organisation_id": UUID}, ["origin"]))},
+        "/workspaces/origins": {"get": operation("listLegalContexts", obj({"items": {"type": "array", "items": ref("WorkspaceSource")}}, ["items"]))},
+        "/workspaces/{id}/properties/origins": {"get": operation("listPropertyReferences", page("PropertySource"), parameters=[path_id(), after()])},
         "/workspaces/{id}/switch": {"post": operation("selectWorkspace", ref("ScopedSession"), parameters=[path_id()])},
         "/workspaces/{id}/properties": {"get": operation("listWorkspaceProperties", page("Property"), parameters=[path_id(), after()])},
         "/workspaces/{id}/properties/import-origin": {"post": operation("importVerifiedProperty", ref("Property"),
@@ -352,9 +466,12 @@ def build():
     schemas.update(project_payment_schemas())
     paths.update(passport_paths())
     schemas.update(passport_schemas())
+    paths.update(sign_in_paths())
+    schemas.update(sign_in_schemas())
+    paths.update(professional_work_paths())
     return {
         "openapi": "3.1.0",
-        "info": {"title": "CosmicForge Property Operations API", "version": "1.1.0",
+        "info": {"title": "CosmicForge Property Operations API", "version": "1.2.0",
                  "description": "Canonical account, legal workspace and property routes for the consolidation candidate."},
         "paths": {PREFIX + path: ops for path, ops in paths.items()},
         "components": {

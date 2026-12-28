@@ -60,6 +60,9 @@ ORIGINS = {
         "Write": "Needs company-wide `professional:write`.", "Commit": "Needs company-wide `finance:approve` and recent MFA.",
         "Pay": "Needs company-wide `finance:write` and recent MFA."}),
 }
+# Property Operations serves the same operations to one canonical sign-in. The
+# selected workspace names the person's own property work or one company.
+CANONICAL = {"personal": "owner", "business": "business"}
 CHARGE = {"type": "object", "additionalProperties": False, "required": ["digest", "approve"], "properties": {
     "digest": {"type": "string", "minLength": 64, "maxLength": 64}, "approve": {"type": "boolean"}, "reason": {"type": "string", "maxLength": 1000},
     "company_approval_id": {**UUID, "description": "Required for a yes: the completed independent approval of this exact charge. It is used once."}}}
@@ -74,18 +77,23 @@ def specification():
     rows = [(m, p, k, o["summary"], o.get("request"), o.get("response"), o.get("query", [])) for m, p, k, o in operations()]
     rows += [("POST", "/charges/{id}/pay", "Pay", "Start or resume the payment of one approved charge; Payment holds the money", None, CHECKOUT, []),
              ("POST", "/charges/{id}/sync-payment", "Pay", "Read the payment from Payment and pass its result on", None, PAID, [])]
-    for origin, (name, bearer, needs) in ORIGINS.items():
+    clients = [(o, f"/api/v1/{o}", o, name, bearer) for o, (name, bearer, _) in ORIGINS.items()]
+    clients += [(o, f"/api/v1/property-operations/{view}", "canonical_" + view, f"Property Operations, {view} workspace", "CanonicalBearer") for view, o in CANONICAL.items()]
+    for origin, base, tag, name, bearer in clients:
+        needs, canonical = ORIGINS[origin][2], tag != origin
         own = [("GET", "/charges/{id}/company-approval", "Read", "What an approval request for this charge must name", None, PREVIEW, [])] if origin == "business" else []
         for method, path, kind, summary, body, result, query in rows + own:
             need = needs[kind]
             if origin == "business" and path == "/charges/{id}/answer":
                 need, body = "Needs company-wide `finance:write`, recent MFA and, for a yes, an independent company approval.", CHARGE
-            full = f"/api/v1/{origin}/professional-services{path}"
+            if canonical:
+                need += f" The access token must select a {tag.removeprefix('canonical_')} workspace; `property_ref` is a canonical property of that workspace."
+            full = f"{base}/professional-services{path}"
             parameters = [{"name": n, "in": "path", "required": True, "schema": {"type": "string"} if n == "section" else UUID} for n in re.findall(r"{(\w+)}", path)]
             parameters += [{"name": q["name"], "in": "query", "description": q.get("description", ""), "schema": {"type": "string"}} for q in query or []]
             if method != "GET":
                 parameters.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 200}})
-            o = {"operationId": origin + "_" + method.lower() + "_" + re.sub(r"\W+", "_", path).strip("_"), "tags": [name + ": professional services"], "summary": summary, "description": need,
+            o = {"operationId": tag + "_" + method.lower() + "_" + re.sub(r"\W+", "_", path).strip("_"), "tags": [name + ": professional services"], "summary": summary, "description": need,
                  "security": [{bearer: []}], "parameters": parameters,
                  "responses": {"200": {"description": "Done", "content": {"application/json": {"schema": {"type": "object", "required": ["data"], "properties": {"data": modern(result or {})}}}}},
                                "400": {"description": "Malformed request"}, "401": {"description": "Sign in"}, "403": {"description": "No current authority for this step"},
@@ -97,7 +105,7 @@ def specification():
     doc = {"openapi": "3.1.0", "info": {"title": "CosmicForge Property Operations: work with professionals", "version": "1.0.0",
            "description": "Individual owners and companies commission professional work. Professional Services owns the work and checks each step again. Payment alone holds money."},
            "servers": [{"url": "{base_url}", "variables": {"base_url": {"default": "http://localhost:8080"}}}], "paths": paths,
-           "components": {"securitySchemes": {b: {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"} for _, b, _ in ORIGINS.values()}}}
+           "components": {"securitySchemes": {b: {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"} for b in dict.fromkeys(c[4] for c in clients)}}}
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 

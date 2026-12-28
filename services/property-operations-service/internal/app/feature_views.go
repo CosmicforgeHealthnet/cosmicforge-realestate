@@ -65,8 +65,13 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 			target.ServeCanonical(&propertyResponse{ResponseWriter: w, id: property}, featureRequest(r, route), scope.AccountID, scope.SessionID, scope.OrganizationID)
 			return
 		}
-		// Start with exact resource reads. A URL mapping alone does not determine
-		// all resource IDs involved in an origin operation.
+		if rule, record, matched := professionalRule(route); matched {
+			target, origin := selectOrigin(route)
+			s.serveWork(w, r, route, rule, record, session, workspace, target, origin)
+			return
+		}
+		// Everything else is an exact resource read. A URL mapping alone does not
+		// determine all resource IDs involved in an origin operation.
 		if !reviewedFeature(route) {
 			domainkit.Fail(w, r, apperrors.PermissionDenied("Canonical access is unavailable for this operation."))
 			return

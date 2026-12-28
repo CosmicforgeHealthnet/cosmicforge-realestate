@@ -25,6 +25,23 @@ func TestPropertyOperationsGatewayRoutePolicy(t *testing.T) {
 		{"auth/refresh", AuthOptional, true, false},
 		{"auth/logout", AuthRequired, true, false},
 		{"auth/link", AuthRequired, true, false},
+		{"auth/register", AuthOptional, true, false},
+		{"auth/login", AuthOptional, true, false},
+		{"auth/mfa/send", AuthOptional, true, false},
+		{"auth/mfa/verify", AuthOptional, true, false},
+		{"auth/setup/email/send", AuthOptional, true, false},
+		{"auth/setup/email/confirm", AuthOptional, true, false},
+		{"auth/setup/mfa/start", AuthOptional, true, false},
+		{"auth/setup/mfa/confirm", AuthOptional, true, false},
+		{"auth/setup/complete", AuthOptional, true, false},
+		{"auth/password/forgot", AuthOptional, true, false},
+		{"auth/password/reset", AuthOptional, true, false},
+		{"auth/invitations/accept", AuthOptional, true, false},
+		{"auth/password/change", AuthRequired, true, false},
+		{"auth/step-up", AuthRequired, true, false},
+		{"auth/step-up/challenge", AuthRequired, true, false},
+		{"auth/identities/login", AuthRequired, true, false},
+		{"auth/identities/verify", AuthRequired, true, false},
 		{"account", AuthRequired, false, false},
 		{"properties/id", AuthRequired, false, true},
 		{"workspaces", AuthRequired, false, false},
@@ -41,7 +58,7 @@ func TestPropertyOperationsGatewayRoutePolicy(t *testing.T) {
 			t.Errorf("wrong policy %s %+v", path, r)
 		}
 	}
-	for _, path := range []string{base + "auth/exchange/private", base + "auth/registration", base + "internal", base + "business-supply", base + "admin", "/internal/v1/business-supply/channel-receipts", "/internal/v1/property-operations/business/channel-receipts", "/api/v1/owner/login"} {
+	for _, path := range []string{base + "auth/exchange/private", base + "auth/registration", base + "auth/login/private", base + "auth/setup", base + "auth/identities", base + "auth/mfa", base + "internal", base + "business-supply", base + "admin", "/internal/v1/business-supply/channel-receipts", "/internal/v1/property-operations/business/channel-receipts", "/api/v1/owner/login"} {
 		if _, ok := Match(routes, path); ok {
 			t.Errorf("unexpected route %s", path)
 		}

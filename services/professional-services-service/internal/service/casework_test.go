@@ -265,6 +265,20 @@ func TestPS09ValuationTraceabilityAndValidity(t *testing.T) {
 	if v := c["methods"].([]any)[0].(map[string]any)["value_minor"]; v != "225000000.00" {
 		t.Fatalf("comparison %v", v)
 	}
+	// A valuer may depart from the calculation, with a reason, and both stay visible.
+	depart := func(minor int, reason string) obj {
+		data := obj{"override_minor": minor, "override_reason": reason}
+		for k, v := range head {
+			data[k] = v
+		}
+		return obj{"version": p.ok("GET", "/cases/"+k, nil)["version"], "data": data}
+	}
+	p.refused(422, "", "PUT", "/cases/"+k+"/valuation", depart(225000000, ""))
+	p.ok("PUT", "/cases/"+k+"/valuation", depart(225000000, "The road closes next year and buyers know it."))
+	if c = p.clean(k); c["value_minor"] != 225000000.0 || c["calculated_minor"] != 231300000.0 || c["override_reason"] == nil {
+		t.Fatalf("override %v", c)
+	}
+	p.ok("PUT", "/cases/"+k+"/valuation", depart(0, ""))
 	r := p.signedOn(m, k, "VALUATION_REPORT", "VALUATION")
 	if r["outcome"] != "NGN 231300000" {
 		t.Fatalf("report %v", r["outcome"])

@@ -16,8 +16,8 @@ digests that staging certified; it does not rebuild them.
    since the original version: Property Operations consumes
    `REALESTATE_PROFESSIONAL` as `property-operations-service--professional-passport`.
 5. The runtime role of Property Operations may select, insert, update and delete in
-   `property_operations.passport_policies`, `passport_components`, `passport_syncs` and
-   `passport_grants`. The migration role owns them; the runtime role gets nothing by
+   `property_operations.passport_policies`, `passport_components`, `passport_syncs`,
+   `passport_grants` and `sign_in_setups`. The migration role owns them; the runtime role gets nothing by
    itself.
 
 | Setting | Process | Without it |
@@ -40,7 +40,7 @@ Losing the signing key does not invalidate old reports: the public key stays in
 2. Stop the Professional Services worker, then the API. Take the backup.
 3. Run `professional-services-migrate`. Expect version 23. Repeating it is safe.
 4. Start the API, then the worker. Wait for `/ready`.
-5. Property Operations: run its migration (version 8), grant the passport tables, start
+5. Property Operations: stop the API, run its migrations (up to version 9), grant the tables named above, start
    the API and the worker.
 6. Marketplace, Property Manager, Admin, and the gateway last.
 

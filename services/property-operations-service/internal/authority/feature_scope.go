@@ -12,31 +12,20 @@ type OriginScope struct {
 	AccountID, SessionID, OrganizationID, PropertyID ids.ID
 }
 
-// ProjectPaymentScope locates the original property for an exact grant and
-// then applies the same live canonical property and origin session checks as
-// the property views. The origin still decides each finance action.
+// ProjectPaymentScope proves the workspace, this owner's or company's exact
+// grant, and its live property. As with other professional work, a colleague
+// relies on the evidence of their company's representative; the origin still
+// decides whether they may take each finance action.
 func (s *Store) ProjectPaymentScope(ctx context.Context, session Session, workspace, grant ids.ID, origin Origin) (OriginScope, ids.ID, error) {
-	if workspace.ValidateV7() != nil || grant.ValidateV7() != nil || origin != Owner && origin != Business {
-		return OriginScope{}, ids.Nil, ErrUnavailable
-	}
-	source := `SELECT a.property_id FROM po_owner.owner_project_authorizations a WHERE a.id=$1 AND w.kind='INDIVIDUAL'`
-	if origin == Business {
-		source = `SELECT a.property_id FROM po_business.business_project_authorizations a
- WHERE a.id=$1 AND w.kind='BUSINESS' AND a.organisation_id=w.legacy_organisation_id`
-	}
-	var property ids.ID
-	err := s.pool.QueryRow(ctx, `SELECT o.property_id FROM property_operations.workspaces w
- JOIN property_operations.property_workspace_grants g ON g.workspace_id=w.id
- JOIN property_operations.property_origins o ON o.property_id=g.property_id AND o.origin=$3
- WHERE w.id=$2 AND o.source_property_id=(`+source+`)`, grant, workspace, origin).Scan(&property)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return OriginScope{}, ids.Nil, ErrUnavailable
-	}
+	scope, err := s.WorkspaceScope(ctx, session, workspace, origin)
 	if err != nil {
 		return OriginScope{}, ids.Nil, err
 	}
-	scope, err := s.FeatureScope(ctx, session, workspace, property, origin)
-	return scope, property, err
+	property, scope, err := s.WorkRecord(ctx, session, workspace, Project, grant, origin, scope)
+	if err != nil {
+		return OriginScope{}, ids.Nil, err
+	}
+	return scope, property, nil
 }
 
 // FeatureScope translates one granted canonical property to one proven origin

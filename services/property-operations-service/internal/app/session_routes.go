@@ -47,7 +47,8 @@ func Configure(rt *domainkit.Runtime) (domainkit.App, error) {
 			}
 		}
 	}
-	a := build(rt, source)
+	api := newAPI(rt, source)
+	a := api.app(rt)
 	if a.Raw != nil {
 		client, err := professionals(rt)
 		if err != nil {
@@ -59,7 +60,7 @@ func Configure(rt *domainkit.Runtime) (domainkit.App, error) {
 			mountPassports(r, rt, client)
 		}
 	}
-	return bindOrigins(rt, a, false)
+	return bindOrigins(rt, a, false, api)
 }
 
 type originProofRequest struct {
@@ -172,17 +173,25 @@ func (s API) sessionResponse(w http.ResponseWriter, r *http.Request, issued sess
 		domainkit.Fail(w, r, err)
 		return
 	}
-	access, claims, err := s.issuer.Issue(auth.IssueRequest{Subject: issued.Session.Subject, SessionID: issued.Session.ID})
+	view, err := s.tokens(issued)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	domainkit.Data(w, http.StatusOK, domainkit.Tokens{
+	domainkit.Data(w, http.StatusOK, view)
+}
+
+func (s API) tokens(issued sessions.Issued) (domainkit.Tokens, error) {
+	access, claims, err := s.issuer.Issue(auth.IssueRequest{Subject: issued.Session.Subject, SessionID: issued.Session.ID})
+	if err != nil {
+		return domainkit.Tokens{}, err
+	}
+	return domainkit.Tokens{
 		AccountID: issued.Session.Subject, SessionID: issued.Session.ID, AccessToken: access,
 		AccessExpiresAt: claims.ExpiresAt.Time(), RefreshToken: issued.RawToken, RefreshExpiresAt: issued.TokenExpiresAt,
 		TokenType: "Bearer",
-	})
+	}, nil
 }
 
 func originSessionLifetime(configured time.Duration) time.Duration {

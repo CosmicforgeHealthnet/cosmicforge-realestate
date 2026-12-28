@@ -50,6 +50,21 @@ belongs to it. Marketplace customers name a property only as buyer, tenant or
 other, never as its owner, and never a project. A buyer without a record sends
 `property_label`.
 
+## One Property Operations sign-in
+
+A person with a personal and a company workspace uses one canonical session. For
+every request Property Operations proves the selected workspace, a live origin
+session for exactly that person or company membership, and each property,
+appointment, project or sale the request names. It then calls this service as the
+original domain and party: `individual-owner` for the person, or
+`business-operations` with the company. This service therefore keeps two separate
+clients, contracts and payers, even when both origins use the same record ID. A
+second factor of one identity never confirms a commitment of the other. Ending a
+membership, a property grant or a session ends the access at the next request.
+
+Professionals do not sign in there. Their accounts, sessions, second factors and
+workspaces belong to this service alone.
+
 ## Account and workspace migration
 
 An original account keeps its id, password and sessions. It receives one personal

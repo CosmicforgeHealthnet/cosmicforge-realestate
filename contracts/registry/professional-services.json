@@ -2298,10 +2298,22 @@
         "invoiced_minor": {
          "type": "integer"
         },
+        "margin_estimate_minor": {
+         "type": "integer"
+        },
         "outstanding_minor": {
          "type": "integer"
         },
         "overdue_minor": {
+         "type": "integer"
+        },
+        "overdue_over_30_minor": {
+         "type": "integer"
+        },
+        "overdue_over_90_minor": {
+         "type": "integer"
+        },
+        "overhead_minor": {
          "type": "integer"
         },
         "refunded_minor": {

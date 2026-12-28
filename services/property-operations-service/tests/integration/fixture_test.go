@@ -30,7 +30,11 @@ type fixture struct {
 
 func newFixture(t *testing.T, setup ...func(*domainkit.Runtime) domainkit.App) *fixture {
 	t.Helper()
-	db := testkit.NewDatabase(t, migrations.FS)
+	return newFixtureOn(t, testkit.NewDatabase(t, migrations.FS), setup...)
+}
+
+func newFixtureOn(t *testing.T, db *testkit.Database, setup ...func(*domainkit.Runtime) domainkit.App) *fixture {
+	t.Helper()
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
 	for _, service := range []platform.Service{platform.APIGateway, platform.PropertyManagerService, platform.PropertyOperationsService, platform.MarketplaceService, platform.AdminService} {

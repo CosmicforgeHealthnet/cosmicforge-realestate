@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases"
 	"net/http"
 
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -17,10 +18,17 @@ type canonicalKey struct{}
 type canonicalBinding struct {
 	account, session ids.ID
 	internal         bool
+	signIn           bool
 }
 
 func WithCanonicalSession(ctx context.Context, account, session ids.ID) context.Context {
 	return context.WithValue(ctx, canonicalKey{}, canonicalBinding{account: account, session: session})
+}
+
+// WithCanonicalSignIn carries canonical sign-in and account set-up. The session
+// is empty until the person has proven a password.
+func WithCanonicalSignIn(ctx context.Context, account, session ids.ID) context.Context {
+	return context.WithValue(ctx, canonicalKey{}, canonicalBinding{account: account, session: session, signIn: true})
 }
 
 func WithCanonicalCaller(ctx context.Context) context.Context {
@@ -52,7 +60,8 @@ func authenticateCanonical(v *serviceauth.Verifier, header string, internal bool
 			p, ok := serviceauth.PrincipalFrom(r.Context())
 			if !ok || p.TokenID == "" || binding.internal != internal ||
 				internal && p.Service == platform.APIGateway ||
-				!internal && (p.Service != platform.APIGateway || p.Delegation.ActorDomain != platform.DomainPropertyOperations ||
+				!internal && p.Service != platform.APIGateway ||
+				!internal && !binding.signIn && (p.Delegation.ActorDomain != platform.DomainPropertyOperations ||
 					p.Delegation.ActorID.ValidateV7() != nil || p.Delegation.ActorSessionID.ValidateV7() != nil ||
 					binding.account.ValidateV7() != nil || binding.session.ValidateV7() != nil) {
 				httpx.WriteError(w, r, apperrors.PermissionDenied("Origin authority is unavailable."))
@@ -67,3 +76,6 @@ func authenticateCanonical(v *serviceauth.Verifier, header string, internal bool
 		})
 	}
 }
+
+// ClientInfo reads the same request metadata as the owner's own routes.
+func ClientInfo(r *http.Request) usecases.ClientInfo { return clientInfo(r) }

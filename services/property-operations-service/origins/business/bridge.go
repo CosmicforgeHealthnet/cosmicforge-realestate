@@ -19,10 +19,25 @@ import (
 type API struct {
 	router        http.Handler
 	professionals func(prefix string) http.Handler
+	accounts      *businessauth.Service
 }
 
 // Professionals serves the company's work with Professional Services.
 func (a *API) Professionals(prefix string) http.Handler { return a.professionals(prefix) }
+
+// CanonicalProfessionals serves the same work for a person whom the parent
+// authenticated in this company's workspace.
+func (a *API) CanonicalProfessionals(prefix string) func(w http.ResponseWriter, r *http.Request, account, session, organisation ids.ID) {
+	h := a.Professionals(prefix)
+	return func(w http.ResponseWriter, r *http.Request, account, session, organisation ids.ID) {
+		ctx, ok := businessauth.BindGateway(r, account, session, organisation)
+		if !ok || !validTarget(r, prefix+"/") {
+			httpx.WriteError(w, r, apperrors.AuthenticationRequired())
+			return
+		}
+		h.ServeHTTP(w, r.WithContext(ctx))
+	}
+}
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	a.router.ServeHTTP(w, r)

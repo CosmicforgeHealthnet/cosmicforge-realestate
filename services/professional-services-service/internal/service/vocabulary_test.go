@@ -2,6 +2,9 @@ package service
 
 import (
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -67,12 +70,22 @@ func TestPSVocabulary(t *testing.T) {
 	t.Run("V5-01-01 professions", func(t *testing.T) {
 		defer w.on(t)()
 		services := map[string]string{"LAWYER": "CONVEYANCING", "TITLE_SEARCH_SPECIALIST": "TITLE_SEARCH", "SURVEYOR": "LAND_SURVEY", "VALUER": "VALUATION", "INSPECTOR": "BUILDING_INSPECTION",
-			"STRUCTURAL_ENGINEER": "STRUCTURAL_ASSESSMENT", "QUANTITY_SURVEYOR": "QUANTITY_SURVEYING", "ENVIRONMENTAL_ASSESSOR": "ENVIRONMENTAL_ASSESSMENT", "DOCUMENTATION_SPECIALIST": "DOCUMENTATION"}
+			"STRUCTURAL_ENGINEER": "STRUCTURAL_ASSESSMENT", "QUANTITY_SURVEYOR": "QUANTITY_SURVEYING", "ENVIRONMENTAL_ASSESSOR": "ENVIRONMENTAL_ASSESSMENT", "DOCUMENTATION_SPECIALIST": "DOCUMENTATION",
+			"DUE_DILIGENCE_SPECIALIST": "DUE_DILIGENCE", "ARCHITECT": "ARCHITECTURAL_DESIGN", "ENGINEER": "CIVIL_ENGINEERING", "CIVIL_ENGINEER": "PAYMENT_CERTIFICATION", "MECHANICAL_ENGINEER": "MEP_ENGINEERING", "ELECTRICAL_ENGINEER": "MEP_ENGINEERING",
+			"GEOTECHNICAL_ENGINEER": "GEOTECHNICAL_ENGINEERING", "SAFETY_ASSESSOR": "SAFETY_ASSESSMENT", "ENERGY_ASSESSOR": "ENERGY_ACCESSIBILITY_ASSESSMENT", "DEVELOPMENT_MONITOR": "DEVELOPMENT_MONITORING", "AUDITOR": "PROPERTY_AUDIT",
+			"PRINCIPAL_CONTRACTOR": "CONSTRUCTION_MANAGEMENT", "TOWN_PLANNER": "PLANNING_PERMITS", "LANDSCAPE_ARCHITECT": "LANDSCAPE_DESIGN"}
+		want := strings.Join(slices.Sorted(maps.Keys(services)), " ")
+		if regulated := w.scan(`SELECT string_agg(code,' ' ORDER BY code COLLATE "C") FROM current_professions WHERE regulated`); regulated != want {
+			t.Fatalf("tested professions %s, catalogue %s", want, regulated)
+		}
 		for profession, service := range services {
 			p := w.signUp("v-" + profession)
 			p.qualify(profession, "NG")
 			p.offer(service, "NG")
 			other := "ARCHITECTURAL_DESIGN"
+			if profession == "ARCHITECT" {
+				other = "CONVEYANCING"
+			}
 			id := p.ok("POST", "/offerings", obj{"service": other, "title": "Something else", "description": "A service that this licence does not cover.", "jurisdictions": []string{"NG"}, "fee_basis": "ON_REQUEST"})["id"].(string)
 			p.refused(403, "NOT_ELIGIBLE", "POST", "/offerings/"+id+"/publish", nil)
 		}
@@ -137,7 +150,9 @@ func TestPSVocabulary(t *testing.T) {
 	t.Run("V5-05 document categories", func(t *testing.T) {
 		defer w.on(t)()
 		for _, c := range []string{"PROPERTY", "OWNERSHIP", "IDENTITY", "TITLE", "SURVEY", "PLANNING", "BUILDING", "AGREEMENT", "PAYMENT", "DISPUTE"} {
-			f := law.ok("GET", "/evidence/"+law.file(legal, c, obj{"document_date": w.day(-5), "confidentiality": map[bool]string{true: "SEALED", false: "PRIVILEGED"}[c == "IDENTITY"]}), nil)
+			f := law.ok("GET", "/evidence/"+law.file(legal, c, obj{"document_date": w.day(-5), "folder": "Purchase/" + c, "tags": []string{"due-diligence", c}, "confidentiality": map[bool]string{true: "SEALED", false: "PRIVILEGED"}[c == "IDENTITY"]}), nil)
+			w.kept(f, "folder", "Purchase/"+c)
+			w.kept(f, "tags", []any{"due-diligence", c})
 			if f["category"] != c || f["sha256"] == "" || f["document_date"] == nil || f["provenance"] == "" {
 				t.Fatalf("evidence %v", f)
 			}

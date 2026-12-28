@@ -33,7 +33,7 @@ The current register records seven locally completed workstreams and seven in pr
 
 | Gate | State |
 | --- | --- |
-| Interactive product capabilities | Canonical promotion of further interactive operations requires per-action resource and permission proof. Original application routes remain available through the scoped origins in the candidate. |
+| Interactive product capabilities | Canonical sign-in and the whole of each origin's work with professionals are promoted, with a resource proof per route. Promotion of further interactive operations requires per-action resource and permission proof. Original application routes remain available through the scoped origins in the candidate. |
 | Complete journey certification | The register gives the observed scope for each of the 46 journeys. POJ-36 and POJ-46 require the five hosted workflows and exact commit artifacts. |
 | Release configuration | The repository staging layout verifies eleven image identities, ten database owners, retained origin identities and separate broker credentials. Actual staging inputs and writer handover remain pending. |
 | Hosted proof | The starting SHA has successful runs for all five workflows. The exact final SHA, successful workflow URLs and eleven immutable image digests are pending. |

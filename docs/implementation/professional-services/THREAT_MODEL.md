@@ -19,6 +19,12 @@ terms, payment instructions, and the reputation of real professionals.
 | Forged caller, actor or audience | Signed service tokens with one audience; actor headers are ignored |
 | Evidence leaks through events, logs or notices | Events carry ids and states; notices never carry evidence, amounts or parties |
 | Duplicate or raced commands | Idempotency keys, row locks, optimistic versions, database state guards |
+| One Property Operations sign-in mixes personal and company work | The workspace is signed into the token; each request proves a live origin session for exactly that person or membership, and each named record. The answer to anything else is "not found" |
+| A correct password alone reaches property work | It returns a set-up token for the listed steps. A session needs a second factor |
+| The second factor of one identity commits the other | Sessions opened for the other identity start without a recent factor; terms, approvals and payments ask for that identity's own |
+| Origin tokens leak through the canonical sign-in | They stay in the process and are discarded; only a closed list of account routes can be called |
+| Managed sessions outlive the sign-in | They close at sign-out, at a new link and when the canonical session ends; a revoked one is not opened again without its own credentials |
+| A colleague gains rights from the representative's evidence | The evidence proves the property only. The origin decides from the colleague's own membership and grants |
 
 Limits: tokens are bearer tokens for their 15-minute life, checked against the
 session on each request here. An operator with database access is outside this

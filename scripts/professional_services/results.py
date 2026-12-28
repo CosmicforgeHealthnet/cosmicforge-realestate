@@ -30,15 +30,10 @@ def functions(commit):
     return {t for t in out if not t.endswith("/TestMain")}
 
 
-def main():
-    if len(sys.argv) < 3:
-        sys.exit(__doc__)
-    commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--verify", sys.argv[1] + "^{commit}"], text=True).strip()
-    suites = {}
-    for arg in sys.argv[2:]:
-        suite, log = arg.split("=", 1)
-        entry = suites.setdefault(suite, {"totals": {}, "packages": {}, "tests": {}})
-        for line in open(log):
+def read(log, entry):
+    """Adds one `go test -json` log to a suite entry."""
+    with open(log) as lines:
+        for line in lines:
             try:
                 event = json.loads(line)
             except ValueError:
@@ -52,6 +47,16 @@ def main():
             entry["totals"][action] = entry["totals"].get(action, 0) + 1
             if "/" not in test:
                 entry["tests"].setdefault(test, {})[package] = [action, event.get("Elapsed", 0)]
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--verify", sys.argv[1] + "^{commit}"], text=True).strip()
+    suites = {}
+    for arg in sys.argv[2:]:
+        suite, log = arg.split("=", 1)
+        read(log, suites.setdefault(suite, {"totals": {}, "packages": {}, "tests": {}}))
     before, after = functions(BASE), functions(commit)
     inventory = {"reference": BASE, "before": len(before), "after": len(after), "removed": sorted(before - after)}
     OUT.write_text(json.dumps({"commit": commit, "inventory": inventory, "suites": suites}, indent=1, sort_keys=True) + "\n")

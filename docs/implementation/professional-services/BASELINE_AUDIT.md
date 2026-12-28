@@ -50,7 +50,8 @@ Payment, Notification or Marketplace; the call sites are in the inventory.
 - **Property Operations has no native registration or login at this commit.**
   Its public authentication routes are `exchange`, `link`, `refresh` and
   `logout`; an exchange still needs an Owner or Business session. Unified
-  Property Operations sign-in is therefore *not* certified by this work.
+  Property Operations sign-in was therefore missing at the baseline. This
+  implementation added it: `internal/app/sign_in.go`, migration 00009 and journey PS-J11.
 - Verification keeps one open case per type and subject. It has no revoked
   status, and it refused `INSURANCE_COVER` for this domain.
 - Payment requires the acting person to be the wallet owner, except for

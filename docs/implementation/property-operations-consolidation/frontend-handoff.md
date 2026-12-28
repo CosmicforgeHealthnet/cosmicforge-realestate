@@ -102,6 +102,24 @@ Each source account used one recovery code. Both matching aliases stayed quarant
 - [Original Owner web and mobile screen coverage](../../../apps/individual-owner/docs/SCREEN_COVERAGE.csv), [Owner API mapping](../../../apps/individual-owner/docs/API_MAPPING.md) and [implementation report](../../../apps/individual-owner/docs/IMPLEMENTATION_REPORT.md) retain their original scope. The existing web reference and mock workflows remain unchanged.
 - [Run the targets and checks](../../../apps/property-operations/mobile/README.md).
 
+## One sign-in for personal and company work
+
+New screens can use the canonical sign-in instead of the origin sign-in and exchange. The [API definition](../../../contracts/public/openapi/property-operations.v1.yaml) holds every body and answer.
+
+1. `POST /auth/login` with email and password. The answer has a `status`:
+   - `MFA_REQUIRED`: ask for the code, then `POST /auth/mfa/verify` with the whole `mfa_token`.
+   - `SETUP_REQUIRED`: walk through `required` in order (`EMAIL_VERIFICATION`, `MFA_ENROLMENT`, `CANONICAL_ACCOUNT`) with the `setup_token`, then `POST /auth/setup/complete`. Send `create_account: true` only after the person agrees.
+   - `SIGN_IN_REQUIRED`: set-up is done; sign in again with the second factor.
+   - `AUTHENTICATED`: store `tokens`. Refresh with `/auth/refresh`.
+2. `GET /workspaces/origins` lists the person's own context and their companies. One without `workspace_id` still needs `POST /workspaces/import-origin`. A person in several companies sends `organisation_id`.
+3. `POST /workspaces/{id}/switch` returns the access token of one workspace. Keep it beside the session token and use it for that workspace's screens only. Discard cached data of the previous workspace.
+4. `GET /workspaces/{id}/properties/origins` maps the original property IDs in reports and passports to canonical ones. Always send the canonical ID.
+5. Work with professionals is under `/personal/professional-services/*` and `/business/professional-services/*`; the [contract](../../../contracts/public/openapi/property-operations-professional-services.yaml) lists all of it. Appointments, project authorizations, sale data rooms and company approvals keep their paths under `/personal/*` and `/business/*`.
+6. On 403 `STEP_UP_REQUIRED`, or when a commitment asks for a recent second factor, call `/auth/step-up` with the token of the same workspace and repeat the request with the same `Idempotency-Key`. A personal factor does not count for the company.
+7. To add the other identity, use `/auth/identities/login` and `/auth/identities/verify` with explicit consent.
+
+404 on a record means that this workspace has no such record. Offer the workspace switch; do not say that it exists elsewhere. The existing Flutter shell still uses exchange. It needs no change to keep working.
+
 ## Review sequence
 
 1. Start the regular build with no configured endpoint. Entering credentials should surface the configuration message. No sign-in method silently selects the other account source.

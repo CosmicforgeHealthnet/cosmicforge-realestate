@@ -212,7 +212,7 @@ PS-INT-12 | | TestProfessionalSessionDelegation TestStagingBrokerPermissions Tes
 # Migration, documents, certification, release.
 PS-MIG-01 | | TestPSMigrationPopulatedUpgrade TestPSMigrationInterruptionAndRestore TestPSStateMachinesMatchTriggers |
 PS-DOC-01 | | TestPS32AlertRules TestPSAPIRoutesAreUnique | This directory; the generator fails when a named test, term or document is missing.
-PS-CERT-01 | | TestPSAPIRoutesAreUnique | CI: Needs every required workflow green on one exact staging commit.
+PS-CERT-01 | | TestPSAPIRoutesAreUnique | CI: Proven by the required workflows of one exact staging commit.
 PS-REL-01 | | TestPS32OperationsShowAndRetry TestPS26OffByDefault TestPS18ContextConsentAndNotifications TestBreakerRestsAndRecovers |
 PS-REL-02 | | TestPS32AlertRules TestPSMigrationInterruptionAndRestore | The runbook is written; no deployment was made.
 
@@ -227,7 +227,7 @@ PS-J07 | | TestPS03VerifiedDirectoryAndDiscovery TestCustomersReachProfessionals
 PS-J08 | | TestPS21OffPlatformClient TestPS05OffPlatformUpload |
 PS-J09 | | TestProfessionalSourcesRealProcess TestOwnerWorksWithProfessionals TestOwnerEngagementProjectionAndProviderUpdates TestOwnerReportEvidenceScope |
 PS-J10 | | TestProfessionalSourcesRealProcess TestCompanyWorksWithProfessionals TestPartnerProfessionalAppointmentFindingCertificationAndGrant |
-PS-J11 | | TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation TestPropertyOperationsWorkspaceAndPropertyAuthority TestProfessionalSessionDelegation TestProfessionalSourcesRealProcess | BLOCKER: The canonical Property Operations session admits only a reviewed list of property reads and project payment grants. Every other operation answers 403 "Canonical access is unavailable for this operation", so professional work is certified on the retained Owner and Business sessions only. That workstream belongs to the Property Operations service.
+PS-J11 | | TestProfessionalUnifiedIdentityRealProcess TestPSJ11CanonicalSignInAndProfessionalWork TestPSJ11ColleagueWorksWithinCompanyPermissions TestProfessionalWorkInventory TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation TestPropertyOperationsWorkspaceAndPropertyAuthority TestProfessionalSessionDelegation TestProfessionalSourcesRealProcess |
 PS-J12 | | TestManagerWorksWithProfessionalsUnderMandate TestProfessionalRemoteOwnerRealProcess TestPMJ11LandFitOutProfessionalRealProcess |
 PS-J13 | | TestPS04FeeBasesDeclineAndExpiry TestPS04QuoteConflictMandateLifecycle |
 PS-J14 | | TestPS04QuoteConflictMandateLifecycle TestPS04IndependenceAcrossWorkspaces TestPS27TenderCompetitionAndConsortium |
@@ -276,4 +276,4 @@ PS-J56 | | TestPS32ScaleRecoveryAndConsistency TestOwnerEngagementsOverRealJetSt
 PS-J57 | | TestPSMigrationPopulatedUpgrade TestPSMigrationInterruptionAndRestore |
 PS-J58 | | TestPS32ScaleRecoveryAndConsistency TestPS15CalendarConcurrencyAndVisit TestPS27TenderCompetitionAndConsortium TestPS16FinancialLifecycleAndIsolation |
 PS-J59 | | TestCrossPlatformBootsEveryOwningService TestVendorArtisanPublicRouteCompatibility TestProfessionalVerifiedCredentialAppointmentFindingsCertificationAndDocuments | Every original suite also runs in full; see TEST_AND_CERTIFICATION_REPORT.md.
-PS-J60 | | TestStagingBrokerPermissions | CI: Needs every required workflow green on one exact staging commit.
+PS-J60 | | TestStagingBrokerPermissions | CI: Proven by the required workflows of one exact staging commit.

@@ -37,3 +37,7 @@ The final real `TestVendorArtisanPublicRouteCompatibility` passed in 748.27 seco
 The real signed canonical Owner fixture selected the original property and session, reached the Owner's approval check and denied unrelated workspaces, incorrect grants and stale provenance. Raw log SHA-256 `92529d8f34ed4eee8594d53106ba2b71ee959013a3818558eda467fa431c20a7`. Twelve final Payment checks passed, including denial of cross-company and wrong-actor reads on the case, refund, and protected deposit. Raw log SHA-256 `b81d94aaa571174df6068ed52fc02f3293ac750e17918639aee7e8e30c559437`.
 
 Live provider credentials, external statement providers and production settlement activation remain pending. The local Payment fixtures use approved test routes and disposable recorded statements.
+
+## Company colleagues
+
+A colleague with company finance permission can use the project payment routes in the company workspace even when another person verified the property. The grant must belong to this company and its property must be granted and currently verified. The company's own permission, step-up and independent approval checks are unchanged.

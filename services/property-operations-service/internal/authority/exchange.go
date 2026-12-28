@@ -26,6 +26,9 @@ type OriginProof struct {
 	WorkspaceID ids.ID
 	TokenID     ids.ID
 	ExpiresAt   time.Time
+	// Managed marks a source session the server opened during canonical
+	// sign-in. No client holds its token and it ends with the canonical one.
+	Managed bool
 }
 
 // Exchange creates a canonical refresh family from a live, recently verified
@@ -51,8 +54,8 @@ func (s *Store) Exchange(ctx context.Context, proof OriginProof, lifetime time.D
 			sess.ExpiresAt = expires
 		}
 		if _, err = tx.Exec(ctx, `INSERT INTO property_operations.sessions
- (id,account_id,created_at,expires_at,source_origin,source_account_id,source_session_id,source_workspace_id)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, sess.ID, account, now, sess.ExpiresAt, proof.Origin, proof.AccountID, proof.SessionID, sourceWorkspace); err != nil {
+ (id,account_id,created_at,expires_at,source_origin,source_account_id,source_session_id,source_workspace_id,managed)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, sess.ID, account, now, sess.ExpiresAt, proof.Origin, proof.AccountID, proof.SessionID, sourceWorkspace, proof.Managed); err != nil {
 			return err
 		}
 		if err = consumeProof(ctx, tx, proof, sess.ID); err != nil {

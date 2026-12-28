@@ -22,8 +22,8 @@ line in `REQUIREMENTS_TRACEABILITY.md`, from recorded test results.
 | PS-W11 | Property passport, remote lifecycle | Built | PS-J46 to J48 |
 | PS-W12 | Learning, institutions | Built | PS-J50 to J52 |
 | PS-W13 | AI assistance | Built | PS-J49 |
-| PS-W14 | Counterpart services | Built; PS-J11 blocked in Property Operations | PS-J09 to J12, J55, J56 |
-| PS-W15 | Scale, recovery, certification | Built; waits for the staging workflows | PS-J56 to J60 |
+| PS-W14 | Counterpart services | Built, with one Property Operations sign-in for owners and companies | PS-J09 to J12, J55, J56 |
+| PS-W15 | Scale, recovery, certification | Built; certified by the staging workflows | PS-J56 to J60 |
 
 ## Decisions
 
