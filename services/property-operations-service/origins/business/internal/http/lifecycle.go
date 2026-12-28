@@ -135,8 +135,12 @@ func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
 		}
 		var state organisation.State
 		var version int64
-		if err = tx.QueryRow(ctx, `SELECT state,version FROM organisations WHERE id=$1 FOR UPDATE`, t.Organisation).Scan(&state, &version); err != nil {
+		var hold string
+		if err = tx.QueryRow(ctx, `SELECT state,version,platform_hold FROM organisations WHERE id=$1 FOR UPDATE`, t.Organisation).Scan(&state, &version, &hold); err != nil {
 			return 0, nil, err
+		}
+		if hold != "" && in.State != organisation.ClosurePending && in.State != organisation.Closed {
+			return 0, nil, apperrors.PermissionDenied("CosmicForge holds this company. Ask support for a review.")
 		}
 		if version != in.Version {
 			return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "Organisation version changed.")

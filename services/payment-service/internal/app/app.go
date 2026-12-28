@@ -98,7 +98,7 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 		}})
 	}
 	a.Health = health.New("payment-service", c.Environment, 2*time.Second, checks...)
-	a.Router = phttp.NewRouter(phttp.Config{Service: s, Verifier: c.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = phttp.NewRouter(phttp.Config{Pool: db, Service: s, Verifier: c.Identity.Verifier, Health: a.Health, Logger: log})
 	return a, nil
 }
 func (a *App) Close() { a.Pool.Close() }

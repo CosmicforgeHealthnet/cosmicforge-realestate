@@ -38,6 +38,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/workspaces"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/totp"
@@ -151,6 +152,7 @@ func sealer(rt *domainkit.Runtime) *totp.Sealer {
 func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error) {
 	e := core.NewEnv(rt)
 	app := legacy
+	app.Oversight = []oversight.Source{{Pool: rt.Pool, Views: views}}
 	mods := build(nil, rt.Cfg.Loader)
 	system := func(f func(*core.C) error) func(context.Context) error {
 		return func(ctx context.Context) error { return f(core.NewSystem(ctx, e, nil)) }

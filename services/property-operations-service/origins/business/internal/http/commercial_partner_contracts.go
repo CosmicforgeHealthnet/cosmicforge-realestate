@@ -407,6 +407,7 @@ func (h *Handler) internalProfessionalFinding(w http.ResponseWriter, r *http.Req
 }
 
 func (h *Handler) registerPartnerRoutes(r chi.Router) {
+	r.Group(h.registerPlatformRoutes)
 	r.With(serviceauth.RequireCaller(platform.ArtisanService, platform.PaymentService)).
 		Get("/project-authorizations/{id}/charges/{charge}", h.internalProjectCharge)
 	r.Group(func(r chi.Router) {

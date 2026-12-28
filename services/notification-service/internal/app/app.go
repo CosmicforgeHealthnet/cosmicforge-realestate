@@ -65,7 +65,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		Now: ov.Now, Jitter: ov.Jitter}, log)
 	a.Health = health.New(string(platform.NotificationService), cfg.Environment, 3*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})
-	a.Router = nhttp.NewRouter(nhttp.Config{Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = nhttp.NewRouter(nhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
 	return a, nil
 }
 

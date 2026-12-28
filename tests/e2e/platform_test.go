@@ -23,6 +23,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
@@ -438,7 +440,22 @@ func (r response) data(t *testing.T, v any) {
 	}
 }
 
+// A sign-in route that answers 429 is asked again after the time it names, as
+// a real client must: signing in takes two requests, and the long journeys run
+// against the edge's production limits from one address.
 func send(t *testing.T, method, url, bearer, header string, body any, idemKey string) response {
+	t.Helper()
+	for deadline := time.Now().Add(90 * time.Second); ; {
+		r := sendOnce(t, method, url, bearer, header, body, idemKey)
+		wait, err := strconv.Atoi(r.header.Get("Retry-After"))
+		if r.status != http.StatusTooManyRequests || !strings.Contains(url, "/auth/") || err != nil || time.Now().Add(time.Duration(wait)*time.Second).After(deadline) {
+			return r
+		}
+		time.Sleep(time.Duration(wait) * time.Second)
+	}
+}
+
+func sendOnce(t *testing.T, method, url, bearer, header string, body any, idemKey string) response {
 	t.Helper()
 	var rdr io.Reader
 	if body != nil {

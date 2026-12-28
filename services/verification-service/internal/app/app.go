@@ -97,7 +97,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 	}
 	a.Health = health.New(string(platform.VerificationService), cfg.Environment, 2*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})
-	a.Router = vhttp.NewRouter(vhttp.Config{Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = vhttp.NewRouter(vhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
 	return a, nil
 }
 

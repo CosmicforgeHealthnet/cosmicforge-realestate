@@ -76,7 +76,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		UploadURLTTL: cfg.UploadURLTTL, DownloadURLTTL: cfg.DownloadURLTTL, ScanLease: cfg.ScanLease, MaxScanTries: cfg.MaxScanTries, Now: ov.Now}, log)
 	a.Health = health.New(string(platform.MediaDocumentService), cfg.Environment, 3*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)}, health.Check{Name: "object_storage", Fn: a.Storage.Ready})
-	a.Router = mhttp.NewRouter(mhttp.Config{Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = mhttp.NewRouter(mhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
 	return a, nil
 }
 

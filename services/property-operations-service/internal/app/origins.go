@@ -16,6 +16,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -91,7 +92,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 	}
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
 		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 42)},
-		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 59)})
+		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 60)})
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
 	if worker {
@@ -143,6 +144,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		pools.close()
 	}
 	apiReadiness(rt)
+	a.Oversight = append(a.Oversight, oversight.Source{Pool: pools.owner, Views: ownerViews}, oversight.Source{Pool: pools.business, Views: businessViews})
 	mount := a.Raw
 	a.Raw = func(r chi.Router) {
 		mount(r)

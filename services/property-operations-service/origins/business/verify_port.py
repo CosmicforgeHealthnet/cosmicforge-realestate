@@ -137,7 +137,7 @@ def adapt(name, data):
             (b"serviceauth.Authenticate(verifier,", b"auth.AuthenticateService(verifier,"),
         ],
     }
-    for old, new in hooks.get(name, []):
+    for old, new in hooks.get(name, []) + PLATFORM_HOLDS.get(name, []):
         if data.count(old) != 1:
             raise ValueError("review origin integration hook: " + name)
         data = data.replace(old, new)
@@ -149,6 +149,29 @@ def adapt(name, data):
             raise ValueError("review the CF Meet fixture path")
         data = data.replace(old, old.replace(b'"contracts",', b'"..", "..", "contracts",'))
     return data
+
+
+# Platform administration can hold a company or a listing; the company cannot
+# lift the hold or publish through it (migration 00060).
+PLATFORM_HOLDS = {
+    "internal/http/commercial_partner_contracts.go": [
+        (b"func (h *Handler) registerPartnerRoutes(r chi.Router) {\n",
+         b"func (h *Handler) registerPartnerRoutes(r chi.Router) {\n\tr.Group(h.registerPlatformRoutes)\n"),
+    ],
+    "internal/http/commercial_content.go": [
+        (b"payload map[string]any) (any, error) {\n\tid := ids.New()\n",
+         b"payload map[string]any) (any, error) {\n\tif state == \"PUBLISHED\" {\n\t\tif e := notHeld(ctx, tx, t.Organisation, l.ID); e != nil {\n"
+         b"\t\t\treturn nil, e\n\t\t}\n\t}\n\tid := ids.New()\n"),
+    ],
+    "internal/http/lifecycle.go": [
+        (b"\t\tvar version int64\n\t\tif err = tx.QueryRow(ctx, `SELECT state,version FROM organisations WHERE id=$1 FOR UPDATE`, "
+         b"t.Organisation).Scan(&state, &version); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n",
+         b"\t\tvar version int64\n\t\tvar hold string\n\t\tif err = tx.QueryRow(ctx, `SELECT state,version,platform_hold FROM organisations WHERE id=$1 FOR UPDATE`, "
+         b"t.Organisation).Scan(&state, &version, &hold); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n"
+         b"\t\tif hold != \"\" && in.State != organisation.ClosurePending && in.State != organisation.Closed {\n"
+         b"\t\t\treturn 0, nil, apperrors.PermissionDenied(\"CosmicForge holds this company. Ask support for a review.\")\n\t\t}\n"),
+    ],
+}
 
 
 def verify_handover_contract(root, write):

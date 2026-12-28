@@ -22,6 +22,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/idempotency"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -45,6 +46,9 @@ type App struct {
 	// InternalCallers may call Internal routes (/internal/v1).
 	InternalCallers []platform.Service
 	Internal        func(r chi.Router)
+	// Oversight are the read-only lists for platform administration, served
+	// beside Internal. The audit history and the outbox are always offered.
+	Oversight []oversight.Source
 	// Consumers registers JetStream consumers in the worker.
 	Consumers func(ctx context.Context, conn *jetstream.Conn) error
 	// WorkerLoops run under the same shutdown boundary as the canonical relay.
@@ -71,6 +75,10 @@ func (rt *Runtime) Handler(app App) http.Handler {
 	}
 	if app.Internal != nil {
 		rt.InternalRoutes(r, app.InternalCallers, app.Internal)
+	}
+	if rt.Cfg.Identity != nil && rt.Cfg.Identity.Verifier != nil {
+		own := oversight.Source{Pool: rt.Pool, Views: []oversight.View{oversight.Trail(), oversight.Deliveries()}}
+		oversight.Mount(r, rt.Cfg.Identity.Verifier, append([]oversight.Source{own}, app.Oversight...)...)
 	}
 	if app.ActorAlias == "" {
 		return r

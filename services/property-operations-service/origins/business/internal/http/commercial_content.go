@@ -786,6 +786,11 @@ func (h *Handler) listingPublication(w http.ResponseWriter, r *http.Request) {
 	reply(w, r, 200, map[string]any{"items": items}, e)
 }
 func (h *Handler) queueListingPublication(ctx context.Context, tx pgx.Tx, t tenant, l CommercialListing, v CommercialListingVersion, c CommercialChannelConnection, state string, payload map[string]any) (any, error) {
+	if state == "PUBLISHED" {
+		if e := notHeld(ctx, tx, t.Organisation, l.ID); e != nil {
+			return nil, e
+		}
+	}
 	id := ids.New()
 	var existing ids.ID
 	canonicalVersion := l.Version

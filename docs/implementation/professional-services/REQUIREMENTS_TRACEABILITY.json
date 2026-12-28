@@ -15081,8 +15081,8 @@
      "name": "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
      "result": "pass",
      "at": [
-      "archive/business-operations-service/tests/integration/partner_contracts_test.go:212",
-      "services/property-operations-service/origins/business/tests/integration/partner_contracts_test.go:212"
+      "services/property-operations-service/origins/business/tests/integration/partner_contracts_test.go:212",
+      "archive/business-operations-service/tests/integration/partner_contracts_test.go:212"
      ]
     },
     {
@@ -17350,8 +17350,8 @@
      "name": "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
      "result": "pass",
      "at": [
-      "archive/business-operations-service/tests/integration/partner_contracts_test.go:212",
-      "services/property-operations-service/origins/business/tests/integration/partner_contracts_test.go:212"
+      "services/property-operations-service/origins/business/tests/integration/partner_contracts_test.go:212",
+      "archive/business-operations-service/tests/integration/partner_contracts_test.go:212"
      ]
     }
    ]
@@ -18900,8 +18900,8 @@
      "name": "TestBusinessProjectAuthority",
      "result": "pass",
      "at": [
-      "archive/business-operations-service/tests/integration/project_authority_test.go:20",
-      "services/property-operations-service/origins/business/tests/integration/project_authority_test.go:20"
+      "services/property-operations-service/origins/business/tests/integration/project_authority_test.go:20",
+      "archive/business-operations-service/tests/integration/project_authority_test.go:20"
      ]
     },
     {
@@ -19254,8 +19254,8 @@
      "name": "TestBusinessProjectHandover",
      "result": "pass",
      "at": [
-      "archive/business-operations-service/tests/integration/project_authority_test.go:21",
-      "services/property-operations-service/origins/business/tests/integration/project_authority_test.go:21"
+      "services/property-operations-service/origins/business/tests/integration/project_authority_test.go:21",
+      "archive/business-operations-service/tests/integration/project_authority_test.go:21"
      ]
     },
     {

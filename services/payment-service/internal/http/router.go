@@ -14,14 +14,18 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Config struct {
+	// Pool backs the lists for platform administration (none without it).
+	Pool     *pgxpool.Pool
 	Service  *finance.Service
 	Verifier *serviceauth.Verifier
 	Health   *health.Handler
@@ -39,6 +43,9 @@ func NewRouter(c Config) http.Handler {
 	r.NotFound(httpx.NotFoundHandler().ServeHTTP)
 	r.MethodNotAllowed(httpx.MethodNotAllowedHandler().ServeHTTP)
 	c.Health.Register(r)
+	if c.Pool != nil {
+		oversight.Mount(r, c.Verifier, oversight.Source{Pool: c.Pool, Views: views})
+	}
 	r.Route("/internal/v1", func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(c.Verifier, serviceauth.HeaderAuthorization))
 		h.registerLifecycle(r)

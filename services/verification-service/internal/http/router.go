@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
@@ -24,6 +25,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/idempotency"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
@@ -72,6 +74,8 @@ type Handler struct {
 
 // Config configures the router.
 type Config struct {
+	// Pool backs the lists for platform administration (none without it).
+	Pool        *pgxpool.Pool
 	Service     *usecases.Service
 	Idempotency *idempotency.Store
 	Verifier    *serviceauth.Verifier
@@ -88,6 +92,9 @@ func NewRouter(cfg Config) http.Handler {
 	r.NotFound(httpx.NotFoundHandler().ServeHTTP)
 	r.MethodNotAllowed(httpx.MethodNotAllowedHandler().ServeHTTP)
 	cfg.Health.Register(r)
+	if cfg.Pool != nil {
+		oversight.Mount(r, cfg.Verifier, oversight.Source{Pool: cfg.Pool, Views: views})
+	}
 
 	r.Route("/internal/v1", func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderAuthorization), requireOriginDelegation)

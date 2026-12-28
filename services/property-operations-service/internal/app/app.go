@@ -14,6 +14,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/sessions"
@@ -55,7 +56,7 @@ func (s API) app(rt *domainkit.Runtime) domainkit.App {
 	if s.store == nil {
 		return domainkit.App{}
 	}
-	return domainkit.App{Raw: func(r chi.Router) {
+	return domainkit.App{Oversight: []oversight.Source{{Pool: rt.Pool, Views: canonicalViews}}, Raw: func(r chi.Router) {
 		r.Route(Prefix, func(r chi.Router) {
 			r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(domainkit.MaxBody))
 			r.Post("/auth/exchange", s.exchange)

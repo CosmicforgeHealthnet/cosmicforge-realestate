@@ -37,6 +37,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
@@ -121,6 +122,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		rt.Accounts.DefaultRoles = []string{Role}
 	}
 	return domainkit.App{
+		Oversight: []oversight.Source{{Pool: rt.Pool, Views: views}},
 		Raw: func(r chi.Router) {
 			if d.Supply != nil && rt.Cfg.Identity != nil {
 				supply.Mount(r, d.Supply, rt.Cfg.Identity.Verifier)

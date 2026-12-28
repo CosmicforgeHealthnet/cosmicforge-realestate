@@ -25,6 +25,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events/jetstream"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -117,6 +118,7 @@ func (s *svc) app() domainkit.App {
 		rt.Accounts.OwnEmail = true
 	}
 	return domainkit.App{
+		Oversight:       []oversight.Source{{Pool: rt.Pool, Views: views}},
 		ActorAlias:      platform.VendorArtisanAPIPrefix,
 		ActorMiddleware: s.requireActiveProviderSession,
 		AccountView:     s.providerAccountView,

@@ -977,6 +977,10 @@
         {
           "file": "00059_one_identity.sql",
           "sha256_lf": "e663be7616e7aa1875b4104bbe6176e71f76951f34779eb336a4c7ae853530c6"
+        },
+        {
+          "file": "00060_platform_holds.sql",
+          "sha256_lf": "21889b1fc091274db4c5f8f6693064fddcbaf78a9d7c61dcb57da861895e0ea1"
         }
       ]
     }
