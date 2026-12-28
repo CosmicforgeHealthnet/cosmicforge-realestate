@@ -80,3 +80,55 @@ func TestManagerFeeCommissionIsPolicyDefined(t *testing.T) {
 		t.Fatalf("beneficiary view %+v %v", mine, e)
 	}
 }
+
+// TestProfessionalCommissionIsPolicyDefined: a professional is allocated the
+// charge less the Admin-authored commission. Recharged expenses carry none.
+func TestProfessionalCommissionIsPolicyDefined(t *testing.T) {
+	f := newLife(t, "RESIDENTIAL_INITIAL", 10000)
+	f.fund(t)
+	policy := makePolicy("PROFESSIONAL_SERVICE")
+	policy.Conditions = []string{"DELIVERABLE"}
+	policy.CommissionBPS, policy.CommissionContractRef = 1000, "platform-commission-contract-fixture"
+	if _, e := f.l.PutPolicy(admin(), policy); e != nil {
+		t.Fatal(e)
+	}
+	account := ids.New()
+	holder := ctx(platform.ProfessionalServicesService, platform.DomainProfessionalServices, account)
+	w, e := f.s.EnsureWallet(holder, core.Provision{Domain: "professional-services", AccountID: account, Role: "PROFESSIONAL", PartyKind: "PERSON", LegalEntity: f.w.LegalEntity, Currency: "NGN", RegistrationRef: "professional-earnings"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = f.s.Verification(verifier(), w.IdentityID, "professional-kyc", "VERIFIED", time.Now().Add(48*time.Hour)); e != nil {
+		t.Fatal(e)
+	}
+	for _, x := range []struct {
+		kind string
+		net  int64
+	}{{"MILESTONE", 9001}, {"EXPENSE", 10001}} {
+		charge := ids.New()
+		a := lifecycle.Authority{ID: charge, Domain: "professional-services", BusinessRef: "professional-charge:" + charge.String(), WalletID: &w.WalletID, LegalPartyRef: "professional-services:" + account.String(), Role: "PROFESSIONAL", Currency: "NGN", LegalEntity: f.w.LegalEntity, Components: []string{x.kind}, EvidenceRef: "professional-invoice:fixture", MandateRef: "accepted-mandate", MaxMinor: 10001, ExpiresAt: time.Now().Add(time.Hour)}
+		if _, e = f.l.PutAuthority(holder, a); e != nil {
+			t.Fatal(e)
+		}
+		q := f.quote
+		q.ID, q.PolicyID, q.PayerType, q.BusinessRef, q.AmountMinor = charge, policy.ID, "OWNER", a.BusinessRef, 10001
+		q.Components = []lifecycle.Component{{Ref: "work", Kind: x.kind, AmountMinor: 10001, PayerRef: q.LegalPartyRef, Recurrence: "ONE_TIME"}}
+		i := collectQuote(t, f, q, policy, "professional-"+x.kind)
+		line := func(kind string, n int64) lifecycle.AllocationInput {
+			return lifecycle.AllocationInput{IntentID: i.ID, Version: 1, Lines: []lifecycle.LineInput{{AuthorityID: a.ID, ComponentRef: "work", Kind: kind, AmountMinor: n, Currency: "NGN"}}}
+		}
+		if x.kind == "MILESTONE" {
+			if _, e = f.l.Allocate(f.user, line("BENEFICIARY", 10001)); e == nil {
+				t.Fatal("the professional was allocated the commission")
+			}
+		}
+		out, e := f.l.Allocate(f.user, line("BENEFICIARY", x.net))
+		if e != nil {
+			t.Fatal(e)
+		}
+		seen, e := f.l.Allocation(holder, out.ID)
+		if e != nil || len(seen.Lines) != 1 || seen.Lines[0].AmountMinor != x.net || seen.QuoteID != charge {
+			t.Fatalf("%s: holder reads %+v %v", x.kind, seen, e)
+		}
+	}
+}

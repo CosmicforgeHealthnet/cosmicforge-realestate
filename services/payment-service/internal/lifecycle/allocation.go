@@ -845,6 +845,22 @@ func (s *Service) reverseAllocation(ctx context.Context, tx pgx.Tx, a Allocation
 // paid for.
 var managerFeeComponents = []string{"MANAGER_FEE", "INSPECTION", "BOOKING", "SERVICE"}
 
+// professionalFeeComponents are the PROFESSIONAL_SERVICE fees a commission
+// applies to. A recharged expense is cost, so it carries none.
+var professionalFeeComponents = []string{"RETAINER", "APPOINTMENT", "MILESTONE", "REPORT", "VISIT"}
+
+// commissioned are the fee components of a family whose commission is one
+// policy-wide rate, or nothing.
+func commissioned(family string) []string {
+	switch family {
+	case "MANAGER_FEE":
+		return managerFeeComponents
+	case "PROFESSIONAL_SERVICE":
+		return professionalFeeComponents
+	}
+	return nil
+}
+
 // policyCommission applies locked commerce fees or adds the platform commission of a MANAGER_FEE
 // allocation. The commission is the Admin-authored policy's
 // owner_commission_bps of each fee component (rounded down, the remainder
@@ -854,7 +870,7 @@ var managerFeeComponents = []string{"MANAGER_FEE", "INSPECTION", "BOOKING", "SER
 // business. Without a configured commission the lines are unchanged.
 func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, policy Policy, in []LineInput) ([]LineInput, error) {
 	commerce := finance.CommerceCategory(policy.Key)
-	if !commerce && (policy.Key != "MANAGER_FEE" || policy.CommissionBPS <= 0) {
+	if !commerce && (commissioned(policy.Key) == nil || policy.CommissionBPS <= 0) {
 		return in, nil
 	}
 	out := append([]LineInput(nil), in...)
@@ -878,7 +894,7 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 			commission = c.AmountMinor
 		}
 		if !commerce {
-			if !has(managerFeeComponents, c.Kind) {
+			if !has(commissioned(policy.Key), c.Kind) {
 				continue
 			}
 			x := new(big.Int).Mul(big.NewInt(c.AmountMinor), big.NewInt(int64(policy.CommissionBPS)))
@@ -890,7 +906,7 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 		}
 		if authority.IsZero() {
 			var err error
-			if authority, err = s.platformAuthority(ctx, tx, q, i, commerce); err != nil {
+			if authority, err = s.platformAuthority(ctx, tx, policy.Key, q, i, commerce); err != nil {
 				return nil, err
 			}
 		}
@@ -901,10 +917,10 @@ func (s *Service) policyCommission(ctx context.Context, tx pgx.Tx, q Quote, i fi
 
 // platformAuthority returns (creating once) the payment-service-issued
 // PLATFORM authority for a business's policy-defined commission.
-func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, q Quote, i finance.Intent, commerce bool) (ids.ID, error) {
+func (s *Service) platformAuthority(ctx context.Context, tx pgx.Tx, family string, q Quote, i finance.Intent, commerce bool) (ids.ID, error) {
 	var id ids.ID
 	evidence := "policy:" + q.PolicyID.String()
-	components := managerFeeComponents
+	components := commissioned(family)
 	if commerce {
 		evidence = "quote:" + q.ID.String()
 		components = nil

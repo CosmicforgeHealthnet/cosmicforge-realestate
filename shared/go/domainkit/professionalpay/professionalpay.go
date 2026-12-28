@@ -76,19 +76,17 @@ type policy struct {
 	Version         string   `json:"version"`
 	Schedules       []string `json:"schedules"`
 	RequiresCustody bool     `json:"requires_custody"`
-	Fees            []struct {
-		Component string     `json:"component"`
-		Rate      money.Rate `json:"rate"`
-	} `json:"component_fees"`
+	CommissionBPS   int      `json:"owner_commission_bps"`
 }
 
-func (p policy) fee(t Terms) (int64, error) {
-	for _, f := range p.Fees {
-		if f.Component == t.Component {
-			return f.Rate.Apply(t.Amount)
-		}
+// net is the professional's share. Payment itself posts the commission of
+// its policy and refuses any other share; a recharged expense carries none.
+func (p policy) net(t Terms) (int64, error) {
+	if t.Component == "EXPENSE" {
+		return t.Amount, nil
 	}
-	return 0, nil
+	fee, err := money.Rate{BPS: p.CommissionBPS, Rounding: "DOWN"}.Apply(t.Amount)
+	return t.Amount - fee, err
 }
 
 // Checkout is a started collection.
@@ -158,14 +156,10 @@ func Start(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.T
 	if err != nil {
 		return Checkout{}, err
 	}
-	fee, err := p.fee(t)
-	if err != nil {
-		return Checkout{}, err
-	}
 	party := by.party()
 	quote := map[string]any{"quote_id": t.Charge, "domain": by.Domain, "business_ref": BusinessRef(t.Charge), "payer_wallet_id": by.Wallet, "payer_type": by.Type, "payer_consent_ref": "professional-approval:" + t.Digest, "legal_party_ref": party,
 		"quote_version": t.Digest, "agreement_ref": t.Mandate.String(), "agreement_version": t.Agreement, "policy_id": p.ID, "currency": t.Currency, "jurisdiction": t.Country, "schedule": "ONE_TIME", "amount_minor": t.Amount, "expires_at": t.Expires.UTC(),
-		"components": []any{map[string]any{"component_ref": "work", "kind": t.Component, "amount_minor": t.Amount, "fee_minor": fee, "payer_ref": party, "recurrence": "ONE_TIME", "beneficiary_authority_id": t.Authority}}}
+		"components": []any{map[string]any{"component_ref": "work", "kind": t.Component, "amount_minor": t.Amount, "payer_ref": party, "recurrence": "ONE_TIME", "beneficiary_authority_id": t.Authority}}}
 	locked, err := post[struct {
 		ID     ids.ID `json:"quote_id"`
 		Amount int64  `json:"amount_minor"`
@@ -234,12 +228,12 @@ func Sync(ctx context.Context, pay *httpx.Client, t Terms, by Payer, now time.Ti
 	if err != nil {
 		return r, err
 	}
-	fee, err := p.fee(t)
+	net, err := p.net(t)
 	if err != nil {
 		return r, err
 	}
 	_, submitted := post[struct{}](ctx, pay, "/allocations", "professional-allocation-"+t.Charge.String(), map[string]any{"intent_id": r.Intent, "version": 1,
-		"lines": []any{map[string]any{"authority_id": t.Authority, "component_ref": "work", "kind": "BENEFICIARY", "amount_minor": t.Amount - fee, "currency": t.Currency}}})
+		"lines": []any{map[string]any{"authority_id": t.Authority, "component_ref": "work", "kind": "BENEFICIARY", "amount_minor": net, "currency": t.Currency}}})
 	if r, err = read(ctx, pay, t); err == nil && r.Allocation.IsZero() && submitted != nil {
 		err = submitted
 	}
