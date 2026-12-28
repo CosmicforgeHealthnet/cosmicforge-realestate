@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 if __package__:
     from .property_operations_trace import BUSINESS_MAP, OWNER_MAP, enrich, fingerprint
@@ -158,6 +159,28 @@ def migrate_review(group, previous):
     return group
 
 
+def closure_lines():
+    sys.path.insert(0, str(ROOT / "scripts/closure"))
+    import evidence
+    return evidence.reviewed("property_operations.map")
+
+
+def apply_closure_map(matrix, lines, errors):
+    """The reviewed code, authority and tests of requirements that no journey names."""
+    rows = {row["id"]: row for key in ("owner", "business") for row in matrix[key]}
+    errors += [f"{line['id']}: unknown requirement" for line in lines if line["id"] not in rows]
+    if errors:
+        raise ValueError("\n".join(errors))
+    for line in lines:
+        row = rows[line["id"]]
+        row["target_module"] = line["code"][0]
+        row["authorization"] = line["authorization"]
+        row["positive_tests"] = [t["name"] for t in line["tests"]["behaviour"]]
+        row["negative_tests"] = [t["name"] for t in line["tests"]["refusal"]]
+        row["evidence"] = [{"map": "scripts/closure/property_operations.map", "code": line["code"], "routes": line["routes"],
+                            "kind": line["kind"], "note": line["note"]}]
+
+
 def render(matrix):
     out = [
         "# Property Operations requirements and regression register",
@@ -241,6 +264,11 @@ def main():
     path = ROOT / MATRIX
     existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     workstreams, journeys = master_register()
+    lines, errors = closure_lines()
+    # The map is the review of its rows, so nothing of an earlier run is kept for them.
+    mapped = {line["id"] for line in lines}
+    for key in ("owner", "business"):
+        existing[key] = [row for row in existing.get(key, []) if row["id"] not in mapped]
     matrix = {
         "baseline_sha": BASELINE,
         "source_sha256": {file.as_posix(): hashlib.sha256(source(file)).hexdigest()
@@ -254,6 +282,7 @@ def main():
         },
     }
     enrich(ROOT, ROOT / REPORTS, matrix, text_source, PM)
+    apply_closure_map(matrix, lines, errors)
     ids = [row["id"] for group in matrix.values() if isinstance(group, list) for row in group]
     if len(ids) != len(set(ids)):
         raise ValueError("Requirement identifier repeated")

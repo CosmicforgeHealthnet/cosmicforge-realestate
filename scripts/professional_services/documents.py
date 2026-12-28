@@ -57,8 +57,8 @@ def lines():
 
 
 def areas(key, tests):
-    if m := re.match(r"V5-P?(\d\d)", key):
-        return ["PS-" + m[1]]
+    if m := re.match(r"V5-P?(\d\d)|PS-(\d\d)\.", key):
+        return ["PS-" + (m[1] or m[2])]
     if key in sections:
         return [key]
     if key[3:] in WORK:

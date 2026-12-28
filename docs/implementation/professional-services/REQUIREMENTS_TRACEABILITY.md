@@ -16,7 +16,7 @@ ready for production.
 | Status | Lines |
 |---|---:|
 | EQUIVALENT_IMPLEMENTATION_VERIFIED | 3 |
-| PASS_VERIFIED | 255 |
+| PASS_VERIFIED | 330 |
 
 ## Original feature list
 

@@ -184,7 +184,7 @@ def verify(origin, seed=False):
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
         "owner": {"blocked_sign_in_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
-        "business": {"approval_notification_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go"},
+        "business": {"approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")

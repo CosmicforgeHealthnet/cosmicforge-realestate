@@ -14,7 +14,7 @@ def _functions():
     """directory -> name -> [(file, line, source)]"""
     out = collections.defaultdict(lambda: collections.defaultdict(list))
     files = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-co", "--exclude-standard", "*_test.go"], text=True).split()
-    for name in files:
+    for name in sorted(files):
         text = (ROOT / name).read_text()
         for m in DECLARED.finditer(text):
             out[str(pathlib.Path(name).parent)][m[1]].append((name, text.count("\n", 0, m.start()) + 1, m[0]))

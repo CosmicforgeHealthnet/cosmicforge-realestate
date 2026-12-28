@@ -2335,16 +2335,31 @@
       },
       "source_end": 76,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: how to read the document",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestSpecificationSection8PathsAreRouted"
+      ],
+      "negative_tests": [
+        "TestOwnerTemplatesSeeded"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner",
+            "services/property-operations-service/internal"
+          ],
+          "routes": {},
+          "kind": "EQUIVALENT",
+          "note": "A guide with no behaviour; its route list is tested"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -2361,16 +2376,37 @@
       },
       "source_end": 109,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "The signed-in owner on their own property",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestOwnerDomainJourneyThroughGateway"
+      ],
+      "negative_tests": [
+        "TestSensitiveActionsRequireCurrentSessionMFA"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner",
+            "services/property-operations-service/internal"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/listings": 18,
+            "/tenancies": 20,
+            "/transactions/sales": 14
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -2431,16 +2467,32 @@
       },
       "source_end": 237,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "One use case per action; handlers hold no rules",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestEventConsumersApplyOnceThroughUseCases",
+        "TestEveryRouteHasUniqueOperationAndDocs"
+      ],
+      "negative_tests": [
+        "TestRuleValidationPanics"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases",
+            "services/property-operations-service/origins/owner/internal/domain"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -2457,16 +2509,37 @@
       },
       "source_end": 249,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/domain",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: value rules",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestMonthlyCycleFromYearlyPriceRoundsHalfUp",
+        "TestPropertyClockDSTAndInvalidZone",
+        "TestShortletLagosMidnightBusinessDate"
+      ],
+      "negative_tests": [
+        "TestPriceModelValidation",
+        "TestRentTermsValidation",
+        "TestErrorEnvelopeContract"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/domain",
+            "services/property-operations-service/origins/owner/internal/usecases/business_clock.go"
+          ],
+          "routes": {
+            "/properties": 46
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -2483,16 +2556,40 @@
       },
       "source_end": 288,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/authz",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "The person of the session, with a fresh second factor for sensitive work",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOwnerAccountJourneyThroughGateway",
+        "TestAccountRecoveryAcrossServices",
+        "TestRefreshRotationReuseAndRevocation",
+        "TestPhoneVerificationAndOTPLogin"
+      ],
+      "negative_tests": [
+        "TestPropertyFailsClosedWithoutStore",
+        "TestSensitiveRulesRequireAnIndependentRecentFactor",
+        "TestOwnerBlockedSignInIsRecorded",
+        "TestCodeAttemptsAreBounded"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/authz",
+            "services/property-operations-service/origins/owner/internal/usecases/login.go"
+          ],
+          "routes": {
+            "/auth": 19,
+            "/me": 23
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation": "services/property-operations-service/tests/integration/origin_sessions_test.go",
@@ -2677,16 +2774,32 @@
       },
       "source_end": 551,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/domain",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Transitions are checked in one table",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestSection7MachinesAreWellFormed",
+        "TestAccountTransitionTable"
+      ],
+      "negative_tests": [
+        "TestAdminRestrictSuspendReinstateWithIdempotencyAndCallerPolicy"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/domain",
+            "services/property-operations-service/origins/owner/internal/usecases/lifecycle.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -2706,7 +2819,7 @@
       },
       "source_end": 715,
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/http",
       "legacy_operations": [
         "DELETE /api/v1/owner/payout-accounts/{payout_account_id}",
         "DELETE /api/v1/owner/sessions/{session_id}",
@@ -3028,11 +3141,35 @@
       ],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "No declared bearer | OwnerBearer",
+      "authorization": "Every route has a declared rule",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestSpecificationSection8PathsAreRouted",
+        "TestOpenAPIContractsMatchHandlers",
+        "TestPostmanMatchesHandlers"
+      ],
+      "negative_tests": [
+        "TestAccessTokenValidation",
+        "TestLogoutRemoteRevocationAndIDOR"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/http"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/listings": 18,
+            "/tenancies": 20,
+            "/transactions/sales": 14,
+            "/shortlet": 10,
+            "/maintenance": 14
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go"
@@ -3063,7 +3200,7 @@
       },
       "source_end": 743,
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/integrations",
       "legacy_operations": [
         "GET /internal/v1/owner/listings/{listing_id}"
       ],
@@ -3072,7 +3209,7 @@
       ],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "Marketplace or Admin",
+      "authorization": "Signed service identity and the person it acts for",
       "consumer_impact": [
         "admin-service",
         "artisan-service",
@@ -3084,9 +3221,26 @@
         "property-manager-service",
         "verification-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestDelegatedCommandsReAuthorizedAtTheOwnerSource",
+        "TestInternalPublicSummaryAdminRestrictionAndCapabilities"
+      ],
+      "negative_tests": [
+        "TestDelegatedListingViewingAndTenancyCommands",
+        "TestManagerAppointmentsUnavailableWithoutPM"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/integrations",
+            "services/property-operations-service/origins/owner/internal/http"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/property-operations-service/origins/owner/tests/integration/delegated_commands_test.go"
@@ -3201,16 +3355,34 @@
       },
       "source_end": 822,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/dispatch.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Workers act for the recorded person and hold a lease",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestWorkerRequiredDependenciesAndRecovery",
+        "TestManagerMandateExpiryWorker",
+        "TestStatutoryCalendarReminderAndRecurrence"
+      ],
+      "negative_tests": [
+        "TestTerminalJetStreamFailuresPersistBeforeTermination",
+        "TestSmartAccessUnknownOutcomeRecoveryAndFencing"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/dispatch.go",
+            "services/property-operations-service/origins/owner/internal/usecases/jobs_property.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3279,16 +3451,41 @@
       },
       "source_end": 1329,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "See IO-V5-01 to IO-V5-30",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestSpecificationSection8PathsAreRouted"
+      ],
+      "negative_tests": [
+        "TestDashboardPortfolioTracksDomainState"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases"
+          ],
+          "routes": {
+            "/dashboard": 2,
+            "/properties": 46,
+            "/listings": 18,
+            "/viewings": 9,
+            "/tenancies": 20,
+            "/transactions/sales": 14,
+            "/shortlet": 10,
+            "/maintenance": 14,
+            "/disputes": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3309,16 +3506,41 @@
       },
       "source_end": 1390,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "The owner, the customer or the mandated manager of each step",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestResidentialLeaseLifecycle",
+        "TestPropertySaleOffersClosingAndDataRoom",
+        "TestShortletBookingRaceApprovalStayAndDamageClaim",
+        "TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment"
+      ],
+      "negative_tests": [
+        "TestConcurrentMoveInAllowsOneOccupancy",
+        "TestManagerDelegationLifecycleAndCapabilityEnforcement"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases"
+          ],
+          "routes": {
+            "/listings": 18,
+            "/viewings": 9,
+            "/tenancies": 20,
+            "/transactions/sales": 14,
+            "/shortlet": 10,
+            "/managers": 2
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOwnerFunctionalJourneyWithRealServices": "tests/e2e/owner_functional_test.go"
@@ -3341,16 +3563,33 @@
       },
       "source_end": 1428,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/jobs_property.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Administrators read operational state; owners cannot",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestReconciliationIsClassifiedAndAdminScoped",
+        "TestOwnerRealProcessTracingAndReadinessRecovery"
+      ],
+      "negative_tests": [
+        "TestOperationalMetricsUnknownIsNotZero",
+        "TestReadinessProbeCannotSucceedOnLivenessAlone"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/jobs_property.go",
+            "services/property-operations-service/origins/owner/internal/usecases/reconciliation.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3367,16 +3606,39 @@
       },
       "source_end": 1455,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/authz",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "A fresh second factor for payout, documents and transfer",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestDisputesConsentsAndPrivacyRequests",
+        "TestGuestRetentionPreservesHoldsAndAuditsEligibleAnonymization"
+      ],
+      "negative_tests": [
+        "TestSensitiveActionsRequireCurrentSessionMFA",
+        "TestCodeAttemptsAreBounded",
+        "TestDeployedMFAKeyCannotUseZeroTestFixture"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/authz",
+            "services/property-operations-service/origins/owner/internal/usecases/disputes_privacy.go",
+            "services/property-operations-service/origins/owner/internal/usecases/mfa.go"
+          ],
+          "routes": {
+            "/me": 23,
+            "/privacy": 4,
+            "/disputes": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation": "services/property-operations-service/tests/integration/origin_sessions_test.go"
@@ -3399,16 +3661,39 @@
       },
       "source_end": 1476,
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/core_financial_workflows.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Payment Service alone moves money",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestFinancialCoreConsumerContract",
+        "TestPayoutAccountsWithPaymentContract",
+        "TestFinancialReportsExcludeRefundedRent"
+      ],
+      "negative_tests": [
+        "TestFinancialWalletDependencyUnavailable",
+        "TestCoreWorkflowHistoryCannotBeReassignedOrRolledBack",
+        "TestUpstreamEventsCannotCorruptState"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/core_financial_workflows.go",
+            "services/property-operations-service/origins/owner/internal/usecases/obligations.go",
+            "services/property-operations-service/origins/owner/internal/integrations/payment"
+          ],
+          "routes": {
+            "/rent-obligations": 4,
+            "/payout-accounts": 4
+          },
+          "kind": "EXTERNAL",
+          "note": "Real money needs an activated payment provider"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOwnerSupplyInvoice": "services/property-operations-service/origins/owner/tests/integration/supply_payment_test.go",
@@ -3490,16 +3775,33 @@
       },
       "source_end": 1528,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/config",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: start-up checks",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestLoadValidConfiguration",
+        "TestSigningAliasesAndSecretFiles"
+      ],
+      "negative_tests": [
+        "TestLoadFailsFast",
+        "TestDeliveryRuntimeConfigurationRejectsUnsafeValues",
+        "TestSigningRotationRejectsDuplicateKeyID"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/config"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3560,16 +3862,33 @@
       },
       "source_end": 1555,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/apidoc",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: published contract",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOpenAPIContractsMatchHandlers",
+        "TestPostmanMatchesHandlers",
+        "TestEveryDomainHandoffExampleMatchesWireSchema",
+        "TestGeneratedFilesAreCurrent"
+      ],
+      "negative_tests": [
+        "TestHandoffPreservesNonOwnerCollectionAndStableOperations"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/apidoc"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3586,16 +3905,33 @@
       },
       "source_end": 1604,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: test plan",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestMigrationsRoundTrip",
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestOwnerConsumesRealProducerEvents"
+      ],
+      "negative_tests": [
+        "TestOwnerMigrationsPreflightOnRestrictedRole"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/migrations",
+            "services/property-operations-service/origins/full_regression.py"
+          ],
+          "routes": {},
+          "kind": "CI",
+          "note": "The six workflows of one staging commit run every suite"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3612,16 +3948,36 @@
       },
       "source_end": 1651,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "See the section of each workstream",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestCrossServiceCertificationFlows"
+      ],
+      "negative_tests": [
+        "TestSensitiveActionsRequireCurrentSessionMFA"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/tenancies": 20,
+            "/transactions/sales": 14,
+            "/shortlet": 10
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3638,16 +3994,34 @@
       },
       "source_end": 1857,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: closing list",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
+        "TestSpecificationSection8PathsAreRouted",
+        "TestMigrationsRoundTrip"
+      ],
+      "negative_tests": [
+        "TestSensitiveActionsRequireCurrentSessionMFA",
+        "TestUpstreamEventsCannotCorruptState"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner",
+            "services/property-operations-service/origins/owner/migrations"
+          ],
+          "routes": {},
+          "kind": "EXTERNAL",
+          "note": "Proof on a hosted staging environment needs a deployment"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -3666,7 +4040,7 @@
         "line": 863
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/dashboard_summary.go",
       "legacy_operations": [
         "GET /api/v1/owner/calendar",
         "GET /api/v1/owner/dashboard"
@@ -3677,13 +4051,32 @@
       ],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the portfolio",
       "consumer_impact": [
         "payment-service for platform money figures"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestDashboardPortfolioTracksDomainState",
+        "TestReportsDashboardCalendarAndMarketInsights"
+      ],
+      "negative_tests": [
+        "TestLogoutRemoteRevocationAndIDOR"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/dashboard_summary.go",
+            "services/property-operations-service/origins/owner/internal/usecases/reports.go"
+          ],
+          "routes": {
+            "/dashboard": 2,
+            "/calendar": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestDashboardPortfolioTracksDomainState": [
@@ -3723,7 +4116,7 @@
         "line": 879
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/accounts.go",
       "legacy_operations": [
         "GET /api/v1/owner/account/status",
         "GET /api/v1/owner/profile",
@@ -3746,13 +4139,37 @@
         "property_operations_db.po_owner.verification_links"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The person of the session",
       "consumer_impact": [
         "OAuth providers; production KYC; production email/SMS"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestRegistrationVerificationActivationAndEvent",
+        "TestIdentityVerificationEventsAreIdempotentAndOrdered",
+        "TestTOTPEnrolmentMFALoginRecoveryAndStepUp"
+      ],
+      "negative_tests": [
+        "TestVerificationSubjectBindingAndLostExpiryReadback",
+        "TestNotificationOutageIsReportedNotFaked",
+        "TestOwnerBlockedSignInIsRecorded"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/accounts.go",
+            "services/property-operations-service/origins/owner/internal/usecases/verification.go",
+            "services/property-operations-service/origins/owner/internal/usecases/mfa.go"
+          ],
+          "routes": {
+            "/auth": 19,
+            "/me": 23,
+            "/verification": 2
+          },
+          "kind": "EXTERNAL",
+          "note": "A live identity provider"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestOwnerAccountJourneyThroughGateway": "tests/e2e/owner_test.go"
@@ -3790,7 +4207,7 @@
         "line": 895
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/banking.go",
       "legacy_operations": [
         "GET /api/v1/owner/payout-accounts",
         "GET /api/v1/owner/payout-preferences",
@@ -3816,13 +4233,33 @@
         "property_operations_db.po_owner.tax_profiles"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner, with a fresh second factor",
       "consumer_impact": [
         "payment-service (beneficiary verification, payouts)"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBankingAndTaxProfile",
+        "TestPayoutAccountsWithPaymentContract",
+        "TestWalletRegistrationSignedHTTPAdapter"
+      ],
+      "negative_tests": [
+        "TestSensitiveActionsRequireCurrentSessionMFA",
+        "TestWalletRegistrationRetriesEndInReview"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/banking.go"
+          ],
+          "routes": {
+            "/payout-accounts": 4,
+            "/tax-profile": 1
+          },
+          "kind": "EXTERNAL",
+          "note": "Bank account checks need an activated payment provider"
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestBankingAndTaxProfile": [
@@ -4147,7 +4584,7 @@
         "line": 957
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/listing.go",
       "legacy_operations": [
         "GET /api/v1/owner/listings",
         "POST /api/v1/owner/listings",
@@ -4165,13 +4602,32 @@
         "property_operations_db.po_owner.listings"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner or a manager with the listing capability; publication needs a verified property",
       "consumer_impact": [
         "marketplace-service consumer"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestListingPublicationPricingAndVersions",
+        "TestCommercialTermsLOIAndLandTerms"
+      ],
+      "negative_tests": [
+        "TestMediaDeletionPausesListing",
+        "TestManagerDelegationLifecycleAndCapabilityEnforcement"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/listing.go",
+            "services/property-operations-service/origins/owner/internal/usecases/templates.go"
+          ],
+          "routes": {
+            "/listings": 18
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/individual-owner-service/tests/integration/listing_test.go"
@@ -4201,7 +4657,7 @@
         "line": 971
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/pricing.go",
       "legacy_operations": [
         "GET /api/v1/owner/listings/{listing_id}/price-history",
         "GET /api/v1/owner/listings/{listing_id}/pricing",
@@ -4219,11 +4675,30 @@
         "property_operations_db.po_owner.pricing_versions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the listing",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestLeaseCostIsDeterministicWithFeesEscalationAndDiscount",
+        "TestShortLetSeasonWeekendLongStay",
+        "TestListingPublicationPricingAndVersions"
+      ],
+      "negative_tests": [
+        "TestPriceModelValidation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/pricing.go",
+            "services/property-operations-service/origins/owner/internal/domain/pricing.go"
+          ],
+          "routes": {
+            "/listings": 18
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/individual-owner-service/internal/domain/pricing_test.go",
@@ -4254,7 +4729,7 @@
         "line": 988
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/availability.go",
       "legacy_operations": [
         "GET /api/v1/owner/listings/{listing_id}/availability",
         "PUT /api/v1/owner/listings/{listing_id}/availability"
@@ -4269,11 +4744,30 @@
         "property_operations_db.po_owner.freshness_checks"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner or the mandated manager",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestListingFreshnessAvailabilityReportsAndModeration",
+        "TestShortletExternalCalendarSync"
+      ],
+      "negative_tests": [
+        "TestShortletExtensionRacesNewBooking"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/availability.go",
+            "services/property-operations-service/origins/owner/internal/usecases/listing.go"
+          ],
+          "routes": {
+            "/listings": 18,
+            "/shortlet": 10
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/individual-owner-service/tests/integration/listing_test.go"
@@ -4725,7 +5219,7 @@
         "line": 1084
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/tenancy_cases.go",
       "legacy_operations": [
         "POST /api/v1/owner/tenancies/{tenancy_id}/renewal"
       ],
@@ -4740,13 +5234,31 @@
         "property_operations_db.po_owner.renewal_cases"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; the tenant answers from Marketplace",
       "consumer_impact": [
         "legal policy approval"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestResidentialLeaseLifecycle",
+        "TestNoticeEffectiveDate"
+      ],
+      "negative_tests": [
+        "TestDepositSilenceNeedsApprovedPolicy",
+        "TestDamageClaimSilenceGoesToReview"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/tenancy_cases.go"
+          ],
+          "routes": {
+            "/tenancies": 20
+          },
+          "kind": "EXTERNAL",
+          "note": "Local notice periods need approval by a qualified person"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess": "tests/e2e/pm_tenancy_journey_test.go"
@@ -5239,7 +5751,7 @@
         "line": 1177
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/delegation.go",
       "legacy_operations": [
         "GET /api/v1/owner/manager-assignments",
         "GET /api/v1/owner/managers/search",
@@ -5257,13 +5769,35 @@
         "property_operations_db.po_owner.manager_proposals"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner grants; the manager acts only inside the mandate",
       "consumer_impact": [
         "property-manager-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestManagerDiscoveryQuoteAppointmentAgreementAndAssignment",
+        "TestManagerAgreementAmendmentAndTermination",
+        "TestOwnerRatesAndComplainsAboutTheManager"
+      ],
+      "negative_tests": [
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
+        "TestManagerDelegationLifecycleAndCapabilityEnforcement"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/delegation.go",
+            "services/property-operations-service/origins/owner/internal/usecases/manager_agreements.go",
+            "services/property-operations-service/origins/owner/internal/usecases/manager_amendments.go"
+          ],
+          "routes": {
+            "/managers": 2,
+            "/manager-assignments": 8
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestDelegatedCommandsReAuthorizedAtTheOwnerSource": "services/property-operations-service/origins/owner/tests/integration/delegated_commands_test.go",
@@ -5321,7 +5855,7 @@
         "line": 1196
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/maintenance.go",
       "legacy_operations": [
         "GET /api/v1/owner/maintenance",
         "POST /api/v1/owner/maintenance",
@@ -5341,13 +5875,33 @@
         "property_operations_db.po_owner.preventive_schedules"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; a manager inside the spending limit",
       "consumer_impact": [
         "artisan-service; payment-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty",
+        "TestMaintenanceSelfSourcedDisputePreventiveAndCancel",
+        "TestMaintenanceSharedPayer"
+      ],
+      "negative_tests": [
+        "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
+        "TestOwnerReturnAuthorization"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/maintenance.go",
+            "services/property-operations-service/origins/owner/internal/usecases/maintenance_payers.go"
+          ],
+          "routes": {
+            "/maintenance": 14
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty": "services/property-operations-service/origins/owner/tests/integration/maintenance_test.go",
@@ -5500,7 +6054,7 @@
         "line": 1225
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/announcements.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -5508,13 +6062,32 @@
         "property_operations_db.po_owner.owner_profiles"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": null,
+      "authorization": "The owner, to people with a relation to the property",
       "consumer_impact": [
         "CF Meet; WhatsApp; tenant/guest recipient domain"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestGuestAnnouncementsThroughRecipientDomain",
+        "TestOwnerTemplatesSeeded"
+      ],
+      "negative_tests": [
+        "TestAnnouncementsBlockedWithoutRecipientDomain",
+        "TestNotificationOutageIsReportedNotFaked"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/announcements.go",
+            "services/property-operations-service/origins/owner/internal/usecases/dispatch.go"
+          ],
+          "routes": {
+            "/properties/{property_id}/announcements": 1
+          },
+          "kind": "EXTERNAL",
+          "note": "Live email and SMS need provider keys"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "individual-owner-service"
@@ -5538,7 +6111,7 @@
         "line": 1242
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/reports.go",
       "legacy_operations": [
         "GET /api/v1/owner/market-insights"
       ],
@@ -5550,13 +6123,35 @@
         "property_operations_db.po_owner.report_snapshots"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the portfolio",
       "consumer_impact": [
         "payment-service projections; no AI/market provider (insights are deterministic rules, labelled so)"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestStatutoryCalendarReminderAndRecurrence",
+        "TestValuationsYieldAndPropertyInsights",
+        "TestFinancialReportsExcludeProtectedStayDeposits",
+        "TestRenderStructure"
+      ],
+      "negative_tests": [
+        "TestFinancialReportsExcludeRefundedRent"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/reports.go",
+            "services/property-operations-service/origins/owner/internal/usecases/finance_calendar.go"
+          ],
+          "routes": {
+            "/reports": 4,
+            "/statutory-obligations": 2,
+            "/properties": 46
+          },
+          "kind": "EXTERNAL",
+          "note": "Market data needs a licensed source"
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestStatutoryCalendarReminderAndRecurrence": [
@@ -5605,7 +6200,7 @@
         "line": 1257
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/disputes_privacy.go",
       "legacy_operations": [
         "GET /api/v1/owner/disputes",
         "GET /api/v1/owner/privacy/requests",
@@ -5626,13 +6221,32 @@
         "property_operations_db.po_owner.domain_disputes"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; an administrator decides a dispute",
       "consumer_impact": [
         "CF Meet safety contract; legal retention classes"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestDisputesConsentsAndPrivacyRequests",
+        "TestGuestRetentionPreservesHoldsAndAuditsEligibleAnonymization"
+      ],
+      "negative_tests": [
+        "TestAdminRestrictSuspendReinstateWithIdempotencyAndCallerPolicy",
+        "TestSuspiciousDeviceDetectionAndAlertDispatch"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/disputes_privacy.go"
+          ],
+          "routes": {
+            "/disputes": 3,
+            "/privacy": 4
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/individual-owner-service/tests/integration/oversight_test.go"
@@ -5662,7 +6276,7 @@
         "line": 1272
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/assistance.go",
       "legacy_operations": [
         "POST /api/v1/owner/account/closure"
       ],
@@ -5675,13 +6289,32 @@
         "property_operations_db.po_owner.ownership_change_cases"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner allows the helper and can stop them",
       "consumer_impact": [
         "admin-service support console"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAssistedUseIsAuthorizedAttributedAndRevocable",
+        "TestAccountClosureCoolingOffAndFinalization"
+      ],
+      "negative_tests": [
+        "TestAssistedUseIsAuthorizedAttributedAndRevocable"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/assistance.go",
+            "services/property-operations-service/origins/owner/internal/usecases/lifecycle.go"
+          ],
+          "routes": {
+            "/assistance": 3,
+            "/me/closure": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAssistedUseIsAuthorizedAttributedAndRevocable": [
@@ -5725,7 +6358,7 @@
         "line": 1285
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/partners.go",
       "legacy_operations": [
         "GET /api/v1/owner/financing/options",
         "POST /api/v1/owner/financing/consents"
@@ -5740,13 +6373,29 @@
         "property_operations_db.po_owner.pricing_versions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner, with recorded consent",
       "consumer_impact": [
         "financing partner"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestFinancingConsentOffersAndInsurance"
+      ],
+      "negative_tests": [
+        "TestFinancingDecisionRetainsUnknownAndAvoidsTransactionLocks"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/partners.go"
+          ],
+          "routes": {
+            "/financing": 4
+          },
+          "kind": "EXTERNAL",
+          "note": "Lenders"
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/individual-owner-service/tests/integration/partners_test.go"
@@ -5776,7 +6425,7 @@
         "line": 1301
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/partners.go",
       "legacy_operations": [
         "GET /api/v1/owner/insurance/options"
       ],
@@ -5788,13 +6437,30 @@
         "property_operations_db.po_owner.insurance_policies"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the policy",
       "consumer_impact": [
         "insurance partner"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestFinancingConsentOffersAndInsurance",
+        "TestDelegatedInsuranceIncidentAndKeyTransfer"
+      ],
+      "negative_tests": [
+        "TestMaintenanceInsurerReferral"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/partners.go"
+          ],
+          "routes": {
+            "/insurance": 4
+          },
+          "kind": "EXTERNAL",
+          "note": "Insurers"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestMaintenanceInsurerReferral": "services/property-operations-service/origins/owner/tests/integration/maintenance_payers_test.go"
@@ -5924,18 +6590,37 @@
         "line": 23
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/integrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "`check-business-operations-boundaries.sh`, `check-architecture.sh`",
+      "authorization": "Every other domain is reached through a signed service call; no foreign database is opened",
       "consumer_impact": [
         "outbox→JetStream"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows",
+        "TestPMJ14BusinessHotelOperationsRealProcess",
+        "TestPOJ26CompanyWorkspaceReviewRealProcess"
+      ],
+      "negative_tests": [
+        "TestConfigRequiresOwnedDatabase",
+        "TestDatabaseQueryAliasesCannotOverrideOwnership",
+        "TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/integrations",
+            "services/property-operations-service/cmd"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go"
@@ -5960,16 +6645,32 @@
         "line": 59
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "architecture import check",
+      "authorization": "Not an actor: package layout, checked by the architecture workflow",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman"
+      ],
+      "negative_tests": [
+        "TestConfigRequiresOwnedDatabase"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal",
+            "services/property-operations-service/internal",
+            "services/property-operations-service/cmd"
+          ],
+          "routes": {},
+          "kind": "EQUIVALENT",
+          "note": "The modules live in the consolidated Property Operations service"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -6085,7 +6786,7 @@
         "line": 141
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/portfolio",
       "legacy_operations": [
         "GET /api/v1/business/imports",
         "GET /api/v1/business/properties",
@@ -6107,13 +6808,41 @@
         "property_operations_db.po_business.portfolios"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "scope RBAC",
+      "authorization": "inventory:write on the exact branch or property",
       "consumer_impact": [
         "`property.*.v1`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessEnterpriseCanonicalStructures",
+        "TestTypedEnterpriseRelationships",
+        "TestParcelGeometryTopologyAndBounds"
+      ],
+      "negative_tests": [
+        "TestBusinessInventoryDatabaseIntegrityAndConcurrentEdits",
+        "TestBusinessInventoryTrustedScopeRevocationAndBranchIsolation",
+        "TestActivatedInventoryDependencyEvidenceFailsClosed"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/portfolio",
+            "services/property-operations-service/origins/business/internal/http/canonical_graph.go"
+          ],
+          "routes": {
+            "/portfolios": 2,
+            "/developments": 3,
+            "/properties": 6,
+            "/units": 2,
+            "/parcels": 2,
+            "/rooms": 2,
+            "/facilities": 2,
+            "/inventory-nodes": 11
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCanonicalBusinessPropertyGraphFixture": "services/property-operations-service/internal/app/graph_fixture_test.go"
@@ -6219,7 +6948,7 @@
         "line": 189
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/distribution",
       "legacy_operations": [
         "GET /api/v1/business/channel-conflicts"
       ],
@@ -6228,13 +6957,35 @@
       ],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "signed provider callbacks, replay protection",
+      "authorization": "channels:write; connecting and publishing need an approval",
       "consumer_impact": [
         "`channel.*.v1`, `listing.*`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCommercialSignedPublicationAmbiguousCommitReadbackAndPause",
+        "TestBusinessCommercialARIOverrideOutageRecoveryHealthAndPeriodicReadback"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialProviderCertificationCannotExpandCredentialAuthority",
+        "TestBusinessCommercialMappingCollisionCannotRebindExistingProviderStock",
+        "TestBusinessCommercialPollCursorPoisonQuarantineAndReviewedConflictRejection"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/distribution",
+            "services/property-operations-service/origins/business/internal/http/commercial_channels.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_worker.go"
+          ],
+          "routes": {
+            "/channels": 18,
+            "/channel-conflicts": 3
+          },
+          "kind": "EXTERNAL",
+          "note": "Live travel-agency channels need partner access; Marketplace is the live first-party channel"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go"
@@ -6574,7 +7325,7 @@
         "line": 318
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/crm",
       "legacy_operations": [
         "GET /api/v1/business/guests",
         "GET /api/v1/business/service-recovery",
@@ -6591,13 +7342,39 @@
         "property_operations_db.po_business.guest_profiles"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "consent, identity-link approval",
+      "authorization": "crm:read and crm:write; remedies and loyalty need approval",
       "consumer_impact": [
         "`guest.*.v1`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCRMActualStayHistoryRebuildBrokerRecoveryAndFinancialExpiry",
+        "TestBusinessServiceRecoveryApprovedRemedyAndVerifiedOutcomes",
+        "TestBusinessLoyaltyAccrualRedemptionReversalAndDuplicateSafety"
+      ],
+      "negative_tests": [
+        "TestBusinessCRMProtectedFieldsConsentWithdrawalAndNoContactMerge",
+        "TestBusinessCRMSignedSourceAssertionsReviewRevocationAndForgery",
+        "TestBusinessCRMGuestMergeSourceIdentityDuplicateAndTenantIsolation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/crm",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_guests.go",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_loyalty.go",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_recovery.go"
+          ],
+          "routes": {
+            "/guests": 16,
+            "/corporate-customers": 6,
+            "/loyalty": 8,
+            "/service-recovery": 7
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -6698,7 +7475,7 @@
         "line": 344
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/reputation",
       "legacy_operations": [
         "GET /api/v1/business/quality-tasks",
         "GET /api/v1/business/reviews",
@@ -6715,13 +7492,35 @@
         "property_operations_db.po_business.review_refs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "moderation immutability",
+      "authorization": "reviews:read, reviews:respond; policy replies need approval",
       "consumer_impact": [
         "`review.received.v1`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessReviewsVerifiedIntakeDedupHistoryQualityLoopAndMetrics",
+        "TestClassifyIsSourceBackedAndExplainable",
+        "TestJourneyJ12ExternalReviewImportDedupAndTombstone"
+      ],
+      "negative_tests": [
+        "TestBusinessReviewResponsesPolicyApprovalAmbiguousReadbackAndDisputes",
+        "TestNormaliseReplyPolicyAndRouting"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/reputation",
+            "services/property-operations-service/origins/business/internal/http/operational_reputation.go"
+          ],
+          "routes": {
+            "/reviews": 5,
+            "/quality-tasks": 2,
+            "/reputation": 2
+          },
+          "kind": "EXTERNAL",
+          "note": "Reviews of outside channels need partner access"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go"
@@ -6751,7 +7550,7 @@
         "line": 358
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_marketing.go",
       "legacy_operations": [
         "GET /api/v1/business/campaigns",
         "GET /api/v1/business/leads",
@@ -6770,13 +7569,37 @@
         "property_operations_db.po_business.leads"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "consent",
+      "authorization": "leads:write, campaigns:write; large campaigns need approval",
       "consumer_impact": [
         "`lead.*`, `campaign.*`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessLeadsDedupAssignmentConversionAttributionAndFunnel",
+        "TestBusinessUpsellUsesCanonicalAddOnPriceAndFolioAuthority",
+        "TestJourneyJ31CompleteBusinessOperatingLifecycle"
+      ],
+      "negative_tests": [
+        "TestBusinessCampaignConsentAwareDispatchWithdrawalAndApprovalLimits"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_marketing.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_offers.go"
+          ],
+          "routes": {
+            "/leads": 5,
+            "/campaigns": 7,
+            "/segments": 1,
+            "/conversion": 1,
+            "/packages": 2,
+            "/add-ons": 2
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -6803,18 +7626,43 @@
         "line": 370
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_finance.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "no provider calls (gate)",
+      "authorization": "finance:write with independent approval; Payment Service alone moves money",
       "consumer_impact": [
         "`finance.approval.completed.v1`"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessFinanceBudgetControlIndependentApprovalAndObligations",
+        "TestBusinessFinanceObligationReadbackUnknownSettledAndReversal",
+        "TestBusinessFinanceChannelRemittanceReconciliationAndCloseBlocking"
+      ],
+      "negative_tests": [
+        "TestBusinessFinancePayoutDestinationMFAApprovalCoolingOffAndSplitConservation",
+        "TestBusinessReservationPaymentOutageAndForgedContractCannotConfirm"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_finance.go",
+            "services/property-operations-service/origins/business/internal/finance",
+            "services/property-operations-service/origins/business/internal/integrations/payment"
+          ],
+          "routes": {
+            "/financial-obligations": 6,
+            "/cost-centres": 1,
+            "/budgets": 3,
+            "/finance/reports": 1,
+            "/payout-destinations": 2
+          },
+          "kind": "EXTERNAL",
+          "note": "Real money needs an activated payment provider"
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/business-operations-service/tests/integration/s15_finance_test.go"
@@ -6839,16 +7687,42 @@
         "line": 383
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "per-route capabilities",
+      "authorization": "Every route has a declared permission and scope",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman",
+        "TestBusinessHierarchyScopedAccessAndIdempotency"
+      ],
+      "negative_tests": [
+        "TestBusinessAuthenticationHTTPGatewayBoundary",
+        "TestCrossServiceTenantIsolationAndConcurrentInventory"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http"
+          ],
+          "routes": {
+            "/organisation": 15,
+            "/branches": 2,
+            "/staff": 9,
+            "/properties": 6,
+            "/listings": 12,
+            "/reservations": 32,
+            "/revenue": 41,
+            "/housekeeping": 6,
+            "/work-orders": 10
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/property-operations-service/origins/business/tests/integration/contracts_test.go"
@@ -6887,16 +7761,37 @@
         "line": 412
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/integrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "service JWT + caller allow-lists",
+      "authorization": "Signed service identity per caller and audience",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAuthenticatedBusinessContract",
+        "TestSignedMetadataAndPurposeBoundAccessContract",
+        "TestClientSpeaksPinnedCFMeetMessagingContract",
+        "TestClientContractAndFailureClassification",
+        "TestPartnerPropertyManagerDelegatedActionAndRevocation",
+        "TestPartnerAdminDisputeDecision"
+      ],
+      "negative_tests": [
+        "TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext",
+        "TestClientConfigurationFailsClosed",
+        "TestCapacityAssertionBinding"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/integrations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestBusinessOriginAudienceAndAliases": "services/property-operations-service/origins/business/business_test.go",
@@ -6981,16 +7876,38 @@
         "line": 464
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/workers",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "leases/fencing",
+      "authorization": "Workers hold a lease and re-check the authority of the person who asked",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessOutboxRecovery",
+        "TestBusinessCommercialChannelOutageLeaseRecoveryAndCanonicalRestrictionPause",
+        "TestBusinessRMSWorkerRestartRecoversExpiredLease",
+        "TestBusinessKYBExpiryRenewalIsIdempotentAndAuthoritative",
+        "TestBusinessPMSDayAutomationClosesOnceAfterCutoffWithoutHumanImpersonation",
+        "TestJourneyJ24CheckoutTurnoverInspectionReadyRoom"
+      ],
+      "negative_tests": [
+        "TestBusinessPMSDayAutomationStopsOnRevocationExpiryAuthorityOrCutoffChange",
+        "TestBusinessImportStalePreviewPausesAndWorkersFenceConcurrentClaims"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/workers",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_worker.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_automation_worker.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestPartnerWebhookConcurrencyFencingDuplicatesPauseRevokeAndRestart": [
@@ -7022,16 +7939,35 @@
         "line": 487
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_generated.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Transitions are guarded in the service and again in the database",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessDomainStateGuardsMatchGeneratedTransitions",
+        "TestAnnexDDatabaseGuardsMatchEveryGeneratedDomain",
+        "TestLifecycleAndAuthoritativeVerification"
+      ],
+      "negative_tests": [
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce",
+        "TestBusinessReservationRestrictionAllowsScopedProtectiveExitOnly"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_generated.go",
+            "services/property-operations-service/origins/business/internal/organisation",
+            "services/property-operations-service/origins/business/migrations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDDatabaseGuardsMatchEveryGeneratedDomain": [
@@ -7210,16 +8146,30 @@
         "line": 583
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: published contract",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman"
+      ],
+      "negative_tests": [
+        "TestRouterHealthAndUnimplementedRoutes"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/property-operations-service/origins/business/tests/integration/contracts_test.go"
@@ -7257,16 +8207,33 @@
         "line": 595
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "gitleaks, govulncheck, Trivy",
+      "authorization": "Not an actor: release gates",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestOutboxMigrationFromEmptyDatabase",
+        "TestBusinessCompleteCatalogueMatchesActualPostgreSQL",
+        "TestAnnexDUpgradeFromPopulatedSchema37"
+      ],
+      "negative_tests": [
+        "TestBusinessReservationRuntimeRoleCannotRewriteFinancialOrSourceHistory",
+        "TestBusinessConcurrentRoleVersionsAndInvitationCreation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/migrations"
+          ],
+          "routes": {},
+          "kind": "CI",
+          "note": "The six workflows of one staging commit are the gate"
+        }
+      ],
       "source_trace": {
         "scope_note": {
           "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L46",
@@ -7291,16 +8258,41 @@
         "line": 615
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "See the section of each workstream",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestJourneyJ31CompleteBusinessOperatingLifecycle",
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit"
+      ],
+      "negative_tests": [
+        "TestJourney10TenantRevocationAndDelegationExpiryProtectReservations"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal"
+          ],
+          "routes": {
+            "/organisation": 15,
+            "/properties": 6,
+            "/listings": 12,
+            "/reservations": 32,
+            "/revenue": 41,
+            "/housekeeping": 6,
+            "/work-orders": 10,
+            "/risk-cases": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -7319,16 +8311,33 @@
         "line": 638
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/integrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "A missing provider answers with a stated refusal, never with success",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestJourney09PaymentAndBrokerOutageRecoverWithoutDuplicateEffects"
+      ],
+      "negative_tests": [
+        "TestClientConfigurationFailsClosed",
+        "TestBusinessManagerAppointmentsFailClosedWithoutPM",
+        "TestBusinessPMSAccessExpiryAndDisabledConfigurationNeverFallBack"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/integrations",
+            "services/property-operations-service/origins/business/internal/config"
+          ],
+          "routes": {},
+          "kind": "EXTERNAL",
+          "note": "Verification, payment, messaging, channel, lock, signature, lender and insurer providers"
+        }
+      ],
       "source_trace": {
         "scope_note": {
           "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L48",
@@ -7351,16 +8360,42 @@
         "line": 652
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "As in the sections named by each line",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessJourneyRMSBookingDataToAutopilotChannelAndMonitoring",
+        "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit",
+        "TestBusinessCommercialProfitabilitySignedSourceInputsAndMissingness",
+        "TestBusinessInboxAIGroundingInjectionActionCardsAndApprovedAutoReply"
+      ],
+      "negative_tests": [
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal"
+          ],
+          "routes": {
+            "/channels": 18,
+            "/revenue": 41,
+            "/folios": 10,
+            "/night-audit": 3,
+            "/leads": 5,
+            "/reviews": 5,
+            "/land": 9,
+            "/commercial": 12
+          },
+          "kind": "EXTERNAL",
+          "note": "A claim to beat other products needs measured live results and is not made"
+        }
+      ],
       "source_trace": {
         "scope_note": {
           "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L49",
@@ -7383,16 +8418,30 @@
         "line": 674
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/distribution",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: a reading list",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCommercialSignedReceiptDedupeForgedCallerAndMissingReservationDetails"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialProviderCallbackKeyProtectionSignatureAndReplay"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/distribution"
+          ],
+          "routes": {},
+          "kind": "EQUIVALENT",
+          "note": "A list of sources with no behaviour; the channel contracts it informed are tested"
+        }
+      ],
       "source_trace": {
         "scope_note": {
           "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L50",
@@ -7415,16 +8464,32 @@
         "line": 695
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: a description of the starting point",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
+        "TestBusinessInventoryMigrationUpgradesOnlyUnrestrictedInitialOwner"
+      ],
+      "negative_tests": [
+        "TestAnnexDUpgradeFromPopulatedSchema37"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/migrations",
+            "services/property-operations-service/internal"
+          ],
+          "routes": {},
+          "kind": "EQUIVALENT",
+          "note": "The described starting point no longer exists; upgrades from it are tested"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCrossPlatformBootsEveryOwningService": "tests/e2e/cross_platform_test.go"
@@ -7446,16 +8511,41 @@
         "line": 710
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "See BO-D-01 to BO-D-42",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDDatabaseGuardsMatchEveryGeneratedDomain",
+        "TestBusinessCompleteCatalogueMatchesActualPostgreSQL",
+        "TestAnnexDResidentialRentalLifecycleFromOfferToDepositRelease"
+      ],
+      "negative_tests": [
+        "TestAnnexDEquivalenceDisputeEvidenceIntegrationHealthAccounting"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/tenancies": 3,
+            "/commercial": 12,
+            "/land": 9,
+            "/sales": 10,
+            "/projects": 20,
+            "/financing": 6,
+            "/insurance": 9,
+            "/risk-cases": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -7471,7 +8561,7 @@
         "line": 714
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/capacities.go",
       "legacy_operations": [
         "GET /api/v1/business/organisation/capacities",
         "POST /api/v1/business/organisation/capacities"
@@ -7486,14 +8576,32 @@
         "property_operations_db.po_business.organisations"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "VER decides `OPERATING_CAPACITY`",
+      "authorization": "organisation:write; Verification decides the capacity",
       "consumer_impact": [
         "`business.capacity.changed.v1`",
         "verification-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCapacityDeclarationEligibilityAndPackFailClosed"
+      ],
+      "negative_tests": [
+        "TestBusinessVerificationHintsCannotForgeTruthOrClearAdminRestriction",
+        "TestCapacityAssertionBinding"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/capacities.go",
+            "services/property-operations-service/origins/business/internal/http/company_review.go"
+          ],
+          "routes": {
+            "/organisation/capacities": 4
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/business-operations-service/tests/integration/capacity_verification_test.go"
@@ -7523,7 +8631,7 @@
         "line": 725
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/auth",
       "legacy_operations": [
         "GET /api/v1/business/organisation/verification",
         "POST /api/v1/business/organisation/verification"
@@ -7538,14 +8646,38 @@
         "property_operations_db.po_business.verification_links"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "MFA, devices",
+      "authorization": "The person of the session; security changes need a fresh second factor",
       "consumer_impact": [
         "`business.verified.v1`",
         "verification-service, notification-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessAccountsSessionRotationAndReuse",
+        "TestBusinessEmailSMSMFAEnrolmentLoginStepUpRecoveryAndExpiry",
+        "TestBusinessKYBExpiryRenewalIsIdempotentAndAuthoritative",
+        "TestAccountRecoveryAcrossServices"
+      ],
+      "negative_tests": [
+        "TestBusinessMFAProtectedEnrolmentRecoveryAndReplay",
+        "TestBusinessAccessKeysExpiryPasswordAndRateLimits",
+        "TestBusinessResumeRequiresFreshAuthoritativeKYB"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/auth",
+            "services/property-operations-service/origins/business/internal/http/verification_renewal.go",
+            "services/property-operations-service/origins/business/internal/http/representative.go"
+          ],
+          "routes": {
+            "/auth": 12,
+            "/organisation": 15
+          },
+          "kind": "EXTERNAL",
+          "note": "A live company registry needs an activated verification provider"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate": "services/property-operations-service/tests/integration/business_workspace_test.go"
@@ -7789,7 +8921,7 @@
         "line": 758
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/portfolio",
       "legacy_operations": [
         "GET /api/v1/business/developments",
         "GET /api/v1/business/facilities",
@@ -7838,14 +8970,42 @@
         "property_operations_db.po_business.units"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "scope RBAC",
+      "authorization": "inventory:write in the scope of the parent",
       "consumer_impact": [
         "`property.*.v1`",
         "media-document-service, maps"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessEnterpriseCanonicalStructures",
+        "TestBusinessImportPreviewResumeDedupeAndSafeRecovery",
+        "TestBusinessImportCSVGroupingValidationAndExplicitPartialExecution"
+      ],
+      "negative_tests": [
+        "TestBusinessInventoryExternalMappingNamespacesAndCollision",
+        "TestBusinessInventoryAtomicReviewedPortfolioTransfer",
+        "TestBusinessImportSessionRevocation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/portfolio",
+            "services/property-operations-service/origins/business/internal/http/inventory_imports.go",
+            "services/property-operations-service/origins/business/internal/http/inventory_references.go"
+          ],
+          "routes": {
+            "/portfolios": 2,
+            "/developments": 3,
+            "/properties": 6,
+            "/units": 2,
+            "/rooms": 2,
+            "/facilities": 2,
+            "/imports": 10
+          },
+          "kind": "EXTERNAL",
+          "note": "Map lookup needs a maps provider"
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCanonicalBusinessPropertyGraphFixture": "services/property-operations-service/internal/app/graph_fixture_test.go"
@@ -7881,7 +9041,7 @@
         "line": 769
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/inventory_references.go",
       "legacy_operations": [
         "GET /api/v1/business/authority",
         "GET /api/v1/business/compliance-holds",
@@ -7906,14 +9066,34 @@
         "property_operations_db.po_business.verification_links"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "VER authority",
+      "authorization": "Verification Service decides; an administrator may hold",
       "consumer_impact": [
         "`property.authority.changed.v1`",
         "verification-service, media-document-service, admin-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessInventoryAuthoritativeVerificationActivationAndExpiry",
+        "TestPlatformHoldOfACompany"
+      ],
+      "negative_tests": [
+        "TestBusinessVerificationHintsCannotForgeTruthOrClearAdminRestriction",
+        "TestBusinessResumeRequiresFreshAuthoritativeKYB",
+        "TestActivatedInventoryDependencyEvidenceFailsClosed"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/inventory_references.go",
+            "services/property-operations-service/origins/business/internal/http/platform_administration.go"
+          ],
+          "routes": {
+            "/inventory-nodes": 11
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate": "services/property-operations-service/tests/integration/business_workspace_test.go"
@@ -7957,7 +9137,7 @@
         "line": 780
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/commercial_content.go",
       "legacy_operations": [
         "GET /api/v1/business/imports",
         "GET /api/v1/business/listing-templates",
@@ -7983,14 +9163,37 @@
         "property_operations_db.po_business.listings"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approvals",
+      "authorization": "listings:write; publication needs review",
       "consumer_impact": [
         "`listing.*.v1`",
         "media-document-service, marketplace-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessImportPreviewResumeDedupeAndSafeRecovery",
+        "TestBusinessCommercialBulkPreviewApprovedApplyConcurrentWorkersAndRollback",
+        "TestBusinessCommercialSignedPublicationAmbiguousCommitReadbackAndPause"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialBulkStalePreviewAndRevokedActorQuarantineAtomically",
+        "TestBusinessCommercialBranchBulkScopeChecksEveryPropertyAndSelectedProduct",
+        "TestPlatformHoldOfAListing"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/commercial_content.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_bulk_rates.go"
+          ],
+          "routes": {
+            "/listings": 12,
+            "/imports": 10,
+            "/quality-issues": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/business-operations-service/tests/integration/inventory_import_test.go"
@@ -8020,7 +9223,7 @@
         "line": 791
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_marketing.go",
       "legacy_operations": [
         "GET /api/v1/business/campaigns",
         "GET /api/v1/business/leads",
@@ -8046,14 +9249,34 @@
         "property_operations_db.po_business.segments"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "consent",
+      "authorization": "leads:write, campaigns:write",
       "consumer_impact": [
         "`lead.updated.v1`",
         "marketplace-service, notification-service, CF Meet"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessLeadsDedupAssignmentConversionAttributionAndFunnel",
+        "TestBusinessCRMVIPAndSourceBackedSegments"
+      ],
+      "negative_tests": [
+        "TestBusinessCampaignConsentAwareDispatchWithdrawalAndApprovalLimits",
+        "TestBusinessCRMConcurrentConsentAndTypedGuestBinding"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_marketing.go"
+          ],
+          "routes": {
+            "/leads": 5,
+            "/segments": 1,
+            "/campaigns": 7
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/business-operations-service/tests/integration/s14_marketing_test.go"
@@ -8083,7 +9306,7 @@
         "line": 802
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [
         "GET /api/v1/business/agreements",
         "GET /api/v1/business/tenancies",
@@ -8108,14 +9331,35 @@
         "property_operations_db.po_business.tenancies"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approvals",
+      "authorization": "tenancies:write; terms need approval",
       "consumer_impact": [
         "`tenancy.*.v1`",
         "payment-service, media, notification, CF Meet"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDResidentialRentalLifecycleFromOfferToDepositRelease",
+        "TestBusinessDelegatedResidentialCommands"
+      ],
+      "negative_tests": [
+        "TestBusinessRiskAppealSeparationSalesOffersAndTenancyConversion",
+        "TestBusinessAnnexTerminationHandoverAndDraftClosure"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
+            "services/property-operations-service/origins/business/internal/http/operational_domains_hooks.go"
+          ],
+          "routes": {
+            "/tenancies": 3,
+            "/agreements": 3,
+            "/rental-applications": 6
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDResidentialRentalLifecycleFromOfferToDepositRelease": [
@@ -8153,7 +9397,7 @@
         "line": 813
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -8164,14 +9408,31 @@
         "property_operations_db.po_business.tenancies"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "signed lease gate",
+      "authorization": "commercial:write; a lease needs its signed document and approval",
       "consumer_impact": [
         "`commercial.transaction.updated.v1`",
         "verification, payment, professionals"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDCommercialLOITermsLeaseServiceChargeLifecycle",
+        "TestBusinessCommercialDealAndLandTransactionApprovedLifecycles"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialDealAndLandTransactionApprovedLifecycles"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/commercial": 12
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDCommercialLOITermsLeaseServiceChargeLifecycle": [
@@ -8207,7 +9468,7 @@
         "line": 824
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [
         "GET /api/v1/business/parcels",
         "POST /api/v1/business/parcels"
@@ -8224,14 +9485,33 @@
         "property_operations_db.po_business.parcels"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "title reference + approval",
+      "authorization": "land:write; closing needs title reference and approval",
       "consumer_impact": [
         "`land.transaction.updated.v1`",
         "maps/GIS, professional-services, verification, payment"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDLandTitleAllocationDueDiligenceAndClosingMilestones",
+        "TestParcelGeometryTopologyAndBounds"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialDealAndLandTransactionApprovedLifecycles"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
+            "services/property-operations-service/origins/business/internal/portfolio"
+          ],
+          "routes": {
+            "/land": 9,
+            "/parcels": 2
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDLandTitleAllocationDueDiligenceAndClosingMilestones": [
@@ -8269,7 +9549,7 @@
         "line": 835
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [
         "GET /api/v1/business/data-rooms",
         "POST /api/v1/business/data-rooms"
@@ -8289,14 +9569,32 @@
         "property_operations_db.po_business.sale_transactions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "DD gates",
+      "authorization": "sales:write; conditions and approvals gate the closing",
       "consumer_impact": [
         "`sale.transaction.updated.v1`",
         "marketplace, payment, professional-services, media"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDSaleOfferUnitHoldConditionsPaymentMilestonesClosing"
+      ],
+      "negative_tests": [
+        "TestBusinessRiskAppealSeparationSalesOffersAndTenancyConversion",
+        "TestBusinessProfessionalDataRoomGrantPurposeExpiryApprovalAndRevocation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/sales": 10,
+            "/data-rooms": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDSaleOfferUnitHoldConditionsPaymentMilestonesClosing": [
@@ -8408,7 +9706,7 @@
         "line": 857
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_reservations.go",
       "legacy_operations": [
         "GET /api/v1/business/reservations",
         "POST /api/v1/business/reservations"
@@ -8425,14 +9723,35 @@
         "property_operations_db.po_business.shortlet_settings"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / reservations:read | BusinessBearer / reservations:write",
+      "authorization": "reservations:write on the property",
       "consumer_impact": [
         "`reservation.*`",
         "marketplace, channel connectors, payment, CF Meet, access"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDHospitalityChecklistsLostFoundLinenSettingsServicesExperiments",
+        "TestBusinessReservationHoldConfirmCancelConservesStockAndHistory",
+        "TestJourneyJ24CheckoutTurnoverInspectionReadyRoom"
+      ],
+      "negative_tests": [
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestBusinessReservationUnpaidRiskAndNoShowFailClosed"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_reservations.go",
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/shortlet": 3,
+            "/reservations": 32
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -8805,7 +10124,7 @@
         "line": 912
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_manager_appointments.go",
       "legacy_operations": [
         "GET /api/v1/business/manager-assignments",
         "POST /api/v1/business/manager-assignments"
@@ -8819,14 +10138,37 @@
         "property_operations_db.po_business.manager_performance_refs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "scoped, expiring, immediate revocation",
+      "authorization": "managers:write with approval; the manager acts only inside the mandate",
       "consumer_impact": [
         "`manager.assignment.updated.v1`",
         "property-manager-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessManagerDiscoveryQuoteAgreementAndGovernedActivation",
+        "TestBusinessManagerAmendmentAddRemoveAndTermination",
+        "TestBusinessDelegatedCommandsReAuthorizedAtTheSource"
+      ],
+      "negative_tests": [
+        "TestBusinessManagerDelegationScopedExpiringRevocableAndEnforced",
+        "TestBusinessManagerAppointmentsFailClosedWithoutPM",
+        "TestPartnerPropertyManagerDelegatedActionAndRevocation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_manager_appointments.go",
+            "services/property-operations-service/origins/business/internal/http/operational_manager_amendments.go",
+            "services/property-operations-service/origins/business/internal/http/manager_acting.go"
+          ],
+          "routes": {
+            "/manager-assignments": 9,
+            "/managers": 2
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestPartnerPropertyManagerDelegatedActionAndRevocation": "services/property-operations-service/origins/business/tests/integration/partner_contracts_test.go"
@@ -9077,7 +10419,7 @@
         "line": 945
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_comms.go",
       "legacy_operations": [
         "GET /api/v1/business/communication-contexts",
         "POST /api/v1/business/communication-contexts"
@@ -9092,14 +10434,37 @@
         "property_operations_db.po_business.support_cases"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "no message storage",
+      "authorization": "support:write; the conversation itself stays in CF Meet",
       "consumer_impact": [
         "`support.case.updated.v1`",
         "CF Meet, notification, channel messaging adapters"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessInboxExternalSyncDeduplicatesAndScheduledReplySendsOnceWithReadback",
+        "TestBusinessSupportCaseLifecycleAndSLA",
+        "TestBusinessInboxProviderOutageDegradesAndRecoversWithoutDuplicates"
+      ],
+      "negative_tests": [
+        "TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage",
+        "TestClientConfigurationFailsClosed"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_comms.go",
+            "services/property-operations-service/origins/business/internal/http/operational_comms_worker.go",
+            "services/property-operations-service/origins/business/internal/integrations/cfmeet"
+          ],
+          "routes": {
+            "/support-cases": 3,
+            "/communication-contexts": 3,
+            "/inbox": 11
+          },
+          "kind": "EXTERNAL",
+          "note": "CF Meet must issue principals for a live conversation"
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage": [
@@ -9137,7 +10502,7 @@
         "line": 956
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_analytics.go",
       "legacy_operations": [
         "GET /api/v1/business/benchmarks",
         "GET /api/v1/business/dashboards",
@@ -9154,14 +10519,36 @@
         "property_operations_db.po_business.report_jobs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / analytics:read",
+      "authorization": "analytics:read on the property",
       "consumer_impact": [
         "`analytics.snapshot.ready.v1`",
         "marketplace, payment, channel/market data"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCommandCenterKPIDefinitions",
+        "TestJourneyJ31CompleteBusinessOperatingLifecycle",
+        "TestBusinessCommercialProfitabilitySignedSourceInputsAndMissingness"
+      ],
+      "negative_tests": [
+        "TestBusinessCommandCenterKPIDefinitions",
+        "TestChannelProfitabilityDoesNotTurnMissingStaleOrUnreconciledInputsIntoZero"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_analytics.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_reports.go"
+          ],
+          "routes": {
+            "/dashboards": 1,
+            "/reports": 2,
+            "/benchmarks": 1
+          },
+          "kind": "EXTERNAL",
+          "note": "Market benchmarks need a licensed data source"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9188,7 +10575,7 @@
         "line": 967
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_crm_privacy.go",
       "legacy_operations": [
         "GET /api/v1/business/disputes",
         "GET /api/v1/business/privacy-requests",
@@ -9213,14 +10600,36 @@
         "property_operations_db.po_business.risk_signals"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "manual review, appeal",
+      "authorization": "risk:write; an appeal is decided by another person",
       "consumer_impact": [
         "`risk.case.updated.v1`, `dispute.updated.v1`",
         "admin, media, verification"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCRMPrivacyExportLegalHoldAndErasure",
+        "TestAnnexDRiskSignalsProtectionIncidentsAndContentSuggestions",
+        "TestPartnerAdminDisputeDecision"
+      ],
+      "negative_tests": [
+        "TestBusinessRiskAppealSeparationSalesOffersAndTenancyConversion",
+        "TestBusinessCRMGuestMergeApprovalConsentLegalHoldAndReversal"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_crm_privacy.go",
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/risk-cases": 3,
+            "/disputes": 3,
+            "/privacy-requests": 4
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDRiskSignalsProtectionIncidentsAndContentSuggestions": [
@@ -9369,7 +10778,7 @@
         "line": 989
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -9377,14 +10786,30 @@
         "property_operations_db.po_business.financing_consents"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "consent scope",
+      "authorization": "financing:write with the recorded consent of the customer",
       "consumer_impact": [
         "`financing.status.updated.v1`",
         "financing partners, payment-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
+      ],
+      "negative_tests": [
+        "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/financing": 6
+          },
+          "kind": "EXTERNAL",
+          "note": "Lenders"
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes": [
@@ -9420,7 +10845,7 @@
         "line": 1000
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -9429,14 +10854,30 @@
         "property_operations_db.po_business.insurance_policy_refs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": null,
+      "authorization": "insurance:write",
       "consumer_impact": [
         "`insurance.claim.updated.v1`",
         "insurance partners, media, payment"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
+      ],
+      "negative_tests": [
+        "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/insurance": 9
+          },
+          "kind": "EXTERNAL",
+          "note": "Insurers"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9549,21 +10990,44 @@
         "line": 1022
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/distribution",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
         "property_operations_db.po_business.channel_connections"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "signed callbacks",
+      "authorization": "channels:write; callbacks need the signature of the channel",
       "consumer_impact": [
         "`channel.*.v1`",
         "Marketplace + optional OTA adapters"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessReservationSignedChannelAcceptanceDedupeAndCancellation",
+        "TestBusinessCommercialARIOverrideOutageRecoveryHealthAndPeriodicReadback",
+        "TestBusinessCommercialExplicitReadbackResolvesOnlyMatchingDeliveryConflict"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialProviderCallbackKeyProtectionSignatureAndReplay",
+        "TestBusinessCommercialAllotmentReleaseExpiryAndCrossTenantChannelIsolation",
+        "TestBusinessCommercialPollCursorPoisonQuarantineAndReviewedConflictRejection"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/distribution",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_mapping.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_webhook.go"
+          ],
+          "routes": {
+            "/channels": 18,
+            "/channel-conflicts": 3
+          },
+          "kind": "EXTERNAL",
+          "note": "Partner access to outside channels"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9767,7 +11231,7 @@
         "line": 1055
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/crm",
       "legacy_operations": [
         "GET /api/v1/business/corporate-customers",
         "GET /api/v1/business/guests",
@@ -9792,14 +11256,38 @@
         "property_operations_db.po_business.stay_history_projection"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "consent",
+      "authorization": "crm:write; the guest's consent decides what is kept",
       "consumer_impact": [
         "`guest.profile.updated.v1`",
         "marketplace, notification, payment"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessLoyaltyAccrualRedemptionReversalAndDuplicateSafety",
+        "TestBusinessCRMCorporateContractAndTravelerBindActualReservation",
+        "TestBusinessServiceRecoveryApprovedRemedyAndVerifiedOutcomes"
+      ],
+      "negative_tests": [
+        "TestBusinessCRMRestrictedOrganisationCanWithdrawButCannotGrantConsent",
+        "TestBusinessCRMProtectedFieldsConsentWithdrawalAndNoContactMerge"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/crm",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_loyalty.go",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_corporate.go"
+          ],
+          "routes": {
+            "/guests": 16,
+            "/corporate-customers": 6,
+            "/loyalty": 8,
+            "/service-recovery": 7
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9826,7 +11314,7 @@
         "line": 1066
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/reputation",
       "legacy_operations": [
         "GET /api/v1/business/quality-tasks",
         "GET /api/v1/business/reputation",
@@ -9849,14 +11337,34 @@
         "property_operations_db.po_business.review_responses"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / quality:read | BusinessBearer / quality:write | BusinessBearer / reputation:read | BusinessBearer / reviews:read | BusinessBearer / reviews:write",
+      "authorization": "reviews:respond; Marketplace moderates",
       "consumer_impact": [
         "`review.received.v1`",
         "marketplace, channel review adapters"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessReviewsVerifiedIntakeDedupHistoryQualityLoopAndMetrics",
+        "TestJourneyJ12ExternalReviewImportDedupAndTombstone"
+      ],
+      "negative_tests": [
+        "TestBusinessReviewResponsesPolicyApprovalAmbiguousReadbackAndDisputes"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/reputation",
+            "services/property-operations-service/origins/business/internal/http/operational_reputation.go"
+          ],
+          "routes": {
+            "/reviews": 5,
+            "/quality-tasks": 2,
+            "/reputation": 2
+          },
+          "kind": "EXTERNAL",
+          "note": "Partner access to outside reviews"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9883,7 +11391,7 @@
         "line": 1077
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_comms_ai.go",
       "legacy_operations": [
         "GET /api/v1/business/action-cards",
         "GET /api/v1/business/ai/recommendations",
@@ -9906,14 +11414,38 @@
         "property_operations_db.po_business.automation_runs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "no hidden high-impact automation",
+      "authorization": "A rule acts only inside an approved limit",
       "consumer_impact": [
         "`automation.action.proposed.v1`",
         "all domain modules via use-case interfaces"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRMSAutopilotAppliesOnceWithinLimitsAndRollsBack",
+        "TestBusinessRMSAdvancedRecommendationsApplyCanonicallyOrStayAdvisory",
+        "TestBusinessInboxAIGroundingInjectionActionCardsAndApprovedAutoReply"
+      ],
+      "negative_tests": [
+        "TestBusinessRMSAutopilotRequiresExplicitAuthorizedActivation",
+        "TestBusinessRMSApprovalAutomationNeedsIndependentHumanApproval",
+        "TestBusinessRMSAutomationBlocksBlackoutStaleAndCumulativeLimits"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_comms_ai.go",
+            "services/property-operations-service/origins/business/internal/automation",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_automation.go"
+          ],
+          "routes": {
+            "/ai": 4,
+            "/automation-rules": 3,
+            "/revenue": 41
+          },
+          "kind": "EXTERNAL",
+          "note": "CosmicForge AI is future work; today's answers are fixed rules over the company's own records"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -9940,7 +11472,7 @@
         "line": 1088
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/commercial_offers.go",
       "legacy_operations": [
         "GET /api/v1/business/add-ons",
         "GET /api/v1/business/brand",
@@ -9969,14 +11501,36 @@
         "property_operations_db.po_business.storefront_collections"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / brand:put | BusinessBearer / brand:read | BusinessBearer / brand:write | BusinessBearer / promotions:read | BusinessBearer / promotions:write + step-up",
+      "authorization": "promotions:write with approval; Marketplace owns the checkout",
       "consumer_impact": [
         "`storefront.updated.v1`",
         "marketplace-service"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCommercialApprovedPromotionPackageAddOnPolicyPrecedence",
+        "TestBusinessMarketplaceCheckoutQuoteHoldCollectionAndAutoConfirm"
+      ],
+      "negative_tests": [
+        "TestBusinessCommercialQuoteRechecksRateStopSellAndCapacityAuthority",
+        "TestBusinessCommercialApprovalAmountBindingAndNoPrivilegeEscalation"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/commercial_offers.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_marketplace_checkout.go"
+          ],
+          "routes": {
+            "/brand": 1,
+            "/packages": 2,
+            "/add-ons": 2,
+            "/promotions": 2
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestBusinessCommercialApprovedPromotionPackageAddOnPolicyPrecedence": [
@@ -10014,7 +11568,7 @@
         "line": 1099
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/partner_api.go",
       "legacy_operations": [
         "GET /api/v1/business/integrations",
         "POST /api/v1/business/integrations"
@@ -10034,14 +11588,36 @@
         "property_operations_db.po_business.webhook_subscriptions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "fingerprint keys, scopes, rate limits, HMAC signing, SSRF-safe dialing, `integrations:replay` + MFA",
+      "authorization": "integrations:write; a partner key carries its own scopes and limits",
       "consumer_impact": [
         "`integration.health.changed.v1`",
         "external partners"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDPartnerCredentialsWebhooksRotationAndRevocation",
+        "TestPartnerWebhookSignedDeliveryFilteringTenantIsolationAndRotation",
+        "TestPartnerWebhookRetryQuarantineMaxAttemptsNoAckAndReplay"
+      ],
+      "negative_tests": [
+        "TestAnnexDPartnerAPIScopesRateLimitSandboxRotationAndRevocation",
+        "TestPartnerWebhookUnsafeDestinationsRejectedAtCreateVerifyAndDial",
+        "TestDialRefusesPrivateMixedAndConnectTimeAddresses"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/partner_api.go",
+            "services/property-operations-service/origins/business/internal/http/operational_webhook_delivery.go",
+            "services/property-operations-service/origins/business/internal/integrations/webhooks"
+          ],
+          "routes": {
+            "/integrations": 16
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDPartnerAPIScopesRateLimitSandboxRotationAndRevocation": [
@@ -10107,7 +11683,7 @@
         "line": 1110
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/commercial_fiscal.go",
       "legacy_operations": [
         "GET /api/v1/business/currency-policy",
         "GET /api/v1/business/fiscal-periods",
@@ -10138,14 +11714,40 @@
         "property_operations_db.po_business.tax_profiles"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approval-bound policy changes; no conversion of settlement",
+      "authorization": "finance:write with approval",
       "consumer_impact": [
         "`fiscal.policy.updated.v1` (FX, tax profile, currency policy)",
         "payment, accounting, tax adapters"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestDisplayCurrencyPolicyFXSnapshotStalenessMismatchAndFiscalReport",
+        "TestDisplayConversionAppliesAfterTransactionCurrencyTax",
+        "TestTaxFeeProvenanceAndInclusiveMinorUnits",
+        "TestBusinessPMSFiscalDetailPreservesGrossAndNeverDuplicatesACharge"
+      ],
+      "negative_tests": [
+        "TestConvertMinorRejectsUnsafeInputs",
+        "TestAnnexDFXFreshnessOrganisationChangeAndClosureContinuity",
+        "TestFiscalComponentPartitionRejectsOverflowAndInvalidBounds"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/commercial_fiscal.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_display_currency.go",
+            "services/property-operations-service/origins/business/internal/revenue"
+          ],
+          "routes": {
+            "/tax-profiles": 1,
+            "/currency-policy": 1,
+            "/fx-rates": 3,
+            "/fiscal-periods": 3
+          },
+          "kind": "EXTERNAL",
+          "note": "Local tax rules need approval by a qualified person"
+        }
+      ],
       "source_trace": {
         "archive_tests": {
           "TestAnnexDFXFreshnessOrganisationChangeAndClosureContinuity": [
@@ -10282,7 +11884,7 @@
         "line": 1132
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_pms_groups.go",
       "legacy_operations": [
         "GET /api/v1/business/corporate-rates",
         "GET /api/v1/business/events",
@@ -10306,14 +11908,37 @@
         "property_operations_db.po_business.rooming_lists"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / corporate:read | BusinessBearer / corporate:write + step-up | BusinessBearer / pms:read | BusinessBearer / pms:write",
+      "authorization": "reservations:write and approval of the block",
       "consumer_impact": [
         "`group.booking.updated.v1`",
         "payment, notification, CF Meet"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessPMSGroupRosterAtomicStayCommandsAndMasterFolio",
+        "TestBusinessPMSConferenceUsesActualFacilityReservationCapacity",
+        "TestBusinessJourneyCorporateBookingSplitFolioAndReporting"
+      ],
+      "negative_tests": [
+        "TestBusinessPMSGroupRoomingRevocationCannotFallBackToOldApproval",
+        "TestBusinessPMSPartialGroupCheckoutConservesStockPerDate"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_pms_groups.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_group_billing.go",
+            "services/property-operations-service/origins/business/internal/http/operational_crm_corporate.go"
+          ],
+          "routes": {
+            "/groups": 6,
+            "/corporate-customers": 6,
+            "/events": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "suite_files": [
           "archive/business-operations-service/tests/integration/pms_groups_test.go"
@@ -10343,7 +11968,7 @@
         "line": 1143
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [
         "GET /api/v1/business/content-suggestions",
         "POST /api/v1/business/content-suggestions"
@@ -10359,14 +11984,33 @@
         "property_operations_db.po_business.space_graphs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "operator confirmation",
+      "authorization": "content:write; a person confirms each suggestion",
       "consumer_impact": [
         "`content.quality.changed.v1`",
         "media, maps/3D provider"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDRiskSignalsProtectionIncidentsAndContentSuggestions",
+        "TestBusinessInventoryMediaOwnershipAccessAndConfirmedSpaces"
+      ],
+      "negative_tests": [
+        "TestAnnexDRiskSignalsProtectionIncidentsAndContentSuggestions"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_content.go"
+          ],
+          "routes": {
+            "/content-suggestions": 3,
+            "/quality-issues": 1
+          },
+          "kind": "EXTERNAL",
+          "note": "A 3D capture provider"
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -10469,7 +12113,7 @@
         "line": 1165
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go",
       "legacy_operations": [
         "GET /api/v1/business/protection-cases",
         "POST /api/v1/business/protection-cases"
@@ -10485,14 +12129,32 @@
         "property_operations_db.po_business.risk_signals"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "advisory only, human review",
+      "authorization": "risk:write; a score never restricts by itself",
       "consumer_impact": [
         "`reservation.risk.changed.v1`",
         "verification, marketplace, admin, insurance"
       ],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestAnnexDRiskSignalsProtectionIncidentsAndContentSuggestions"
+      ],
+      "negative_tests": [
+        "TestBusinessReservationUnpaidRiskAndNoShowFailClosed",
+        "TestBusinessRiskAppealSeparationSalesOffersAndTenancyConversion"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/risk": 3,
+            "/protection-cases": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -10519,16 +12181,39 @@
         "line": 1176
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Every route has a declared permission and scope",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman"
+      ],
+      "negative_tests": [
+        "TestRouterHealthAndUnimplementedRoutes",
+        "TestBusinessAuthenticationHTTPGatewayBoundary"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http"
+          ],
+          "routes": {
+            "/organisation": 15,
+            "/properties": 6,
+            "/listings": 12,
+            "/reservations": 32,
+            "/leads": 5,
+            "/projects": 20,
+            "/finance/reports": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/property-operations-service/origins/business/tests/integration/contracts_test.go"
@@ -10625,16 +12310,41 @@
         "line": 1516
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_reservations.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "As in the sections of each sequence",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessJourneyRMSBookingDataToAutopilotChannelAndMonitoring",
+        "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit",
+        "TestAnnexDOffPlanProgressCertificationVariationAndConservation"
+      ],
+      "negative_tests": [
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_reservations.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_days.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_decisions.go"
+          ],
+          "routes": {
+            "/listings": 12,
+            "/reservations": 32,
+            "/revenue": 41,
+            "/night-audit": 3
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestCrossServiceCertificationFlows": "tests/e2e/cross_flows_test.go"
@@ -10680,16 +12390,40 @@
         "line": 1588
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_analytics.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "analytics:read on the property",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessCommandCenterKPIDefinitions",
+        "TestBusinessRMSRetainsRealObservationsAndUnknownForecastsWithoutRateChanges",
+        "TestBusinessCommercialProfitabilitySignedSourceInputsAndMissingness",
+        "TestJourneyJ31CompleteBusinessOperatingLifecycle"
+      ],
+      "negative_tests": [
+        "TestBusinessCommandCenterKPIDefinitions",
+        "TestRMSMetricsKeepUnknownAndZeroDenominatorsDistinct"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_analytics.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_queries.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_reports.go"
+          ],
+          "routes": {
+            "/dashboards": 1,
+            "/revenue": 41,
+            "/conversion": 1
+          },
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "source_owners": [
           "business-operations-service"
@@ -10708,16 +12442,30 @@
         "line": 1610
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: published contract",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman"
+      ],
+      "negative_tests": [
+        "TestRouterHealthAndUnimplementedRoutes"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
+        }
+      ],
       "source_trace": {
         "named_tests": {
           "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman": "services/property-operations-service/origins/business/tests/integration/contracts_test.go"
@@ -10752,16 +12500,37 @@
         "line": 1657
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/internal",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Not an actor: closing list",
       "consumer_impact": [],
-      "positive_tests": [],
-      "negative_tests": [],
-      "evidence": [],
+      "positive_tests": [
+        "TestCrossServiceCertificationFlows",
+        "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit",
+        "TestBusinessCompleteCatalogueMatchesActualPostgreSQL",
+        "TestPMJ14BusinessHotelOperationsRealProcess",
+        "TestPOJ26CompanyWorkspaceReviewRealProcess"
+      ],
+      "negative_tests": [
+        "TestBusinessRMSRollbackNeverOverwritesIntervening",
+        "TestBusinessCommercialPollCursorPoisonQuarantineAndReviewedConflictRejection",
+        "TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage"
+      ],
+      "evidence": [
+        {
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal",
+            "services/property-operations-service/origins/business/migrations"
+          ],
+          "routes": {},
+          "kind": "EXTERNAL",
+          "note": "Proof on a hosted staging environment needs a deployment"
+        }
+      ],
       "source_trace": {
         "scope_note": {
           "reference": "docs/implementation/real-estate-final-specification-closure-matrix.md#L140",

@@ -232,8 +232,11 @@ func TestPS09ValuationTraceabilityAndValidity(t *testing.T) {
 	head := obj{"purpose": "LENDING", "basis": "MARKET_VALUE", "valuation_date": w.day(0), "currency": "NGN", "property_type": "Detached house", "area_sqm": "200", "occupancy": "VACANT", "interest": "Freehold", "inspected": true, "round_to_minor": 100000, "valid_days": 90, "independent": false, "disclosure": "None known.", "method_version": "2026.1"}
 	k := p.kase(m, "valuation", "VALUATION", head, nil)
 	p.lacks(k, "NOT_INDEPENDENT", "METHOD_REQUIRED")
-	head["independent"] = true
+	head["independent"], head["fee_depends_on_value"] = true, true
 	p.ok("PUT", "/cases/"+k+"/valuation", obj{"version": 1, "data": head})
+	p.lacks(k, "NOT_INDEPENDENT") // paid by the result
+	head["fee_depends_on_value"] = false
+	p.ok("PUT", "/cases/"+k+"/valuation", obj{"version": p.ok("GET", "/cases/"+k, nil)["version"], "data": head})
 	proof := p.file(m, "AGREEMENT", nil)
 	comp := func(price, weight int, area string, bps int) obj {
 		return obj{"description": "House nearby", "kind": "SALE", "deal_on": w.day(-30), "price_minor": price, "currency": "NGN", "area_sqm": area, "source": "Registered deed", "permission_to_use": true, "verified": true, "weight": weight, "adjustments": []obj{{"reason": "Better condition", "bps": bps}}}
