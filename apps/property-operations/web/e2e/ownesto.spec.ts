@@ -109,3 +109,34 @@ test("creates a listing draft and shows a blocked publication checklist", async 
   await expect(page.getByText("Add approved ownership evidence.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Review publication" })).toHaveCount(0);
 });
+
+test("finds a professional and sends a property-scoped quote request", async ({ page }) => {
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button", { name: "Personal Personal" }).click();
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Professionals" }).click();
+  await page.getByRole("button", { name: "View service Test valuation service" }).click();
+  await page.getByRole("button", { name: "Request a quote" }).click();
+  await page.getByLabel("Your name").fill("Test Owner");
+  await page.getByLabel("Purpose of the work").fill("Test valuation purpose");
+  await page.getByLabel("Scope of work").fill("A fixture request about a test property.");
+  await page.getByRole("button", { name: "Send quote request" }).click();
+  await expect(page.getByRole("heading", { name: "Quote requests", exact: true })).toBeVisible();
+  await expect(page.getByText("Test valuation purpose", { exact: true })).toBeVisible();
+});
+
+test("reports a maintenance issue and reads personal short-let reservations", async ({ page }) => {
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button", { name: "Personal Personal" }).click();
+  const nav = page.getByRole("navigation", { name: "Workspace" });
+  await nav.getByRole("button", { name: "Maintenance", exact: true }).click();
+  await page.getByRole("button", { name: "Report a maintenance need" }).click();
+  await page.getByLabel("Issue title").fill("Test water leak");
+  await page.getByLabel("Describe the issue").fill("Fixture water leak in the kitchen.");
+  await page.getByLabel("Priority").selectOption("HIGH");
+  await page.getByRole("button", { name: "Create maintenance request" }).click();
+  await expect(page.getByRole("heading", { name: "Test water leak", exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "Short lets", exact: true }).click();
+  await expect(page.getByText("2026-12-30 to 2027-01-02")).toBeVisible();
+});

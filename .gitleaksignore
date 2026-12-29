@@ -104,3 +104,8 @@ services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-a
 # Reviewed certification record. The value is the SHA-256 of the gateway test
 # log of Backend run 52336869686, recomputed from its artifact 18072915570.
 1d569987eee49904302acb36123b10a862bde5ca:docs/implementation/professional-services/ci-results.json:generic-api-key:191
+# Old generated Ownesto inventory rows for HTTP 410, containing a public error-code
+# name beside a SHA-256 contract revision. Neither value is a credential.
+e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4465
+e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4466
+e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4467

@@ -478,14 +478,87 @@ class Gateway
 
   String newIntent() => _idempotencyKey();
 
-  Future<String> _ownerBearer(Session scope) async {
-    if (scope.workspaceId == null) throw Problem.denied;
+  Future<String> _ownerBearer(
+    Session scope, {
+    bool requireWorkspace = true,
+  }) async {
+    if (requireWorkspace && scope.workspaceId == null) throw Problem.denied;
     final grant = await _request(
       '$_po/auth/origin-access',
       bearer: scope.accessToken,
       body: {'origin': 'OWNER'},
     );
     return _text(grant, 'access_token');
+  }
+
+  Future<Map<String, dynamic>> ownerContactInformation(Session session) async =>
+      _request(
+        '/api/v1/owner/me',
+        method: 'GET',
+        bearer: await _ownerBearer(session, requireWorkspace: false),
+      );
+
+  Future<Map<String, dynamic>> startContactChange(
+    Session session,
+    ContactKind kind,
+    String value,
+  ) => _request(
+    '$_po/auth/${kind.name}/start',
+    bearer: session.accessToken,
+    body: {kind.name: value},
+  );
+
+  Future<bool> confirmContactChange(
+    Session session,
+    ContactKind kind,
+    String challenge,
+    String code,
+  ) async {
+    await _request(
+      '$_po/auth/${kind.name}/confirm',
+      bearer: session.accessToken,
+      body: {'challenge_id': challenge, 'code': code},
+    );
+    return true;
+  }
+
+  Future<bool> confirmAccountProof(
+    Session session,
+    String method,
+    String code,
+  ) async {
+    final data = await _request(
+      '$_po/auth/step-up',
+      bearer: session.accessToken,
+      body: {'method': method, 'code': code},
+    );
+    return data['verified'] == true;
+  }
+
+  Future<Map<String, dynamic>> notificationPreferences(Session session) async =>
+      _request(
+        '/api/v1/notifications/preferences',
+        method: 'GET',
+        bearer: await _ownerBearer(session, requireWorkspace: false),
+      );
+
+  Future<Map<String, dynamic>> saveNotificationPreferences(
+    Session session,
+    List<Map<String, dynamic>> preferences,
+    Map<String, dynamic>? quietHours,
+  ) async {
+    final bearer = await _ownerBearer(session, requireWorkspace: false);
+    await _request(
+      '/api/v1/notifications/preferences',
+      method: 'PUT',
+      bearer: bearer,
+      body: {'preferences': preferences, 'quiet_hours': quietHours},
+    );
+    return _request(
+      '/api/v1/notifications/preferences',
+      method: 'GET',
+      bearer: bearer,
+    );
   }
 
   OwnerRecord _ownerRecord(_Json data) => OwnerRecord(

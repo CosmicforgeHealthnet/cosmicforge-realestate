@@ -1,0 +1,47 @@
+import { z } from "zod";
+import { id, type Workspace } from "./contracts";
+import { checked, gateway, GatewayError, prefix } from "./gateway";
+import { professionalOffering, professionalRequest, professionalRequestDraft } from "./professional-contracts";
+
+export const professionalActions = new Set([
+  "professional-directory", "professional-offering", "professional-requests", "professional-request",
+]);
+
+export async function professionalData(
+  action: string, value: unknown, scoped: { workspace: Workspace; access_token: string },
+) {
+  const personal = scoped.workspace.kind === "INDIVIDUAL";
+  const path = prefix + `/${personal ? "personal" : "business"}/professional-services`;
+  if (action === "professional-offering") {
+    const input = z.object({ offeringId: id }).parse(value);
+    const card = checked(professionalOffering, await gateway(path + `/offerings/${input.offeringId}`, "GET", undefined, scoped.access_token));
+    if (card.id !== input.offeringId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    return card;
+  }
+  if (action === "professional-request") {
+    const input = z.object({ draft: professionalRequestDraft, intent: z.uuidv7() }).parse(value);
+    const receipt = await gateway(path + "/requests", "POST", {
+      ...input.draft,
+      origin_type: "PROPERTY_ENQUIRY",
+      origin_id: input.intent,
+      party_role: "OWNER",
+      currency: "NGN",
+      confidential: true,
+    }, scoped.access_token, { idempotencyKey: input.intent });
+    return checked(professionalRequest, receipt);
+  }
+  const input = z.object({
+    jurisdiction: z.string().regex(/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/).optional(), cursor: z.string().max(512).optional(),
+  }).parse(value);
+  const filters = new URLSearchParams({ limit: "20" });
+  if (input.cursor) filters.set("cursor", input.cursor);
+  if (action === "professional-directory") {
+    if (input.jurisdiction) filters.set("jurisdiction", input.jurisdiction);
+    return checked(z.object({
+      items: z.array(professionalOffering), next_cursor: z.string().nullable(),
+    }), await gateway(path + "/offerings?" + filters, "GET", undefined, scoped.access_token));
+  }
+  return checked(z.object({
+    items: z.array(professionalRequest), next_cursor: z.string().nullable(),
+  }), await gateway(path + "/requests?" + filters, "GET", undefined, scoped.access_token));
+}

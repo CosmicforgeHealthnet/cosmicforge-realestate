@@ -119,6 +119,25 @@ abstract interface class BusinessInventoryApi {
   });
 }
 
+enum ContactKind {
+  email('Email address'),
+  phone('Phone number');
+
+  const ContactKind(this.label);
+  final String label;
+
+  String? validate(String? value) {
+    final text = (value ?? '').trim();
+    final valid = switch (this) {
+      email =>
+        RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text) &&
+            text.length <= 254,
+      phone => RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(text),
+    };
+    return valid ? null : 'Enter a valid ${label.toLowerCase()}.';
+  }
+}
+
 class OwnerRecord {
   const OwnerRecord(this.id, this.title, this.status, this.type, this.category);
   final String id, title, status, type, category;

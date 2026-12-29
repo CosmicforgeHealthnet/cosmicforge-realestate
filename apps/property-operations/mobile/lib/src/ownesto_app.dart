@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_settings.dart';
 import 'canonical_models.dart';
 import 'gateway.dart';
 import 'models.dart';
@@ -36,6 +37,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   static const _motionKey = 'ownesto.reducedMotion';
   static const _signedOutKey = 'ownesto.signedOut';
 
+  final _navigatorKey = GlobalKey<NavigatorState>();
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
@@ -195,6 +197,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
         state == AppLifecycleState.hidden) {
       if (!_covered) {
         _session.suspend();
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
         setState(() {
           _covered = true;
           _settings = false;
@@ -217,6 +220,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Ownesto',
+    navigatorKey: _navigatorKey,
     debugShowCheckedModeBanner: false,
     theme: ownestoTheme(Brightness.light),
     darkTheme: ownestoTheme(Brightness.dark),
@@ -373,6 +377,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 12),
       const Text('English (Nigeria) · Metric units'),
+      if (_session.signedIn)
+        MobileAccountSettings(controller: _session, gateway: widget.gateway),
     ],
   );
 }

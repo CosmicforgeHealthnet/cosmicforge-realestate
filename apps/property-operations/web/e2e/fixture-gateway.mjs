@@ -119,6 +119,56 @@ createServer(async (req, res) => {
       publishable: false, problems: [{ code: "MISSING_EVIDENCE", message: "Add approved ownership evidence." }],
       snapshot: { title: "Test listing" },
     });
+    const professional = root + "/personal/professional-services";
+    const offering = {
+      id: uuid(44), provider_name: "Test Valuers", verified_firm: false, service: "VALUATION",
+      title: "Test valuation service", description: "A fixture valuation for browser review.",
+      jurisdictions: ["NG"], consultation_modes: ["WRITTEN"], accepting: true, turnaround_days: 10,
+      notice: "This record belongs to the isolated test fixture.",
+    };
+    if (path === professional + "/offerings") {
+      assert.equal(auth, `Bearer scope-${home}`);
+      return output(200, { items: [offering], next_cursor: null });
+    }
+    if (path === professional + "/offerings/" + offering.id) {
+      assert.equal(auth, `Bearer scope-${home}`);
+      return output(200, offering);
+    }
+    const quote = {
+      id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
+      service: "VALUATION", jurisdiction: "NG", currency: "NGN",
+    };
+    if (path === professional + "/requests") {
+      assert.equal(auth, `Bearer scope-${home}`);
+      if (req.method === "POST") {
+        assert.equal(input.origin_type, "PROPERTY_ENQUIRY");
+        assert.equal(input.origin_id, req.headers["idempotency-key"]);
+        assert.equal(input.property_ref, propertyB);
+        return output(201, quote);
+      }
+      return output(200, { items: [quote], next_cursor: null });
+    }
+    const issue = {
+      id: uuid(51), property_id: draft.id, status: "OPEN", title: "Test water leak",
+      description: "Fixture water leak in the kitchen.", priority: "HIGH", category: "PLUMBING",
+      responsibility: "OWNER", created_at: "2026-01-15T12:00:00Z",
+    };
+    if (path === "/api/v1/owner/maintenance" && req.method === "POST") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      assert.equal(input.property_id, draft.id);
+      assert.equal(input.priority, issue.priority);
+      return output(201, issue);
+    }
+    if (path === "/api/v1/owner/maintenance/" + issue.id) return output(200, issue);
+    if (path === "/api/v1/owner/maintenance" || path === "/api/v1/owner/shortlet/bookings") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      const data = path.endsWith("bookings") ? [{
+        id: uuid(52), property_id: draft.id, listing_id: uuid(30), status: "CONFIRMED",
+        check_in: "2026-12-30", check_out: "2027-01-02", guests: 2,
+      }] : [];
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data, page: { has_more: false, next_cursor: null } }));
+    }
     if (path === root + "/auth/logout") return output(204);
     return output(404, "NOT_FOUND");
   } catch {

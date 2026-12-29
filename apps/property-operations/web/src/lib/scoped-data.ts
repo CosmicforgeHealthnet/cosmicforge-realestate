@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { id, workspace } from "./contracts";
 import { basePrice, listingCopy, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
+import { operationsActions, operationsData } from "./operations-data";
+import { professionalActions, professionalData } from "./professional-data";
 import { tenancyActions, tenancyData } from "./tenancy-data";
 import { checked, gateway, GatewayError, prefix } from "./gateway";
 import {
@@ -13,7 +15,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...tenancyActions,
+  ...tenancyActions, ...professionalActions, ...operationsActions,
   "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -24,6 +26,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   const request = z.object({ workspaceId: id }).parse(payload);
   const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if (professionalActions.has(action)) return professionalData(action, payload, scope);
   if (action === "business-dashboard") {
     if (scope.workspace.kind !== "BUSINESS") throw new GatewayError(403, "PERMISSION_DENIED");
     const filters = z.strictObject({
@@ -57,6 +60,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if (operationsActions.has(action)) return operationsData(action, payload, access_token);
   if (tenancyActions.has(action)) return tenancyData(action, payload, access_token);
   if (action === "owner-dashboard") {
     return checked(personalDashboard, await gateway(owner + "/dashboard", "GET", undefined, access_token));
