@@ -111,6 +111,7 @@ func NewRouter(cfg Config) http.Handler {
 		r.With(serviceauth.Require(h.policy, CapReview)).Get("/manual-reviews", h.listReviews)
 		r.With(serviceauth.Require(h.policy, CapReview)).Post("/verifications/{verification_id}/manual-review/assign", h.assignReview)
 		r.With(serviceauth.Require(h.policy, CapReview)).Post("/verifications/{verification_id}/manual-review/decision", h.decideReview)
+		r.With(serviceauth.Require(h.policy, CapReview)).Post("/verifications/{verification_id}/manual-review/reassign", h.reassignReview)
 	})
 
 	r.Route("/api/v1/verification", func(r chi.Router) {
@@ -495,6 +496,28 @@ type decisionBody struct {
 	Decision   string `json:"decision"`
 	ReasonCode string `json:"reason_code"`
 	Notes      string `json:"notes"`
+	// SourceConsulted is an official record that the reviewer looked up by hand.
+	SourceConsulted *usecases.SourceConsulted `json:"source_consulted"`
+}
+
+type reassignBody struct {
+	Reason string `json:"reason"`
+}
+
+func (h *Handler) reassignReview(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	var b reassignBody
+	h.command(w, r, "verification.review.reassign", &b, nil, func(ctx context.Context, tx pgx.Tx) (idempotency.Result, error) {
+		v, err := h.svc.ReassignReviewTx(ctx, tx, id, b.Reason)
+		if err != nil {
+			return idempotency.Result{}, err
+		}
+		return ok(http.StatusOK, v, id)
+	})
 }
 
 func (h *Handler) decideReview(w http.ResponseWriter, r *http.Request) {
@@ -510,7 +533,7 @@ func (h *Handler) decideReview(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	}, func(ctx context.Context, tx pgx.Tx) (idempotency.Result, error) {
-		v, err := h.svc.DecideReviewTx(ctx, tx, id, usecases.DecisionInput{Decision: domain.Status(b.Decision), ReasonCode: b.ReasonCode, Notes: b.Notes})
+		v, err := h.svc.DecideReviewTx(ctx, tx, id, usecases.DecisionInput{Decision: domain.Status(b.Decision), ReasonCode: b.ReasonCode, Notes: b.Notes, Source: b.SourceConsulted})
 		if err != nil {
 			return idempotency.Result{}, err
 		}

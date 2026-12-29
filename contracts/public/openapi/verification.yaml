@@ -68,6 +68,12 @@ components:
         status: {enum: [DRAFT, SUBMITTED, PROCESSING, MANUAL_REVIEW, VERIFIED, REJECTED, EXPIRED]}
         submitted_at: {type: [string, "null"], format: date-time}
         decided_at: {type: [string, "null"], format: date-time}
+        decision_basis:
+          type: [string, "null"]
+          enum: [DOCUMENT_REVIEW, PROVIDER_CHECK, AUTHORITATIVE_SOURCE, TEST_ADAPTER, null]
+          description: |
+            What the decision rests on. DOCUMENT_REVIEW means our staff looked at the documents; show it as
+            "documents reviewed", never as confirmed by a register. Null before a decision.
         expires_at: {type: [string, "null"], format: date-time}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}

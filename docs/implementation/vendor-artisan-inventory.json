@@ -24,7 +24,7 @@
       "property-manager-service": 28,
       "property-operations-service": 10,
       "vendor-artisan-service": 213,
-      "verification-service": 6
+      "verification-service": 7
     }
   },
   "legacy_prefix": "/api/v1/artisan",
@@ -3567,6 +3567,10 @@
       {
         "file": "00006_account_recovery.sql",
         "sha256_lf": "d1f78ab1afd5f655b5db7a0d391dcc5874fcd42fc632a1a99a0c91b350328bca"
+      },
+      {
+        "file": "00007_decision_basis.sql",
+        "sha256_lf": "55b6db58f29b1221cf368e1b9638dafa29278cd3974f346dfa43852dc39e14d0"
       }
     ]
   }

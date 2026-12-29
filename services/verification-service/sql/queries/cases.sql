@@ -26,6 +26,7 @@ UPDATE verification_cases
        expires_at = coalesce(sqlc.narg(expires_at), expires_at),
        expired_at = coalesce(sqlc.narg(expired_at), expired_at),
        reason_code = coalesce(sqlc.narg(reason_code), reason_code),
+       decision_basis = coalesce(sqlc.narg(decision_basis), decision_basis),
        updated_at = sqlc.arg(updated_at)
  WHERE verification_id = sqlc.arg(verification_id) AND status = sqlc.arg(expected_status)
 RETURNING *;

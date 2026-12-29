@@ -87,6 +87,9 @@ type fakeProvider struct {
 
 func (p *fakeProvider) Name() string              { return p.name }
 func (p *fakeProvider) Supports(domain.Type) bool { return true }
+func (p *fakeProvider) Basis(domain.Type) domain.Basis {
+	return domain.BasisProviderCheck
+}
 func (p *fakeProvider) Submit(ctx context.Context, req providers.SubmitRequest) (providers.SubmitResult, error) {
 	p.mu.Lock()
 	p.submits[req.ClientReference]++
@@ -139,7 +142,10 @@ var callers = []platform.Service{
 	platform.MarketplaceService, platform.PropertyManagerService, platform.NotificationService, platform.BusinessOperationsService, platform.PropertyOperationsService,
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T) *harness { return newHarnessWith(t, providers.SandboxName) }
+
+// newHarnessWith starts the service with another default provider.
+func newHarnessWith(t *testing.T, defaultProvider string, extra ...providers.Provider) *harness {
 	t.Helper()
 	h := &harness{t: t, signers: map[platform.Service]*serviceauth.Signer{}, clock: &clock{t: time.Now().UTC()}}
 	h.db = testkit.NewDatabase(t, migrations.FS)
@@ -171,14 +177,14 @@ func newHarness(t *testing.T) *harness {
 		Environment: "test", DatabaseURL: security.NewSecret(h.db.URL), DBMaxConns: 10,
 		Identity:        &serviceauth.Identity{Signer: selfSigner, Verifier: verifier},
 		MediaServiceURL: mediaSrv.URL, MediaTimeout: 2 * time.Second, SubjectPrefix: "realestate",
-		Providers: []string{providers.SandboxName, "fake-kyc"}, DefaultProvider: providers.SandboxName,
+		Providers: []string{providers.SandboxName, "fake-kyc"}, DefaultProvider: defaultProvider,
 		Validity: domain.DefaultValidity, ProviderTimeout: 2 * time.Second, MaxSubmitTries: 4, MaxPollTries: 5, PollInterval: time.Second,
 	}
 	mc, _ := media.New(mediaSrv.URL, selfSigner, 2*time.Second)
 	var err error
 	h.payment = &fakePayment{verifications: map[ids.ID]fakeVerification{}}
 	h.app, err = app.Build(context.Background(), cfg, logging.Discard(), app.Overrides{
-		Providers: []providers.Provider{h.sandbox, h.fake}, Media: mc, Payment: h.payment, Now: h.clock.now,
+		Providers: append([]providers.Provider{h.sandbox, h.fake}, extra...), Media: mc, Payment: h.payment, Now: h.clock.now,
 	})
 	if err != nil {
 		t.Fatal(err)

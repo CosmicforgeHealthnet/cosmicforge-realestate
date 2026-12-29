@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AuditEvent struct {
@@ -166,6 +167,7 @@ type VerificationCase struct {
 	ExpiredAt                *time.Time
 	CreatedAt                time.Time
 	UpdatedAt                time.Time
+	DecisionBasis            *string
 }
 
 type VerificationDecision struct {
@@ -182,6 +184,10 @@ type VerificationDecision struct {
 	DecidedByActorID     *ids.ID
 	ExpiresAt            *time.Time
 	CreatedAt            time.Time
+	DecisionBasis        string
+	ConsultedSource      *string
+	ConsultedReference   *string
+	ConsultedOn          pgtype.Date
 }
 
 type VerificationEvidenceRef struct {

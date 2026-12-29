@@ -13,7 +13,7 @@ import (
 )
 
 const claimExpiredCases = `-- name: ClaimExpiredCases :many
-SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at FROM verification_cases
+SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis FROM verification_cases
  WHERE status = 'VERIFIED' AND expires_at <= $1::timestamptz
  ORDER BY expires_at
  LIMIT $2
@@ -57,6 +57,7 @@ func (q *Queries) ClaimExpiredCases(ctx context.Context, db DBTX, arg ClaimExpir
 			&i.ExpiredAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DecisionBasis,
 		); err != nil {
 			return nil, err
 		}
@@ -74,7 +75,7 @@ INSERT INTO verification_cases (
     requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id,
     supersedes_verification_id, caller_reference, provider_metadata, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, 'DRAFT', $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
-RETURNING verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at
+RETURNING verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis
 `
 
 type CreateCaseParams struct {
@@ -135,12 +136,13 @@ func (q *Queries) CreateCase(ctx context.Context, db DBTX, arg CreateCaseParams)
 		&i.ExpiredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DecisionBasis,
 	)
 	return i, err
 }
 
 const findOpenCase = `-- name: FindOpenCase :one
-SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at FROM verification_cases
+SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis FROM verification_cases
  WHERE verification_type = $1 AND subject_type = $2 AND subject_domain = $3 AND subject_id = $4
    AND status IN ('DRAFT','SUBMITTED','PROCESSING','MANUAL_REVIEW')
 `
@@ -183,12 +185,13 @@ func (q *Queries) FindOpenCase(ctx context.Context, db DBTX, arg FindOpenCasePar
 		&i.ExpiredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DecisionBasis,
 	)
 	return i, err
 }
 
 const getCase = `-- name: GetCase :one
-SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at FROM verification_cases WHERE verification_id = $1
+SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis FROM verification_cases WHERE verification_id = $1
 `
 
 func (q *Queries) GetCase(ctx context.Context, db DBTX, verificationID ids.ID) (VerificationCase, error) {
@@ -217,12 +220,13 @@ func (q *Queries) GetCase(ctx context.Context, db DBTX, verificationID ids.ID) (
 		&i.ExpiredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DecisionBasis,
 	)
 	return i, err
 }
 
 const getCaseForUpdate = `-- name: GetCaseForUpdate :one
-SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at FROM verification_cases WHERE verification_id = $1 FOR UPDATE
+SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis FROM verification_cases WHERE verification_id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetCaseForUpdate(ctx context.Context, db DBTX, verificationID ids.ID) (VerificationCase, error) {
@@ -251,12 +255,13 @@ func (q *Queries) GetCaseForUpdate(ctx context.Context, db DBTX, verificationID 
 		&i.ExpiredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DecisionBasis,
 	)
 	return i, err
 }
 
 const listCasesBySubject = `-- name: ListCasesBySubject :many
-SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at FROM verification_cases
+SELECT verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis FROM verification_cases
  WHERE subject_domain = $1 AND subject_type = $2 AND subject_id = $3
    AND ($4::text IS NULL OR verification_type = $4)
    AND ($5::timestamptz IS NULL
@@ -315,6 +320,7 @@ func (q *Queries) ListCasesBySubject(ctx context.Context, db DBTX, arg ListCases
 			&i.ExpiredAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DecisionBasis,
 		); err != nil {
 			return nil, err
 		}
@@ -335,9 +341,10 @@ UPDATE verification_cases
        expires_at = coalesce($5, expires_at),
        expired_at = coalesce($6, expired_at),
        reason_code = coalesce($7, reason_code),
-       updated_at = $8
- WHERE verification_id = $9 AND status = $10
-RETURNING verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at
+       decision_basis = coalesce($8, decision_basis),
+       updated_at = $9
+ WHERE verification_id = $10 AND status = $11
+RETURNING verification_id, verification_type, subject_type, subject_domain, subject_id, status, processing_substatus, provider, requested_by_service, requested_by_actor_domain, requested_by_actor_id, organization_id, supersedes_verification_id, caller_reference, provider_metadata, reason_code, submitted_at, decided_at, expires_at, expired_at, created_at, updated_at, decision_basis
 `
 
 type UpdateCaseStateParams struct {
@@ -348,6 +355,7 @@ type UpdateCaseStateParams struct {
 	ExpiresAt           *time.Time
 	ExpiredAt           *time.Time
 	ReasonCode          *string
+	DecisionBasis       *string
 	UpdatedAt           time.Time
 	VerificationID      ids.ID
 	ExpectedStatus      string
@@ -362,6 +370,7 @@ func (q *Queries) UpdateCaseState(ctx context.Context, db DBTX, arg UpdateCaseSt
 		arg.ExpiresAt,
 		arg.ExpiredAt,
 		arg.ReasonCode,
+		arg.DecisionBasis,
 		arg.UpdatedAt,
 		arg.VerificationID,
 		arg.ExpectedStatus,
@@ -390,6 +399,7 @@ func (q *Queries) UpdateCaseState(ctx context.Context, db DBTX, arg UpdateCaseSt
 		&i.ExpiredAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DecisionBasis,
 	)
 	return i, err
 }

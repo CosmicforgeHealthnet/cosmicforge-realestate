@@ -10,10 +10,11 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getDecision = `-- name: GetDecision :one
-SELECT decision_id, verification_id, decision, decision_source, reason_code, notes, provider, provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at FROM verification_decisions WHERE verification_id = $1
+SELECT decision_id, verification_id, decision, decision_source, reason_code, notes, provider, provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at, decision_basis, consulted_source, consulted_reference, consulted_on FROM verification_decisions WHERE verification_id = $1
 `
 
 func (q *Queries) GetDecision(ctx context.Context, db DBTX, verificationID ids.ID) (VerificationDecision, error) {
@@ -33,15 +34,20 @@ func (q *Queries) GetDecision(ctx context.Context, db DBTX, verificationID ids.I
 		&i.DecidedByActorID,
 		&i.ExpiresAt,
 		&i.CreatedAt,
+		&i.DecisionBasis,
+		&i.ConsultedSource,
+		&i.ConsultedReference,
+		&i.ConsultedOn,
 	)
 	return i, err
 }
 
 const insertDecision = `-- name: InsertDecision :one
 INSERT INTO verification_decisions (decision_id, verification_id, decision, decision_source, reason_code, notes, provider,
-    provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-RETURNING decision_id, verification_id, decision, decision_source, reason_code, notes, provider, provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at
+    provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at,
+    decision_basis, consulted_source, consulted_reference, consulted_on)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+RETURNING decision_id, verification_id, decision, decision_source, reason_code, notes, provider, provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at, decision_basis, consulted_source, consulted_reference, consulted_on
 `
 
 type InsertDecisionParams struct {
@@ -58,6 +64,10 @@ type InsertDecisionParams struct {
 	DecidedByActorID     *ids.ID
 	ExpiresAt            *time.Time
 	CreatedAt            time.Time
+	DecisionBasis        string
+	ConsultedSource      *string
+	ConsultedReference   *string
+	ConsultedOn          pgtype.Date
 }
 
 func (q *Queries) InsertDecision(ctx context.Context, db DBTX, arg InsertDecisionParams) (VerificationDecision, error) {
@@ -75,6 +85,10 @@ func (q *Queries) InsertDecision(ctx context.Context, db DBTX, arg InsertDecisio
 		arg.DecidedByActorID,
 		arg.ExpiresAt,
 		arg.CreatedAt,
+		arg.DecisionBasis,
+		arg.ConsultedSource,
+		arg.ConsultedReference,
+		arg.ConsultedOn,
 	)
 	var i VerificationDecision
 	err := row.Scan(
@@ -91,6 +105,10 @@ func (q *Queries) InsertDecision(ctx context.Context, db DBTX, arg InsertDecisio
 		&i.DecidedByActorID,
 		&i.ExpiresAt,
 		&i.CreatedAt,
+		&i.DecisionBasis,
+		&i.ConsultedSource,
+		&i.ConsultedReference,
+		&i.ConsultedOn,
 	)
 	return i, err
 }

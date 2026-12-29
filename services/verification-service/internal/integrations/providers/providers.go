@@ -87,6 +87,9 @@ type CallbackEvent struct {
 type Provider interface {
 	Name() string
 	Supports(t domain.Type) bool
+	// Basis is what a decision by this adapter rests on for t. An adapter names
+	// BasisAuthoritativeSource only where it reads the official record itself.
+	Basis(t domain.Type) domain.Basis
 	// Submit must be idempotent per ClientReference at the provider.
 	Submit(ctx context.Context, req SubmitRequest) (SubmitResult, error)
 	// ReadStatus looks a submission up by our ClientReference (read-back).
@@ -148,6 +151,16 @@ func NewRegistry(defaultName string, ps ...Provider) (*Registry, error) {
 	r := &Registry{byName: map[string]Provider{Person{}.Name(): Person{}}, defaultName: defaultName}
 	for _, p := range ps {
 		r.byName[p.Name()] = p
+	}
+	for _, p := range r.byName {
+		if _, person := p.(Person); person {
+			continue
+		}
+		for _, t := range domain.Types() {
+			if p.Supports(t) && !p.Basis(t).Automated() {
+				return nil, fmt.Errorf("providers: %s does not say what its decisions on %s rest on", p.Name(), t)
+			}
+		}
 	}
 	if _, ok := r.byName[defaultName]; !ok {
 		return nil, fmt.Errorf("providers: default provider %q not enabled", defaultName)

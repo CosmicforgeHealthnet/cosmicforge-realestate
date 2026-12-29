@@ -60,9 +60,12 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 	ps := ov.Providers
 	if ps == nil {
 		for _, name := range cfg.Providers {
-			if name == providers.SandboxName {
+			switch name {
+			case providers.SandboxName:
 				a.Sandbox = providers.NewSandbox(cfg.SandboxSecret.Reveal())
 				ps = append(ps, a.Sandbox)
+			case providers.PersonName:
+				ps = append(ps, providers.Person{AllTypes: true})
 			}
 		}
 	}

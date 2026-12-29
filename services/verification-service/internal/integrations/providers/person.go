@@ -7,15 +7,22 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/domain"
 )
 
-// Person sends every case straight to manual review. It serves the types that
-// no automated check may decide and holds no external connection.
-type Person struct{}
+// PersonName is the setting that has staff decide.
+const PersonName = "manual-review"
+
+// Person sends every case straight to manual review and holds no external
+// connection. It always serves the types that no automated check may decide.
+// With AllTypes it serves every type, for as long as no provider is chosen.
+type Person struct{ AllTypes bool }
 
 // Name implements Provider.
-func (Person) Name() string { return "manual-review" }
+func (Person) Name() string { return PersonName }
 
 // Supports implements Provider.
-func (Person) Supports(t domain.Type) bool { return t == domain.TypeAccountRecovery }
+func (p Person) Supports(t domain.Type) bool { return p.AllTypes || t == domain.TypeAccountRecovery }
+
+// Basis implements Provider.
+func (Person) Basis(domain.Type) domain.Basis { return domain.BasisDocumentReview }
 
 // Submit implements Provider: the answer is always that a person decides.
 func (Person) Submit(_ context.Context, req SubmitRequest) (SubmitResult, error) {

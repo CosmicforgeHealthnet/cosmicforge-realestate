@@ -114,6 +114,7 @@ var All = prepare([]Capability{
 	// Verification.
 	read("verification.queue", "Verifications that need a person", "verification.read", verification, "/verifications/reviews", "/internal/v1/manual-reviews"),
 	noBody(post("verification.assign", "Take a verification for review", "verification.decide", verification, "/verifications/{id}/assign", "/internal/v1/verifications/{id}/manual-review/assign")),
+	post("verification.reassign", "Take over a review that another administrator holds", "verification.decide", verification, "/verifications/{id}/reassign", "/internal/v1/verifications/{id}/manual-review/reassign"),
 	post("verification.decide", "Decide a verification", "verification.decide", verification, "/verifications/{id}/decision", "/internal/v1/verifications/{id}/manual-review/decision"),
 	post("verification.expire", "End a verification that is no longer true", "verification.decide", verification, "/verifications/{id}/expire", "/internal/v1/verifications/{id}/expire"),
 

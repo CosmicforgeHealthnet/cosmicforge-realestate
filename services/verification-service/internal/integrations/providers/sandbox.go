@@ -51,6 +51,9 @@ func NewSandbox(callbackSecret string) *Sandbox {
 func (s *Sandbox) Name() string              { return SandboxName }
 func (s *Sandbox) Supports(domain.Type) bool { return true }
 
+// Basis implements Provider: nothing is checked here.
+func (s *Sandbox) Basis(domain.Type) domain.Basis { return domain.BasisTestAdapter }
+
 func (s *Sandbox) Submit(ctx context.Context, req SubmitRequest) (SubmitResult, error) {
 	if err := ctx.Err(); err != nil {
 		return SubmitResult{}, &Error{Kind: KindRetryable, Code: "CANCELLED", Err: err}

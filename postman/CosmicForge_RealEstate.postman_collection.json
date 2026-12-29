@@ -813109,6 +813109,54 @@
           }
         },
         {
+          "name": "POST /verifications/{id}/reassign",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/verifications/{{id}}/reassign",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "verifications",
+                "{{id}}",
+                "reassign"
+              ]
+            },
+            "description": "Take over a review that another administrator holds. Permission verification.decide; decided by verification-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /verifications/{id}/decision",
           "request": {
             "method": "POST",
@@ -813147,7 +813195,7 @@
             "description": "Decide a verification. Permission verification.decide; decided by verification-service. Needs a fresh X-MFA-Code.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"decision\": \"\",\n  \"reason_code\": \"\",\n  \"notes\": \"\"\n}",
+              "raw": "{\n  \"decision\": \"\",\n  \"reason_code\": \"\",\n  \"notes\": \"\",\n  \"source_consulted\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

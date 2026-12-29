@@ -196,6 +196,19 @@
       "no_body": true
     },
     {
+      "id": "verification.reassign",
+      "module": "verification",
+      "title": "Take over a review that another administrator holds",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/verifications/{id}/reassign",
+      "target": "/internal/v1/verifications/{id}/manual-review/reassign",
+      "two_people": false,
+      "no_body": false
+    },
+    {
       "id": "verification.decide",
       "module": "verification",
       "title": "Decide a verification",

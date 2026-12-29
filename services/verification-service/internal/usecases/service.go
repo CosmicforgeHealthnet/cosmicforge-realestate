@@ -122,6 +122,7 @@ type CaseView struct {
 	ReasonCode               *string                `json:"reason_code,omitempty"`
 	SubmittedAt              *time.Time             `json:"submitted_at"`
 	DecidedAt                *time.Time             `json:"decided_at"`
+	DecisionBasis            *string                `json:"decision_basis"`
 	ExpiresAt                *time.Time             `json:"expires_at"`
 	ExpiredAt                *time.Time             `json:"expired_at"`
 	CreatedAt                time.Time              `json:"created_at"`
@@ -142,6 +143,7 @@ type PublicCaseView struct {
 	Status           string     `json:"status"`
 	SubmittedAt      *time.Time `json:"submitted_at"`
 	DecidedAt        *time.Time `json:"decided_at"`
+	DecisionBasis    *string    `json:"decision_basis"`
 	ExpiresAt        *time.Time `json:"expires_at"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
@@ -157,11 +159,23 @@ type EvidenceView struct {
 
 // DecisionView is a final decision.
 type DecisionView struct {
-	Decision       string     `json:"decision"`
-	DecisionSource string     `json:"decision_source"`
-	ReasonCode     *string    `json:"reason_code"`
-	DecidedAt      time.Time  `json:"decided_at"`
-	ExpiresAt      *time.Time `json:"expires_at"`
+	Decision       string `json:"decision"`
+	DecisionSource string `json:"decision_source"`
+	// DecisionBasis says what the decision rests on, see domain.Basis.
+	DecisionBasis   string           `json:"decision_basis"`
+	ReasonCode      *string          `json:"reason_code"`
+	DecidedAt       time.Time        `json:"decided_at"`
+	ExpiresAt       *time.Time       `json:"expires_at"`
+	SourceConsulted *SourceConsulted `json:"source_consulted"`
+}
+
+// SourceConsulted is an official record that the reviewer looked up by hand. The
+// basis stays DOCUMENT_REVIEW: it is that person's statement, not an answer that
+// this service received.
+type SourceConsulted struct {
+	Name        string `json:"name"`
+	Reference   string `json:"reference"`
+	ConsultedOn string `json:"consulted_on"` // YYYY-MM-DD
 }
 
 // ResultView is the verification result.
@@ -178,7 +192,7 @@ func toView(c db.VerificationCase) CaseView {
 		Subject: domain.Subject{Type: domain.SubjectType(c.SubjectType), Domain: platform.Domain(c.SubjectDomain), ID: c.SubjectID},
 		Status:  c.Status, Provider: c.Provider, RequestedByService: c.RequestedByService,
 		OrganizationID: c.OrganizationID, CallerReference: c.CallerReference, SupersedesVerificationID: c.SupersedesVerificationID,
-		ReasonCode: c.ReasonCode, SubmittedAt: c.SubmittedAt, DecidedAt: c.DecidedAt, ExpiresAt: c.ExpiresAt, ExpiredAt: c.ExpiredAt,
+		ReasonCode: c.ReasonCode, SubmittedAt: c.SubmittedAt, DecidedAt: c.DecidedAt, DecisionBasis: c.DecisionBasis, ExpiresAt: c.ExpiresAt, ExpiredAt: c.ExpiredAt,
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 	if c.VerificationType == string(domain.TypeProviderCategory) {
@@ -190,7 +204,7 @@ func toView(c db.VerificationCase) CaseView {
 
 func toPublic(c db.VerificationCase) PublicCaseView {
 	return PublicCaseView{VerificationID: c.VerificationID, VerificationType: c.VerificationType, Status: c.Status,
-		SubmittedAt: c.SubmittedAt, DecidedAt: c.DecidedAt, ExpiresAt: c.ExpiresAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
+		SubmittedAt: c.SubmittedAt, DecidedAt: c.DecidedAt, DecisionBasis: c.DecisionBasis, ExpiresAt: c.ExpiresAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
 }
 
 // eventPayload is the payload of every verification.* event.
@@ -202,6 +216,7 @@ type eventPayload struct {
 	RequestedByService string         `json:"requested_by_service"`
 	Provider           string         `json:"provider,omitempty"`
 	DecisionSource     string         `json:"decision_source,omitempty"`
+	DecisionBasis      *string        `json:"decision_basis,omitempty"`
 	ReasonCode         string         `json:"reason_code,omitempty"`
 	ReviewReason       string         `json:"review_reason,omitempty"`
 	SubmittedAt        *time.Time     `json:"submitted_at,omitempty"`
@@ -221,6 +236,7 @@ type transition struct {
 	expiredAt      *time.Time
 	reasonCode     string
 	decisionSource domain.DecisionSource
+	basis          domain.Basis
 	reviewReason   domain.ReviewReason
 	provider       string
 	providerRef    string
@@ -246,7 +262,7 @@ func (s *Service) apply(ctx context.Context, tx pgx.Tx, c db.VerificationCase, t
 	}
 	updated, err := s.q.UpdateCaseState(ctx, tx, db.UpdateCaseStateParams{
 		Status: string(t.to), ProcessingSubstatus: sub, SubmittedAt: t.submittedAt, DecidedAt: t.decidedAt,
-		ExpiresAt: t.expiresAt, ExpiredAt: t.expiredAt, ReasonCode: reason, UpdatedAt: now,
+		ExpiresAt: t.expiresAt, ExpiredAt: t.expiredAt, ReasonCode: reason, DecisionBasis: strPtr(string(t.basis)), UpdatedAt: now,
 		VerificationID: c.VerificationID, ExpectedStatus: c.Status,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -299,6 +315,9 @@ func (s *Service) auditTransition(ctx context.Context, tx pgx.Tx, c db.Verificat
 	if t.decisionSource != "" {
 		md["decision_source"] = string(t.decisionSource)
 	}
+	if t.basis != "" {
+		md["decision_basis"] = string(t.basis)
+	}
 	if t.provider != "" {
 		md["provider"] = t.provider
 	}
@@ -322,7 +341,7 @@ func (s *Service) emit(ctx context.Context, tx pgx.Tx, c db.VerificationCase, t 
 	p := eventPayload{
 		VerificationID: c.VerificationID, VerificationType: c.VerificationType, Status: c.Status,
 		Subject:            domain.Subject{Type: domain.SubjectType(c.SubjectType), Domain: platform.Domain(c.SubjectDomain), ID: c.SubjectID},
-		RequestedByService: c.RequestedByService, Provider: c.Provider, DecisionSource: string(t.decisionSource),
+		RequestedByService: c.RequestedByService, Provider: c.Provider, DecisionSource: string(t.decisionSource), DecisionBasis: c.DecisionBasis,
 		ReasonCode: t.reasonCode, ReviewReason: string(t.reviewReason), SubmittedAt: c.SubmittedAt,
 		DecidedAt: c.DecidedAt, ExpiresAt: c.ExpiresAt, ExpiredAt: c.ExpiredAt, SupersedesID: c.SupersedesVerificationID,
 	}

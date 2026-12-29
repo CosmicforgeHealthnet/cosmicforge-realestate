@@ -3,9 +3,12 @@ package usecases
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/repositories/db"
@@ -97,9 +100,7 @@ func (s *Service) AssignReviewTx(ctx context.Context, tx pgx.Tx, id ids.ID) (Rev
 		TargetID: id, Metadata: map[string]any{"review_id": r.ReviewID.String()}}); err != nil {
 		return ReviewView{}, err
 	}
-	return ReviewView{ReviewID: r.ReviewID, VerificationID: r.VerificationID, VerificationType: c.VerificationType,
-		Subject: domain.Subject{Type: domain.SubjectType(c.SubjectType), Domain: platform.Domain(c.SubjectDomain), ID: c.SubjectID},
-		Status:  r.Status, Reason: r.Reason, AssignedAdminID: r.AssignedAdminID, AssignedAt: r.AssignedAt, CreatedAt: r.CreatedAt}, nil
+	return reviewView(r, c), nil
 }
 
 // DecisionInput is a manual-review decision.
@@ -107,6 +108,60 @@ type DecisionInput struct {
 	Decision   domain.Status // VERIFIED | REJECTED
 	ReasonCode string
 	Notes      string
+	Source     *SourceConsulted
+}
+
+// ReassignReviewTx moves a review from the administrator who holds it to the one
+// who asks, so that a case does not wait for somebody who left. It is recorded.
+func (s *Service) ReassignReviewTx(ctx context.Context, tx pgx.Tx, id ids.ID, reason string) (ReviewView, error) {
+	admin, err := RequireAdminActor(ctx)
+	if err != nil {
+		return ReviewView{}, err
+	}
+	if n := len(strings.TrimSpace(reason)); n < 5 || n > 500 {
+		return ReviewView{}, apperrors.InvalidRequest("reason must have 5 to 500 characters.")
+	}
+	c, err := s.lockCase(ctx, tx, id)
+	if err != nil {
+		return ReviewView{}, err
+	}
+	r, err := s.activeReview(ctx, tx, id)
+	if err != nil {
+		return ReviewView{}, err
+	}
+	if r.AssignedAdminID == nil || *r.AssignedAdminID == admin.ID {
+		return ReviewView{}, apperrors.Conflict(domain.CodeReviewNotOther, "No other administrator holds this review; assign it instead.")
+	}
+	before := *r.AssignedAdminID
+	r, err = s.q.AssignReview(ctx, tx, db.AssignReviewParams{ReviewID: r.ReviewID, AssignedAdminID: &admin.ID, AssignedAt: timePtr(s.now())})
+	if err != nil {
+		return ReviewView{}, err
+	}
+	if _, err := s.audit.Record(ctx, tx, audit.Event{Action: "verification.manual_review_reassigned", TargetType: "verification", TargetID: id,
+		Changes:  map[string]any{"assigned_admin_id": map[string]any{"from": before.String(), "to": admin.ID.String()}},
+		Metadata: map[string]any{"review_id": r.ReviewID.String(), "reason": strings.TrimSpace(reason)}}); err != nil {
+		return ReviewView{}, err
+	}
+	return reviewView(r, c), nil
+}
+
+func reviewView(r db.ManualReview, c db.VerificationCase) ReviewView {
+	return ReviewView{ReviewID: r.ReviewID, VerificationID: r.VerificationID, VerificationType: c.VerificationType,
+		Subject: domain.Subject{Type: domain.SubjectType(c.SubjectType), Domain: platform.Domain(c.SubjectDomain), ID: c.SubjectID},
+		Status:  r.Status, Reason: r.Reason, AssignedAdminID: r.AssignedAdminID, AssignedAt: r.AssignedAt, CreatedAt: r.CreatedAt}
+}
+
+// consulted checks what the reviewer says about an official record.
+func consulted(in *SourceConsulted, now time.Time) (name, ref *string, on pgtype.Date, err error) {
+	if in == nil {
+		return nil, nil, on, nil
+	}
+	n, r := strings.TrimSpace(in.Name), strings.TrimSpace(in.Reference)
+	day, e := time.Parse(time.DateOnly, in.ConsultedOn)
+	if n == "" || r == "" || utf8.RuneCountInString(n) > 120 || utf8.RuneCountInString(r) > 120 || e != nil || day.After(now) {
+		return nil, nil, on, apperrors.InvalidRequest("source_consulted needs the name of the register, the reference of the record and the day it was looked up.")
+	}
+	return &n, &r, pgtype.Date{Time: day, Valid: true}, nil
 }
 
 // DecideReviewTx records an admin decision: MANUAL_REVIEW -> VERIFIED|REJECTED.
@@ -123,6 +178,10 @@ func (s *Service) DecideReviewTx(ctx context.Context, tx pgx.Tx, id ids.ID, in D
 	}
 	if len(in.Notes) > 1000 {
 		return CaseView{}, apperrors.InvalidRequest("notes must be at most 1000 characters.")
+	}
+	source, reference, on, err := consulted(in.Source, s.now())
+	if err != nil {
+		return CaseView{}, err
 	}
 	c, err := s.lockCase(ctx, tx, id)
 	if err != nil {
@@ -148,7 +207,7 @@ func (s *Service) DecideReviewTx(ctx context.Context, tx pgx.Tx, id ids.ID, in D
 		expires, ev = timePtr(now.Add(s.opts.Validity[domain.Type(c.VerificationType)])), EventVerified
 	}
 	updated, err := s.apply(ctx, tx, c, transition{to: in.Decision, decidedAt: &now, expiresAt: expires, reasonCode: in.ReasonCode,
-		decisionSource: domain.SourceManualReview, event: ev})
+		decisionSource: domain.SourceManualReview, basis: domain.BasisDocumentReview, event: ev})
 	if err != nil {
 		return CaseView{}, err
 	}
@@ -158,7 +217,8 @@ func (s *Service) DecideReviewTx(ctx context.Context, tx pgx.Tx, id ids.ID, in D
 	if _, err := s.q.InsertDecision(ctx, tx, db.InsertDecisionParams{DecisionID: ids.New(), VerificationID: id, Decision: string(in.Decision),
 		DecisionSource: string(domain.SourceManualReview), ReasonCode: strPtr(in.ReasonCode), Notes: strPtr(in.Notes),
 		DecidedByService: string(platform.AdminService), DecidedByActorDomain: strPtr(admin.Domain), DecidedByActorID: &admin.ID,
-		ExpiresAt: expires, CreatedAt: now}); err != nil {
+		ExpiresAt: expires, CreatedAt: now, DecisionBasis: string(domain.BasisDocumentReview),
+		ConsultedSource: source, ConsultedReference: reference, ConsultedOn: on}); err != nil {
 		return CaseView{}, err
 	}
 	return toView(updated), nil

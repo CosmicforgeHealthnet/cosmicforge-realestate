@@ -1,7 +1,8 @@
 -- name: InsertDecision :one
 INSERT INTO verification_decisions (decision_id, verification_id, decision, decision_source, reason_code, notes, provider,
-    provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    provider_reference, decided_by_service, decided_by_actor_domain, decided_by_actor_id, expires_at, created_at,
+    decision_basis, consulted_source, consulted_reference, consulted_on)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 RETURNING *;
 
 -- name: GetDecision :one

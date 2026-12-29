@@ -118,11 +118,12 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		switch p {
 		case providers.SandboxName:
 			if c.Environment == sharedcfg.EnvProduction {
-				problems = append(problems, "VERIFICATION_PROVIDERS must not include the sandbox provider in production")
+				problems = append(problems, "VERIFICATION_PROVIDERS must not include the sandbox provider in production; use "+providers.PersonName+" until a provider is chosen")
 			}
 			if c.SandboxSecret.IsEmpty() {
 				problems = append(problems, "SANDBOX_KYC_CALLBACK_SECRET is required when the sandbox provider is enabled")
 			}
+		case providers.PersonName:
 		default:
 			problems = append(problems, "VERIFICATION_PROVIDERS contains an unsupported provider")
 		}

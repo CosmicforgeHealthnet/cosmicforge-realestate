@@ -282,8 +282,36 @@ paths:
                 decision: {enum: [VERIFIED, REJECTED]}
                 reason_code: {type: string, pattern: "^[A-Z0-9_]{1,64}$", description: Required for REJECTED.}
                 notes: {type: string, maxLength: 1000}
+                source_consulted: {$ref: "#/components/schemas/SourceConsulted"}
       responses:
         "200": {$ref: "#/components/responses/Case"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/verifications/{verification_id}/manual-review/reassign:
+    post:
+      operationId: reassignManualReview
+      summary: Take over a review that another administrator holds (admin-service with admin actor)
+      parameters: [{$ref: "#/components/parameters/VerificationID"}, {$ref: "#/components/parameters/IdempotencyKey"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 5, maxLength: 500}
+      responses:
+        "200":
+          description: The review, now held by the caller.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: "#/components/schemas/Review"}
         "400": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
@@ -347,10 +375,28 @@ components:
         reason_code: {type: string}
         submitted_at: {type: [string, "null"], format: date-time}
         decided_at: {type: [string, "null"], format: date-time}
+        decision_basis: {$ref: "#/components/schemas/DecisionBasis"}
         expires_at: {type: [string, "null"], format: date-time}
         expired_at: {type: [string, "null"], format: date-time}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
+    DecisionBasis:
+      type: [string, "null"]
+      enum: [DOCUMENT_REVIEW, PROVIDER_CHECK, AUTHORITATIVE_SOURCE, TEST_ADAPTER, null]
+      description: |
+        What the decision rests on. DOCUMENT_REVIEW: staff looked at the evidence.
+        PROVIDER_CHECK: a commercial provider. AUTHORITATIVE_SOURCE: the official
+        register or issuer itself answered; no adapter offers this today.
+        TEST_ADAPTER: nothing was checked, never in production. Null before a decision.
+    SourceConsulted:
+      type: [object, "null"]
+      additionalProperties: false
+      required: [name, reference, consulted_on]
+      description: An official record that the reviewer looked up by hand. It is the reviewer's statement; the basis stays DOCUMENT_REVIEW.
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        reference: {type: string, minLength: 1, maxLength: 120}
+        consulted_on: {type: string, format: date}
     Evidence:
       type: object
       properties:
@@ -368,6 +414,8 @@ components:
           properties:
             decision: {enum: [VERIFIED, REJECTED]}
             decision_source: {enum: [PROVIDER, MANUAL_REVIEW]}
+            decision_basis: {$ref: "#/components/schemas/DecisionBasis"}
+            source_consulted: {$ref: "#/components/schemas/SourceConsulted"}
             reason_code: {type: [string, "null"]}
             decided_at: {type: string, format: date-time}
             expires_at: {type: [string, "null"], format: date-time}
@@ -380,7 +428,7 @@ components:
         verification_type: {$ref: "#/components/schemas/VerificationType"}
         subject: {$ref: "#/components/schemas/Subject"}
         status: {enum: [OPEN, ASSIGNED, DECIDED]}
-        reason: {enum: [PROVIDER_INCONCLUSIVE, PROVIDER_FAILURE, PROVIDER_REQUESTED]}
+        reason: {enum: [PROVIDER_INCONCLUSIVE, PROVIDER_FAILURE, PROVIDER_REQUESTED, NO_AUTOMATED_CHECK]}
         assigned_admin_id: {type: [string, "null"]}
         assigned_at: {type: [string, "null"], format: date-time}
         created_at: {type: string, format: date-time}

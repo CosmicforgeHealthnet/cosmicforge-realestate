@@ -117,6 +117,26 @@ const (
 	SourceAdmin        DecisionSource = "ADMIN"
 )
 
+// Basis says what a decision rests on. It never claims more than was done: only
+// an adapter that reads the official record itself may name it as the source.
+type Basis string
+
+const (
+	// BasisDocumentReview: a member of staff looked at the evidence.
+	BasisDocumentReview Basis = "DOCUMENT_REVIEW"
+	// BasisProviderCheck: a commercial provider checked it by its own means.
+	BasisProviderCheck Basis = "PROVIDER_CHECK"
+	// BasisAuthoritativeSource: the register or issuer itself confirmed it.
+	BasisAuthoritativeSource Basis = "AUTHORITATIVE_SOURCE"
+	// BasisTestAdapter: nothing was checked. Refused in production.
+	BasisTestAdapter Basis = "TEST_ADAPTER"
+)
+
+// Automated reports whether an adapter may decide on this basis.
+func (b Basis) Automated() bool {
+	return b == BasisProviderCheck || b == BasisAuthoritativeSource || b == BasisTestAdapter
+}
+
 // ReviewReason explains why a case needs manual review.
 type ReviewReason string
 
@@ -124,6 +144,8 @@ const (
 	ReviewProviderInconclusive ReviewReason = "PROVIDER_INCONCLUSIVE"
 	ReviewProviderFailure      ReviewReason = "PROVIDER_FAILURE"
 	ReviewProviderRequested    ReviewReason = "PROVIDER_REQUESTED"
+	// ReviewNoAutomatedCheck: no provider is set up, or none may decide this type.
+	ReviewNoAutomatedCheck ReviewReason = "NO_AUTOMATED_CHECK"
 )
 
 // typeSubjects defines which subject types each verification type supports.
@@ -239,6 +261,7 @@ const (
 	CodeProviderUnavailable     = "PROVIDER_NOT_AVAILABLE"
 	CodeReviewNotOpen           = "MANUAL_REVIEW_NOT_OPEN"
 	CodeReviewAssignedToOther   = "MANUAL_REVIEW_ASSIGNED_TO_OTHER"
+	CodeReviewNotOther          = "MANUAL_REVIEW_NOT_ASSIGNED_TO_OTHER"
 	CodeAdminActorRequired      = "ADMIN_ACTOR_REQUIRED"
 	CodeReverifyNotAllowed      = "REVERIFY_NOT_ALLOWED"
 	CodeInvalidProviderCallback = "INVALID_PROVIDER_CALLBACK"

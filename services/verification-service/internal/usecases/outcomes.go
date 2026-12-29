@@ -106,8 +106,16 @@ func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, c db.Verification
 	} else if requestcontext.From(ctx).CallingService == "" {
 		actorType = audit.ActorSystem
 	}
+	p, ok := s.providers.Get(a.Provider)
+	if !ok {
+		return false, false, domain.ErrProviderUnavailable()
+	}
+	basis := p.Basis(domain.Type(c.VerificationType))
 	switch in.outcome {
 	case providers.OutcomeVerified, providers.OutcomeRejected:
+		if !basis.Automated() {
+			return false, false, errors.New("a decision that belongs to staff came from " + a.Provider)
+		}
 		to, ev := domain.StatusVerified, EventVerified
 		var expires *time.Time
 		if in.outcome == providers.OutcomeRejected {
@@ -115,7 +123,7 @@ func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, c db.Verification
 		} else {
 			expires = timePtr(now.Add(s.opts.Validity[domain.Type(c.VerificationType)]))
 		}
-		updated, err := s.apply(ctx, tx, c, transition{to: to, decidedAt: &now, expiresAt: expires, reasonCode: in.reasonCode,
+		updated, err := s.apply(ctx, tx, c, transition{to: to, decidedAt: &now, expiresAt: expires, reasonCode: in.reasonCode, basis: basis,
 			decisionSource: domain.SourceProvider, provider: a.Provider, providerRef: providerRef, event: ev, actorType: actorType})
 		if err != nil {
 			return false, false, err
@@ -123,11 +131,15 @@ func (s *Service) applyOutcome(ctx context.Context, tx pgx.Tx, c db.Verification
 		if _, err := s.q.InsertDecision(ctx, tx, db.InsertDecisionParams{DecisionID: ids.New(), VerificationID: c.VerificationID,
 			Decision: string(to), DecisionSource: string(domain.SourceProvider), ReasonCode: strPtr(in.reasonCode),
 			Provider: &a.Provider, ProviderReference: strPtr(providerRef), DecidedByService: string(platform.VerificationService),
-			ExpiresAt: updated.ExpiresAt, CreatedAt: now}); err != nil {
+			ExpiresAt: updated.ExpiresAt, CreatedAt: now, DecisionBasis: string(basis)}); err != nil {
 			return false, false, err
 		}
 	case providers.OutcomeInconclusive:
-		if err := s.toManualReview(ctx, tx, c, domain.ReviewProviderInconclusive, in.reasonCode, a.Provider, providerRef, actorType); err != nil {
+		why := domain.ReviewProviderInconclusive
+		if !basis.Automated() {
+			why = domain.ReviewNoAutomatedCheck
+		}
+		if err := s.toManualReview(ctx, tx, c, why, in.reasonCode, a.Provider, providerRef, actorType); err != nil {
 			return false, false, err
 		}
 	}
@@ -147,8 +159,12 @@ func (s *Service) completeAttempt(ctx context.Context, tx pgx.Tx, a db.Verificat
 }
 
 func (s *Service) toManualReview(ctx context.Context, tx pgx.Tx, c db.VerificationCase, reason domain.ReviewReason, reasonCode, provider, providerRef, actorType string) error {
+	source := domain.SourceProvider
+	if reason == domain.ReviewNoAutomatedCheck {
+		source = "" // nobody has said anything yet
+	}
 	if _, err := s.apply(ctx, tx, c, transition{to: domain.StatusManualReview, reasonCode: reasonCode, reviewReason: reason,
-		decisionSource: domain.SourceProvider, provider: provider, providerRef: providerRef, event: EventManualReviewRequired, actorType: actorType}); err != nil {
+		decisionSource: source, provider: provider, providerRef: providerRef, event: EventManualReviewRequired, actorType: actorType}); err != nil {
 		return err
 	}
 	_, err := s.q.CreateManualReview(ctx, tx, db.CreateManualReviewParams{ReviewID: ids.New(), VerificationID: c.VerificationID,

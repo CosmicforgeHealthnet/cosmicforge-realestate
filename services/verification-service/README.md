@@ -57,6 +57,7 @@ Contract: `contracts/public/openapi/verification.yaml`.
 | POST | `/internal/v1/verifications/{id}/expire` | admin-service + admin actor |
 | GET | `/internal/v1/manual-reviews` | admin-service + admin actor |
 | POST | `/internal/v1/verifications/{id}/manual-review/assign` | admin-service + admin actor |
+| POST | `/internal/v1/verifications/{id}/manual-review/reassign` | admin-service + admin actor |
 | POST | `/internal/v1/verifications/{id}/manual-review/decision` | admin-service + admin actor |
 
 All commands require `Idempotency-Key`. Contract: `contracts/internal/openapi/verification-service.yaml`.
@@ -78,10 +79,27 @@ None. Evidence readiness is checked synchronously against media-document-service
 
 ## External providers
 
-Provider adapters implement `Submit`, `ReadStatus`, `VerifyCallback`, `FetchResult`
-(`internal/integrations/providers`). Only `sandbox-kyc` (deterministic development/test
-adapter; refused when `APP_ENV=production`) ships today. A production KYC/KYB adapter must
-be added before production use — see Known limitations.
+Provider adapters implement `Submit`, `ReadStatus`, `VerifyCallback`, `FetchResult` and
+`Basis` (`internal/integrations/providers`). Two settings exist today:
+
+- `sandbox-kyc`: development and test. Nothing is checked. Refused in production.
+- `manual-review`: no external connection. Every case goes to staff. Use it in production
+  until a provider is chosen.
+
+### What a decision rests on
+
+`decision_source` says who decided, `decision_basis` what the decision rests on. Both are
+in the result, in the case and in the events, and the database keeps them consistent.
+
+| `decision_basis` | Meaning | Who sets it |
+|---|---|---|
+| `DOCUMENT_REVIEW` | Staff looked at the evidence. `source_consulted` may name an official record they looked up by hand; that is their statement, not an answer this service received | always for `MANUAL_REVIEW` |
+| `PROVIDER_CHECK` | A commercial provider checked it | an adapter; none today |
+| `AUTHORITATIVE_SOURCE` | The register or issuer itself answered | an adapter that reads the official record; none today |
+| `TEST_ADAPTER` | Nothing was checked | `sandbox-kyc` |
+
+Clients must not show `DOCUMENT_REVIEW` as confirmed by a register. What is needed for a
+real provider: [verification-provider.md](../../docs/deployment/verification-provider.md).
 
 ## Configuration
 
@@ -92,7 +110,7 @@ be added before production use — see Known limitations.
 | `SERVICE_AUTH_KEY_ID`, `SERVICE_AUTH_PRIVATE_KEY[_FILE]`, `SERVICE_AUTH_TRUSTED_KEYS[_FILE]` | both | service identity + trusted peers |
 | `MEDIA_SERVICE_URL`, `MEDIA_SERVICE_TIMEOUT` | both | evidence checks |
 | `NATS_URL`, `NATS_SUBJECT_PREFIX`, `NATS_ENSURE_STREAM` | worker | |
-| `VERIFICATION_PROVIDERS`, `VERIFICATION_DEFAULT_PROVIDER`, `SANDBOX_KYC_CALLBACK_SECRET[_FILE]` | both | |
+| `VERIFICATION_PROVIDERS`, `VERIFICATION_DEFAULT_PROVIDER`, `SANDBOX_KYC_CALLBACK_SECRET[_FILE]` | both | `sandbox-kyc` (default) or `manual-review` |
 | `VERIFICATION_VALIDITY_<TYPE>` | both | e.g. `8760h` |
 | `PROVIDER_TIMEOUT`, `PROVIDER_MAX_SUBMIT_TRIES`, `PROVIDER_MAX_POLL_TRIES`, `PROVIDER_POLL_INTERVAL` | worker | |
 | `OUTBOX_POLL_INTERVAL`, `DISPATCH_POLL_INTERVAL`, `EXPIRY_POLL_INTERVAL` | worker | |
@@ -131,8 +149,7 @@ into one distroless non-root image. Run `migrate up` as a one-off before rolling
 
 ## Known limitations
 
-- No production KYC/KYB provider adapter yet (no credentials/vendor selected). Production
-  configuration refuses the sandbox, so the service cannot be enabled in production until an
-  adapter is added behind the existing interface.
+- No KYC/KYB provider is chosen, so there is no adapter for one. Production runs with
+  `VERIFICATION_PROVIDERS=manual-review`, where staff decide each case.
 - Provider document delivery uses `EvidenceSource` (short-lived media URLs); the sandbox does
   not fetch documents.

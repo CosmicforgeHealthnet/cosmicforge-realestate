@@ -2166,6 +2166,33 @@
    "reason_code": {
     "pattern": "^[A-Z0-9_]{1,64}$",
     "type": "string"
+   },
+   "source_consulted": {
+    "additionalProperties": false,
+    "properties": {
+     "consulted_on": {
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "reference": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "reference",
+     "consulted_on"
+    ],
+    "type": [
+     "object",
+     "null"
+    ]
    }
   },
   "required": [
@@ -2183,6 +2210,20 @@
   },
   "required": [
    "reason_code"
+  ],
+  "type": "object"
+ },
+ "verification.reassign": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 500,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
   ],
   "type": "object"
  }

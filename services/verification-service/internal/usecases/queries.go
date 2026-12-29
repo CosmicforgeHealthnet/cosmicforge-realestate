@@ -45,8 +45,11 @@ func (s *Service) Result(ctx context.Context, caller platform.Service, id ids.ID
 	d, err := s.q.GetDecision(ctx, s.db, id)
 	switch {
 	case err == nil:
-		out.Decision = &DecisionView{Decision: d.Decision, DecisionSource: d.DecisionSource, ReasonCode: d.ReasonCode,
-			DecidedAt: d.CreatedAt, ExpiresAt: d.ExpiresAt}
+		out.Decision = &DecisionView{Decision: d.Decision, DecisionSource: d.DecisionSource, DecisionBasis: d.DecisionBasis,
+			ReasonCode: d.ReasonCode, DecidedAt: d.CreatedAt, ExpiresAt: d.ExpiresAt}
+		if d.ConsultedSource != nil && d.ConsultedReference != nil && d.ConsultedOn.Valid {
+			out.Decision.SourceConsulted = &SourceConsulted{Name: *d.ConsultedSource, Reference: *d.ConsultedReference, ConsultedOn: d.ConsultedOn.Time.Format(time.DateOnly)}
+		}
 	case !errors.Is(err, pgx.ErrNoRows):
 		return ResultView{}, err
 	}

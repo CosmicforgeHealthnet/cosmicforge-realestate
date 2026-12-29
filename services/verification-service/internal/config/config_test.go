@@ -43,6 +43,18 @@ func TestLoad(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "sandbox") {
 		t.Fatalf("sandbox must be refused in production: %v", err)
 	}
+	// Production starts without a provider: staff decide every case.
+	m = env(t)
+	m["APP_ENV"], m["VERIFICATION_PROVIDERS"] = "production", "manual-review"
+	delete(m, "SANDBOX_KYC_CALLBACK_SECRET")
+	if c, err := Load(sharedcfg.FromMap(m), ModeAPI); err != nil || c.DefaultProvider != "manual-review" {
+		t.Fatalf("staff decide: %+v %v", c, err)
+	}
+	m = env(t)
+	m["VERIFICATION_PROVIDERS"] = "some-vendor"
+	if _, err := Load(sharedcfg.FromMap(m), ModeAPI); err == nil {
+		t.Fatal("a provider without an adapter was accepted")
+	}
 	m = env(t)
 	delete(m, "DATABASE_URL")
 	m["VERIFICATION_VALIDITY_IDENTITY"] = "-1h"
