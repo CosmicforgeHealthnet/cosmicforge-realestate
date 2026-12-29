@@ -19,8 +19,7 @@ import (
 )
 
 // SMTPConfig configures the OPTIONAL SMTP email adapter (works with
-// any SMTP relay). SMTP is not assumed to be the final production email
-// provider; it is used only when NOTIFY_EMAIL_PROVIDER=smtp is configured.
+// any SMTP relay). Resend is the selected email provider; SMTP is used only when NOTIFY_EMAIL_PROVIDER=smtp is configured.
 type SMTPConfig struct {
 	Host     string
 	Port     int

@@ -18,7 +18,7 @@
       "individual-owner-service": 41,
       "marketplace-service": 24,
       "media-document-service": 3,
-      "notification-service": 18,
+      "notification-service": 19,
       "payment-service": 15,
       "professional-services-service": 26,
       "property-manager-service": 28,
@@ -1660,6 +1660,10 @@
       {
         "file": "00018_professional_notices.sql",
         "sha256_lf": "92d3fdace61fed59a7d2ed4abf8df75ca314084b3822dc6e209d0a4a93e8e72c"
+      },
+      {
+        "file": "00019_email_receipts.sql",
+        "sha256_lf": "b2d8189b1357adcd236bb490f2290509c763ba13b1e8cae761540aff44316e99"
       }
     ],
     "payment-service": [

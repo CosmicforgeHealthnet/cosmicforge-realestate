@@ -41,6 +41,24 @@ type DeliveryAttempt struct {
 	CreatedAt         time.Time
 }
 
+type DeliveryReceipt struct {
+	Provider      string
+	EventID       string
+	DeliveryID    ids.ID
+	EventType     string
+	ReceiptStatus string
+	Permanent     bool
+	OccurredAt    time.Time
+	ReceivedAt    time.Time
+}
+
+type EmailSuppression struct {
+	Address    string
+	Reason     string
+	DeliveryID ids.ID
+	CreatedAt  time.Time
+}
+
 type IdempotencyRecord struct {
 	ID             ids.ID
 	Scope          string

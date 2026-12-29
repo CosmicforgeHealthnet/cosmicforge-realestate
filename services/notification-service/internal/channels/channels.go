@@ -6,8 +6,8 @@
 // in the application's provider registry; notification logic is unchanged.
 //
 // Provider status: FCM is the selected push provider and Termii the selected
-// SMS provider. No production email provider has been selected; SMTP and the
-// Twilio-compatible adapter are optional adapters only. Capture adapters serve development and tests.
+// SMS provider, Resend the selected email provider. SMTP and the
+// Twilio-compatible adapter are optional. Capture adapters serve development and tests.
 package channels
 
 import (
@@ -214,10 +214,12 @@ func (c *Capture) Sent() []Message {
 // Compile-time interface checks.
 var (
 	_ PushProvider  = (*FCM)(nil)
+	_ EmailProvider = (*Resend)(nil)
 	_ EmailProvider = (*SMTP)(nil)
 	_ SMSProvider   = (*Termii)(nil)
 	_ SMSProvider   = (*Twilio)(nil)
 	_ PushProvider  = (*Capture)(nil)
 	_ EmailProvider = (*Capture)(nil)
 	_ SMSProvider   = (*Capture)(nil)
+	_ ReceiptReader = (*ResendReceipts)(nil)
 )

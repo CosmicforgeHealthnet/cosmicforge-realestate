@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info:
+  title: Resend delivery reports
+  version: 1.0.0
+  description: |
+    Resend → platform reports about email that it accepted earlier. The API
+    Gateway routes them (`resend=notification-service` in
+    GATEWAY_WEBHOOK_ROUTES) with its own service assertion. The route exists
+    only while RESEND_WEBHOOK_SECRET is configured.
+
+    Signature: `Svix-Signature` holds one or more `v1,<base64>` values, each an
+    HMAC-SHA256 of `<Svix-Id>.<Svix-Timestamp>.<raw body>` with the endpoint's
+    signing secret. A report older or newer than five minutes is refused.
+
+    `Svix-Id` is the event ID. A repeat is stored once. A message that this
+    environment did not send is answered with IGNORED, so that Resend does not
+    repeat it. Reports can arrive in any order; an earlier stage never replaces
+    a later one.
+paths:
+  /webhooks/v1/resend/events:
+    post:
+      operationId: resendEvent
+      parameters:
+        - {name: Svix-Id, in: header, required: true, schema: {type: string, maxLength: 200}}
+        - {name: Svix-Timestamp, in: header, required: true, schema: {type: string}, description: Unix time in seconds}
+        - {name: Svix-Signature, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        description: At most 256 KiB.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, data]
+              properties:
+                type:
+                  type: string
+                  description: email.delivered, email.delivery_delayed, email.bounced, email.complained, email.failed and email.suppressed are used; every other type is ignored.
+                created_at: {type: string, format: date-time}
+                data:
+                  type: object
+                  properties:
+                    email_id: {type: string}
+                    tags: {type: object, additionalProperties: {type: string}}
+                    bounce: {type: object, properties: {type: {type: string, examples: [Permanent, Transient]}}}
+      responses:
+        "200":
+          description: Report handled.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: {enum: [APPLIED, RECORDED, DUPLICATE, IGNORED]}
+        "400":
+          description: Authentic, but it cannot be read.
+          content:
+            application/json:
+              schema: {$ref: "../schemas/error-envelope.schema.json"}
+        "401":
+          description: Signature or time refused (INVALID_PROVIDER_CALLBACK).
+          content:
+            application/json:
+              schema: {$ref: "../schemas/error-envelope.schema.json"}
+        "404":
+          description: No signing secret is configured.
+          content:
+            application/json:
+              schema: {$ref: "../schemas/error-envelope.schema.json"}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/channels"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/config"
@@ -31,7 +32,11 @@ var (
 		config.ProviderDev: func(_ context.Context, c *config.Config) (channels.EmailProvider, error) {
 			return devCapture(domain.ChannelEmail, c.DevCaptureFile)
 		},
-		// Optional adapter; no production email provider has been selected.
+		config.ProviderResend: func(_ context.Context, c *config.Config) (channels.EmailProvider, error) {
+			return channels.NewResend(channels.ResendConfig{BaseURL: c.Resend.BaseURL, APIKey: c.Resend.APIKey, From: c.Resend.From, FromName: c.Resend.FromName,
+				ReplyTo: c.Resend.ReplyTo, Interval: time.Second / time.Duration(c.Resend.MaxPerSecond), Timeout: c.SendTimeout})
+		},
+		// Optional adapter for any other SMTP relay.
 		config.ProviderSMTP: func(_ context.Context, c *config.Config) (channels.EmailProvider, error) {
 			return channels.NewSMTP(channels.SMTPConfig{Host: c.SMTP.Host, Port: c.SMTP.Port, Username: c.SMTP.Username,
 				Password: c.SMTP.Password, From: c.SMTP.From, FromName: c.SMTP.FromName, RequireTLS: c.SMTP.RequireTLS, Timeout: c.SendTimeout})
@@ -61,6 +66,15 @@ func devCapture(ch domain.Channel, file string) (*channels.Capture, error) {
 		}
 	}
 	return &channels.Capture{ChannelName: ch, File: file}, nil
+}
+
+// Receipts returns the reader of the email provider's delivery reports, or
+// none when no signing secret is configured.
+func Receipts(c *config.Config) (channels.ReceiptReader, error) {
+	if c.Resend == nil || c.Resend.WebhookSecret.IsEmpty() {
+		return nil, nil
+	}
+	return channels.NewResendReceipts(c.Resend.WebhookSecret)
 }
 
 // ProviderNames lists the registered adapter names per channel.

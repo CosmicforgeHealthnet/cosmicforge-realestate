@@ -40,9 +40,10 @@ type App struct {
 
 // Overrides lets tests substitute collaborators.
 type Overrides struct {
-	Senders channels.Registry
-	Now     func() time.Time
-	Jitter  func(time.Duration) time.Duration
+	Senders  channels.Registry
+	Receipts channels.ReceiptReader
+	Now      func() time.Time
+	Jitter   func(time.Duration) time.Duration
 }
 
 // Build wires the database, channel adapters, use cases and router.
@@ -58,6 +59,13 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 			return nil, err
 		}
 	}
+	receipts := ov.Receipts
+	if receipts == nil {
+		if receipts, err = Receipts(cfg); err != nil {
+			pool.Close()
+			return nil, err
+		}
+	}
 	a.Outbox = outbox.NewStore(pool, cfg.SubjectPrefix)
 	a.Idem = idempotency.NewStore(pool, 30*time.Second, 24*time.Hour)
 	a.Service = usecases.New(pool, a.Outbox, a.Senders, usecases.Options{DispatchLease: cfg.DispatchLease, SendTimeout: cfg.SendTimeout,
@@ -65,7 +73,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		Now: ov.Now, Jitter: ov.Jitter}, log)
 	a.Health = health.New(string(platform.NotificationService), cfg.Environment, 3*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})
-	a.Router = nhttp.NewRouter(nhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = nhttp.NewRouter(nhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Receipts: receipts, Health: a.Health, Logger: log})
 	return a, nil
 }
 
@@ -129,6 +137,9 @@ func (a *App) Worker(ctx context.Context) (func(context.Context), *jetstream.Con
 		})
 		loop("purge", a.Cfg.PurgeInterval, func(ctx context.Context) error {
 			if _, err := a.Service.PurgeContent(ctx); err != nil {
+				return err
+			}
+			if _, err := a.Service.PurgeReceipts(ctx); err != nil {
 				return err
 			}
 			if _, err := a.Idem.Purge(ctx); err != nil {

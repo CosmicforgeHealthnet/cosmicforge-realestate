@@ -2,12 +2,14 @@
 //
 //	/internal/v1/notifications*   service-to-service (service JWT + capability policy)
 //	/api/v1/notifications*        end users via the API gateway (gateway JWT + actor)
+//	/webhooks/v1/<provider>/events delivery reports via the API gateway, authenticated by the provider's signature
 //	/health /ready /version
 package http
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -15,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/channels"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/notification-service/internal/usecases"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -54,7 +57,10 @@ func Policy() *serviceauth.Policy {
 		Allow(CapTemplatesWrite, platform.AdminService)
 }
 
-const maxBody = 64 << 10
+const (
+	maxBody    = 64 << 10
+	maxReceipt = 256 << 10
+)
 
 // Config wires the router.
 type Config struct {
@@ -63,8 +69,11 @@ type Config struct {
 	Service     *usecases.Service
 	Idempotency *idempotency.Store
 	Verifier    *serviceauth.Verifier
-	Health      *health.Handler
-	Logger      *slog.Logger
+	// Receipts reads the email provider's reports. Without it the route does
+	// not exist.
+	Receipts channels.ReceiptReader
+	Health   *health.Handler
+	Logger   *slog.Logger
 }
 
 type handler struct {
@@ -109,7 +118,40 @@ func NewRouter(cfg Config) http.Handler {
 		r.Get("/preferences", h.getPreferencesPublic)
 		r.Put("/preferences", h.putPreferencesPublic)
 	})
+	if cfg.Receipts != nil {
+		r.Route("/webhooks/v1/"+cfg.Receipts.Name(), func(r chi.Router) {
+			r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway))
+			r.Post("/events", h.receipt(cfg.Receipts))
+		})
+	}
 	return r
+}
+
+// receipt answers 200 to every authentic report, known or not, so that the
+// provider does not repeat it.
+func (h *handler) receipt(reader channels.ReceiptReader) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, err := httpx.ReadBody(w, r, maxReceipt)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		in, err := reader.ReadReceipt(r.Header, body, h.svc.Now())
+		if errors.Is(err, channels.ErrWebhookSignature) {
+			httpx.WriteError(w, r, apperrors.New(http.StatusUnauthorized, "INVALID_PROVIDER_CALLBACK", "The report could not be authenticated."))
+			return
+		}
+		if err != nil {
+			httpx.WriteError(w, r, apperrors.InvalidRequest("The report cannot be read."))
+			return
+		}
+		status, err := h.svc.Receipt(r.Context(), reader.Name(), in)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		httpx.WriteData(w, http.StatusOK, map[string]string{"status": status})
+	}
 }
 
 func requireActor(next http.Handler) http.Handler {

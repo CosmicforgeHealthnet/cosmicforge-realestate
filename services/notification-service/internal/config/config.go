@@ -29,7 +29,7 @@ const (
 // never touches notification logic.
 //
 //   - push:  fcm (selected provider), dev, disabled
-//   - email: dev, disabled, smtp (optional adapter; no production email provider selected yet)
+//   - email: dev, disabled, resend (the selected provider), smtp (optional adapter)
 //   - sms:   dev, disabled, termii (the selected provider), twilio (optional Twilio-compatible adapter)
 //
 // Defaults: dev (in-memory capture, no credentials) in development and test;
@@ -39,6 +39,7 @@ const (
 	ProviderDisabled = "disabled"
 	ProviderDev      = "dev" // in-memory capture; refused in production
 	ProviderFCM      = "fcm"
+	ProviderResend   = "resend"
 	ProviderSMTP     = "smtp"
 	ProviderTermii   = "termii"
 	ProviderTwilio   = "twilio"
@@ -49,6 +50,17 @@ type FCMConfig struct {
 	ProjectID       string
 	BaseURL         string
 	CredentialsJSON security.Secret
+}
+
+// ResendConfig holds the settings of Resend (read only when selected).
+type ResendConfig struct {
+	BaseURL       string
+	APIKey        security.Secret
+	WebhookSecret security.Secret // optional: without it no delivery report is accepted
+	From          string
+	FromName      string
+	ReplyTo       string
+	MaxPerSecond  int
 }
 
 // SMTPConfig holds optional SMTP adapter settings (read only when selected).
@@ -103,6 +115,7 @@ type Config struct {
 
 	// Adapter settings; nil unless that adapter is selected.
 	FCM    *FCMConfig
+	Resend *ResendConfig
 	SMTP   *SMTPConfig
 	Termii *TermiiConfig
 	Twilio *TwilioConfig
@@ -148,7 +161,7 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 		pushDef, otherDef = ProviderDev, ProviderDev
 	}
 	c.PushProvider = l.OneOf("NOTIFY_PUSH_PROVIDER", pushDef, ProviderFCM, ProviderDev, ProviderDisabled)
-	c.EmailProvider = l.OneOf("NOTIFY_EMAIL_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderSMTP)
+	c.EmailProvider = l.OneOf("NOTIFY_EMAIL_PROVIDER", otherDef, ProviderDev, ProviderDisabled, ProviderResend, ProviderSMTP)
 	c.DevCaptureFile = l.String("NOTIFY_DEV_CAPTURE_FILE", "")
 	c.ProviderPortalURL = l.String("NOTIFY_PROVIDER_PORTAL_URL", "")
 	c.WhatsAppProvider = l.OneOf("NOTIFY_WHATSAPP_PROVIDER", ProviderDisabled, ProviderDisabled, ProviderDev)
@@ -156,6 +169,12 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	if c.PushProvider == ProviderFCM {
 		c.FCM = &FCMConfig{ProjectID: l.Required("FCM_PROJECT_ID"), CredentialsJSON: l.Secret("FCM_CREDENTIALS_JSON", true),
 			BaseURL: l.String("FCM_BASE_URL", "https://fcm.googleapis.com")}
+	}
+	if c.EmailProvider == ProviderResend {
+		c.Resend = &ResendConfig{BaseURL: l.String("RESEND_BASE_URL", "https://api.resend.com"), APIKey: l.Secret("RESEND_API_KEY", true),
+			WebhookSecret: l.Secret("RESEND_WEBHOOK_SECRET", false), From: l.Required("RESEND_FROM"),
+			FromName: l.String("RESEND_FROM_NAME", "CosmicForge Real Estate"), ReplyTo: l.String("RESEND_REPLY_TO", ""),
+			MaxPerSecond: l.Int("RESEND_MAX_PER_SECOND", 2)}
 	}
 	if c.EmailProvider == ProviderSMTP {
 		c.SMTP = &SMTPConfig{Host: l.Required("SMTP_HOST"), Port: l.Int("SMTP_PORT", 587), Username: l.String("SMTP_USERNAME", ""),
@@ -224,6 +243,14 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE must be an absolute path")
 		case c.PushProvider != ProviderDev && c.EmailProvider != ProviderDev && c.SMSProvider != ProviderDev && c.WhatsAppProvider != ProviderDev:
 			problems = append(problems, "NOTIFY_DEV_CAPTURE_FILE requires a dev provider")
+		}
+	}
+	if c.Resend != nil {
+		if !strings.HasPrefix(c.Resend.BaseURL, "https://") && !devDefault {
+			problems = append(problems, "RESEND_BASE_URL must use https")
+		}
+		if c.Resend.MaxPerSecond < 1 || c.Resend.MaxPerSecond > 100 {
+			problems = append(problems, "RESEND_MAX_PER_SECOND must be from 1 to 100")
 		}
 	}
 	if c.Termii != nil && !strings.HasPrefix(c.Termii.BaseURL, "https://") && c.Environment != sharedcfg.EnvDevelopment && c.Environment != sharedcfg.EnvTest {

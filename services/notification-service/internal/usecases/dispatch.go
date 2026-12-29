@@ -150,6 +150,13 @@ func (s *Service) begin(ctx context.Context, tx pgx.Tx, owner string, id ids.ID)
 			return prepared{}, s.failWithoutAttempt(ctx, tx, req, d, "WHATSAPP_CONSENT_INACTIVE")
 		}
 	}
+	if d.Channel == string(domain.ChannelEmail) && !req.Critical {
+		if off, err := s.emailSuppressed(ctx, tx, d.Destination); err != nil {
+			return prepared{}, err
+		} else if off {
+			return prepared{}, s.failWithoutAttempt(ctx, tx, req, d, SuppressedAddress)
+		}
+	}
 	msg := channels.Message{DeliveryID: d.DeliveryID, Destination: d.Destination, Subject: deref(d.Subject), Body: d.Body, HTML: deref(d.HtmlBody)}
 	if len(d.Data) > 0 {
 		_ = json.Unmarshal(d.Data, &msg.Data)

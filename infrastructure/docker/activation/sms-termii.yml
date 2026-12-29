@@ -1,0 +1,11 @@
+# Sends SMS through Termii. Add this file only once the Termii account has a
+# key, an approved sender ID and an active dnd route:
+#   docker compose -f docker-compose.yml -f ../activation/sms-termii.yml up -d
+# The settings themselves are in ${SECRETS_DIR}/notification-service.env.
+services:
+  notification-api:
+    environment:
+      NOTIFY_SMS_PROVIDER: termii
+  notification-worker:
+    environment:
+      NOTIFY_SMS_PROVIDER: termii

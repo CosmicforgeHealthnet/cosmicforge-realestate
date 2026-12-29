@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -268,6 +269,11 @@ func (s *Service) UpdatePreferences(ctx context.Context, p Principal, r Recipien
 			}
 			if err := s.q.UpsertPreference(ctx, tx, db.UpsertPreferenceParams{RecipientDomain: string(r.Domain), RecipientID: r.ID,
 				Category: string(pr.Category), Channel: string(pr.Channel), Enabled: pr.Enabled, UpdatedAt: now, GrantID: grant}); err != nil {
+				return err
+			}
+		}
+		if slices.ContainsFunc(u.Preferences, func(pr Preference) bool { return pr.Channel == domain.ChannelEmail && pr.Enabled }) {
+			if err := s.releaseEmail(ctx, tx, r); err != nil {
 				return err
 			}
 		}

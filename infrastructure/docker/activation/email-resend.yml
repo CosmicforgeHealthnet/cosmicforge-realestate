@@ -1,0 +1,11 @@
+# Sends email through Resend. Add this file to a deployment only after the
+# checks in docs/deployment/email-resend.md:
+#   docker compose -f docker-compose.yml -f ../activation/email-resend.yml up -d
+# The settings themselves are in ${SECRETS_DIR}/notification-service.env.
+services:
+  notification-api:
+    environment:
+      NOTIFY_EMAIL_PROVIDER: resend
+  notification-worker:
+    environment:
+      NOTIFY_EMAIL_PROVIDER: resend

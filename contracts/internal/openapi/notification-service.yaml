@@ -264,7 +264,7 @@ components:
         max_attempts: {type: integer}
         next_attempt_at: {type: [string, "null"], format: date-time}
         last_error_code: {type: [string, "null"]}
-        receipt_status: {enum: [NONE, DELIVERED, READ, BOUNCED]}
+        receipt_status: {enum: [NONE, DELAYED, DELIVERED, READ, BOUNCED, FAILED, COMPLAINED]}
         sent_at: {type: [string, "null"], format: date-time}
         failed_at: {type: [string, "null"], format: date-time}
         expires_at: {type: string, format: date-time}
@@ -288,7 +288,7 @@ components:
             type: object
             properties:
               channel: {$ref: "#/components/schemas/Channel"}
-              reason: {enum: [PREFERENCE_DISABLED, NO_DESTINATION, NO_ACTIVE_PUSH_ENDPOINT, CHANNEL_NOT_CONFIGURED]}
+              reason: {enum: [PREFERENCE_DISABLED, NO_DESTINATION, NO_ACTIVE_PUSH_ENDPOINT, CHANNEL_NOT_CONFIGURED, ADDRESS_SUPPRESSED]}
         expires_at: {type: string, format: date-time}
         created_at: {type: string, format: date-time}
     PushEndpointRequest:

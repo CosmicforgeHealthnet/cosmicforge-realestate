@@ -322,6 +322,14 @@ func (s *Service) SendTx(ctx context.Context, tx pgx.Tx, p Principal, in SendInp
 				suppressed = append(suppressed, Suppression{ch, SuppressNoDestination})
 				continue
 			}
+			if !critical {
+				if off, err := s.emailSuppressed(ctx, tx, in.Email); err != nil {
+					return NotificationView{}, err
+				} else if off {
+					suppressed = append(suppressed, Suppression{ch, SuppressedAddress})
+					continue
+				}
+			}
 			plans = append(plans, plan{ch: ch, dest: in.Email})
 		case domain.ChannelWhatsApp:
 			if p.Service != platform.ArtisanService || critical || !strings.HasPrefix(t.TemplateKey, "artisan.provider_") || len(in.Data) > 0 || in.Phone != "" {

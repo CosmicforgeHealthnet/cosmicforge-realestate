@@ -74,6 +74,27 @@ func TestTermiiSettings(t *testing.T) {
 	}
 }
 
+func TestResendSettings(t *testing.T) {
+	m := base(t, "staging")
+	m["NOTIFY_PUSH_PROVIDER"], m["NOTIFY_EMAIL_PROVIDER"] = "disabled", "resend"
+	if _, err := load(m, ModeWorker); err == nil || !strings.Contains(err.Error(), "RESEND_API_KEY") || !strings.Contains(err.Error(), "RESEND_FROM") {
+		t.Fatalf("resend selected without settings must fail: %v", err)
+	}
+	m["RESEND_API_KEY"], m["RESEND_FROM"], m["RESEND_BASE_URL"] = "re_secret", "no-reply@example.com", "http://mail.example"
+	if _, err := load(m, ModeWorker); err == nil || !strings.Contains(err.Error(), "https") || strings.Contains(err.Error(), "re_secret") {
+		t.Fatalf("https required, key not leaked: %v", err)
+	}
+	delete(m, "RESEND_BASE_URL")
+	c, err := load(m, ModeWorker)
+	if err != nil || c.Resend.BaseURL != "https://api.resend.com" || c.Resend.FromName != "CosmicForge Real Estate" || c.Resend.MaxPerSecond != 2 || !c.Resend.WebhookSecret.IsEmpty() || c.SMTP != nil {
+		t.Fatalf("%+v %v", c, err)
+	}
+	m["RESEND_MAX_PER_SECOND"] = "0"
+	if _, err := load(m, ModeWorker); err == nil {
+		t.Fatal("a rate of zero would never send")
+	}
+}
+
 func TestOptionalAdaptersAreOptIn(t *testing.T) {
 	m := base(t, "staging")
 	m["NOTIFY_PUSH_PROVIDER"], m["NOTIFY_SMS_PROVIDER"] = "disabled", "twilio"

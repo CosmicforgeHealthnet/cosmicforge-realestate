@@ -14,7 +14,7 @@ import (
 // channels.Sender/Registry/Message/Result/Error abstractions, never a
 // concrete adapter or its configuration.
 func TestBusinessLogicDoesNotDependOnConcreteProviders(t *testing.T) {
-	concrete := regexp.MustCompile(`channels\.(FCM|SMTP|Termii|NewTermii|TermiiConfig|Twilio|NewFCM|NewSMTP|NewTwilio|FCMConfig|SMTPConfig|TwilioConfig|FCMTokenSourceFromJSON)\b|(?i)termii|twilio|smtp|firebase|oauth2`)
+	concrete := regexp.MustCompile(`channels\.(FCM|SMTP|Resend|NewResend|ResendConfig|ResendReceipts|NewResendReceipts|Termii|NewTermii|TermiiConfig|Twilio|NewFCM|NewSMTP|NewTwilio|FCMConfig|SMTPConfig|TwilioConfig|FCMTokenSourceFromJSON)\b|(?i)resend\b|termii|twilio|smtp|firebase|oauth2`)
 	for _, dir := range []string{".", "../domain", "../templates", "../http"} {
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		for _, f := range files {
