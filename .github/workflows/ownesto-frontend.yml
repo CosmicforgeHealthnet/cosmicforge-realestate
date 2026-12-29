@@ -92,3 +92,31 @@ jobs:
       - run: flutter pub get
       - run: flutter test --no-pub
       - run: flutter build ios --simulator --debug --no-pub
+      - name: Smoke test on an iPhone simulator
+        timeout-minutes: 8
+        run: |
+          simulator=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime in sorted(devices, reverse=True):
+              if ".iOS-" not in runtime:
+                  continue
+              for device in devices[runtime]:
+                  if device["name"].startswith("iPhone"):
+                      print(device["udid"])
+                      sys.exit(0)
+          sys.exit("No iPhone simulator is available")')
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          app="$PWD/build/ios/iphonesimulator/Runner.app"
+          xcrun simctl ui "$simulator" appearance light
+          xcrun simctl install "$simulator" "$app"
+          xcrun simctl launch "$simulator" com.cosmicforge.propertyOperations
+          mkdir -p "$RUNNER_TEMP/ownesto-ios-review"
+          sleep 3
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/ownesto-ios-review/ownesto-ios-welcome.png"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/ownesto-ios-review/ownesto-ios-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ownesto-ios-simulator
+          path: ${{ runner.temp }}/ownesto-ios-review/
