@@ -92,13 +92,22 @@ jobs:
       - run: flutter pub get
       - run: flutter test --no-pub
       - run: flutter build ios --simulator --debug --no-pub
-      - name: Smoke test on an iPhone simulator
-        timeout-minutes: 8
+      - name: Package the iOS simulator app
         run: |
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "$RUNNER_TEMP/ownesto-ios-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ownesto-ios-simulator
+          path: ${{ runner.temp }}/ownesto-ios-simulator.zip
+          if-no-files-found: error
+      - name: Smoke test on an iPhone simulator
+        timeout-minutes: 12
+        run: |
+          set -x
           simulator=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
-          for runtime in sorted(devices, reverse=True):
+          for runtime in sorted(devices):
               if ".iOS-" not in runtime:
                   continue
               for device in devices[runtime]:
@@ -115,8 +124,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ownesto-ios-review"
           sleep 3
           xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/ownesto-ios-review/ownesto-ios-welcome.png"
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/ownesto-ios-review/ownesto-ios-simulator.zip"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: ownesto-ios-simulator
-          path: ${{ runner.temp }}/ownesto-ios-review/
+          name: ownesto-ios-screenshot
+          path: ${{ runner.temp }}/ownesto-ios-review/ownesto-ios-welcome.png
+          if-no-files-found: error
