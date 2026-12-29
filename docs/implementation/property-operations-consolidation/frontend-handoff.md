@@ -93,6 +93,8 @@ python -B -X utf8 scripts/operations/property_operations/linked_mobile_fixture.p
 
 The local Notification capture confirmed the Owner account. The test registered a Business account with the same email address and a second Business account with a different address. The runner used the account query from [review.sql](../../../scripts/operations/property_operations/review.sql) as fixture input for these three sign-ins. This step models the alias classification only. It does not import a customer database, resolve quarantined identities or grant authority.
 
+This is the result of an earlier version. Since the passwordless change a shared email address no longer quarantines an account: the person signs in with a code to both and [decides to link them](passwordless-cutover.md).
+
 Each source account used one recovery code. Both matching aliases stayed quarantined after separate account creation attempts. Only the independent Business login enrolled a canonical account. Reusing its proof and attempting to link the quarantined Owner with explicit consent both failed. No workspace, legal party, membership or property grant appeared. The first token rotation worked. Replaying the original refresh token revoked the session with `TOKEN_REUSE`. The replacement refresh token and both access tokens were then refused.
 
 ## What to open

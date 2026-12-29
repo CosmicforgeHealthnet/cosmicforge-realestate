@@ -1,9 +1,12 @@
 {
  "commit": "cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1172,
-  "EXTERNAL_ACTIVATION_PENDING": 53,
-  "FUTURE_SCOPE_NOT_IMPLEMENTED": 4,
+  "IMPLEMENTED_AND_VERIFIED": 1176,
+  "CREDENTIALS_PENDING": 11,
+  "EXTERNAL_CAPABILITY_UNAVAILABLE": 29,
+  "DEPLOYMENT_PENDING": 5,
+  "DEFERRED_SCOPE": 9,
+  "INTERNAL_GAP_REMAINS": 5,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 7
  },
  "requirements": [
@@ -74,7 +77,7 @@
       "TestOwnerBlockedSignInIsRecorded"
     ],
     "result": "7 of 7 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "Live text messages need a Termii account"
   },
   {
@@ -195,7 +198,7 @@
       "TestAccountRecoveryKeepsARestriction"
     ],
     "result": "11 of 11 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Automatic identity checks need an activated identity provider"
   },
   {
@@ -551,7 +554,7 @@
       "TestClientConfigurationFailsClosed"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "CosmicForge Pay is sandbox only and does not carry out refunds or payouts on its merged version yet"
   },
   {
@@ -576,8 +579,8 @@
       "TestStartupWithoutProvidersAndRealJetStreamPublication"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "CosmicForge Pay merchant account and its missing capabilities"
+    "status": "CREDENTIALS_PENDING",
+    "remaining": "A merchant and a secret key in the CosmicForge Pay sandbox"
   },
   {
     "id": "SYS-06-02",
@@ -600,8 +603,8 @@
       "TestWebhookValidation"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "Live callbacks need an activated provider account"
+    "status": "CREDENTIALS_PENDING",
+    "remaining": "A merchant and a callback secret in the CosmicForge Pay sandbox"
   },
   {
     "id": "SYS-06-03",
@@ -706,8 +709,8 @@
       "TestAvailableCoverageAndContendedReservations"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "Real payouts need an activated provider"
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "CosmicForge Pay must carry out approved payouts and keep settled money available for them"
   },
   {
     "id": "SYS-06-07",
@@ -834,7 +837,7 @@
       "TestEntityRejectsUnrelatedProofFirst"
     ],
     "result": "9 of 9 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Registries and identity providers need activation; until then a person decides"
   },
   {
@@ -1082,7 +1085,7 @@
       "TestScanRetryLeaseRecoveryAndBoundedFailure"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEPLOYMENT_PENDING",
     "remaining": "A ClamAV service must run beside staging and production"
   },
   {
@@ -1137,7 +1140,7 @@
       "TestCommunicationConsent"
     ],
     "result": "7 of 7 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "CF Meet must register the service principals and issue the keys"
   },
   {
@@ -1218,8 +1221,8 @@
       "TestStagingDefaultsFCMPushAndNoEmailOrSMSProvider"
     ],
     "result": "8 of 8 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "Termii, SMTP, Firebase and WhatsApp accounts"
+    "status": "CREDENTIALS_PENDING",
+    "remaining": "Resend, Termii and Firebase accounts; a WhatsApp provider is not chosen"
   },
   {
     "id": "SYS-12-01",
@@ -1719,7 +1722,7 @@
       "TestPersonalStayRejectsLegacyTransport"
     ],
     "result": "3 of 3 passed",
-    "status": "FUTURE_SCOPE_NOT_IMPLEMENTED",
+    "status": "DEFERRED_SCOPE",
     "remaining": "A Customer service is not part of this repository; it would call the Marketplace contracts"
   },
   {
@@ -2045,7 +2048,7 @@
       "TestStreamStartupFailureBoundaries"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEPLOYMENT_PENDING",
     "remaining": "Deployment to a server needs a separate authorization"
   },
   {
@@ -2222,7 +2225,7 @@
       "TestEnrolment"
     ],
     "result": "6 of 6 passed",
-    "status": "FUTURE_SCOPE_NOT_IMPLEMENTED",
+    "status": "DEFERRED_SCOPE",
     "remaining": "Enrolment and activation of Centralized Admin are deferred by instruction"
   },
   {
@@ -2250,8 +2253,146 @@
       "TestAdvisoryFallback"
     ],
     "result": "5 of 5 passed",
-    "status": "FUTURE_SCOPE_NOT_IMPLEMENTED",
+    "status": "DEFERRED_SCOPE",
     "remaining": "Connecting CosmicForge AI is deferred by instruction"
+  },
+  {
+    "id": "FIX-01",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "CosmicForge Pay is the payment gateway; Paystack stays possible and nothing requires it",
+    "responsible": "payment-service",
+    "participating": [],
+    "implementation": [
+      "services/payment-service/internal/providers",
+      "services/payment-service/internal/config",
+      "docs/deployment/cosmicforge-pay.md"
+    ],
+    "api_or_event": [
+      "/api/v1/payments/payment-intents"
+    ],
+    "authorization": "The payer",
+    "tests": [
+      "TestCosmicForgePayAdapter",
+      "TestCosmicForgePayPayoutsAndSettlements",
+      "TestCosmicForgePayDisputeAndExpiry",
+      "TestExampleProviderSettings"
+    ],
+    "result": "1 of 4 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestCosmicForgePayPayoutsAndSettlements: not run; TestCosmicForgePayDisputeAndExpiry: not run; TestExampleProviderSettings: not run"
+  },
+  {
+    "id": "FIX-02",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "Sign-in codes and other messages go out through Resend with the sender rules of CF Meet and Karryam",
+    "responsible": "notification-service",
+    "participating": [],
+    "implementation": [
+      "services/notification-service/internal/channels",
+      "services/notification-service/internal/config",
+      "infrastructure/docker/activation/email-resend.yml",
+      "docs/deployment/email-resend.md"
+    ],
+    "api_or_event": [],
+    "authorization": "Not a user action: a property of the system",
+    "tests": [
+      "TestResend",
+      "TestResendReceipts",
+      "TestResendSettings",
+      "TestEmailReceipts"
+    ],
+    "result": "0 of 4 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestResend: not run; TestResendReceipts: not run; TestResendSettings: not run; TestEmailReceipts: not run"
+  },
+  {
+    "id": "FIX-03",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "The move of the two former property databases ends with sign-in by code, is rehearsed on PostgreSQL 18 and can be interrupted and undone",
+    "responsible": "platform",
+    "participating": [],
+    "implementation": [
+      "scripts/operations/property_operations/offline.py",
+      "scripts/operations/property_operations/recovery_fixture.py",
+      "scripts/operations/property_operations/sign_in_fixture.py",
+      ".github/workflows/backend.yml"
+    ],
+    "api_or_event": [],
+    "authorization": "Not an actor: operator with separate approval",
+    "tests": [
+      "TestPasswordlessMigrationKeepsEveryAccount"
+    ],
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "The job \"Property Operations migration rehearsal (PostgreSQL 18)\" of the Backend workflow"
+  },
+  {
+    "id": "FIX-04",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "Every verification says whether staff, a provider or an official source decided, and staff can decide without a provider",
+    "responsible": "verification-service",
+    "participating": [],
+    "implementation": [
+      "services/verification-service/internal",
+      "services/verification-service/migrations/00007_decision_basis.sql",
+      "docs/deployment/verification-provider.md"
+    ],
+    "api_or_event": [
+      "/api/v1/verification/cases"
+    ],
+    "authorization": "Staff with the verification permission decide; one person per case",
+    "tests": [
+      "TestDecisionsSayWhatTheyRestOn",
+      "TestStaffDecideWhileNoProviderIsChosen",
+      "TestReviewIsTakenOver",
+      "TestAdapterMustNameItsBasis"
+    ],
+    "result": "0 of 4 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestDecisionsSayWhatTheyRestOn: not run; TestStaffDecideWhileNoProviderIsChosen: not run; TestReviewIsTakenOver: not run; TestAdapterMustNameItsBasis: not run"
+  },
+  {
+    "id": "FIX-05",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "One monitoring setup watches availability, databases, money, messages, events, verification, files, sign-in and resources of all services",
+    "responsible": "shared/go",
+    "participating": [],
+    "implementation": [
+      "shared/go/vitals",
+      "infrastructure/monitoring",
+      "scripts/monitoring/check.py",
+      "docs/deployment/monitoring.md"
+    ],
+    "api_or_event": [],
+    "authorization": "Not a user action: a property of the system",
+    "tests": [
+      "TestMeasuresFitTheSchema",
+      "TestVitalSigns"
+    ],
+    "result": "0 of 2 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "scripts/monitoring/check.py with the tests of the alerts in the Contracts workflow; TestMeasuresFitTheSchema: not run; TestVitalSigns: not run"
+  },
+  {
+    "id": "FIX-06",
+    "source": "System-wide closure instruction with its authentication and administration corrections",
+    "requirement": "The production settings of the eleven images are complete and start; promotion stays closed",
+    "responsible": "e2e",
+    "participating": [],
+    "implementation": [
+      "infrastructure/docker/production",
+      "scripts/ci/production_release.py",
+      "tests/e2e/production_configuration_test.go",
+      ".github/workflows/promote.yml"
+    ],
+    "api_or_event": [],
+    "authorization": "Not an actor: a release decision of the owner opens it",
+    "tests": [
+      "TestProductionConfigurationStarts"
+    ],
+    "result": "0 of 1 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestProductionConfigurationStarts: not run"
   },
   {
     "id": "V5-01-01",
@@ -10906,7 +11047,7 @@
       "TestPS26SearchKeepsToPermittedWork"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEFERRED_SCOPE",
     "remaining": "The central AI service and its data approval are outside this repository."
   },
   {
@@ -11720,7 +11861,7 @@
       "TestProfessionalCustomerJourneyRealProcess"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "Live channels need activated providers."
   },
   {
@@ -11763,7 +11904,7 @@
       "TestPS19QuarantineDecisions"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEFERRED_SCOPE",
     "remaining": "The Centralized Admin bridge lives in another repository."
   },
   {
@@ -11795,7 +11936,7 @@
       "TestCommunicationProxyScope"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "The live CF Meet service is outside this repository."
   },
   {
@@ -11830,7 +11971,7 @@
       "TestPS26OffByDefault"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEFERRED_SCOPE",
     "remaining": "The live central AI service is outside this repository."
   },
   {
@@ -14593,7 +14734,7 @@
       "TestPS26SearchKeepsToPermittedWork"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEFERRED_SCOPE",
     "remaining": "Proven against a labelled local double of the central AI contract."
   },
   {
@@ -20889,7 +21030,7 @@
       "TestCommunicationContextsFailClosedAndEndWithTheMandate"
     ],
     "result": "1 of 1 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "CF Meet activation (external provider)"
   },
   {
@@ -44875,8 +45016,8 @@
       "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "As POJ-30: repeat the import rehearsal on PostgreSQL 18 with a copy of the real data before any cutover"
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "The job \"Property Operations migration rehearsal (PostgreSQL 18)\" of the Backend workflow runs it with made-up data. A copy of real data must pass the same rehearsal before its own cutover"
   },
   {
     "id": "PO-12",
@@ -45745,6 +45886,7 @@
     "participating": [],
     "implementation": [
       "scripts/operations/property_operations/offline.py",
+      "scripts/operations/property_operations/sign_in_fixture.py",
       "services/property-operations-service/migrations",
       "docs/implementation/property-operations-consolidation/source-to-target-database-map.md"
     ],
@@ -45757,8 +45899,8 @@
       "TestPasswordlessMigrationKeepsEveryAccount"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "The import was rehearsed before the passwordless migrations. Repeat offline.py rehearse on PostgreSQL 18 with a copy of the real data before any cutover"
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "The job \"Property Operations migration rehearsal (PostgreSQL 18)\" of the Backend workflow runs it with made-up data. A copy of real data must pass the same rehearsal before its own cutover"
   },
   {
     "id": "POJ-31",
@@ -45781,8 +45923,8 @@
       "TestLeasedRunsOnOneReplicaAtATime"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
-    "remaining": "Backup, loss and restore are tested on the current version. The one-writer handover was rehearsed before the passwordless migrations; repeat recovery_fixture.py on PostgreSQL 18 before any cutover"
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "The job \"Property Operations migration rehearsal (PostgreSQL 18)\" of the Backend workflow runs it with made-up data. A copy of real data must pass the same rehearsal before its own cutover"
   },
   {
     "id": "POJ-32",
@@ -45889,7 +46031,7 @@
       "TestPropertyOperationsGatewayActorSeparation"
     ],
     "result": "2 of 2 passed",
-    "status": "FUTURE_SCOPE_NOT_IMPLEMENTED",
+    "status": "DEFERRED_SCOPE",
     "remaining": "The application is built apart from this backend work and still signs in with a password that no longer exists"
   },
   {
@@ -46345,7 +46487,7 @@
       "TestBusinessCommercialPollCursorPoisonQuarantineAndReviewedConflictRejection"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Live travel-agency channels need partner access; Marketplace is the live first-party channel"
   },
   {
@@ -46510,7 +46652,7 @@
       "TestBusinessInboxProviderOutageDegradesAndRecoversWithoutDuplicates"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "CF Meet needs service principals for its live messaging and calls; CosmicForge AI is later integration work"
   },
   {
@@ -46537,7 +46679,7 @@
       "TestNormaliseReplyPolicyAndRouting"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Reviews of outside channels need partner access"
   },
   {
@@ -46596,7 +46738,7 @@
       "TestBusinessReservationPaymentOutageAndForgedContractCannotConfirm"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Real money needs an activated payment provider"
   },
   {
@@ -46870,7 +47012,7 @@
       "TestBusinessPMSAccessExpiryAndDisabledConfigurationNeverFallBack"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Verification, payment, messaging, channel, lock, signature, lender and insurer providers"
   },
   {
@@ -46901,7 +47043,7 @@
       "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEPLOYMENT_PENDING",
     "remaining": "A claim to beat other products needs measured live results and is not made"
   },
   {
@@ -47025,7 +47167,7 @@
       "TestBusinessResumeRequiresFreshAuthoritativeKYB"
     ],
     "result": "7 of 7 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A live company registry needs an activated verification provider"
   },
   {
@@ -47116,7 +47258,7 @@
       "TestBusinessImportSessionRevocation"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Map lookup needs a maps provider"
   },
   {
@@ -47451,7 +47593,7 @@
       "TestBusinessCommercialProviderCertificationCannotExpandCredentialAuthority"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Certified travel channel accounts"
   },
   {
@@ -47561,7 +47703,7 @@
       "TestClientConfigurationFailsClosed"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "CF Meet must issue principals for a live conversation"
   },
   {
@@ -47587,7 +47729,7 @@
       "TestChannelProfitabilityDoesNotTurnMissingStaleOrUnreconciledInputsIntoZero"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Market benchmarks need a licensed data source"
   },
   {
@@ -47664,7 +47806,7 @@
       "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
     ],
     "result": "1 of 1 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Lenders"
   },
   {
@@ -47684,7 +47826,7 @@
       "TestAnnexDFinancingConsentInsuranceComplianceAndAccessOutcomes"
     ],
     "result": "1 of 1 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Insurers"
   },
   {
@@ -47709,7 +47851,7 @@
       "TestBusinessPMSUnconfiguredAccessRemainsUnknownUntilExplicitScopedRequest"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A certified door-lock provider; keys are handed over by hand until then"
   },
   {
@@ -47737,7 +47879,7 @@
       "TestBusinessCommercialPollCursorPoisonQuarantineAndReviewedConflictRejection"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Partner access to outside channels"
   },
   {
@@ -47845,7 +47987,7 @@
       "TestBusinessReviewResponsesPolicyApprovalAmbiguousReadbackAndDisputes"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Partner access to outside reviews"
   },
   {
@@ -47874,7 +48016,7 @@
       "TestBusinessRMSAutomationBlocksBlackoutStaleAndCumulativeLimits"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEFERRED_SCOPE",
     "remaining": "CosmicForge AI is future work; today's answers are fixed rules over the company's own records"
   },
   {
@@ -47959,7 +48101,7 @@
       "TestFiscalComponentPartitionRejectsOverflowAndInvalidBounds"
     ],
     "result": "7 of 7 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Local tax rules need approval by a qualified person"
   },
   {
@@ -48037,7 +48179,7 @@
       "TestBusinessInventoryMediaOwnershipAccessAndConfirmedSpaces"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A 3D capture provider"
   },
   {
@@ -48245,7 +48387,7 @@
       "TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage"
     ],
     "result": "8 of 8 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEPLOYMENT_PENDING",
     "remaining": "Proof on a hosted staging environment needs a deployment"
   },
   {
@@ -48697,7 +48839,7 @@
       "TestUpstreamEventsCannotCorruptState"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Real money needs an activated payment provider"
   },
   {
@@ -48860,7 +49002,7 @@
       "TestUpstreamEventsCannotCorruptState"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "DEPLOYMENT_PENDING",
     "remaining": "Proof on a hosted staging environment needs a deployment"
   },
   {
@@ -48913,7 +49055,7 @@
       "TestOwnerBlockedSignInIsRecorded"
     ],
     "result": "6 of 6 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A live identity provider"
   },
   {
@@ -48938,7 +49080,7 @@
       "TestWalletRegistrationRetriesEndInReview"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Bank account checks need an activated payment provider"
   },
   {
@@ -49188,7 +49330,7 @@
       "TestConcurrentMoveInAllowsOneOccupancy"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A signature provider for electronic signatures; signing outside the platform is recorded with evidence"
   },
   {
@@ -49218,7 +49360,7 @@
       "TestFinancialWalletDependencyUnavailable"
     ],
     "result": "7 of 7 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Live payments through CosmicForge Pay or another approved provider"
   },
   {
@@ -49241,7 +49383,7 @@
       "TestDamageClaimSilenceGoesToReview"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Local notice periods need approval by a qualified person"
   },
   {
@@ -49470,7 +49612,7 @@
       "TestNotificationOutageIsReportedNotFaked"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "CREDENTIALS_PENDING",
     "remaining": "Live email and SMS need provider keys"
   },
   {
@@ -49497,7 +49639,7 @@
       "TestFinancialReportsExcludeRefundedRent"
     ],
     "result": "5 of 5 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Market data needs a licensed source"
   },
   {
@@ -49565,7 +49707,7 @@
       "TestFinancingDecisionRetainsUnknownAndAvoidsTransactionLocks"
     ],
     "result": "2 of 2 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Lenders"
   },
   {
@@ -49587,7 +49729,7 @@
       "TestMaintenanceInsurerReferral"
     ],
     "result": "3 of 3 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "Insurers"
   },
   {
@@ -49611,7 +49753,7 @@
       "TestSmartAccessUnknownOutcomeRecoveryAndFencing"
     ],
     "result": "4 of 4 passed",
-    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
     "remaining": "A certified door-lock provider; keys are handed over by hand until then"
   }
 ]

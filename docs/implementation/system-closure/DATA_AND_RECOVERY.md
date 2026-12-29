@@ -51,10 +51,11 @@ cover a restore with waiting events and an interrupted migration.
 Needed only where `individual_owner_db` and `business_operations_db` hold real data.
 The [migration runbook](../property-operations-consolidation/migration-runbook.md) and
 [cutover guide](../property-operations-consolidation/cutover-and-rollback.md) describe
-it. The rehearsal of December ran on PostgreSQL 18: 409 rows, 16 batches, two injected
-interruptions, both former writers locked out.
+it, with the change to one-time codes in
+[passwordless-cutover.md](../property-operations-consolidation/passwordless-cutover.md).
 
-**Before such a cutover the rehearsal must be repeated**, for two reasons: the target
-now has the passwordless migrations, and the rehearsal scripts still sign in with
-passwords. PostgreSQL 18 was not available in the environment of this work, so this is
-open and is listed in [EXTERNAL_ACTIVATION_REGISTER.md](EXTERNAL_ACTIVATION_REGISTER.md).
+The Backend workflow rehearses it on PostgreSQL 18 with made-up data on every push:
+import, interruption and continuation, exact comparison of accounts, memberships,
+properties and money, locked-out former writers, restore, going back, and sign-in by
+code with the second factors that people already had. An installation with real data
+must pass the same rehearsal with a copy of that data before it switches.

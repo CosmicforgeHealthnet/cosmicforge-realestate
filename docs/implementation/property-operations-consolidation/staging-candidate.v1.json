@@ -40,8 +40,8 @@
     "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
   },
   "activated": false,
-  "current_compose_sha256": "e3d44f91a57075858de2591cd48e6e899b870ec0e08f683262ac24ad5494f787",
-  "current_env_template_sha256": "e65879d1f0add06cb0fb6301141fcc5135d226a68ed0dbfdca237470dab83bb3",
+  "current_compose_sha256": "a262af20e09fad9582450e2611578316bfd1bdb62e319c8da3d35ac97feb0406",
+  "current_env_template_sha256": "082af78b0b6ca1484ab4fcb7d56fd53bd968a2a76f7e53c4f39ae66468a444ff",
   "evidence_plan": {
     "mixed_release_allowed": false,
     "projected_artifacts": {

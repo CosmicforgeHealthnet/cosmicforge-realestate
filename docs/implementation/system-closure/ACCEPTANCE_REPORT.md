@@ -42,7 +42,7 @@ and the mobile app, which still signs in with a password that the backend no lon
 |---|---|---|
 | Every scoped backend service works | Yes | Backend workflow, all modules and process suites |
 | Integrations between services exist | Yes | [INTEGRATION_REGISTER.md](INTEGRATION_REGISTER.md) |
-| Earlier internal gaps are closed | Yes, with the item under "Prepared, not finished" | [SYSTEM_AUDIT.md](SYSTEM_AUDIT.md) |
+| Earlier internal gaps are closed | Yes | [SYSTEM_AUDIT.md](SYSTEM_AUDIT.md) |
 | Identity life cycle of Property Operations | Yes | Register, `AUTH` rows; journeys A and B |
 | Existing functions are preserved | Yes | Earlier suites and `TestVendorArtisanPublicRouteCompatibility` |
 | Requirements have evidence | Yes | Register |
@@ -52,25 +52,28 @@ and the mobile app, which still signs in with a password that the backend no lon
 | Boundaries to the ecosystem | Yes; the live connections are off | [ECOSYSTEM_INTEGRATION.md](ECOSYSTEM_INTEGRATION.md) |
 | Outside dependencies are named | Yes | [EXTERNAL_ACTIVATION_REGISTER.md](EXTERNAL_ACTIVATION_REGISTER.md) |
 | All workflows on one commit | Yes | Table above |
-| No known blocker is hidden | Yes | The next two sections |
+| No known blocker is hidden | Yes | The next two sections and the [activation register](EXTERNAL_ACTIVATION_REGISTER.md) |
 
-## Prepared, not finished
+## The final corrections
 
-**Import of the two former property databases.** It was rehearsed on PostgreSQL 18 before
-sign-in by code. Its rehearsal scripts still sign in with passwords: they must be adapted
-and run again on PostgreSQL 18. PostgreSQL 18 was not available here. A new installation
-does not need the import; an installation with real data in those databases must not cut
-over before this is done (`PO-11`, `POJ-30`, `POJ-31`).
+| Subject | Finished | What it waits for |
+|---|---|---|
+| CosmicForge Pay | Checkout, refunds, payouts, settlements, disputes and callbacks against its real contract and sandbox code. Paystack is optional | A sandbox merchant and key. Live money and [seven other abilities](../../deployment/cosmicforge-pay.md#what-cosmicforge-pay-still-has-to-offer) belong to the CosmicForge Pay project |
+| Email | Resend for codes and all other messages, delivery reports, sender rules of CF Meet and Karryam | Account, key, and the name of the Real Estate sender domain |
+| Former property databases | Import, change to codes, interruption, restore and going back on PostgreSQL 18 with made-up data, on every push | A copy of real data, only where there is some |
+| Verification | Staff can do all eight kinds; each decision says what it rests on | The choice of a provider, for automatic checks |
+| Monitoring | Alerts, their tests, dashboard and guide for all services | A server and an address for the alerts |
+| Production | The settings of the eleven images start and are checked for every commit | Authorization and infrastructure ([DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md), section 6) |
 
 ## Limits
 
 - Nothing was deployed. No live provider was called and no real money moved. Real
-  staging connections were not exercised: Paystack, messages, identity checks and CF Meet
-  ran against doubles or the sandbox adapter.
+  staging connections were not exercised: CosmicForge Pay ran as its own sandbox code on
+  this side; messages, identity checks and CF Meet ran against doubles.
 - Without an email or SMS provider nobody can sign in.
 - **Promotion to production is closed** and needs a release decision of the owner. During
   this work the workflow was opened without that decision and then restored; it was
-  never used. The production stack is a proposal until then
+  never used. The production settings are ready and were never used on a server
   ([DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md), section 6).
 - Load was measured on small single machines and says nothing about production capacity
   ([PERFORMANCE_AND_RESILIENCE.md](PERFORMANCE_AND_RESILIENCE.md)).

@@ -46,10 +46,9 @@ These are not hidden behind the verdict of the acceptance report.
 
 - `apps/` belongs to the frontend work. The Flutter and web clients there still have
   the earlier password screens and cannot sign in until they use the new steps.
-- The import of the two former property databases was rehearsed on PostgreSQL 18
-  before passwords were removed. The scripts still sign in the old way. A cutover of
-  existing data needs that rehearsal again, on PostgreSQL 18. A new installation does
-  not need the import.
+- The import of the two former property databases is rehearsed with made-up data only.
+  Real data needs the same rehearsal with a copy before its cutover
+  ([DATA_AND_RECOVERY.md](DATA_AND_RECOVERY.md)). A new installation does not need it.
 - People who only ever had a company sign-in and lost both contacts and second factor
   have no personal identity to check against; an administrator handles them.
 - No outside penetration test was made.

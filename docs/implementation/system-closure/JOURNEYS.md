@@ -3,7 +3,8 @@
 Each test starts the gateway, the real service programs with their workers, ten
 PostgreSQL databases, Redis, JetStream and an S3-compatible store, and acts only
 through public routes, except where a line says otherwise. Payment uses a labelled
-double of Paystack; messages are captured instead of sent; people and companies are
+double of a gateway behind the optional Paystack adapter (CosmicForge Pay has its own
+tests, also against its sandbox code); messages are captured instead of sent; people and companies are
 checked by the sandbox provider. The results are those of the certified commit in
 [ACCEPTANCE_REPORT.md](ACCEPTANCE_REPORT.md).
 

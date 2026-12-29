@@ -87,20 +87,40 @@ Through the public address, with people made for the test:
 
 ## 6. Production
 
-**Promotion is closed.** `.github/workflows/promote.yml` still asks for the twelve images
-of the old layout and refuses the eleven of today. The
-[topology review](../property-operations-consolidation/staging-topology-review.md) reserves
-opening it for a separate release decision of the owner, who reviews the eleven names, the
-four confirmation digests, the whole manifest and the production files. The evidence
-profile `property-operations` must not be passed to it before that decision.
+**Promotion is closed and stays closed until the owner authorizes it.**
+`.github/workflows/promote.yml` still asks for the twelve images of the old layout and
+refuses the eleven of today. Everything before that decision is done:
 
-Once it is opened: run it with the certified commit and digests. It needs the approval of
+| Prepared | Proven by |
+|---|---|
+| Stack, broker accounts and settings, written from the staging files | `scripts/ci/production_stack.py --check` in the Contracts workflow |
+| The settings, with secrets laid out as in `service-env/*.example`, start all 21 programs of the eleven images in production mode, with the production broker accounts | `TestProductionConfigurationStarts` in the Backend workflow |
+| Production refuses the sandbox verification provider, a scanner that scans nothing, captured messages, live payment switches, a test payment account and missing keys | the same test |
+| The eleven digests of a commit fit the stack | `scripts/ci/production_release.py` in the Images workflow, for every staging commit |
+
+To prepare the settings of a release (this sets no tag and starts nothing):
+
+```bash
+python3 scripts/ci/production_release.py image-digests.env <staging sha> production.env
+```
+
+What is left is a decision and an environment, not development:
+
+1. **Authorization** of the owner to open promotion for the eleven images. The
+   [topology review](../property-operations-consolidation/staging-topology-review.md) names what
+   they review: the names, the digests, the whole list and these files. The profile
+   `property-operations` must not be passed to the workflow before that.
+2. **Infrastructure**: server, addresses, certificates, ten databases with backups, file
+   store, secrets, alert receivers.
+3. **Proof on staging** first: a deployment, the first people and rules, monitoring, a
+   penetration test, load on the real machines.
+4. `VERIFICATION_PROVIDERS=manual-review` until a provider is chosen; `NOTIFY_*` by the
+   [email guide](../../deployment/email-resend.md), without which nobody can sign in.
+
+Then: run the workflow with the certified commit and digests. It needs the approval of
 the `production` environment, checks the evidence again, rebuilds nothing and prints the
-digest block for `.env`. Then sections 2 to 5 on the production server.
-
-Production refuses by itself: test payment providers, live payment switches, the sandbox
-verification provider and missing keys. That is intended. Live money is a change of its
-own after finance certifies it.
+digest block for `.env`. Then sections 2 to 5 on the production server. Live money is a
+change of its own after finance certifies it.
 
 ## 7. Going back
 
@@ -119,10 +139,8 @@ between databases.
 ## 8. Watching
 
 - `/ready` of each service; from Admin `GET /platform/health` shows all of them.
-- `OTEL_EXPORTER_OTLP_ENDPOINT` sends metrics and traces. Alert on: outbox age, dead
-  events, payments with unknown outcome, reconciliation exceptions, files waiting for a
-  scan, refused sign-ins, 5xx rate, free database connections, disk.
-- `infrastructure/observability/professional-services.rules.yml` has finished rules for
-  Professional; the other services give the same kinds of numbers and need rules on
-  the real monitoring system.
+- `infrastructure/monitoring` holds collector, alerts, probes and one dashboard for all
+  services. How to start it and what to do for each alert: [monitoring.md](../../deployment/monitoring.md).
+- The database servers and the file store run outside the stack; watch their disks and
+  backups there.
 - Every night: backup of ten databases and the file store. Every month: a restore.

@@ -66,10 +66,9 @@ lower `DB_MAX_CONNS`. The mixed load above ran with 3 per pool.
 ## Operations
 
 Every process answers `/health`, `/ready` and `/metrics`, writes structured logs with
-the request number, and sends traces when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Alert
-rules exist for Professional Services
-(`infrastructure/observability/professional-services.rules.yml`); the counters of the
-others need rules when the monitoring system is chosen. Administration shows failed
+the request number, and sends traces when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Alerts
+for all services, a dashboard and the collector are in `infrastructure/monitoring`
+([guide](../../deployment/monitoring.md)). Administration shows failed
 tasks and messages of every service.
 
 ## Not measured

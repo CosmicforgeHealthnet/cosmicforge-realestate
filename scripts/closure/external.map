@@ -1,0 +1,10 @@
+# What each requirement with complete engineering still waits for.
+# The code exists and is tested against labelled doubles. We need an account, a key or a registration.
+CREDENTIALS_PENDING: AUTH-02 SYS-06-01 SYS-06-02 SYS-11-01 SYS-11-04 PS-INT-08 PS-INT-10 PM-S16-01 BO-SEC-12 BO-D-22 IO-V5-24
+# Another product does not offer it yet, or the provider, partner or register is not chosen or has no agreement.
+EXTERNAL_CAPABILITY_UNAVAILABLE: AUTH-06 SYS-05-01 SYS-06-06 SYS-07-01 BO-SEC-06 BO-SEC-13 BO-SEC-15 BO-SEC-26 BO-D-02 BO-D-05 BO-D-18 BO-D-23 BO-D-26 BO-D-27 BO-D-28 BO-D-29 BO-D-33 BO-D-37 BO-D-40
+EXTERNAL_CAPABILITY_UNAVAILABLE: IO-SEC-17 IO-V5-02 IO-V5-03 IO-V5-13 IO-V5-14 IO-V5-15 IO-V5-25 IO-V5-28 IO-V5-29 IO-V5-30
+# Only a server, and the permission to use it, is missing.
+DEPLOYMENT_PENDING: SYS-08-04 SYS-19-01 BO-SEC-27 BO-ANNEX-J IO-SEC-24
+# CosmicForge AI, Centralized Admin, a Customer backend and the app are assignments of their own.
+DEFERRED_SCOPE: SYS-13-I ADM-07 AI-01 PS-26 PS-INT-09 PS-INT-11 PS-J49 BO-D-34 POJ-35
