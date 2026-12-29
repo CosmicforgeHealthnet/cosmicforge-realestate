@@ -2,7 +2,7 @@
 
 **SYSTEM_WIDE_INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING**
 
-Certified commit on `staging`: [`cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c`](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c).
+Certified commit on `staging`: [`b2c8afd75856a8d68d273f4e2af210228f1f2a0a`](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/b2c8afd75856a8d68d273f4e2af210228f1f2a0a).
 Only documents and recorded results changed after it. This is a verdict of the
 engineering work itself, not of an outside auditor, and no permission to go live.
 
@@ -10,31 +10,34 @@ engineering work itself, not of an outside auditor, and no permission to go live
 
 | Workflow | Run | Result |
 |---|---|---|
-| Backend | [52448499036](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499036) | success |
-| Contracts | [52448499056](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499056) | success |
-| Security | [52448499039](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499039) | success |
-| Images | [52448499090](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499090) | success |
-| Architecture structure | [52448499022](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499022) | success |
-| Professional Services acceptance | [52448499058](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499058) | success |
+| Backend | [52475090419](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090419) | success |
+| Contracts | [52475090443](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090443) | success |
+| Security | [52475090633](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090633) | success |
+| Images | [52475090448](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090448) | success |
+| Architecture structure | [52475090445](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090445) | success |
+| Professional Services acceptance | [52475090418](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090418) | success |
 
-- 1,519 top-level tests in the backend evidence: none failed, skipped or counted twice.
+- 1,540 top-level tests in the backend evidence: none failed, skipped or counted twice.
 - Eleven images; SHA-256 of the image list
-  `c16bc07cddb4933abf965c09f9461327c4ae83944c6a7197b139e7ba77443073`.
+  `212d118cfce8c86b83c874ce62750ad9f928e323ce122e206ee9e744c26974e4`.
 - The results of each named test are in [REQUIREMENTS_REGISTER.md](REQUIREMENTS_REGISTER.md).
 
 ## Requirements
 
 | Status | Number |
 |---|---:|
-| IMPLEMENTED_AND_VERIFIED | 1,172 |
+| IMPLEMENTED_AND_VERIFIED | 1,181 |
 | EQUIVALENT_IMPLEMENTATION_VERIFIED | 7 |
-| EXTERNAL_ACTIVATION_PENDING | 53 |
-| FUTURE_SCOPE_NOT_IMPLEMENTED | 4 |
+| CREDENTIALS_PENDING | 11 |
+| EXTERNAL_CAPABILITY_UNAVAILABLE | 29 |
+| DEPLOYMENT_PENDING | 5 |
+| DEFERRED_SCOPE | 9 |
 | INTERNAL_GAP_REMAINS | 0 |
-| **Together** | **1,236** |
+| **Together** | **1,242** |
 
-The four of future scope: a separate Customer backend, Centralized Admin, CosmicForge AI,
-and the mobile app, which still signs in with a password that the backend no longer has.
+The register names, for each of the 54 rows that wait, what it waits for. Deferred are the
+separate Customer backend, Centralized Admin, CosmicForge AI and the frontend. The mobile
+app still signs in with a password that the backend no longer has.
 
 ## The criteria of section 24
 

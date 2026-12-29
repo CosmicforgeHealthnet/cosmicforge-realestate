@@ -1,67 +1,67 @@
 {
- "commit": "cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c",
+ "commit": "b2c8afd75856a8d68d273f4e2af210228f1f2a0a",
  "verdict": "INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING",
  "problems": [],
  "workflows": {
   "backend": {
-   "run": 52448499036,
+   "run": 52475090419,
    "attempt": 1,
-   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499036",
+   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090419",
    "conclusion": "success",
-   "jobs": 31,
+   "jobs": 32,
    "repeated": []
   },
   "contracts": {
-   "run": 52448499056,
+   "run": 52475090443,
    "attempt": 1,
-   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499056",
+   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090443",
    "conclusion": "success",
    "jobs": 1,
    "repeated": []
   },
   "security": {
-   "run": 52448499039,
+   "run": 52475090633,
    "attempt": 1,
-   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499039",
+   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090633",
    "conclusion": "success",
    "jobs": 15,
    "repeated": []
   },
   "images": {
-   "run": 52448499090,
+   "run": 52475090448,
    "attempt": 1,
-   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499090",
+   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090448",
    "conclusion": "success",
    "jobs": 12,
    "repeated": []
   },
   "structure": {
-   "run": 52448499022,
+   "run": 52475090445,
    "attempt": 1,
-   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52448499022",
+   "url": "https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090445",
    "conclusion": "success",
    "jobs": 1,
    "repeated": []
   }
  },
  "images": {
-  "admin-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/admin-service@sha256:91ce9871a23007d9fa2c12d95aaa3892366d101174178a8e840b0181601b1c7c",
-  "api-gateway": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/api-gateway@sha256:d4be25efa465c2a0b53e02d7c3ae7cf6ba10f365d788a7b53f3e196af276181e",
-  "marketplace-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/marketplace-service@sha256:74c4b74b3601f2b0cb016612527e499801badb4d314fec13848c31d57f79d8b8",
-  "media-document-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/media-document-service@sha256:f82aecd3ec4a6f48dd47169999720995bbd2a0a538ed5a21271017a8491435e4",
-  "notification-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/notification-service@sha256:03ee5c4f6d1f0656629cc6be346af6cfb690231f02c61b28a20f4db1c6ea1e13",
-  "payment-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/payment-service@sha256:937a1d3da05a17cc86451e6ce29623e2272d813a310de8f74d697ef626aa0ccb",
-  "professional-services-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/professional-services-service@sha256:d818edb722f8792a497fac3ef2914b12572b36d0146fe6270e3779774ce66bd0",
-  "property-manager-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-manager-service@sha256:c76054f093a64c0c665705a6493fe5b6552ad42e82e58498c01981a5e46fe65c",
-  "property-operations-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-operations-service@sha256:2ed49475c2056f79ae25a0f8163a299eb1fa6d0b773f3243dfe10fc2352f70e1",
-  "vendor-artisan-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/vendor-artisan-service@sha256:53b77457564246d8e8805ae790f66df37c82d3d78a6bdacafb573469a1c0fa62",
-  "verification-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/verification-service@sha256:dfaa11505dda1117c49e649e55029f9bbb1adfc240fcb18ed6f5ed1303f11b13"
+  "admin-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/admin-service@sha256:4bb365d4172a310848865e758147e4ccfaad586712e74f671177c52a2249292e",
+  "api-gateway": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/api-gateway@sha256:ad3ed0acd4b032631c2c4807b0c26c9204c914ee11b2a583362b70434f053799",
+  "marketplace-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/marketplace-service@sha256:25fae4d1cd68aeb873af57192dca7575bd83bd524dee18a2983af5d2611a67eb",
+  "media-document-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/media-document-service@sha256:ff8f9dafd3c83df70dcf217d3e708bd070318b46d2f8a05e521406b9f6939ea2",
+  "notification-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/notification-service@sha256:44c24acfadb76831f19f951ea043d6f9b26118c059669ed88ffd9ae404e906bb",
+  "payment-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/payment-service@sha256:c30ae520d27821d567f17dae02de9d4f6c28b3392039e8df50253eecf4f02227",
+  "professional-services-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/professional-services-service@sha256:06c7b054b223794fc978f30e093db9490dc83e57a39e2e7980fec05763bb9f32",
+  "property-manager-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-manager-service@sha256:71df90930bfb8e6bcb49774a1b6a58d61c343fe62634aefde87e899c54f265aa",
+  "property-operations-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-operations-service@sha256:f556243491a9ca04413faab57bc0f5b1870c31e6d561467e1db4277187c38ec3",
+  "vendor-artisan-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/vendor-artisan-service@sha256:ba8b6802986589b532eeb7fb9700074251f2e07466711563f899020874107f45",
+  "verification-service": "ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/verification-service@sha256:b72fd7e12aa93d22e9f6516febd6f8f66484241bf68615018219a293caf7da53"
  },
  "suites": {
   "e2e-platform": {
-   "tests": 48,
+   "tests": 49,
    "with_subtests": {
-    "pass": 95
+    "pass": 98
    },
    "packages": 1
   },
@@ -87,37 +87,37 @@
    "packages": 7
   },
   "services/admin-service": {
-   "tests": 25,
+   "tests": 26,
    "with_subtests": {
-    "pass": 26
+    "pass": 27
    },
    "packages": 9
   },
   "services/marketplace-service": {
-   "tests": 60,
+   "tests": 61,
    "with_subtests": {
-    "pass": 61
+    "pass": 62
    },
    "packages": 7
   },
   "services/media-document-service": {
-   "tests": 31,
+   "tests": 32,
    "with_subtests": {
-    "pass": 31
+    "pass": 32
    },
    "packages": 13
   },
   "services/notification-service": {
-   "tests": 55,
+   "tests": 60,
    "with_subtests": {
-    "pass": 65
+    "pass": 70
    },
    "packages": 13
   },
   "services/payment-service": {
-   "tests": 135,
+   "tests": 139,
    "with_subtests": {
-    "pass": 246
+    "pass": 250
    },
    "packages": 14
   },
@@ -136,115 +136,115 @@
    "packages": 30
   },
   "services/property-operations-service": {
-   "tests": 601,
+   "tests": 602,
    "with_subtests": {
-    "pass": 781
+    "pass": 784
    },
    "packages": 77
   },
   "services/vendor-artisan-service": {
-   "tests": 156,
+   "tests": 157,
    "with_subtests": {
-    "pass": 201
+    "pass": 202
    },
    "packages": 16
   },
   "services/verification-service": {
-   "tests": 39,
+   "tests": 44,
    "with_subtests": {
-    "pass": 41
+    "pass": 46
    },
    "packages": 15
   },
   "shared/go": {
-   "tests": 173,
+   "tests": 174,
    "with_subtests": {
-    "pass": 176
+    "pass": 177
    },
-   "packages": 39
+   "packages": 41
   }
  },
  "inventory": {
   "reference": "9947be9d92d82f2e1f3d6aa8b5138105e4d7ea0b",
   "before": 1004,
-  "after": 1186,
+  "after": 1207,
   "removed": []
  },
  "migration_heads": {
   "admin-service": "00019_centralized_admin.sql",
   "marketplace-service": "00024_account_recovery.sql",
   "media-document-service": "00003_design_models.sql",
-  "notification-service": "00018_professional_notices.sql",
+  "notification-service": "00019_email_receipts.sql",
   "payment-service": "00015_project_charges.sql",
   "professional-services-service": "00026_account_recovery.sql",
   "property-manager-service": "00028_account_recovery.sql",
   "property-operations-service": "00010_one_identity.sql",
   "vendor-artisan-service": "00213_company_repairs.sql",
-  "verification-service": "00006_account_recovery.sql"
+  "verification-service": "00007_decision_basis.sql"
  },
  "logs_sha256": [
   {
-   "digest": "c16bc07cddb4933abf965c09f9461327c4ae83944c6a7197b139e7ba77443073",
+   "digest": "212d118cfce8c86b83c874ce62750ad9f928e323ce122e206ee9e744c26974e4",
    "file": "image-digests.env"
   },
   {
-   "digest": "521a78f3c8b74525ec79885b7fdbbdf3386dfbb5fd63f53a43c82b286a0001ac",
+   "digest": "4c35b41bb4681d5fcc2e05f6e9d974e34f99453f39d0af797eef96e7b15a459d",
    "file": "shared/go"
   },
   {
-   "digest": "ed6c7f92e660df138b6890dd69c727b8d2f5fe06fb64cfbdb0731a2e1d1ace9f",
+   "digest": "ea5f07b7321028a0badc5a21f4fb99a1ebef2ad3bce924ed2bc848646f4915a2",
    "file": "gateway/api-gateway"
   },
   {
-   "digest": "bce9f55c8eb75ac52f05f6b1241339cd63f20b8fd6cf9a8c5d5b69bb832ad25b",
+   "digest": "c4d550908e2481d446eb06a9ff0fc2c80f36df2601d07ff31767d1d62575d69f",
    "file": "services/professional-services-service"
   },
   {
-   "digest": "180b88659f0921ebc37a81ab090752aa12ffb13ff305bb8522e9afe6adcd8bf3",
+   "digest": "d69fb0686da946d1f27f919ec7d834a33a3594933becbea829b4ac40259057ce",
    "file": "services/admin-service"
   },
   {
-   "digest": "3b5d3a3706ec6d1ab58930e627b11e3ba7bd68130f777566780e6fb5b66e0d99",
+   "digest": "f6127229982093150f0c65d2b4fa57a06ff3424167dcece67b31c9f10550386e",
    "file": "services/verification-service"
   },
   {
-   "digest": "4661355752842a7ed03482a83c80616510414dbe25fd633b99e30eba619f41d8",
+   "digest": "3ef03e5384bb23e199fa7d4c7bd4a23012b9210a51b65d6c9c6a48782a67b8e1",
    "file": "services/media-document-service"
   },
   {
-   "digest": "67df737db45d53ac23f8483e25a2eab13b602a5a5f74a5fcb7aae9cbc297903a",
+   "digest": "6e542b7d5cc1e7d4c88cd2e8c5a8315fef0ab26c05fa114fc62022b758ff6cc6",
    "file": "services/notification-service"
   },
   {
-   "digest": "fa670b9ea4e28e58ec3e21ba9f20dc64e1b3bfd448feaf19be875b639667e5cd",
+   "digest": "62b27c0ca35b35d9c7b92c96528ff78254998d804bfe30cd47d8a766aaa397b2",
    "file": "services/payment-service"
   },
   {
-   "digest": "e29ed76d34a23392cd6626083b938a87881590b466a1f32e684fbe20f8614cb3",
+   "digest": "9c4c4907374873fe0ad1c0d873a47df9e2365ee267d7c292f3676625970202fa",
    "file": "services/property-operations-service"
   },
   {
-   "digest": "5b6565ad5d3a1bf8b689029024e472d02708404187fb9a903ea72e6c4a191e70",
+   "digest": "83727be419645b6bc664334a1ed2e141c4d6840d05a066acb4814718fcacd0e2",
    "file": "services/marketplace-service"
   },
   {
-   "digest": "7f1bca5e4cca64eabbd3a294967876919fd9a43ecd0e7d94b2b744ecda11df02",
+   "digest": "8d94491608c48723b27764b2504ab676e587c4ff24fc97a11f49af6d76120843",
    "file": "services/property-manager-service"
   },
   {
-   "digest": "14792fd74f0f0670a5baf67e6b7a8c302c89b0cbf9cfce06ee2c704dc72426b3",
+   "digest": "75fd7b666d87ee38bda4ebc080678606642856b046bc77fa272af0e2f3dba9cd",
    "file": "services/vendor-artisan-service"
   },
   {
-   "digest": "cd08928f4f63bd975d96a8223c6ba3292785decd378255941e425ba9e0919449",
+   "digest": "ac41ac950ec9f1ff9fdda2bb0cd00458866204015b47c2fd38d010c14aa035be",
    "file": "e2e-platform"
   },
   {
-   "digest": "fdc1789b3bd881977c7aff0f8ce65e75083ad66aa479260ca44aaad51b24e8f8",
+   "digest": "45fbb0c3f2089b1d85002d4575e0618d9c09ab7b0104a1fbc8f7f50a654e2700",
    "file": "e2e-professional"
   },
   {
-   "digest": "6e9369c9e4aebac59a01769cb91cabb6309fff7cb6362fddb119d94a11d1c8c0",
+   "digest": "e734a8ac5e493aa581cdb43362015bac8c189c808c516205b775058cbf7c61ed",
    "file": "e2e-provider"
   }
  ]

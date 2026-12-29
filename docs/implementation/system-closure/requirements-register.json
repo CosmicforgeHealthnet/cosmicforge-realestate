@@ -1,12 +1,11 @@
 {
- "commit": "cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c",
+ "commit": "b2c8afd75856a8d68d273f4e2af210228f1f2a0a",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1176,
+  "IMPLEMENTED_AND_VERIFIED": 1181,
   "CREDENTIALS_PENDING": 11,
   "EXTERNAL_CAPABILITY_UNAVAILABLE": 29,
   "DEPLOYMENT_PENDING": 5,
   "DEFERRED_SCOPE": 9,
-  "INTERNAL_GAP_REMAINS": 5,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 7
  },
  "requirements": [
@@ -2277,9 +2276,9 @@
       "TestCosmicForgePayDisputeAndExpiry",
       "TestExampleProviderSettings"
     ],
-    "result": "1 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCosmicForgePayPayoutsAndSettlements: not run; TestCosmicForgePayDisputeAndExpiry: not run; TestExampleProviderSettings: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "FIX-02",
@@ -2301,9 +2300,9 @@
       "TestResendSettings",
       "TestEmailReceipts"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestResend: not run; TestResendReceipts: not run; TestResendSettings: not run; TestEmailReceipts: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "FIX-03",
@@ -2347,9 +2346,9 @@
       "TestReviewIsTakenOver",
       "TestAdapterMustNameItsBasis"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestDecisionsSayWhatTheyRestOn: not run; TestStaffDecideWhileNoProviderIsChosen: not run; TestReviewIsTakenOver: not run; TestAdapterMustNameItsBasis: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "FIX-05",
@@ -2369,9 +2368,9 @@
       "TestMeasuresFitTheSchema",
       "TestVitalSigns"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "scripts/monitoring/check.py with the tests of the alerts in the Contracts workflow; TestMeasuresFitTheSchema: not run; TestVitalSigns: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "scripts/monitoring/check.py with the tests of the alerts in the Contracts workflow"
   },
   {
     "id": "FIX-06",
@@ -2390,9 +2389,9 @@
     "tests": [
       "TestProductionConfigurationStarts"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestProductionConfigurationStarts: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "V5-01-01",

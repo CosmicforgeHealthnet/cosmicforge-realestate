@@ -6,7 +6,7 @@ Every numbered requirement of the specification, the tests that prove it and
 its status. `REQUIREMENTS_TRACEABILITY.json` adds the operations, permissions,
 tables, code and source services of each line.
 
-Results come from `test-results.json`, recorded at commit `cc5ff868aa6ffd89ce3eb2d94d8f4d7a79979b6c`.
+Results come from `test-results.json`, recorded at commit `b2c8afd75856a8d68d273f4e2af210228f1f2a0a`.
 
 How to read a line: a *term* is a field or code of the contract that the named
 tests must use; the generator refuses a line whose tests do not. A test name
