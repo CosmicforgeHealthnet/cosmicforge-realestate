@@ -30,7 +30,9 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(web, ".next", "BUILD_ID")); err != nil {
 		t.Fatal("build the Ownesto Next.js app before running its signed-gateway browser test")
 	}
-	p := startCrossPlatform(t)
+	addr := freeAddr(t)
+	origin := "http://" + addr
+	p := startCrossPlatformWithStorage(t, false, origin)
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/otp" {
@@ -49,8 +51,6 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	addr := freeAddr(t)
-	origin := "http://" + addr
 	_, port, _ := net.SplitHostPort(addr)
 	logFile, err := os.Create(filepath.Join(t.TempDir(), "ownesto-next.log"))
 	if err != nil {
@@ -83,5 +83,5 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	if output, err := browser.CombinedOutput(); err != nil {
 		t.Fatalf("production browser flow: %v\n%s", err, output)
 	}
-	t.Log("Browser registration, authenticator enrolment, reload and company creation passed through the signed gateway")
+	t.Log("Browser registration, identity evidence, personal dashboard, property draft and company creation passed through the signed gateway")
 }

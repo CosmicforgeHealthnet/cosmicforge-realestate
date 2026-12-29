@@ -227,6 +227,11 @@ func startCrossPlatform(t *testing.T) *crossEnv {
 // review authorities as Marketplace, plus a separate paying principal.
 func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	t.Helper()
+	return startCrossPlatformWithStorage(t, withOwner, "")
+}
+
+func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin string) *crossEnv {
+	t.Helper()
 	testkit.PostgresAdminURL(t)
 	consolidated := consolidatePropertyOperations()
 	if consolidated {
@@ -273,7 +278,24 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 	}
 	s3 := s3mem.New()
 	_ = s3.CreateBucket("cf-media")
-	s3srv := httptest.NewServer(gofakes3.New(s3).Server())
+	storage := gofakes3.New(s3).Server()
+	if browserOrigin != "" {
+		handler := storage
+		storage = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Origin") == browserOrigin {
+				w.Header().Set("Access-Control-Allow-Origin", browserOrigin)
+				w.Header().Set("Vary", "Origin")
+				if r.Method == http.MethodOptions {
+					w.Header().Set("Access-Control-Allow-Methods", "PUT")
+					w.Header().Set("Access-Control-Allow-Headers", r.Header.Get("Access-Control-Request-Headers"))
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+			}
+			handler.ServeHTTP(w, r)
+		})
+	}
+	s3srv := httptest.NewServer(storage)
 	t.Cleanup(s3srv.Close)
 	p.paystack = newPaystackDouble(t)
 	p.providerAccount = ids.New()

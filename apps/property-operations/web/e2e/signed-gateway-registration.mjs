@@ -90,6 +90,52 @@ try {
 
   await page.reload();
   await wait(heading("Your workspaces"));
+
+  await button("Verify my identity").click();
+  await wait(heading("Identity verification"));
+  await page.getByLabel("Front of identity document").setInputFiles({
+    name: "test-identity.pdf", mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n" + "Synthetic identity evidence ".repeat(120)),
+  });
+  const checkFile = button("Check file status");
+  const submitEvidence = button("Submit evidence for review");
+  await wait(checkFile);
+  for (let attempt = 0; attempt < 20 && await submitEvidence.isDisabled(); attempt++) {
+    await checkFile.click();
+    await delay(800);
+  }
+  assert.ok(await submitEvidence.isEnabled(), "The evidence provider did not mark the test file ready");
+  await submitEvidence.click();
+  await wait(page.getByText("Evidence submitted for identity review.", { exact: true }));
+  const outcome = page.locator("section").filter({ has: heading("Identity verification") }).getByText("Verified", { exact: true });
+  const checkCase = button("Check status");
+  for (let attempt = 0; attempt < 20 && !await outcome.isVisible(); attempt++) {
+    await checkCase.click();
+    await delay(800);
+  }
+  await wait(outcome);
+  await button("Back").click();
+  await wait(heading("Your workspaces"));
+  const personal = page.getByRole("button", { name: /Ownesto Browser Test.*Personal/ });
+  await wait(personal);
+  const dashboard = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/ownesto/owner-dashboard");
+  await personal.click();
+  await wait(heading("Overview"));
+  assert.equal((await dashboard).status(), 200, "The personal overview did not load from the gateway");
+  await wait(heading("Properties by status"));
+  await button("Maybe later").click();
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Portfolio" }).click();
+  await button("Add property").click();
+  await page.getByLabel("Property name").fill("Ownesto Browser Test Apartment");
+  await page.getByLabel("Property type").fill("Apartment");
+  await page.getByLabel("Street address").fill("12 Fixture Road");
+  await page.getByLabel("City or town").fill("Ikeja");
+  await page.getByLabel("State or region").fill("Lagos");
+  await button("Save property draft").click();
+  await wait(heading("Ownesto Browser Test Apartment"));
+  await button("Switch workspace").click();
+  await wait(heading("Your workspaces"));
   await button("Create a company").click();
   await page.getByLabel("Company name").fill("Ownesto Browser Test Company");
   await button("Create company").click();

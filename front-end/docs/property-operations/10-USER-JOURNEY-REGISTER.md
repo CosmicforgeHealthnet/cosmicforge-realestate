@@ -4,9 +4,9 @@ IDs here follow the master assignment.
 
 | IDs | Current evidence |
 |---|---|
-| J01, J02 | Canonical account entry implemented. Web fixture covers sign-in, invalid code and session readback after reload. Flutter widget fixtures cover code and ordered setup. The signed-gateway web smoke test reached the workspace picker after new account registration and authenticator enrolment. Personal identity evidence, dashboard and the full returning-user journey remain open. |
+| J01, J02 | Canonical account entry implemented. Web fixture covers sign-in, invalid code and session readback after reload. Flutter widget fixtures cover code and ordered setup. The signed-gateway web journey passed registration, authenticator enrolment, identity evidence through verified status, personal workspace import and dashboard load. Native registration through those same stages remains open. The Android emulator separately passed returning-user authentication and session restoration through the signed gateway. |
 | J03–J05 | Company creation, invitation acceptance and switching connected. Three-workspace browser fixture passed. Company creation passed in the signed-gateway browser smoke test. Company isolation passed in a separate signed-gateway Go test. Native acceptance remains open. |
-| J06 | Property draft creation, personal identity evidence and company property reads available. Full ownership evidence, correction and property verification journey remains open. |
+| J06 | The signed-gateway browser test passed personal property draft creation after identity verification. Company property reads are available. Ownership evidence, correction and property verification acceptance remain open. |
 | J07 | Personal listing draft, basic NGN pricing, readiness preview and server transitions wired. Full listing evidence, media, fees, business parity and publication rehearsal remain open. |
 | J08–J09 | Personal tenancy and rent obligation readback is connected on web. Lifecycle actions and reconciliation acceptance remain open. |
 | J12 | Personal and company professional directory and quote requests are wired on web. Appointment and engagement lifecycles remain open. |
