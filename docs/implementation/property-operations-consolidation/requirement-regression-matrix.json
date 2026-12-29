@@ -2435,7 +2435,7 @@
         "TestOwnerRealProcessTracingAndReadinessRecovery"
       ],
       "negative_tests": [
-        "TestConfigRequiresOwnedDatabase",
+        "TestOwnerOriginRefusesAnotherDatabase",
         "TestUpstreamEventsCannotCorruptState"
       ],
       "evidence": [
@@ -3704,7 +3704,7 @@
       "authorization": "Payment Service alone moves money",
       "consumer_impact": [],
       "positive_tests": [
-        "TestFinancialCoreConsumerContract",
+        "TestActualOwnerFinancialCoreConsumer",
         "TestPayoutAccountsWithPaymentContract",
         "TestFinancialReportsExcludeRefundedRent"
       ],
@@ -6771,8 +6771,7 @@
         "TestPOJ26CompanyWorkspaceReviewRealProcess"
       ],
       "negative_tests": [
-        "TestConfigRequiresOwnedDatabase",
-        "TestDatabaseQueryAliasesCannotOverrideOwnership",
+        "TestOriginRefusesAnotherDatabase",
         "TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext"
       ],
       "evidence": [
@@ -6822,7 +6821,7 @@
         "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman"
       ],
       "negative_tests": [
-        "TestConfigRequiresOwnedDatabase"
+        "TestOriginRefusesAnotherDatabase"
       ],
       "evidence": [
         {

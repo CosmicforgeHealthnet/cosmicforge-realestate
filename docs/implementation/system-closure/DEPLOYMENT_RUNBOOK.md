@@ -26,7 +26,7 @@ Outside the stack, to be prepared by the operator:
 ## 2. Before
 
 1. One commit of `staging` with every required workflow green:
-   `python3 scripts/ci/provider-evidence.py <sha> <folder> --require-complete`. It also
+   `python3 scripts/ci/provider-evidence.py <sha> <folder> --require-complete --profile property-operations`. It also
    writes the eleven image digests. Production takes the digests that staging ran.
 2. Secrets in `${SECRETS_DIR}`, mode 0600, from `infrastructure/docker/service-env/*.example`.
    Keys: `go run ./shared/go/cmd/cf-keygen -service <name> -kid <name>-YYYY-MM`. Each service

@@ -4,7 +4,7 @@
 
 **INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING**
 
-Evidence was recorded at commit `229c981080d2d2be2f67bc640e36576459b710c2`.
+Evidence was recorded at commit `4fd53f81be7641ecc2b0c2e4ec461d45f41eaafa`.
 
 | Status | Requirements |
 |---|---:|
@@ -38,50 +38,50 @@ Nothing inside this repository.
 
 ## Staging workflows
 
-Commit `229c981080d2d2be2f67bc640e36576459b710c2` of `staging`. The workflow *Professional Services acceptance* repeats this
+Commit `4fd53f81be7641ecc2b0c2e4ec461d45f41eaafa` of `staging`. The workflow *Professional Services acceptance* repeats this
 judgement for every later staging commit and keeps it as the artifact
 `professional-services-acceptance` of that commit.
 
 | Workflow | Run | Attempt | Jobs | Result |
 |---|---|---:|---:|---|
-| backend | [52336869686](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52336869686) | 2 | 31 | success |
-| contracts | [52336869597](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52336869597) | 1 | 1 | success |
-| security | [52336869737](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52336869737) | 1 | 15 | success |
-| images | [52336869602](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52336869602) | 1 | 12 | success |
-| structure | [52336869713](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52336869713) | 1 | 1 | success |
+| backend | [52430729308](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52430729308) | 1 | 31 | success |
+| contracts | [52430729257](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52430729257) | 1 | 1 | success |
+| security | [52430729242](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52430729242) | 1 | 15 | success |
+| images | [52430729302](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52430729302) | 1 | 12 | success |
+| structure | [52430729272](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52430729272) | 1 | 1 | success |
 
-Repeated after a failure on this commit: backend: end-to-end (all foundation components as processes), attempt 1, failure; backend: test (gateway/api-gateway), attempt 1, failure.
+Repeated after a failure on this commit: none.
 
 | Suite | Top-level tests | Passed, with subtests | Failed | Skipped |
 |---|---:|---:|---:|---:|
-| e2e-platform | 42 | 78 | 0 | 0 |
+| e2e-platform | 48 | 95 | 0 | 0 |
 | e2e-professional | 4 | 10 | 0 | 0 |
 | e2e-provider | 7 | 7 | 0 | 0 |
-| gateway/api-gateway | 34 | 34 | 0 | 0 |
-| services/admin-service | 11 | 12 | 0 | 0 |
-| services/marketplace-service | 54 | 55 | 0 | 0 |
-| services/media-document-service | 29 | 29 | 0 | 0 |
-| services/notification-service | 51 | 61 | 0 | 0 |
-| services/payment-service | 131 | 242 | 0 | 0 |
-| services/professional-services-service | 76 | 93 | 0 | 0 |
-| services/property-manager-service | 67 | 67 | 0 | 0 |
-| services/property-operations-service | 584 | 762 | 0 | 0 |
-| services/vendor-artisan-service | 152 | 197 | 0 | 0 |
-| services/verification-service | 37 | 39 | 0 | 0 |
-| shared/go | 167 | 170 | 0 | 0 |
+| gateway/api-gateway | 35 | 35 | 0 | 0 |
+| services/admin-service | 25 | 26 | 0 | 0 |
+| services/marketplace-service | 60 | 61 | 0 | 0 |
+| services/media-document-service | 31 | 31 | 0 | 0 |
+| services/notification-service | 55 | 65 | 0 | 0 |
+| services/payment-service | 135 | 246 | 0 | 0 |
+| services/professional-services-service | 79 | 96 | 0 | 0 |
+| services/property-manager-service | 71 | 71 | 0 | 0 |
+| services/property-operations-service | 596 | 776 | 0 | 0 |
+| services/vendor-artisan-service | 156 | 201 | 0 | 0 |
+| services/verification-service | 39 | 41 | 0 | 0 |
+| shared/go | 173 | 176 | 0 | 0 |
 
 Published images, by digest:
 
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/admin-service@sha256:6e377a02d414ae9d8b3bc62db65ad408fe16fa352dcd241b4aee697b8a795385`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/api-gateway@sha256:3b8d441b3811fae5786a25981d2bd472016078a9c3e8959cd9ff0b7363c8b291`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/marketplace-service@sha256:9463dfd51b725077bf76c565179a89136da56af2c846b7119a4d5aaa8adc887a`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/media-document-service@sha256:18da30aacb70e902d5fd29cd295856ab57220918333d3b0bf376463962ad7c54`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/notification-service@sha256:ad9c606647ff896a84f140bec280c38cbb8a7569f7d0644bd3100570ff7d6d4c`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/payment-service@sha256:e6ee13cdbb3072e7f271fd98e5633ef4599106c96e1e94784dae8b41bcd92c0b`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/professional-services-service@sha256:f7bd1f88075610e83f0e5ef71a970d5e8820f44f03d9bab0ac5f1c9e4df779df`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-manager-service@sha256:9faed979f4b5fba6784dd9dae76e497ce5f3b3480f9cd260e27593c422ec217b`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-operations-service@sha256:4fe8810abd3966cd12bf7634249c1418c80aa3817c54202caa564e82dca06d81`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/vendor-artisan-service@sha256:597730aa0dea9692d97c44228d55672ddcd0ab2e5d5c4a53740f37cede7ae393`
-- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/verification-service@sha256:c8f9f85aaba4dd7cd66edcfdd9bb90448c7393ed1d4747d633f0ff9c84ed299a`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/admin-service@sha256:5b34ca863c23b30741a50c518d8446f0f98a491e5070623b36c9bab174d2646a`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/api-gateway@sha256:a239e0f324071f059d45ee323365c9e47080e42aa28fd99dedfe219b63844376`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/marketplace-service@sha256:1b33f7d15489aea5fb59d43017bc86c4a4b6d8b3152980628aa6bf23d0d4e020`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/media-document-service@sha256:6d255272bb23d8e5afb6c46f6deb28ec537b70b9f62035c68f4a683a53bcfc8a`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/notification-service@sha256:e17d4d7eb5c73e16def4ef4284e1724cdc88baed8f67256641e1afd724f46518`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/payment-service@sha256:846a0d56115bdcf3f82eb7e1f1204111ef5135cdf50baa7a23962473ad416ddd`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/professional-services-service@sha256:84d11ac86366f6269f1927c0f4b4aceae439136e1c89f3a71dfbc167b8f35dfb`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-manager-service@sha256:76a8731f9f85421693948df0be48a1fde8d238ad18993b40ff4abf17c2f5425d`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/property-operations-service@sha256:5a5bc3b6462c28c894e929bc2bbf62922794a9a315cd18a51119c720223b0325`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/vendor-artisan-service@sha256:eb82e5755dcb9cfc004828537a88c3a2c7a1467c62ccdc088d8f6b6c04827582`
+- `ghcr.io/cosmicforgehealthnet/cosmicforge-realestate/verification-service@sha256:00db941aed93d96226b1b3cbd5626150a9834527ce313376e03a6194c565f162`
 
 Problems: none.

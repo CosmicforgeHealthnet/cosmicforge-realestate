@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install PyYAML==6.0.3
-          python scripts/ci/provider-evidence.py "$STAGING_SHA" "$RUNNER_TEMP/verified" --require-complete
+          python scripts/ci/provider-evidence.py "$STAGING_SHA" "$RUNNER_TEMP/verified" --require-complete --profile property-operations
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           out=production-digests.env
-          manifest="$RUNNER_TEMP/verified/$STAGING_SHA.env"
+          manifest="$RUNNER_TEMP/verified/property-operations/$STAGING_SHA.env"
           # The collector has verified the keys and hex digests. Never source
           # an artifact as shell code. Preserve the four operator confirmations.
           declare -A digests=()

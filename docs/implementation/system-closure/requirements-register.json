@@ -1,10 +1,10 @@
 {
- "commit": "229c981080d2d2be2f67bc640e36576459b710c2",
+ "commit": "4fd53f81be7641ecc2b0c2e4ec461d45f41eaafa",
  "summary": {
-  "INTERNAL_GAP_REMAINS": 58,
-  "IMPLEMENTED_AND_VERIFIED": 1127,
-  "EXTERNAL_ACTIVATION_PENDING": 42,
-  "FUTURE_SCOPE_NOT_IMPLEMENTED": 3,
+  "IMPLEMENTED_AND_VERIFIED": 1166,
+  "EXTERNAL_ACTIVATION_PENDING": 53,
+  "INTERNAL_GAP_REMAINS": 7,
+  "FUTURE_SCOPE_NOT_IMPLEMENTED": 4,
   "EQUIVALENT_IMPLEMENTATION_VERIFIED": 6
  },
  "requirements": [
@@ -43,9 +43,9 @@
       "TestSignInCodesReplacePasswordsWithoutEnumeration",
       "TestConcurrentRegistrationSameEmail"
     ],
-    "result": "4 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRegistrationNeedsEmailPhoneAndACode: not run; TestSignInAnswersAlikeForEveryAddress: not run; TestSignInCodesReplacePasswordsWithoutEnumeration: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-02",
@@ -74,9 +74,9 @@
       "TestSignInIsUnavailableWithoutDelivery",
       "TestOwnerBlockedSignInIsRecorded"
     ],
-    "result": "2 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Live text messages need a Termii account; TestPhoneSignsInOnlyOnceConfirmed: not run; TestPhoneSignIn: not run; TestSignInCodeCannotOutliveItsAddress: not run; TestSignInIsUnavailableWithoutDelivery: not run; TestOwnerBlockedSignInIsRecorded: not run"
+    "result": "7 of 7 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Live text messages need a Termii account"
   },
   {
     "id": "AUTH-03",
@@ -105,9 +105,9 @@
       "TestAuthSensitiveRateLimitAndRedisOutage",
       "TestPS02ThrottlingAndEmailChange"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCodesAreLimitedAndExpire: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-04",
@@ -131,9 +131,9 @@
       "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
       "TestDispatchRejectsAmbiguousAndCredentialRoutes"
     ],
-    "result": "3 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityAdoptsAnEarlierCompanySignIn: not run; TestOneIdentityCreatesCompaniesAndChangesContacts: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-05",
@@ -159,9 +159,9 @@
       "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
       "TestPOJ26CompanyWorkspaceReviewRealProcess"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityCreatesCompaniesAndChangesContacts: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-06",
@@ -195,9 +195,9 @@
       "TestAccountRecoveryIsRefused",
       "TestAccountRecoveryKeepsARestriction"
     ],
-    "result": "0 of 11 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Automatic identity checks need an activated identity provider; TestAccountRecoveryAcrossServices: not run; TestAccountRecovery: not run; TestAccountRecoveryKeepsTheIdentity: not run; TestManagerAccountRecovery: not run; TestProviderAccountRecovery: not run; TestAccountRecoveryReplacesTheSecondFactor: not run; TestAccountRecoveryIsDecidedByAPerson: not run; TestAccountRecoveryRevealsNothing: not run; TestAccountRecoveryIsGuarded: not run; TestAccountRecoveryIsRefused: not run; TestAccountRecoveryKeepsARestriction: not run"
+    "result": "11 of 11 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Automatic identity checks need an activated identity provider"
   },
   {
     "id": "AUTH-07",
@@ -252,9 +252,9 @@
       "TestIPRateLimitAndSuspendedAccounts",
       "TestPlatformHoldOfACompany"
     ],
-    "result": "1 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run; TestPlatformSuspension: not run; TestPlatformHoldOfACompany: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-09",
@@ -282,9 +282,9 @@
       "TestProviderUpgradePreservesLegacyArtisanIdentity",
       "TestConflictingRegistrationCorrection"
     ],
-    "result": "4 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPasswordlessMigrationKeepsEveryAccount: not run; TestBusinessPasswordlessMigrationKeepsEveryCompany: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "AUTH-10",
@@ -495,9 +495,9 @@
       "TestBusinessCRMProtectedFieldsConsentWithdrawalAndNoContactMerge",
       "TestBusinessCRMGuestMergeSourceIdentityDuplicateAndTenantIsolation"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityAdoptsAnEarlierCompanySignIn: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-04-07",
@@ -551,9 +551,9 @@
       "TestCosmicForgePaySettings",
       "TestClientConfigurationFailsClosed"
     ],
-    "result": "2 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "CosmicForge Pay is sandbox only and does not carry out refunds or payouts on its merged version yet; TestCosmicForgePayAdapter: not run; TestCosmicForgePaySignatureVector: not run; TestReferenceVectors: not run; TestCosmicForgePaySettings: not run"
+    "result": "6 of 6 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "CosmicForge Pay is sandbox only and does not carry out refunds or payouts on its merged version yet"
   },
   {
     "id": "SYS-06-01",
@@ -576,9 +576,9 @@
       "TestLiveOperationsCannotBeEnabled",
       "TestStartupWithoutProvidersAndRealJetStreamPublication"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "CosmicForge Pay merchant account and its missing capabilities; TestCosmicForgePayAdapter: not run"
+    "result": "5 of 5 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "CosmicForge Pay merchant account and its missing capabilities"
   },
   {
     "id": "SYS-06-02",
@@ -681,9 +681,9 @@
       "TestRefundUnknownPartialCapsAndSingleSubmission",
       "TestMoneyNeedsASecondPerson"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMoneyNeedsASecondPerson: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-06-06",
@@ -834,9 +834,9 @@
       "TestPropertyOriginCaseIsolation",
       "TestEntityRejectsUnrelatedProofFirst"
     ],
-    "result": "8 of 9 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Registries and identity providers need activation; until then a person decides; TestDependencyOutagesFailClosedRealProcess: not run"
+    "result": "9 of 9 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Registries and identity providers need activation; until then a person decides"
   },
   {
     "id": "SYS-07-02",
@@ -865,9 +865,9 @@
       "TestEvidenceSignalsPreserveOtherGrant",
       "TestBusinessResumeRequiresFreshAuthoritativeKYB"
     ],
-    "result": "8 of 9 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOwnerStaleListingNeedsIdentityToReturn: not run"
+    "result": "9 of 9 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-07-03",
@@ -897,9 +897,9 @@
       "TestBusinessVerificationHintsCannotForgeTruthOrClearAdminRestriction",
       "TestPS02CredentialAndFirmVerification"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestDependencyOutagesFailClosedRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-07-04",
@@ -930,9 +930,9 @@
       "TestPropertyAuthority",
       "TestOwnerStaleListingNeedsIdentityToReturn"
     ],
-    "result": "3 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPublicationNeedsProvenAuthorityRealProcess: not run; TestOwnerListingLeavesWithItsProof: not run; TestAdministrationAcrossServices: not run; TestOwnerStaleListingNeedsIdentityToReturn: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-07-05",
@@ -1008,9 +1008,9 @@
       "TestDependencyOutagesFailClosedRealProcess",
       "TestEvidenceIsCheckedWithMedia"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestDependencyOutagesFailClosedRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-08-02",
@@ -1107,9 +1107,9 @@
       "TestPS22DesignEngineeringRevisionControl",
       "TestStateMachineIsExactlyTheApprovedModel"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestUnusedRecoveryEvidenceIsRemoved: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-11-01",
@@ -1218,9 +1218,9 @@
       "TestProductionRefusesCaptureAndWorkerNeedsNATS",
       "TestStagingDefaultsFCMPushAndNoEmailOrSMSProvider"
     ],
-    "result": "6 of 8 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Termii, SMTP, Firebase and WhatsApp accounts; TestTermii: not run; TestTermiiSettings: not run"
+    "result": "8 of 8 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Termii, SMTP, Firebase and WhatsApp accounts"
   },
   {
     "id": "SYS-12-01",
@@ -1480,12 +1480,12 @@
       "TestDispatchInventory",
       "TestBusinessCompleteCatalogueMatchesActualPostgreSQL",
       "TestProviderDatabaseCatalogue",
-      "TestConfigRequiresOwnedDatabase",
-      "TestDatabaseQueryAliasesCannotOverrideOwnership"
+      "TestOriginRefusesAnotherDatabase",
+      "TestOwnerOriginRefusesAnotherDatabase"
     ],
     "result": "3 of 5 passed",
     "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestConfigRequiresOwnedDatabase: not run; TestDatabaseQueryAliasesCannotOverrideOwnership: not run"
+    "remaining": "TestOriginRefusesAnotherDatabase: not run; TestOwnerOriginRefusesAnotherDatabase: not run"
   },
   {
     "id": "SYS-13-A",
@@ -1510,9 +1510,9 @@
       "TestProfessionalRemoteOwnerRealProcess",
       "TestPublicationNeedsProvenAuthorityRealProcess"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPublicationNeedsProvenAuthorityRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-13-B",
@@ -1538,9 +1538,9 @@
       "TestBusinessCommandCenterKPIDefinitions",
       "TestCrossServiceTenantIsolationAndConcurrentInventory"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBusinessCommandCenterKPIDefinitions: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-13-C",
@@ -1669,9 +1669,9 @@
       "TestBusinessCommercialSignedReceiptDedupeForgedCallerAndMissingReservationDetails",
       "TestCrossServiceTenantIsolationAndConcurrentInventory"
     ],
-    "result": "4 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run; TestPublicationNeedsProvenAuthorityRealProcess: not run; TestInvestigations: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-13-H",
@@ -1696,9 +1696,9 @@
       "TestDurableWebhookRecoveryAndReplay",
       "TestExpiryAndInvalid"
     ],
-    "result": "8 of 9 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestDependencyOutagesFailClosedRealProcess: not run"
+    "result": "9 of 9 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-13-I",
@@ -1885,9 +1885,9 @@
       "TestRedisUnavailable",
       "TestClientIPTrustedProxies"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestStalledRedisKeepsABudgetPerReplica: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-16-05",
@@ -1952,9 +1952,9 @@
       "TestScopedPropertyReadsUnderConcurrentRequests",
       "TestInternalTransferSmallPoolConcurrencyCompletes"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPlatformMixedLoadRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-17-02",
@@ -2023,9 +2023,9 @@
       "TestBuildAndCursorRoundTrip",
       "TestAdministrationLists"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationLists: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-19-01",
@@ -2082,9 +2082,9 @@
       "TestStaffAdministration",
       "TestFirstSupervisorIsAppointedOnce"
     ],
-    "result": "0 of 8 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run; TestEveryAdministrativeOperation: not run; TestPublishedCatalogue: not run; TestAdministrationLists: not run; TestAdministrationOfMessages: not run; TestRolesAndPermissions: not run; TestStaffAdministration: not run; TestFirstSupervisorIsAppointedOnce: not run"
+    "result": "8 of 8 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-02",
@@ -2105,9 +2105,9 @@
       "TestAdminCompanyWorkspaceIsReviewOnly",
       "TestPlatformHoldOfAListing"
     ],
-    "result": "1 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAnActionKeepsTheOwnersAnswer: not run; TestAdministrationAcrossServices: not run; TestPlatformHoldOfAListing: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-03",
@@ -2129,9 +2129,9 @@
       "TestAdminFinancialPolicyAuthoringAcrossServices",
       "TestMoneyNeedsASecondPerson"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMoneyNeedsASecondPerson: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-04",
@@ -2150,9 +2150,9 @@
       "TestInvestigations",
       "TestPS19QuarantineDecisions"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestInvestigations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-05",
@@ -2173,9 +2173,9 @@
       "TestPlatformSuspension",
       "TestAdminMakerCheckerDisputeRestrictionAppealAndRemedy"
     ],
-    "result": "1 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run; TestStaffAdministration: not run; TestPlatformSuspension: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-06",
@@ -2198,9 +2198,9 @@
       "TestRecordAndAppendOnly",
       "TestAdminBusinessCaseIsolation"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "ADM-07",
@@ -2222,9 +2222,9 @@
       "TestCentralizedAdminIsOff",
       "TestEnrolment"
     ],
-    "result": "0 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Enrolment and activation of Centralized Admin are deferred by instruction; TestReferenceVectors: not run; TestManifest: not run; TestCentralizedAdminTotals: not run; TestCentralizedAdminCommands: not run; TestCentralizedAdminIsOff: not run; TestEnrolment: not run"
+    "result": "6 of 6 passed",
+    "status": "FUTURE_SCOPE_NOT_IMPLEMENTED",
+    "remaining": "Enrolment and activation of Centralized Admin are deferred by instruction"
   },
   {
     "id": "AI-01",
@@ -20825,9 +20825,9 @@
       "TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess",
       "TestPMJ15ManagerFeeRefundedToOwnerRealProcess"
     ],
-    "result": "8 of 9 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPMJ15ManagerFeeRefundedToOwnerRealProcess: not run"
+    "result": "9 of 9 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "PM-S15-05",
@@ -44695,9 +44695,9 @@
       "TestAccountRecoveryAcrossServices",
       "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityCreatesCompaniesAndChangesContacts: not run; TestAccountRecoveryAcrossServices: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "PO-05",
@@ -44746,9 +44746,9 @@
       "TestPublicationNeedsProvenAuthorityRealProcess",
       "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPublicationNeedsProvenAuthorityRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "PO-07",
@@ -44824,9 +44824,9 @@
       "TestDependencyOutagesFailClosedRealProcess",
       "TestDispatchCallerBoundaries"
     ],
-    "result": "4 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAdministrationAcrossServices: not run; TestDependencyOutagesFailClosedRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "PO-10",
@@ -45040,9 +45040,9 @@
       "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate",
       "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation"
     ],
-    "result": "3 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityCreatesCompaniesAndChangesContacts: not run; TestOneIdentityAdoptsAnEarlierCompanySignIn: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "POJ-05",
@@ -45068,9 +45068,9 @@
       "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
       "TestReuseRevokesFamily"
     ],
-    "result": "2 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityAdoptsAnEarlierCompanySignIn: not run; TestAccountRecoveryAcrossServices: not run; TestAccountRecoveryKeepsTheIdentity: not run; TestAccountRecoveryKeepsARestriction: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "POJ-06",
@@ -45095,9 +45095,9 @@
       "TestCrossServiceCertificationFlows",
       "TestVerifiedBusinessWorkspaceKeepsStaffAndPropertyAuthoritySeparate"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOneIdentityCreatesCompaniesAndChangesContacts: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "POJ-07",
@@ -45757,9 +45757,9 @@
       "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
       "TestPasswordlessMigrationKeepsEveryAccount"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "The import was rehearsed before the passwordless migrations. Repeat offline.py rehearse on PostgreSQL 18 with a copy of the real data before any cutover; TestPasswordlessMigrationKeepsEveryAccount: not run"
+    "result": "2 of 2 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "The import was rehearsed before the passwordless migrations. Repeat offline.py rehearse on PostgreSQL 18 with a copy of the real data before any cutover"
   },
   {
     "id": "POJ-31",
@@ -46206,13 +46206,12 @@
       "TestCrossServiceCertificationFlows",
       "TestPMJ14BusinessHotelOperationsRealProcess",
       "TestPOJ26CompanyWorkspaceReviewRealProcess",
-      "TestConfigRequiresOwnedDatabase",
-      "TestDatabaseQueryAliasesCannotOverrideOwnership",
+      "TestOriginRefusesAnotherDatabase",
       "TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext"
     ],
-    "result": "4 of 6 passed",
+    "result": "4 of 5 passed",
     "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestConfigRequiresOwnedDatabase: not run; TestDatabaseQueryAliasesCannotOverrideOwnership: not run"
+    "remaining": "TestOriginRefusesAnotherDatabase: not run"
   },
   {
     "id": "BO-SEC-02",
@@ -46231,11 +46230,11 @@
     "authorization": "Not an actor: package layout, checked by the architecture workflow",
     "tests": [
       "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman",
-      "TestConfigRequiresOwnedDatabase"
+      "TestOriginRefusesAnotherDatabase"
     ],
     "result": "1 of 2 passed",
     "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "The modules live in the consolidated Property Operations service; TestConfigRequiresOwnedDatabase: not run"
+    "remaining": "The modules live in the consolidated Property Operations service; TestOriginRefusesAnotherDatabase: not run"
   },
   {
     "id": "BO-SEC-03",
@@ -47026,9 +47025,9 @@
       "TestBusinessAccessKeysExpiryPasswordAndRateLimits",
       "TestBusinessResumeRequiresFreshAuthoritativeKYB"
     ],
-    "result": "6 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "A live company registry needs an activated verification provider; TestAccountRecoveryAcrossServices: not run"
+    "result": "7 of 7 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "A live company registry needs an activated verification provider"
   },
   {
     "id": "BO-D-03",
@@ -47142,9 +47141,9 @@
       "TestBusinessResumeRequiresFreshAuthoritativeKYB",
       "TestActivatedInventoryDependencyEvidenceFailsClosed"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPlatformHoldOfACompany: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-D-07",
@@ -47170,9 +47169,9 @@
       "TestBusinessCommercialBranchBulkScopeChecksEveryPropertyAndSelectedProduct",
       "TestPlatformHoldOfAListing"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPlatformHoldOfAListing: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-D-08",
@@ -47588,9 +47587,9 @@
       "TestBusinessCommercialProfitabilitySignedSourceInputsAndMissingness",
       "TestChannelProfitabilityDoesNotTurnMissingStaleOrUnreconciledInputsIntoZero"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Market benchmarks need a licensed data source; TestBusinessCommandCenterKPIDefinitions: not run"
+    "result": "4 of 4 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Market benchmarks need a licensed data source"
   },
   {
     "id": "BO-D-24",
@@ -48201,9 +48200,9 @@
       "TestJourneyJ31CompleteBusinessOperatingLifecycle",
       "TestRMSMetricsKeepUnknownAndZeroDenominatorsDistinct"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBusinessCommandCenterKPIDefinitions: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-ANNEX-I",
@@ -48318,12 +48317,12 @@
     "tests": [
       "TestOwnerFunctionalJourneyWithRealServices",
       "TestOwnerRealProcessTracingAndReadinessRecovery",
-      "TestConfigRequiresOwnedDatabase",
+      "TestOwnerOriginRefusesAnotherDatabase",
       "TestUpstreamEventsCannotCorruptState"
     ],
     "result": "3 of 4 passed",
     "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestConfigRequiresOwnedDatabase: not run"
+    "remaining": "TestOwnerOriginRefusesAnotherDatabase: not run"
   },
   {
     "id": "IO-SEC-03",
@@ -48397,9 +48396,9 @@
       "TestOwnerBlockedSignInIsRecorded",
       "TestCodeAttemptsAreBounded"
     ],
-    "result": "6 of 8 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountRecoveryAcrossServices: not run; TestOwnerBlockedSignInIsRecorded: not run"
+    "result": "8 of 8 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "IO-SEC-06",
@@ -48691,16 +48690,16 @@
     ],
     "authorization": "Payment Service alone moves money",
     "tests": [
-      "TestFinancialCoreConsumerContract",
+      "TestActualOwnerFinancialCoreConsumer",
       "TestPayoutAccountsWithPaymentContract",
       "TestFinancialReportsExcludeRefundedRent",
       "TestFinancialWalletDependencyUnavailable",
       "TestCoreWorkflowHistoryCannotBeReassignedOrRolledBack",
       "TestUpstreamEventsCannotCorruptState"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "Real money needs an activated payment provider; TestFinancialCoreConsumerContract: not run"
+    "result": "6 of 6 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "Real money needs an activated payment provider"
   },
   {
     "id": "IO-SEC-18",
@@ -48914,9 +48913,9 @@
       "TestNotificationOutageIsReportedNotFaked",
       "TestOwnerBlockedSignInIsRecorded"
     ],
-    "result": "5 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "A live identity provider; TestOwnerBlockedSignInIsRecorded: not run"
+    "result": "6 of 6 passed",
+    "status": "EXTERNAL_ACTIVATION_PENDING",
+    "remaining": "A live identity provider"
   },
   {
     "id": "IO-V5-03",
@@ -48966,9 +48965,9 @@
       "TestPublicationNeedsProvenAuthorityRealProcess",
       "TestSensitiveActionsRequireCurrentSessionMFA"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPublicationNeedsProvenAuthorityRealProcess: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "IO-V5-05",
@@ -49018,9 +49017,9 @@
       "TestPublicationNeedsProvenAuthorityRealProcess",
       "TestOwnerListingLeavesWithItsProof"
     ],
-    "result": "2 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOwnerStaleListingNeedsIdentityToReturn: not run; TestPublicationNeedsProvenAuthorityRealProcess: not run; TestOwnerListingLeavesWithItsProof: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "IO-V5-07",
