@@ -15,6 +15,7 @@
 | Personal tenancy details and rent obligations | Tenancies | Open |
 | Professional discovery and quote requests | Professionals, personal and company | Open |
 | Maintenance reporting and short-let reservation readback | Maintenance and Short lets | Open |
+| Portfolio report, queued PDF generation and authorised link | Reports | Open |
 | Workspace tour and replay | Overview and Help | Open |
 
 Web currently uses a single route with in-page navigation. Full deep-link and screen-state restoration are remaining work.

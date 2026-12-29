@@ -169,6 +169,37 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ data, page: { has_more: false, next_cursor: null } }));
     }
+    const report = {
+      id: uuid(60), report_type: "PORTFOLIO", from: "2026-01-01", to: "2026-01-31",
+      status: "QUEUED", created_at: "2026-01-31T12:00:00Z",
+    };
+    if (path === "/api/v1/owner/reports/portfolio") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      assert.equal(url.searchParams.get("from"), report.from);
+      return output(200, {
+        from: report.from, to: report.to, properties: 1, rentable_units: 2, occupied_units: 1, occupancy_bps: 5000,
+        rent_due: { NGN: 1200000 }, rent_collected: { NGN: 900000 }, arrears: { NGN: 300000 },
+        deposits_held: {}, maintenance_spend: {}, professional_fees: {}, net_income: { NGN: 900000 },
+        sources: "Test portfolio data from the isolated fixture.",
+      });
+    }
+    if (path === "/api/v1/owner/reports/export") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      assert.equal(input.from, report.from);
+      assert.equal(input.to, report.to);
+      return output(202, report);
+    }
+    if (path === "/api/v1/owner/reports/" + report.id) {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      return output(200, {
+        ...report, status: "READY", download_url: "http://127.0.0.1:3107/fixture-report.pdf",
+        download_expires_at: "2035-01-01T00:00:00Z",
+      });
+    }
+    if (path === "/api/v1/owner/reports") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: [], page: { has_more: false, next_cursor: null } }));
+    }
     if (path === root + "/auth/logout") return output(204);
     return output(404, "NOT_FOUND");
   } catch {

@@ -140,3 +140,19 @@ test("reports a maintenance issue and reads personal short-let reservations", as
   await nav.getByRole("button", { name: "Short lets", exact: true }).click();
   await expect(page.getByText("2026-12-30 to 2027-01-02")).toBeVisible();
 });
+
+test("runs a dated owner report and waits for an authorised export link", async ({ page }) => {
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button", { name: "Personal Personal" }).click();
+  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Reports", exact: true }).click();
+  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await page.getByLabel("To", { exact: true }).fill("2026-01-31");
+  await page.getByRole("button", { name: "Run report" }).click();
+  await expect(page.getByText("50% · 1 of 2 units")).toBeVisible();
+  await page.getByRole("button", { name: "Generate PDF" }).click();
+  await expect(page.getByText("Queued", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open authorised PDF" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Refresh report" }).click();
+  await expect(page.getByRole("link", { name: "Open authorised PDF" })).toHaveAttribute("href", "http://127.0.0.1:3107/fixture-report.pdf");
+});

@@ -7,3 +7,5 @@ Flutter uses platform secure storage for the refresh credential. Access credenti
 Media uploads use gateway-issued short-lived signed URLs with credential-free direct transfer. Verification files are domain-restricted. The user authorises listing publication through a separate confirmation and the backend rechecks eligibility. Payment operations have no implemented financial write surface.
 
 A deployment-grade coordinated browser session store, broader runtime tests, physical device privacy checks, and independent accessibility and security reviews are open.
+
+The full-history secret scan flagged three generated rows from the initial integration matrix. Each match spans a documentation filename and a public contract checksum. The current generator inputs avoid that pairing, and three exact historical fingerprints are recorded in the existing reviewed-finding register. The full-history scan passed locally after the correction.

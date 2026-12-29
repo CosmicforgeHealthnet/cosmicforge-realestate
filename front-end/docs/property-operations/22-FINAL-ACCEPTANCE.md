@@ -5,7 +5,7 @@
 | Dimension | Status |
 |---|---|
 | Implementation completeness | Partial across Phase 1 and Phase 2. |
-| API coverage | 2,071 required baseline-inventory pairs and 4,613 total declared public pairs inventoried. 80 operations mapped as required. 4,528 remain unclassified. Applicable integration remains incomplete. |
+| API coverage | 2,071 required baseline-inventory pairs and 4,613 total declared public pairs inventoried. 84 operations mapped as required. 4,524 remain unclassified. Applicable integration remains incomplete. |
 | Web verification | Production build and targeted fixture checks available. Portal acceptance remains open. |
 | Android verification | Debug package and signature verified. Native journeys unexecuted. |
 | iOS verification | macOS simulator gate configured. Native journey verification open. |

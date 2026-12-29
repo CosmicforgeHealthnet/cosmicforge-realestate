@@ -79,7 +79,7 @@ jobs:
           name: ownesto-android-debug
           path: apps/property-operations/mobile/build/app/outputs/flutter-apk/app-debug.apk
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: apps/property-operations/mobile

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { id, workspace } from "./contracts";
 import { basePrice, listingCopy, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
+import { reportActions, reportData } from "./report-data";
 import { operationsActions, operationsData } from "./operations-data";
 import { professionalActions, professionalData } from "./professional-data";
 import { tenancyActions, tenancyData } from "./tenancy-data";
@@ -15,7 +16,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...tenancyActions, ...professionalActions, ...operationsActions,
+  ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -60,6 +61,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if (reportActions.has(action)) return reportData(action, payload, access_token);
   if (operationsActions.has(action)) return operationsData(action, payload, access_token);
   if (tenancyActions.has(action)) return tenancyData(action, payload, access_token);
   if (action === "owner-dashboard") {

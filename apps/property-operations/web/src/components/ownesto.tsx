@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays } from "lucide-react";
+import { Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
 import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
 import type { Workspace } from "@/lib/contracts";
 import { AccountEntry } from "./account-entry";
@@ -10,13 +10,14 @@ import { AccountSettings } from "./account-settings";
 import { Portfolio, WorkspacePicker } from "./workspace";
 import { OwnerPortfolio } from "./owner-portfolio";
 import { Dashboard } from "./dashboard";
+import { Reports } from "./reports";
 import { PropertyOperations } from "./property-operations";
 import { Professionals } from "./professionals";
 import { Tenancies } from "./tenancies";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "help";
+type Section = "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -184,11 +185,12 @@ function Application() {
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
           <Button aria-current={!settings && section === "professionals" ? "page" : undefined} variant="ghost" onClick={() => navigate("professionals")}><BriefcaseBusiness size={18} aria-hidden /> Professionals</Button>
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "reports" ? "page" : undefined} variant="ghost" onClick={() => navigate("reports")}><FileChartColumn size={18} aria-hidden /> Reports</Button>}
           <Button aria-current={!settings && section === "help" ? "page" : undefined} variant="ghost" onClick={() => navigate("help")}><CircleHelp size={18} aria-hidden /> Help</Button>
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", help: "Help",
+            home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -202,6 +204,7 @@ function Application() {
             : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section === "professionals" ? <Professionals key={"professionals:" + workspace.id} workspace={workspace} accountId={account.id} />
             : (section === "maintenance" || section === "stays") ? <PropertyOperations key={section + workspace.id} workspaceId={workspace.id} accountId={account.id} maintenance={section === "maintenance"} />
+            : section === "reports" ? <Reports key={"reports:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section !== "help" && <OwnerPortfolio key={`${account.id}:${workspace.id}:${section}:${filter}`}
                 workspace={workspace} accountId={account.id} initialStatus={filter} listings={section === "listings"} />}
         </main>

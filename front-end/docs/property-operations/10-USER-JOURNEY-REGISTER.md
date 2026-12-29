@@ -13,7 +13,7 @@ IDs here follow the master assignment.
 | J13, J19 | Initial maintenance reporting and short-let reservation readback available in the personal web workspace. Completion, vendor, checkout and refund journeys remain open. |
 | J10–J11, J14–J18, J20–J23 | Full lifecycle journeys remain open. |
 | J24 | Personal status-bar selection opens the corresponding server-filtered property list. Browser fixture passed. Other chart drill-downs are open. |
-| J25 | Open. |
+| J25 | Personal web portfolio report and PDF queue are connected. Browser fixture verifies status readback and the authorised link. Live storage and client-to-Gateway verification remain open. |
 | J26, J27 | Web walkthrough controls available. Real task completion, broad module coverage and Flutter are open. |
 | J28 | Browser light/dark setting reload and responsive fixture verified. Android/iOS device persistence awaits testing. |
 | J29 | Existing Flutter fixture covers offline read and workspace reselection. Browser and physical-device interruption journeys await verification. |
