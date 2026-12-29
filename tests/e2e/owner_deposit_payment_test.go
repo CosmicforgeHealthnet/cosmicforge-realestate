@@ -13,7 +13,7 @@ import (
 )
 
 // This is the deposit disclosed on managedListing's annual lease. Only the
-// candidate's PLATFORM branch funds it. Rent remains a separate unpaid debt.
+// candidate's PLATFORM branch funds it. Rent is a separate debt (payFirstRent).
 const ownerDepositFixture = "CF_TEST_OWNER_DEPOSIT"
 const residentialDepositMinor = 50_000_000
 

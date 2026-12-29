@@ -16,7 +16,7 @@ import (
 type Config struct {
 	OwnerURL, BusinessURL                                          string
 	Environment, HTTPAddr, NATSURL, SubjectPrefix, ProviderBaseURL string
-	CosmicForgePayURL                                              string
+	CosmicForgePayURL, CosmicForgePayReturnURL                     string
 	DatabaseURL                                                    security.Secret
 	Identity                                                       *serviceauth.Identity
 	Providers                                                      []finance.ProviderConfig
@@ -25,11 +25,16 @@ type Config struct {
 	EnsureStream                                                   bool
 	Worker                                                         bool
 	Readback                                                       finance.RecoveryPolicy
+	DBMaxConns                                                     int32
 }
 
 func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	c := &Config{Environment: l.Environment(), HTTPAddr: l.String("HTTP_ADDR", ":8080"), DatabaseURL: l.Secret("DATABASE_URL", true), NATSURL: l.String("NATS_URL", ""), SubjectPrefix: l.String("NATS_SUBJECT_PREFIX", "cf.realestate"), ProviderBaseURL: l.String("PAYSTACK_BASE_URL", "https://api.paystack.co"), ShutdownTimeout: 20 * time.Second, EnsureStream: l.Bool("NATS_ENSURE_STREAM", true), ProviderSecrets: map[string]security.Secret{}}
 	c.CosmicForgePayURL = l.String("COSMICFORGE_PAY_BASE_URL", "")
+	c.CosmicForgePayReturnURL = l.String("COSMICFORGE_PAY_RETURN_URL", "")
+	if c.DBMaxConns = int32(l.Int("DB_MAX_CONNS", 15)); c.DBMaxConns < 1 || c.DBMaxConns > 100 {
+		return nil, errors.New("DB_MAX_CONNS must be between 1 and 100")
+	}
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
 	if worker {
@@ -53,6 +58,13 @@ func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 			return nil, errors.New("provider mode/credentials/approval unsupported")
 		}
 		c.ProviderSecrets[p.CredentialsRef] = l.Secret(p.CredentialsRef, true)
+		if p.Name == "cosmicforge-pay" && p.WebhookRef != "" {
+			// Its callbacks are signed with a secret of their own.
+			if !regexp.MustCompile(`^[A-Z][A-Z0-9_]{2,127}$`).MatchString(p.WebhookRef) {
+				return nil, errors.New("invalid webhook secret reference")
+			}
+			c.ProviderSecrets[p.WebhookRef] = l.Secret(p.WebhookRef, true)
+		}
 		for _, ref := range p.WebhookPreviousRefs {
 			if !regexp.MustCompile(`^[A-Z][A-Z0-9_]{2,127}$`).MatchString(ref) {
 				return nil, errors.New("invalid webhook secret reference")

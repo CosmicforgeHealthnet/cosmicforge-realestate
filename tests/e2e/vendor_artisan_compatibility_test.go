@@ -349,13 +349,18 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 	adminPath := "/cases/" + cases.Items[0].ID
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", adminPath+"/claim", map[string]any{}, "", ids.New().String()), 200)
 	mustStatus(t, adminRequest(t, p.gateway, reviewer, "POST", adminPath+"/propose", map[string]string{"outcome": "APPROVED", "rationale": "Reviewed the trade evidence"}, "", ids.New().String()), 200)
+	call(http.MethodGet, canonical+"/work-requests", session.AccessToken, nil, "", http.StatusForbidden)
+	call(http.MethodGet, canonical+"/owner-work-requests", session.AccessToken, nil, "", http.StatusForbidden)
 	mustStatus(t, adminRequest(t, p.gateway, supervisor, "POST", adminPath+"/decide", map[string]string{"rationale": "Confirmed the category scope"}, mfa.code(t), ids.New().String()), 200)
 	call(http.MethodPost, reviewPath, session.AccessToken, nil, ids.New().String(), http.StatusOK)
 	reviews := call(http.MethodGet, workspace+"/roles", session.AccessToken, nil, "", http.StatusOK)
 	if !bytes.Contains(reviews.body, []byte(`"review_state":"APPROVED"`)) || !bytes.Contains(reviews.body, []byte(`"review_state":"EVIDENCE_REQUIRED"`)) {
 		t.Fatalf("expected independent eligibility decisions: %s", reviews.body)
 	}
-	call(http.MethodGet, canonical+"/work-requests", session.AccessToken, nil, "", http.StatusForbidden)
+	// The approval opens repairs for owners and companies, and nothing older.
+	if jobs := call(http.MethodGet, canonical+"/work-requests", session.AccessToken, nil, "", http.StatusOK); !bytes.Contains(jobs.body, []byte(`"items":[]`)) {
+		t.Fatalf("an approved artisan starts with other work: %s", jobs.body)
+	}
 	var legacySession struct {
 		AccessToken string `json:"access_token"`
 	}
@@ -1291,8 +1296,12 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					if !bytes.Contains(record.body, []byte("REPLACED")) || !bytes.Contains(record.body, []byte("FRESH")) || bytes.Contains(record.body, []byte("1122334455667788")) {
 						t.Fatal(string(record.body))
 					}
-					goods := supplier{session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, policyID}
+					goods := supplier{session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, policyID, ""}
 					exerciseOwnerMaterials(t, p, goods, reviewer, supervisor, mfa)
+					// The seller withdrew as an artisan above, so repairs need another company.
+					call("GET", canonical+"/owner-work-requests", session.AccessToken, nil, "", 403)
+					masons := &providerJourney{crossEnv: p, reviewer: reviewer, supervisor: supervisor, checker: mfa}
+					goods.mason = masons.approvedMason()
 					p.buildFromAbroad(t, &goods)
 					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
 					exerciseHotelWholesale(t, p, supply, session.AccessToken, draft.WorkspaceID, productInput["category_type_id"].(string), product.ID, listing.Variants[0].ID, depot.ID, financeAdmins, policy)

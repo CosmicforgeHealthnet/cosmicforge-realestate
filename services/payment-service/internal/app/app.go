@@ -38,7 +38,7 @@ type App struct {
 }
 
 func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error) {
-	db, e := database.Open(ctx, database.Config{URL: c.DatabaseURL, ApplicationName: "payment-service", MaxConns: 15})
+	db, e := database.Open(ctx, database.Config{URL: c.DatabaseURL, ApplicationName: "payment-service", MaxConns: c.DBMaxConns})
 	if e != nil {
 		return nil, e
 	}
@@ -65,9 +65,9 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 	}
 	for _, pc := range c.Providers {
 		if pc.Name == "cosmicforge-pay" {
-			p, e := providers.NewCosmicForgePay(c.CosmicForgePayURL, c.ProviderSecrets[pc.CredentialsRef], pc.MerchantRef, pc.Mode, nil)
+			p, e := providers.NewCosmicForgePay(c.CosmicForgePayURL, providers.CosmicForgePayAccount{Token: c.ProviderSecrets[pc.CredentialsRef], Webhook: c.ProviderSecrets[pc.WebhookRef], Merchant: pc.MerchantRef, Mode: pc.Mode, ReturnURL: c.CosmicForgePayReturnURL}, nil)
 			if e == nil {
-				// Its core offers no transfers, virtual accounts or settlements.
+				// Its core does not carry out transfers yet and has no virtual accounts.
 				e = s.Register(ctx, pc, finance.Adapter{Collection: p, Refund: p})
 			}
 			if e != nil {

@@ -51,6 +51,12 @@ jobs:
         run: python scripts/professional_services/client_operations.py --check
       - name: Professional Services requirements, tests and documents agree
         run: python scripts/professional_services/documents.py --check
+      - name: Check that each outside dependency has one owner
+        run: python scripts/closure/boundaries.py
+      - name: The production stack is written from the staging stack
+        run: python scripts/ci/production_stack.py --check
+      - name: The requirements register matches the code, contracts and recorded tests
+        run: python scripts/closure/register.py --check
       - name: Property Manager requirements matrix is rendered from its JSON source
         run: python scripts/contracts/render_pm_requirements_matrix.py --check
       - name: Property Manager catalogue (spec 19-23) matches the contracts, migrations and workers

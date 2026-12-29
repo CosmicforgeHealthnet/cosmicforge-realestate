@@ -3,6 +3,9 @@ package providers
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -19,28 +22,40 @@ import (
 )
 
 // CosmicForgePay speaks the API that the CosmicForge Pay core (CUFS,
-// cosmicforge-ledger-engine, api/openapi.yaml 0.1.0) really offers: create an
-// intent, read it, and ask for the refund of a confirmed payment. That core is
-// sandbox only. It has no hosted checkout, callback, transfer, settlement or
-// executed refund, so those answer ErrUnsupported here, or stay unfinished,
-// until it does. Results are learned by reading them back.
+// cosmicforge-ledger-engine, api/openapi.yaml 0.1.0 on its staging branch)
+// offers a shop's own server: hosted checkout, lookup by reference, refunds and
+// signed callbacks. That core is sandbox only. Results are learned by reading
+// them back; a callback only says when to read.
 type CosmicForgePay struct {
-	base, merchant string
-	token          security.Secret
-	client         *http.Client
+	base, merchant, returnURL string
+	loopback                  bool
+	token, webhook            security.Secret
+	client                    *http.Client
 }
 
 var payMerchant = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 
-// NewCosmicForgePay takes the merchant's tenant ID and an access token of a
-// maker there.
-func NewCosmicForgePay(base string, token security.Secret, merchant, mode string, client *http.Client) (*CosmicForgePay, error) {
+// CosmicForgePayAccount is one merchant there. Token is its secret API key.
+// Webhook is the signing secret of the callback endpoint; without it every
+// callback is refused. ReturnURL is where the checkout page sends the payer.
+type CosmicForgePayAccount struct {
+	Token, Webhook security.Secret
+	Merchant, Mode string
+	ReturnURL      string
+}
+
+func NewCosmicForgePay(base string, in CosmicForgePayAccount, client *http.Client) (*CosmicForgePay, error) {
+	local := func(u *url.URL) bool { return u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost" }
 	u, e := url.Parse(base)
-	if e != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Scheme != "https" && (u.Scheme != "http" || u.Hostname() != "127.0.0.1" && u.Hostname() != "localhost") {
+	if e != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Scheme != "https" && (u.Scheme != "http" || !local(u)) {
 		return nil, errors.New("cosmicforge pay requires HTTPS (loopback only for tests)")
 	}
-	if mode != "test" || token.IsEmpty() || !payMerchant.MatchString(merchant) {
-		return nil, errors.New("cosmicforge pay is sandbox only and requires a token and the merchant's tenant ID")
+	if in.Mode != "test" || in.Token.IsEmpty() || !payMerchant.MatchString(in.Merchant) {
+		return nil, errors.New("cosmicforge pay is sandbox only and requires a secret key and the merchant's tenant ID")
+	}
+	back, e := url.Parse(in.ReturnURL)
+	if e != nil || back.Host == "" || back.User != nil || back.Scheme != "https" && (back.Scheme != "http" || !local(back)) {
+		return nil, errors.New("cosmicforge pay requires the HTTPS address payers return to")
 	}
 	c := http.Client{}
 	if client != nil {
@@ -51,7 +66,7 @@ func NewCosmicForgePay(base string, token security.Secret, merchant, mode string
 		c.Timeout = 15 * time.Second
 	}
 	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &CosmicForgePay{base: strings.TrimSuffix(base, "/") + "/v1/merchants/" + merchant + "/intents", merchant: merchant, token: token, client: &c}, nil
+	return &CosmicForgePay{base: strings.TrimSuffix(base, "/") + "/v1/merchants/" + in.Merchant, merchant: in.Merchant, returnURL: in.ReturnURL, loopback: local(u), token: in.Token, webhook: in.Webhook, client: &c}, nil
 }
 
 type payIntent struct {
@@ -110,71 +125,159 @@ func (p *CosmicForgePay) call(ctx context.Context, method, path, key string, in,
 	return nil
 }
 
-// find reads the merchant's intents, newest first, for a reference, which the
-// core keeps unique per merchant. The core serves no lookup by reference and
-// no page past 10000; nothing found is an unknown outcome, never a failure.
+// find reads the one record of a reference, which the core keeps unique per
+// merchant. Nothing found is an unknown outcome, never a failure.
 func (p *CosmicForgePay) find(ctx context.Context, kind, reference string) (payIntent, error) {
-	const size = 100
-	for offset := 0; offset <= 10000; offset += size {
-		var page struct {
-			Items []payIntent `json:"items"`
-		}
-		if e := p.call(ctx, http.MethodGet, "?limit="+strconv.Itoa(size)+"&offset="+strconv.Itoa(offset), "", nil, &page); e != nil {
-			return payIntent{}, e
-		}
-		for _, i := range page.Items {
-			if i.Reference == reference {
-				if i.Kind != kind || i.Mode != "sandbox" || i.ID == "" {
-					return payIntent{}, ErrMismatch
-				}
-				return i, nil
+	var page struct {
+		Items []payIntent `json:"items"`
+	}
+	// q also matches parts of references, so the answer is compared in full.
+	if e := p.call(ctx, http.MethodGet, "/intents?"+url.Values{"limit": {"100"}, "q": {reference}}.Encode(), "", nil, &page); e != nil {
+		return payIntent{}, e
+	}
+	for _, i := range page.Items {
+		if i.Reference == reference {
+			if i.Kind != kind || i.Mode != "sandbox" || i.ID == "" {
+				return payIntent{}, ErrMismatch
 			}
-		}
-		if len(page.Items) < size {
-			break
+			return i, nil
 		}
 	}
 	return payIntent{}, ErrUnknown
 }
 
-// InitializeCharge registers the payment. There is no checkout to send the
-// payer to.
+type payCheckout struct {
+	ID          string `json:"id"`
+	PaymentID   string `json:"payment_id"`
+	State       string `json:"state"`
+	AmountMinor int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+	Reference   string `json:"reference"`
+	URL         string `json:"url"`
+	Metadata    struct {
+		IntentID string `json:"intent_id"`
+	} `json:"metadata"`
+}
+
+// InitializeCharge opens a checkout session. A repeat gives the same one.
 func (p *CosmicForgePay) InitializeCharge(ctx context.Context, in ChargeRequest) (Initialized, error) {
-	if in.Reference != "cf-"+in.IntentID {
+	if in.Reference == "" || in.IntentID == "" || in.AmountMinor <= 0 {
 		return Initialized{}, ErrMismatch
 	}
-	var out payIntent
-	if e := p.call(ctx, http.MethodPost, "", in.Reference, map[string]any{"kind": "payment", "amount_minor": in.AmountMinor, "currency": in.Currency, "reference": in.Reference}, &out); e != nil {
+	body := map[string]any{"amount_minor": in.AmountMinor, "currency": in.Currency, "reference": in.Reference, "return_url": p.returnURL, "metadata": map[string]string{"intent_id": in.IntentID}}
+	if in.Email != "" {
+		body["customer"] = map[string]string{"email": in.Email}
+	}
+	if len(in.Channels) > 0 {
+		body["methods"] = in.Channels
+	}
+	var out payCheckout
+	if e := p.call(ctx, http.MethodPost, "/checkout-sessions", in.Reference, body, &out); e != nil {
 		return Initialized{}, e
 	}
-	if out.ID == "" || out.Kind != "payment" || out.Mode != "sandbox" || out.Reference != in.Reference || out.AmountMinor != in.AmountMinor || out.Currency != in.Currency {
+	u, e := url.Parse(out.URL)
+	if e != nil || u.Host == "" || u.Scheme != "https" && (!p.loopback || u.Scheme != "http") || out.ID == "" || out.Reference != in.Reference || out.AmountMinor != in.AmountMinor || out.Currency != in.Currency || out.Metadata.IntentID != in.IntentID {
 		return Initialized{}, ErrMismatch
 	}
-	return Initialized{Reference: out.Reference}, nil
+	return Initialized{Reference: out.Reference, CheckoutURL: out.URL}, nil
 }
 
 func (p *CosmicForgePay) VerifyCharge(ctx context.Context, reference string) (Charge, error) {
-	i, e := p.find(ctx, "payment", reference)
-	if e != nil {
+	var page struct {
+		Items []payCheckout `json:"items"`
+	}
+	if e := p.call(ctx, http.MethodGet, "/checkout-sessions?"+url.Values{"reference": {reference}}.Encode(), "", nil, &page); e != nil {
 		return Charge{}, e
 	}
-	// The core carries no metadata; the reference is made of the intent's ID.
-	c := Charge{Reference: i.Reference, IntentID: strings.TrimPrefix(i.Reference, "cf-"), AmountMinor: i.AmountMinor, Currency: i.Currency, Mode: "test", Merchant: p.merchant, State: "UNKNOWN_OUTCOME"}
-	switch i.State {
-	case "created":
+	if len(page.Items) == 0 {
+		return Charge{}, ErrUnknown
+	}
+	s := page.Items[0]
+	if len(page.Items) != 1 || s.Reference != reference || s.PaymentID == "" {
+		return Charge{}, ErrMismatch
+	}
+	c := Charge{Reference: s.Reference, IntentID: s.Metadata.IntentID, AmountMinor: s.AmountMinor, Currency: s.Currency, Mode: "test", Merchant: p.merchant, State: "UNKNOWN_OUTCOME"}
+	switch s.State {
+	case "open", "awaiting_transfer":
 		c.State = "PENDING"
-	case "sandbox_confirmed":
-		c.State = "VERIFIED_SUCCESS"
+	case "authorising":
+		c.State = "PROCESSING"
+	case "cancelled", "expired":
+		// Closed for good; the core gives back money that comes later.
+		c.State = "VERIFIED_FAILURE"
+	case "paid":
+		// The page's word is not enough: the payment itself must be confirmed.
+		var i payIntent
+		if e := p.call(ctx, http.MethodGet, "/intents/"+url.PathEscape(s.PaymentID), "", nil, &i); e != nil {
+			return Charge{}, e
+		}
+		if i.ID != s.PaymentID || i.Kind != "payment" || i.Mode != "sandbox" || i.Reference != reference || i.AmountMinor != s.AmountMinor || i.Currency != s.Currency {
+			return Charge{}, ErrMismatch
+		}
+		if i.State == "sandbox_confirmed" {
+			c.State = "VERIFIED_SUCCESS"
+		}
 	}
 	return c, nil
 }
 
 func (p *CosmicForgePay) CancelCharge(context.Context, string) error { return ErrUnsupported }
 
-// ReceiveWebhook refuses everything: the core sends no callbacks, so nothing
-// that claims to be one can be genuine.
-func (p *CosmicForgePay) ReceiveWebhook([]byte, string) (Callback, error) {
-	return Callback{}, ErrSignature
+// payTolerance is the age at which the core tells receivers to refuse a
+// signature.
+const payTolerance = 5 * time.Minute
+
+// ReceiveWebhook checks "t=<unix time>,v1=<hex HMAC-SHA256 of t.body>". While a
+// secret is rotated the core sends one v1 for each. The events take the names
+// that the inbox knows; it reads the result back and trusts no other field.
+func (p *CosmicForgePay) ReceiveWebhook(body []byte, signature string) (Callback, error) {
+	if p.webhook.IsEmpty() {
+		return Callback{}, ErrSignature
+	}
+	var at string
+	var given [][]byte
+	for part := range strings.SplitSeq(signature, ",") {
+		name, value, _ := strings.Cut(strings.TrimSpace(part), "=")
+		switch name {
+		case "t":
+			at = value
+		case "v1":
+			if b, e := hex.DecodeString(value); e == nil {
+				given = append(given, b)
+			}
+		}
+	}
+	seconds, e := strconv.ParseInt(at, 10, 64)
+	if e != nil || time.Since(time.Unix(seconds, 0)).Abs() > payTolerance {
+		return Callback{}, ErrSignature
+	}
+	mac := hmac.New(sha256.New, []byte(p.webhook.Reveal()))
+	mac.Write([]byte(at + "."))
+	mac.Write(body)
+	want, valid := mac.Sum(nil), false
+	for _, b := range given {
+		valid = hmac.Equal(b, want) || valid
+	}
+	if !valid {
+		return Callback{}, ErrSignature
+	}
+	var in struct {
+		Type string `json:"type"`
+		Live *bool  `json:"livemode"`
+		Data struct {
+			Reference string `json:"reference"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &in) != nil || in.Type == "" || in.Live == nil || *in.Live {
+		return Callback{}, ErrSignature
+	}
+	switch in.Type {
+	case "payment.succeeded", "checkout.completed":
+		in.Type = "charge.success"
+	case "refund.succeeded":
+		in.Type = "refund.processed"
+	}
+	return Callback{EventType: in.Type, Reference: in.Data.Reference}, nil
 }
 
 func (p *CosmicForgePay) InitiateRefund(ctx context.Context, in Refund) (Refund, error) {
@@ -186,7 +289,7 @@ func (p *CosmicForgePay) InitiateRefund(ctx context.Context, in Refund) (Refund,
 		return Refund{}, e
 	}
 	var out payIntent
-	if e = p.call(ctx, http.MethodPost, "", in.Reference, map[string]any{"kind": "refund", "amount_minor": in.AmountMinor, "currency": in.Currency, "reference": in.Reference, "payment_id": payment.ID}, &out); e != nil {
+	if e = p.call(ctx, http.MethodPost, "/intents", in.Reference, map[string]any{"kind": "refund", "amount_minor": in.AmountMinor, "currency": in.Currency, "reference": in.Reference, "payment_id": payment.ID}, &out); e != nil {
 		return Refund{}, e
 	}
 	return p.refund(out, payment.ID, in)
@@ -201,7 +304,7 @@ func (p *CosmicForgePay) VerifyRefund(ctx context.Context, in Refund) (Refund, e
 	if in.ID == "" {
 		out, e = p.find(ctx, "refund", in.Reference)
 	} else {
-		e = p.call(ctx, http.MethodGet, "/"+url.PathEscape(in.ID), "", nil, &out)
+		e = p.call(ctx, http.MethodGet, "/intents/"+url.PathEscape(in.ID), "", nil, &out)
 	}
 	if e != nil {
 		return Refund{}, e
@@ -215,11 +318,13 @@ func (p *CosmicForgePay) refund(i payIntent, payment string, in Refund) (Refund,
 	}
 	in.ID, in.Mode, in.Merchant, in.State = i.ID, "test", p.merchant, "UNKNOWN_OUTCOME"
 	switch i.State {
-	case "approval_pending", "approved":
-		// Approval by the core's checker is not execution, and it executes none.
+	case "approval_pending", "approved", "processing":
+		// Approval by the core's checker is not yet execution.
 		in.State = "PROCESSING"
-	case "rejected":
-		// The checker refused before anything moved.
+	case "succeeded":
+		in.State = "CONFIRMED_REFUNDED"
+	case "rejected", "failed":
+		// The checker or the bank refused, and the core's balance did not move.
 		in.State, in.NoEffectConfirmed = "CONFIRMED_FAILED", true
 	}
 	return in, nil

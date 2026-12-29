@@ -158,7 +158,8 @@ type OwnerWorkRequest struct {
 const ownerWorkColumns = `id,owner_request_id,property_id,unit_id,category,priority,title,description,status,sourcing,city,state_region,country_code,job_id,selected_quote_id,provider_ref,warranty_of_request_id,owner_version,created_at`
 
 // visibleTo is the artisan visibility predicate ($2 = artisan account).
-const visibleTo = `(provider_ref=$2 OR (provider_ref IS NULL AND sourcing='PLATFORM' AND status IN ('QUOTING','APPROVAL_PENDING')) OR EXISTS (SELECT 1 FROM owner_work_quotes q WHERE q.work_request_id=owner_work_requests.id AND q.artisan_account_id=$2))`
+// Open requests are only shown to someone who may take them.
+const visibleTo = `(provider_ref=$2 OR (` + mayTakeWork + ` AND provider_ref IS NULL AND sourcing='PLATFORM' AND status IN ('QUOTING','APPROVAL_PENDING')) OR EXISTS (SELECT 1 FROM owner_work_quotes q WHERE q.work_request_id=owner_work_requests.id AND q.artisan_account_id=$2))`
 
 type querier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -343,6 +344,9 @@ func (s *svc) submitOwnerQuote(w http.ResponseWriter, r *http.Request) {
 		}
 		wr, err := s.visibleOwnerWork(ctx, tx, id, true)
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if err = takesWork(ctx, tx); err != nil {
 			return domainkit.Change{}, err
 		}
 		switch {

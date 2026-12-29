@@ -21,7 +21,8 @@ import (
 // owner issues it and the tenant acknowledges; the manager starts the
 // move-out on that notice; the manager's report on the mandate is submitted
 // and the owner reads it in the owner app. In the consolidated topology
-// a second mandate checks the unpaid platform rent schedule and revocation.
+// a second mandate collects the deposit and the first rent on the platform:
+// unpaid rent blocks the move-in, settled rent allows it, then revocation.
 func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 	consolidated := consolidatePropertyOperations()
 	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1", ownerDepositFixture: "1"}, true, true, consolidated)
@@ -108,7 +109,7 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 
 	if collection == "PLATFORM" {
 		checkOwnerDeposit(t, p, m, tenancyID, agreement, customer, email)
-		checkManagerUnpaidRent(t, p, m, tenancyID)
+		checkManagerRent(t, p, m, tenancyID, customer, email)
 		return
 	}
 
@@ -168,8 +169,10 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 }
 
 // Only the deposit was funded. The annual rent still has no collection request.
-// The Manager reads the live Owner schedule, without any Payment credentials.
-func checkManagerUnpaidRent(t *testing.T, p *platformEnv, m managedListing, tenancy string) {
+// The Manager reads the live Owner schedule, without any Payment credentials,
+// and cannot move the tenant in. Once the tenant's rent is collected, settled
+// and allocated the Manager reads it as collected and the move-in succeeds.
+func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy string, tenant serviceauth.Delegation, email string) {
 	t.Helper()
 	const rent = 360_000_000.0
 	q := "?mandate_source=OWNER&mandate_id=" + m.mandateID
@@ -222,6 +225,20 @@ func checkManagerUnpaidRent(t *testing.T, p *platformEnv, m managedListing, tena
 	current := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/tenancies/"+tenancy, nil, ""), 200)
 	if current["status"] != "PENDING_MOVE_IN" || current["move_in_at"] != nil {
 		t.Fatal("unpaid move-in changed the source tenancy")
+	}
+	payFirstRent(t, p, m, source, tenant, email)
+	paid := live("rent-obligations")
+	if paid["id"] != source["id"] || paid["status"] != "PAID" || paid["settled_minor"] != rent || paid["platform_collected"] != true || paid["payment_readback"] == nil {
+		t.Fatalf("Manager did not read the settled rent: %v", paid)
+	}
+	if _, exposed := paid["payment_intent_ref"]; exposed {
+		t.Fatal("Manager rent readback exposed a payment reference")
+	}
+	if in := p.pmCommand(t, m, "TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancy}, ""); in["state"] != "COMMITTED" {
+		t.Fatalf("move-in after the rent was settled: %v", in)
+	}
+	if now := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/tenancies/"+tenancy, nil, ""), 200); now["status"] != "ACTIVE" {
+		t.Fatalf("tenancy after move-in: %v", now["status"])
 	}
 	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke",
 		map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)

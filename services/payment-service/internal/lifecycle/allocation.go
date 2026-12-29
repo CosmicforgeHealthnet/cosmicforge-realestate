@@ -445,6 +445,9 @@ type AllocationLine struct {
 	ReleasedMinor int64   `json:"released_minor"`
 	ReservedMinor int64   `json:"reserved_minor"`
 	PaidMinor     int64   `json:"paid_minor"`
+	// RefundedMinor is what the provider confirmed returned to the payer from
+	// this line. It is read back, never stored in the immutable snapshot.
+	RefundedMinor int64 `json:"refunded_minor,omitempty"`
 }
 type Allocation struct {
 	ID          ids.ID           `json:"allocation_id"`
@@ -511,7 +514,10 @@ func (s *Service) publicAllocation(ctx context.Context, q query, id ids.ID) (All
 	}
 	for n := range a.Lines {
 		l := &a.Lines[n]
-		e = q.QueryRow(ctx, `SELECT state,released_minor,reserved_minor,paid_minor FROM allocation_lines WHERE line_id=$1`, l.ID).Scan(&l.State, &l.ReleasedMinor, &l.ReservedMinor, &l.PaidMinor)
+		e = q.QueryRow(ctx, `SELECT state,released_minor,reserved_minor,paid_minor,
+ coalesce((SELECT sum(r.amount_minor) FROM refund_attempts r WHERE r.line_id=l.line_id AND r.state='CONFIRMED_REFUNDED'
+  AND NOT EXISTS(SELECT FROM financial_reversals v WHERE v.refund_id=r.refund_id)),0)::bigint
+ FROM allocation_lines l WHERE line_id=$1`, l.ID).Scan(&l.State, &l.ReleasedMinor, &l.ReservedMinor, &l.PaidMinor, &l.RefundedMinor)
 		if e != nil {
 			return a, e
 		}

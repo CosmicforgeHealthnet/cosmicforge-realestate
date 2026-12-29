@@ -1,0 +1,572 @@
+service,record,field,values
+admin,admin_provider_alerts,state,PENDING ACCEPTED SUPPRESSED INACTIVE EXHAUSTED SENT PARTIAL FAILED_FINAL UNKNOWN
+admin,admin_provider_holds,state,PROPOSED ACTIVE REJECTED LIFTED
+admin,admin_provider_replays,state,PROPOSED REJECTED QUEUED CONFIRMED BLOCKED
+admin,domain_accounts,status,ACTIVE SUSPENDED
+admin,financial_policy_versions,state,DRAFT PENDING_APPROVAL REJECTED APPROVED ACTIVATION_PENDING_READBACK ACTIVE ACTIVATION_FAILED SUPERSEDED REVOCATION_PENDING_APPROVAL REVOCATION_PENDING_READBACK REVOKED
+admin,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+admin,provider_policy_drafts,state,DRAFT SUBMITTED APPROVED REJECTED PUBLISHED
+admin,restrictions,state,PROPOSED ACTIVE REJECTED LIFTED
+admin,review_cases,state,OPEN IN_REVIEW PROPOSED DECIDED WITHDRAWN
+marketplace,checkouts,state,QUOTED HELD PAYMENT_PENDING CONFIRMED PAYMENT_FAILED EXPIRED CANCELLED COMPLETED
+marketplace,commerce_checkouts,state,DRAFT QUOTED HELD CANCELLED EXPIRED PAYMENT_PENDING PAID PAYMENT_FAILED
+marketplace,customer_provider_alerts,state,PENDING ACCEPTED INACTIVE EXHAUSTED EXPIRED SENT PARTIAL FAILED_FINAL SUPPRESSED UNKNOWN
+marketplace,customer_restriction_notices,state,PENDING ACCEPTED INACTIVE EXHAUSTED EXPIRED SENT PARTIAL FAILED_FINAL SUPPRESSED UNKNOWN
+marketplace,domain_accounts,status,ACTIVE SUSPENDED
+marketplace,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+marketplace,listing_projections,publication_state,PUBLISHED PAUSED WITHDRAWN
+marketplace,owner_listings,status,DRAFT READY_FOR_REVIEW PUBLISHED PAUSED WITHDRAWN ARCHIVED
+marketplace,supply_commands,state,PUBLISHED SYNCHRONIZED WITHDRAWN PAUSED
+marketplace,supply_connections,state,ACTIVE SUSPENDED
+media-document,deletion_requests,status,PENDING COMPLETED
+media-document,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+media-document,media_objects,scan_status,NOT_SCANNED PENDING CLEAN INFECTED FAILED
+media-document,media_objects,status,INITIATED UPLOAD_PENDING UPLOADED SCANNING READY REJECTED DELETE_PENDING DELETED
+media-document,upload_sessions,status,OPEN COMPLETED EXPIRED
+notification,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+notification,notification_deliveries,receipt_status,NONE DELIVERED READ BOUNCED
+notification,notification_deliveries,status,QUEUED DISPATCHING SENT RETRY_SCHEDULED FAILED_FINAL
+notification,notification_templates,status,ACTIVE RETIRED
+notification,push_endpoints,status,ACTIVE INVALID REVOKED
+payment,allocation_lines,state,PENDING PROTECTED HELD DISPUTED RELEASE_ELIGIBLE RELEASED AVAILABLE WITHDRAWAL_RESERVED PAID_OUT CORRECTED REVERSED REVIEW_REQUIRED
+payment,financial_capability_evidence,status,NOT_RUN CERTIFIED APPROVED BLOCKED REVOKED
+payment,financial_cases,state,OPEN EVIDENCE_PENDING UNDER_REVIEW MANUAL_APPROVAL_REQUIRED DECIDED PARTIAL_AWARD RELEASE_TO_BENEFICIARY RETURN_TO_PAYER RESERVE_EXTENDED REWORK_REQUIRED LEGAL_ESCALATION CLOSED
+payment,financial_identities,state,ACTIVE RESTRICTED CLOSED
+payment,original_readback_jobs,state,PENDING PROCESSING COMPLETED DEAD
+payment,payment_intents,settlement_state,PENDING SETTLED EXCEPTION
+payment,payment_intents,state,REQUESTED SUBMITTING INITIALIZED PENDING PROCESSING VERIFIED_SUCCESS VERIFIED_FAILURE UNKNOWN_OUTCOME RECONCILIATION_EXCEPTION CANCELLED
+payment,payout_attempts,state,RESERVED SUBMITTING PROCESSING OTP_REQUIRED UNKNOWN_OUTCOME CONFIRMED_PAID CONFIRMED_FAILED REVIEW_REQUIRED
+payment,period_wallet_approvals,state,SCHEDULED DEBITED CANCELLED EXPIRED DECLINED
+payment,provider_inbox,status,PENDING PROCESSING PROCESSED DEAD
+payment,refund_attempts,state,RESERVED SUBMITTED PROCESSING UNKNOWN_OUTCOME CONFIRMED_REFUNDED CONFIRMED_FAILED CANCELLED REVIEW_REQUIRED
+payment,virtual_accounts,state,REQUESTED CUSTOMER_UNKNOWN VALIDATION_REQUIRED ASSIGNING ASSIGNMENT_UNKNOWN ACTIVE RESTRICTED REJECTED INACTIVE
+payment,wallet_controls,state,ACTIVE RESTRICTED CLOSED
+payment,wallet_transfers,state,REQUESTED POSTED
+professional-services,accounting_exports,state,READY ACCEPTED FAILED
+professional-services,ai_jobs,state,QUEUED SENT READY FAILED CANCELLED ACCEPTED EDITED REJECTED PURGED
+professional-services,appointments,state,OFFERED ACCEPTED IN_PROGRESS REPORT_SUBMITTED COMPLETED CANCELLED
+professional-services,approvals,state,PENDING APPROVED DECLINED STALE
+professional-services,assistants,state,INVITED ACTIVE DECLINED ENDED EXPIRED
+professional-services,auth_factors,state,PENDING ACTIVE REMOVED
+professional-services,batch_rows,state,VALID INVALID QUEUED UNALLOCATED ASSIGNED ACCEPTED DELIVERED COMPLETED ENDED CANCELLED
+professional-services,batches,state,DRAFT RUNNING FINISHED CANCELLED
+professional-services,bid_partners,state,INVITED ACCEPTED DECLINED REMOVED
+professional-services,bids,state,DRAFT SUBMITTED WITHDRAWN INADMISSIBLE REJECTED AWARDED
+professional-services,bookings,state,PROPOSED CONFIRMED IN_PROGRESS COMPLETED CANCELLED NO_SHOW
+professional-services,case_entries,state,OPEN DONE WAIVED REMOVED REPAIRED APPROVED SUPERSEDED
+professional-services,case_templates,state,DRAFT PUBLISHED RETIRED
+professional-services,cases,state,OPEN CLOSED
+professional-services,certificates,state,VALID SUPERSEDED REVOKED
+professional-services,certification_requests,state,REQUESTED IN_REVIEW CERTIFIED REJECTED CANCELLED
+professional-services,challenges,state,OPEN UPHELD REJECTED
+professional-services,charges,state,PROPOSED APPROVED COLLECTING UNKNOWN PAID PAID_EXTERNAL DECLINED FAILED CANCELLED REVERSED
+professional-services,clients,state,ACTIVE INACTIVE ARCHIVED
+professional-services,complaints,state,OPEN ANSWERED RESOLVED WITHDRAWN ESCALATED UPHELD DISMISSED
+professional-services,conversation_members,state,PENDING ACTIVE REVOKING REVOKED
+professional-services,conversations,state,OPEN CLOSED
+professional-services,courses,state,DRAFT PUBLISHED CLOSED CANCELLED
+professional-services,cpd_entries,state,CLAIMED VERIFIED REJECTED REVOKED
+professional-services,cpd_plans,state,ACTIVE ENDED
+professional-services,cpd_rules,state,ACTIVE RETIRED
+professional-services,credential_conflicts,state,OPEN UPHELD CLEARED
+professional-services,credential_proofs,state,UNDER_REVIEW VERIFIED REJECTED EXPIRED
+professional-services,credentials,state,DRAFT SUBMITTED UNDER_REVIEW VERIFIED REJECTED EXPIRED SUSPENDED REVOKED
+professional-services,credit_notes,state,DRAFT ISSUED CANCELLED
+professional-services,domain_accounts,status,PENDING_VERIFICATION ACTIVE SUSPENDED CLOSED
+professional-services,enrolments,state,WAITLISTED PAYMENT_DUE ENROLLED COMPLETED NOT_COMPLETED CANCELLED EXPIRED
+professional-services,escalations,state,OPEN ACKNOWLEDGED RESOLVED
+professional-services,evidence_items,state,REQUESTED PROVIDED ACCEPTED REJECTED UNAVAILABLE QUARANTINED
+professional-services,external_payments,state,RECORDED CONFIRMED REJECTED
+professional-services,firm_invitations,state,INVITED ACCEPTED DECLINED REVOKED EXPIRED
+professional-services,firms,state,UNVERIFIED UNDER_REVIEW VERIFIED REJECTED EXPIRED SUSPENDED CLOSED
+professional-services,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+professional-services,identity_checks,state,UNDER_REVIEW VERIFIED REJECTED EXPIRED
+professional-services,institution_clients,state,ACTIVE REVOKED
+professional-services,institutions,state,APPLIED APPROVED REJECTED SUSPENDED
+professional-services,invoices,state,DRAFT ISSUED PARTIALLY_PAID PAID VOID CREDITED
+professional-services,leads,state,NEW QUALIFIED PROPOSED WON LOST
+professional-services,leave_requests,state,REQUESTED APPROVED DECLINED CANCELLED
+professional-services,legal_holds,state,ACTIVE RELEASED
+professional-services,mandate_changes,state,PROPOSED ACCEPTED DECLINED WITHDRAWN
+professional-services,mandates,state,PENDING ACTIVE PAUSED COMPLETED TERMINATED EXPIRED CLOSED
+professional-services,mentorships,state,PROPOSED ACTIVE DECLINED ENDED
+professional-services,notices,state,PENDING ACCEPTED FAILED MUTED
+professional-services,offerings,state,DRAFT PUBLISHED PAUSED WITHDRAWN
+professional-services,owner_engagements,status,REQUESTED QUOTING APPOINTED IN_PROGRESS REPORT_SUBMITTED ACCEPTED DISPUTED CANCELLED
+professional-services,passport_components,state,PROPOSED ACCEPTED REJECTED WITHDRAWN REVOKED SUPERSEDED
+professional-services,payees,state,REGISTERED VERIFIED PAYOUT_READY
+professional-services,payouts,state,REQUESTED APPROVED REJECTED SUBMITTED UNKNOWN PAID FAILED
+professional-services,plans,state,CURRENT REPLACED
+professional-services,portfolio_exports,state,READY REVOKED
+professional-services,portfolio_items,state,REQUESTED PERMITTED REFUSED WITHDRAWN
+professional-services,portfolio_statements,state,OPEN APPROVED
+professional-services,portfolios,state,ACTIVE CLOSED
+professional-services,professional_profiles,state,UNVERIFIED PENDING VERIFIED REJECTED EXPIRED
+professional-services,professional_project_defects,state,REPORTED REPAIRED RETURNED RESOLVED
+professional-services,professional_supply_contracts,state,ACCEPTED PROPOSED RETURNED APPROVED WITHDRAWN
+professional-services,professional_supply_handovers,state,PROPOSED APPROVED RETURNED
+professional-services,professional_supply_observations,state,PENDING IN_PROGRESS DOCUMENTED REVIEW AUTHORITY_CHANGED UNAVAILABLE EXPIRED
+professional-services,protected_reports,state,RECEIVED UNDER_REVIEW CLOSED
+professional-services,quotes,state,DRAFT ISSUED ACCEPTED DECLINED WITHDRAWN EXPIRED SUPERSEDED
+professional-services,reports,state,DRAFT REVIEW FINAL SIGNED SUPERSEDED WITHDRAWN QUARANTINED
+professional-services,restrictions,state,ACTIVE LIFTED
+professional-services,reviews,state,PUBLISHED HIDDEN WITHDRAWN
+professional-services,room_questions,state,OPEN ANSWERED
+professional-services,service_requests,state,OPEN QUOTED ACCEPTED DECLINED REFERRED WITHDRAWN EXPIRED
+professional-services,standing_agreements,state,PROPOSED ACTIVE DECLINED ENDED
+professional-services,subscription_bills,state,DUE COLLECTING PAID FAILED VOID REVERSED
+professional-services,subscriptions,state,TRIAL PENDING ACTIVE PAST_DUE CANCELLED EXPIRED
+professional-services,tasks,state,OPEN IN_PROGRESS DONE CANCELLED
+professional-services,tenders,state,DRAFT OPEN EVALUATION PRICED AWARDED CANCELLED
+professional-services,webhook_deliveries,state,PENDING DELIVERED DEAD CANCELLED
+professional-services,webhooks,state,UNVERIFIED ACTIVE REVOKED
+professional-services,work_entries,state,DRAFT SUBMITTED APPROVED REJECTED LOCKED CORRECTED DELETED
+professional-services,workspace_memberships,state,ACTIVE SUSPENDED REVOKED LEFT
+professional-services,workspaces,state,ACTIVE CLOSED
+property-manager,account_closures,state,CLOSURE_PENDING CLOSED BLOCKED CANCELLED
+property-manager,account_profiles,onboarding_state,REGISTERED CONTACT_VERIFIED PROFILE_DRAFT VERIFICATION_PENDING VERIFIED
+property-manager,admin_case_requests,state,PENDING DELIVERED FAILED
+property-manager,agreement_amendments,state,DRAFT QUOTED ACCEPTED_BY_PARTIES PENDING_SOURCE EFFECTIVE REJECTED EXPIRED CANCELLED
+property-manager,appointment_requests,state,REQUESTED PENDING_SIGNATURE PENDING_AUTHORITY ACTIVE DECLINED EXPIRED CANCELLED REQUOTE_REQUIRED SUSPENDED REVOKED TERMINATED
+property-manager,capacity_reservations,state,HELD CONFIRMED RELEASED EXPIRED
+property-manager,communication_contexts,state,PENDING_EXTERNAL ACTIVE CLOSED
+property-manager,delegated_commands,state,RECEIVED SENT COMMITTED DENIED CONFLICT UNKNOWN_PENDING_READBACK
+property-manager,domain_accounts,status,PENDING_VERIFICATION ACTIVE SUSPENDED RESTRICTED CLOSURE_PENDING CLOSED
+property-manager,fee_beneficiaries,state,REGISTERED VERIFIED PAYOUT_READY
+property-manager,fee_obligations,state,DRAFT AWAITING_APPROVAL DUE OVERDUE COLLECTION_PENDING PENDING_READBACK VERIFIED SETTLED FAILED DISPUTED REVERSED REFUNDED CANCELLED
+property-manager,fee_payouts,state,PENDING_APPROVAL APPROVED INITIATED PENDING_READBACK PAID FAILED REJECTED REVERSED
+property-manager,fee_quotes,state,LOCKED ACCEPTED EXPIRED CANCELLED
+property-manager,field_tasks,state,PLANNED ASSIGNED IN_PROGRESS EVIDENCE_SUBMITTED REVIEW COMPLETED REWORK CANCELLED BLOCKED
+property-manager,handover_cases,state,OPEN COMPLETED CANCELLED
+property-manager,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+property-manager,insurance_incidents,state,REPORTED EVIDENCE_SUBMITTED CLAIM_LODGED_EXTERNALLY CLOSED
+property-manager,key_references,state,IN_CUSTODY RETURNED LOST COMPROMISED
+property-manager,management_agreements,state,PENDING_SIGNATURES SIGNED ACTIVE SUSPENDED TERMINATED EXPIRED
+property-manager,manager_complaints,state,OPEN UPHELD DISMISSED APPEALED APPEAL_UPHELD APPEAL_OVERTURNED
+property-manager,manager_firms,state,DRAFT KYB_PENDING ACTIVE SUSPENDED CLOSED
+property-manager,manager_profiles,state,DRAFT REVIEW PUBLISHED PAUSED RESTRICTED
+property-manager,manager_ratings,state,PUBLISHED HIDDEN
+property-manager,manager_reports,state,DRAFT SUBMITTED ACKNOWLEDGED ESCALATED WITHDRAWN
+property-manager,manager_supply_dispatch,state,PENDING ACCEPTED REJECTED BLOCKED
+property-manager,mandates,state,OFFERED ACTIVE DECLINED SUSPENDED REVOKED EXPIRED
+property-manager,notification_requests,state,QUEUED SENT DELIVERED SUPPRESSED FAILED
+property-manager,otp_challenges,delivery_state,PENDING ACCEPTED PENDING_CHANNEL FAILED
+property-manager,owner_mandates,owner_status,PROPOSED ACCEPTED ACTIVE SUSPENDED EXPIRING REVOKED EXPIRED TERMINATED
+property-manager,package_versions,state,DRAFT PUBLISHED RETIRED
+property-manager,price_book_versions,state,DRAFT PUBLISHED RETIRED
+property-manager,price_books,state,DRAFT PUBLISHED RETIRED
+property-manager,privacy_requests,document_state,PENDING UPLOADED READY FAILED
+property-manager,privacy_requests,state,RECEIVED IN_REVIEW FULFILLED REJECTED BLOCKED_LEGAL_HOLD BLOCKED_OBLIGATIONS
+property-manager,reconciliation_tasks,state,OPEN RESOLVED DISCARDED
+property-manager,report_documents,state,PENDING UPLOADED READY FAILED
+property-manager,service_packages,state,DRAFT PUBLISHED RETIRED
+property-manager,source_approval_refs,state,REQUESTED PENDING APPROVED REJECTED EXPIRED UNKNOWN_PENDING_READBACK WITHDRAWN
+property-manager,staff_invitations,state,PENDING ACCEPTED REVOKED EXPIRED
+property-manager,staff_memberships,state,ACTIVE SUSPENDED REVOKED
+property-manager,staff_scope_grants,state,ACTIVE REVOKED
+property-manager,staff_shifts,state,SCHEDULED CANCELLED
+property-manager,verification_refs,status,DRAFT SUBMITTED PROCESSING MANUAL_REVIEW VERIFIED REJECTED EXPIRED
+property-operations (company),access_devices,state,REGISTERED OFFLINE ACTIVE RETIRED
+property-operations (company),access_events,state,PENDING UNKNOWN CONFIRMED FAILED MANUALLY_RESOLVED
+property-operations (company),access_grant_references,state,PENDING UNKNOWN CONFIRMED FAILED
+property-operations (company),access_grants,state,REQUESTED ACTIVE REVOKED EXPIRED
+property-operations (company),action_cards,state,PROPOSED ACCEPTED DISMISSED EXPIRED EXECUTED
+property-operations (company),add_ons,state,DRAFT ACTIVE SUSPENDED ARCHIVED
+property-operations (company),agreements,state,DRAFT ISSUED SIGNED SUPERSEDED VOIDED
+property-operations (company),ai_knowledge_entries,state,ACTIVE RETIRED
+property-operations (company),ai_suggestions,state,PROPOSED ACCEPTED REJECTED ESCALATED EXPIRED
+property-operations (company),api_credentials,state,ACTIVE ROTATING REVOKED EXPIRED
+property-operations (company),approval_requests,state,DRAFT PENDING APPROVED REJECTED EXPIRED CANCELLED
+property-operations (company),automation_rules,state,DRAFT ENABLED DISABLED
+property-operations (company),booking_pace_snapshots,state,COMPARABLE NO_EARLIER_OBSERVATION
+property-operations (company),branch_incidents,state,OPEN MITIGATING RESOLVED CLOSED
+property-operations (company),branches,status,ACTIVE SUSPENDED ARCHIVED
+property-operations (company),brand_profiles,state,ACTIVE
+property-operations (company),budgets,state,DRAFT ACTIVE SUPERSEDED CLOSED
+property-operations (company),bulk_rate_commands,state,PREVIEW QUEUED RUNNING APPLIED ROLLED_BACK EXPIRED QUARANTINED
+property-operations (company),business_accounts,status,INVITED ACTIVE RESTRICTED DISABLED CLOSED
+property-operations (company),business_mfa_methods,status,PENDING ACTIVE REMOVED
+property-operations (company),business_project_authorizations,state,PENDING APPROVED REVOKED
+property-operations (company),business_supply_rfqs,state,PROPOSED APPROVED PUBLISHED CANCELLED
+property-operations (company),campaigns,state,DRAFT APPROVED SCHEDULED RUNNING PAUSED COMPLETED CANCELLED
+property-operations (company),cash_drawers,state,ACTIVE SUSPENDED
+property-operations (company),cashier_shifts,state,OPEN CLOSED RECONCILIATION_REQUIRED
+property-operations (company),channel_capabilities,status,UNSUPPORTED AVAILABLE_UNCONFIGURED CONFIGURATION_PENDING CERTIFICATION_PENDING CERTIFIED DEGRADED SUSPENDED DISABLED
+property-operations (company),channel_conflicts,state,OPEN RETRY RESOLVED REJECTED
+property-operations (company),channel_connections,state,DISCONNECTED AUTHORIZING CONNECTED DEGRADED SUSPENDED
+property-operations (company),channel_event_receipts,state,RECEIVED DUPLICATE QUARANTINED ACCEPTED
+property-operations (company),channel_product_mappings,state,PREVIEW CONFIRMED REJECTED
+property-operations (company),channel_property_mappings,state,PREVIEW CONFIRMED REJECTED
+property-operations (company),channel_providers,status,AVAILABLE_UNCONFIGURED CERTIFICATION_PENDING CERTIFIED SUSPENDED DISABLED
+property-operations (company),channel_rate_mappings,state,PREVIEW CONFIRMED REJECTED
+property-operations (company),channel_reservation_refs,state,DEPENDENCY_BLOCKED QUARANTINED CANONICALLY_ACCEPTED
+property-operations (company),channel_settlement_expectations,state,EXPECTED MATCHED MISMATCH LATE RESOLVED CANCELLED
+property-operations (company),channel_sync_jobs,state,QUEUED RUNNING SUCCEEDED RETRY QUARANTINED FAILED_FINAL
+property-operations (company),closing_milestones,state,PENDING REJECTED EVIDENCED CONFIRMED WAIVED
+property-operations (company),closure_cases,state,DRAFT OBLIGATIONS_REVIEW APPROVED RETENTION CLOSED CANCELLED
+property-operations (company),commercial_deals,state,LEAD LOI NEGOTIATION APPROVED SIGNED ACTIVE CLOSED LOST
+property-operations (company),commercial_lois,state,DRAFT ISSUED COUNTERSIGNED SUPERSEDED WITHDRAWN EXPIRED
+property-operations (company),commercial_terms,state,PROPOSED APPROVED REJECTED SUPERSEDED
+property-operations (company),communication_contexts,state,PENDING_AUTHORITY ACTIVE REVOKED CLOSED
+property-operations (company),consents,state,GRANTED WITHDRAWN
+property-operations (company),construction_milestones,state,PLANNED DELAYED IN_PROGRESS CERTIFICATION_PENDING CERTIFIED
+property-operations (company),content_suggestions,state,SUGGESTED ACCEPTED REJECTED PUBLISHED EXPIRED
+property-operations (company),corporate_customer_contracts,state,ACTIVE SUSPENDED EXPIRED
+property-operations (company),corporate_customer_profiles,state,ACTIVE SUSPENDED ARCHIVED
+property-operations (company),corporate_property_scopes,state,ACTIVE REVOKED
+property-operations (company),cost_centres,state,ACTIVE RETIRED
+property-operations (company),customer_accounts_projection,state,ACTIVE RESTRICTED REVOKED
+property-operations (company),data_retention_jobs,state,QUEUED RUNNING BLOCKED COMPLETED FAILED
+property-operations (company),data_room_grants,state,ACTIVE REVOKED EXPIRED
+property-operations (company),data_rooms,state,OPEN LOCKED ARCHIVED
+property-operations (company),delegated_command_receipts,state,COMMITTED DENIED CONFLICT
+property-operations (company),departments,status,ACTIVE ARCHIVED
+property-operations (company),deposit_obligations,state,REQUESTED COLLECTION_PENDING HELD DISPUTED RELEASE_REQUESTED RELEASED CANCELLED
+property-operations (company),development_allocations,state,HELD AVAILABLE RESERVED ALLOCATED CONTRACTED HANDED_OVER RELEASED CANCELLED
+property-operations (company),device_health_snapshots,state,RECORDED ACKNOWLEDGED RESOLVED
+property-operations (company),disputes,state,OPEN EVIDENCE_COLLECTION SUBMITTED DECIDED RESOLVED WITHDRAWN
+property-operations (company),due_diligence_items,state,OPEN IN_REVIEW SATISFIED FAILED WAIVED
+property-operations (company),expense_requests,state,DRAFT APPROVED OBLIGATION_CREATED EXPIRED CANCELLED
+property-operations (company),experiments,state,DRAFT RUNNING ABORTED COMPLETED
+property-operations (company),finance_offer_refs,state,REQUESTED CONSENTED SUBMITTED APPROVED DECLINED WITHDRAWN
+property-operations (company),financial_exception_cases,state,OPEN INVESTIGATING RESOLVED WRITTEN_OFF
+property-operations (company),financial_obligations,state,DRAFT APPROVED PAYMENT_REQUESTED UNKNOWN_PENDING_READBACK SETTLED CANCELLED DISPUTED
+property-operations (company),financial_profiles,state,ACTIVE
+property-operations (company),financing_consents,state,GRANTED REVOKED EXPIRED
+property-operations (company),fiscal_periods,state,OPEN CLOSING CLOSED
+property-operations (company),folio_fiscal_reviews,state,ITEMIZED LEGACY_AGGREGATE_REVIEW_REQUIRED OPERATOR_REVIEWED
+property-operations (company),folios,state,OPEN SETTLEMENT_PENDING SETTLED CLOSED DISPUTED
+property-operations (company),forecast_runs,status,BASELINE_READY INSUFFICIENT_DATA
+property-operations (company),fx_rate_refs,state,RECORDED ACTIVE RETRACTED STALE SUPERSEDED
+property-operations (company),guest_company_associations,state,ACTIVE REVOKED
+property-operations (company),guest_identity_links,state,ACTIVE REVOKED
+property-operations (company),guest_merges,state,PREVIEWED MERGED REVERSED CANCELLED
+property-operations (company),guest_notification_jobs,delivery_status,NOT_SENT ACCEPTED_BY_NOTIFICATION_SERVICE PROVIDER_SUPPRESSED
+property-operations (company),guest_notification_jobs,state,PENDING RUNNING RETRY ACCEPTED SUPPRESSED CANCELLED EXPIRED FAILED BLOCKED
+property-operations (company),guest_notification_suppressions,state,ACTIVE LIFTED
+property-operations (company),guest_notification_templates,state,ACTIVE RETIRED
+property-operations (company),guest_profiles,state,ACTIVE RESTRICTED ARCHIVED ANONYMISED MERGED
+property-operations (company),guest_property_scopes,state,ACTIVE REVOKED
+property-operations (company),guest_requests,state,OPEN ACKNOWLEDGED RESOLVED CANCELLED
+property-operations (company),guest_segment_memberships,state,MEMBER EXITED
+property-operations (company),guest_segments,state,ACTIVE RETIRED
+property-operations (company),hospitality_access_jobs,delivery_state,READY RUNNING RETRY WAITING_MANUAL DEPENDENCY_BLOCKED COMPLETE CANCELLED QUARANTINED
+property-operations (company),hospitality_access_observations,state,PENDING UNKNOWN CONFIRMED FAILED
+property-operations (company),hospitality_arrival_cursors,state,READY QUARANTINED
+property-operations (company),hospitality_arrival_runs,state,MARKED_NO_SHOW REVIEW_REQUIRED AUTHORITY_REVOKED BUDGET_EXHAUSTED SOURCE_REVIEW_REQUIRED
+property-operations (company),hospitality_business_days,state,OPEN CLOSED
+property-operations (company),hospitality_day_automation_cursors,state,READY QUARANTINED
+property-operations (company),hospitality_day_automation_runs,state,AUDITED BLOCKED CLOSED AUTHORITY_REVOKED POLICY_STALE SOURCE_REVIEW_REQUIRED
+property-operations (company),hospitality_operation_exceptions,state,OPEN RESOLVED
+property-operations (company),hospitality_room_cursors,state,READY QUARANTINED
+property-operations (company),housekeeping_checklists,state,DRAFT ACTIVE RETIRED
+property-operations (company),housekeeping_tasks,state,PLANNED ASSIGNED REWORK IN_PROGRESS INSPECTION DONE CANCELLED
+property-operations (company),idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+property-operations (company),inbox_message_receipts,read_state,UNREAD READ UNAVAILABLE
+property-operations (company),inbox_sla_policies,state,ACTIVE
+property-operations (company),inbox_threads,read_state,UNREAD READ UNAVAILABLE
+property-operations (company),inbox_threads,state,OPEN PENDING_GUEST RESOLVED CLOSED
+property-operations (company),incident_cases,state,OPEN INVESTIGATING RESOLVED ESCALATED CLOSED
+property-operations (company),insurance_claim_refs,state,DRAFT SUBMITTED UNDER_REVIEW SETTLED REJECTED WITHDRAWN
+property-operations (company),insurance_compliance_checks,state,PENDING NON_COMPLIANT REMEDIATED WAIVED COMPLIANT
+property-operations (company),insurance_policy_refs,state,ACTIVE EXPIRING CANCELLED EXPIRED
+property-operations (company),integration_clients,state,DRAFT SUSPENDED ACTIVE REVOKED
+property-operations (company),inventory_allotments,state,ACTIVE RELEASED EXPIRED
+property-operations (company),inventory_holds,state,ACTIVE CANCELLED EXPIRED HANDED_OFF
+property-operations (company),inventory_import_jobs,recovery_state,NONE RUNNING APPLIED PARTIAL
+property-operations (company),inventory_import_jobs,status,QUEUED VALIDATING PREVIEW_READY RUNNING PAUSED COMPLETED COMPLETED_WITH_ERRORS FAILED CANCELLED
+property-operations (company),inventory_import_records,recovery_status,PENDING RESTORED ARCHIVED RECONCILE
+property-operations (company),inventory_import_records,status,PENDING VALID INVALID APPLIED SKIPPED QUARANTINED
+property-operations (company),inventory_nodes,state,DRAFT ACTIVE INACTIVE ARCHIVED RETIRED
+property-operations (company),inventory_pools,state,DRAFT ACTIVE SUSPENDED RETIRED
+property-operations (company),land_allocations,state,PROVISIONAL CONFIRMED PERFECTED DISPUTED REVOKED RELEASED
+property-operations (company),land_terms,state,PROPOSED APPROVED REJECTED SUPERSEDED
+property-operations (company),land_transactions,state,DRAFT DUE_DILIGENCE APPROVED COMPLETED CANCELLED
+property-operations (company),lead_sources,state,ACTIVE RETIRED
+property-operations (company),leads,state,NEW ASSIGNED CONTACTED QUALIFIED NURTURING CONVERTED LOST DISQUALIFIED MERGED
+property-operations (company),legal_holds,state,ACTIVE RELEASED
+property-operations (company),linen_stock_refs,state,ACTIVE RETIRED
+property-operations (company),listing_publication,delivery_state,PENDING CONFIRMED UNKNOWN CONFLICT QUARANTINED
+property-operations (company),listing_publication,desired_state,PUBLISHED PAUSED WITHDRAWN
+property-operations (company),listings,state,DRAFT REVIEW APPROVED PUBLISHED PAUSED WITHDRAWN ARCHIVED
+property-operations (company),lost_found_items,state,FOUND STORED CLAIMED RETURNED DISPOSED
+property-operations (company),loyalty_accounts,state,ACTIVE SUSPENDED REVIEW_REQUIRED CLOSED
+property-operations (company),loyalty_entitlements,state,AVAILABLE CONSUMED EXPIRED REVOKED
+property-operations (company),loyalty_programs,state,ACTIVE SUSPENDED RETIRED
+property-operations (company),loyalty_rewards,state,ACTIVE RETIRED
+property-operations (company),loyalty_rules,state,ACTIVE RETIRED
+property-operations (company),maintenance_requests,state,OPEN TRIAGED WORK_ORDER_CREATED CLOSED REJECTED
+property-operations (company),manager_agreement_links,bound_state,PROPOSED ACTIVE EXPIRING SUSPENDED REVOKED TERMINATED EXPIRED
+property-operations (company),manager_agreement_tasks,state,OPEN DONE
+property-operations (company),manager_approval_requests,state,PENDING APPROVED REJECTED EXPIRED USED WITHDRAWN
+property-operations (company),manager_assignment_refs,state,PROPOSED ACTIVE EXPIRING SUSPENDED REVOKED TERMINATED EXPIRED
+property-operations (company),manager_fee_payments,state,CHECKOUT_PENDING COLLECTED ALLOCATED RELEASED FAILED REVIEW_REQUIRED
+property-operations (company),manager_performance_refs,state,DRAFT PUBLISHED ACKNOWLEDGED DISPUTED
+property-operations (company),market_benchmarks,state,RECORDED ACTIVE RETRACTED STALE
+property-operations (company),messaging_connections,state,DISCONNECTED AUTHORIZING CONNECTED DEGRADED SUSPENDED
+property-operations (company),migration_jobs,status,PREVIEW_READY RUNNING PAUSED COMPLETED COMPLETED_WITH_ERRORS CANCELLED ROLLED_BACK
+property-operations (company),migration_records,status,VALID INVALID DUPLICATE ACCEPTED REJECTED ROLLED_BACK ROLLBACK_BLOCKED
+property-operations (company),move_out_cases,state,SCHEDULED INSPECTED DISPUTED SETTLEMENT_PROPOSED SETTLED CLOSED CANCELLED
+property-operations (company),night_audits,state,READY EXCEPTIONS
+property-operations (company),notices,state,DRAFT SERVED ACKNOWLEDGED DISPUTED WITHDRAWN EFFECTIVE
+property-operations (company),offline_operation_receipts,state,APPLIED RECONCILIATION_REQUIRED
+property-operations (company),organisation_capacities,status,DECLARED PENDING ACTIVE RESTRICTED SUSPENDED EXPIRED
+property-operations (company),organisation_change_cases,state,DRAFT SUBMITTED VERIFIED APPROVED APPLIED REJECTED WITHDRAWN
+property-operations (company),organisations,state,DRAFT KYB_PENDING ACTIVE RESTRICTED SUSPENDED CLOSURE_PENDING CLOSED
+property-operations (company),packages,state,DRAFT ACTIVE SUSPENDED ARCHIVED
+property-operations (company),partner_webhook_deliveries,status,PENDING IN_FLIGHT DELIVERED RETRY QUARANTINED CANCELLED
+property-operations (company),partner_webhook_health,status,HEALTHY DEGRADED FAILING
+property-operations (company),partner_webhook_replays,prior_status,DELIVERED QUARANTINED
+property-operations (company),payout_change_requests,state,COOLING_OFF EFFECTIVE BLOCKED CANCELLED
+property-operations (company),payout_destination_refs,state,PENDING_VERIFICATION ACTIVE REJECTED REVOKED
+property-operations (company),preventive_schedules,state,ACTIVE PAUSED RETIRED
+property-operations (company),pricing_recommendations,state,DRAFT PENDING_APPROVAL APPROVED APPLIED OVERRIDDEN EXPIRED ROLLED_BACK REJECTED
+property-operations (company),privacy_requests,state,RECEIVED APPROVED COMPLETED REJECTED BLOCKED_BY_LEGAL_HOLD CANCELLED
+property-operations (company),professional_appointments,state,REQUESTED ACCEPTED IN_PROGRESS REPORT_SUBMITTED COMPLETED CANCELLED
+property-operations (company),professional_findings,state,RECORDED ACCEPTED LINKED_TO_CONDITION RESOLVED DISPUTED REJECTED
+property-operations (company),progress_certifications,state,SUBMITTED PROFESSIONAL_REVIEW CERTIFIED REJECTED WITHDRAWN
+property-operations (company),project_variations,state,PROPOSED COSTED APPROVED IMPLEMENTED REJECTED WITHDRAWN
+property-operations (company),promotions,state,DRAFT ACTIVE SUSPENDED ARCHIVED
+property-operations (company),property_service_catalogue,state,DRAFT SUSPENDED ACTIVE RETIRED
+property-operations (company),protection_case_refs,state,REQUESTED OPEN RESOLVED REJECTED WITHDRAWN
+property-operations (company),provider_assignment_refs,state,REQUESTED ACCEPTED ON_SITE COMPLETED DECLINED CANCELLED
+property-operations (company),quality_issues,state,OPEN TASKED MONITORING CLOSED
+property-operations (company),quick_reply_templates,state,ACTIVE RETIRED
+property-operations (company),rate_plans,state,DRAFT ACTIVE SUSPENDED ARCHIVED
+property-operations (company),rate_restrictions,state,ACTIVE REVOKED
+property-operations (company),regions,status,ACTIVE ARCHIVED
+property-operations (company),renewal_cases,state,OPEN OFFERED ACCEPTED DECLINED COMPLETED CANCELLED LAPSED
+property-operations (company),rent_obligations,state,SCHEDULED DUE OVERDUE LINKED SETTLED WAIVED CANCELLED
+property-operations (company),rental_applications,state,SUBMITTED SCREENING APPROVED REJECTED WITHDRAWN CONVERTED
+property-operations (company),rental_offers,state,DRAFT ISSUED ACCEPTED DECLINED WITHDRAWN EXPIRED CONVERTED
+property-operations (company),report_jobs,state,QUEUED RUNNING SUCCEEDED FAILED
+property-operations (company),reservation_cancellation_obligations,financial_state,KNOWN_PLATFORM_REFERENCE READBACK_REQUIRED EXTERNAL_COLLECTION_UNKNOWN
+property-operations (company),reservation_conflicts,state,OPEN RETRY RESOLVED REJECTED
+property-operations (company),reservation_financial_groups,state,PENDING UNKNOWN VERIFIED APPROVED_GUARANTEE FAILED EXPIRED DISPUTED
+property-operations (company),reservation_financial_requests,state,QUEUED RUNNING RETRY PENDING SUCCEEDED DEPENDENCY_BLOCKED QUARANTINED
+property-operations (company),reservation_groups,state,ACTIVE CANCELLED COMPLETED
+property-operations (company),reservation_overbooking_policies,state,ACTIVE SUSPENDED
+property-operations (company),reservation_policies,state,ACTIVE SUSPENDED
+property-operations (company),reservation_risk_projection,status,CLEAR REVIEW RESTRICTED
+property-operations (company),reservation_rooms,state,ACTIVE CANCELLED SUPERSEDED COMPLETED
+property-operations (company),reservations,allocation_state,ACTIVE SPLIT_SOURCE MERGED_SOURCE
+property-operations (company),reservations,financial_state,UNVERIFIED PENDING UNKNOWN FAILED EXPIRED VERIFIED APPROVED_GUARANTEE DISPUTED
+property-operations (company),reservations,risk_status,UNREVIEWED CLEAR REVIEW RESTRICTED
+property-operations (company),reservations,state,INQUIRY HOLD PENDING_PAYMENT PENDING_APPROVAL CONFIRMED CHECKED_IN CHECKED_OUT COMPLETED CANCELLED NO_SHOW REJECTED EXPIRED DISPUTED
+property-operations (company),revenue_split_rules,state,DRAFT ACTIVE SUPERSEDED RETIRED
+property-operations (company),review_action_tasks,state,OPEN ASSIGNED IN_PROGRESS RESOLVED VERIFIED CANCELLED
+property-operations (company),review_disputes,state,DRAFT SUBMITTED UNDER_REVIEW UPHELD REJECTED APPEALED WITHDRAWN
+property-operations (company),review_refs,moderation_status,PUBLISHED PENDING_MODERATION HIDDEN_BY_PROVIDER REMOVED_BY_PROVIDER
+property-operations (company),review_refs,response_state,NONE DRAFT PENDING_APPROVAL APPROVED SUBMITTING PUBLISHED UNKNOWN_PENDING_READBACK FAILED RETRACT_REQUESTED RETRACTED CANCELLED
+property-operations (company),review_refs,state,ACTIVE TOMBSTONED
+property-operations (company),review_refs,verification_status,VERIFIED_STAY UNVERIFIED LEGACY_REFERENCE
+property-operations (company),review_responses,state,DRAFT PENDING_APPROVAL APPROVED SUBMITTING PUBLISHED UNKNOWN_PENDING_READBACK FAILED RETRACT_REQUESTED RETRACTED CANCELLED
+property-operations (company),review_topic_signals,state,MACHINE CONFIRMED CORRECTED REJECTED
+property-operations (company),risk_cases,state,OPEN UNDER_REVIEW RESTRICTION_PROPOSED RESTRICTED APPEALED CLEARED CLOSED
+property-operations (company),risk_signals,state,OBSERVED LINKED DISMISSED EXPIRED
+property-operations (company),rms_advanced_recommendations,state,DRAFT PENDING_APPROVAL APPROVED APPLIED REJECTED EXPIRED ACKNOWLEDGED
+property-operations (company),rms_automation_activations,state,ACTIVE PAUSED REVOKED EXPIRED
+property-operations (company),rms_automation_jobs,state,QUEUED RUNNING RETRY SUCCEEDED BLOCKED QUARANTINED CANCELLED
+property-operations (company),rms_monitoring_findings,state,OPEN RESOLVED
+property-operations (company),rms_outcome_measurements,status,MEASURED PENDING_STAY_DATES INSUFFICIENT_DATA
+property-operations (company),rms_policies,state,ACTIVE PAUSED
+property-operations (company),room_assignments,state,ASSIGNED OCCUPIED RELEASED
+property-operations (company),room_reconciliation_reports,state,CONSISTENT DERIVED_OCCUPANCY DERIVED_DEPARTURE ASSIGNMENTS_RELEASED REVIEW_REQUIRED OPERATOR_OBSERVATION SOURCE_REVIEW_REQUIRED
+property-operations (company),room_status_current,state,VACANT_CLEAN VACANT_DIRTY INSPECTED OCCUPIED BLOCKED OUT_OF_ORDER
+property-operations (company),rooming_lists,state,ACTIVE REVOKED
+property-operations (company),sale_allocations,state,HELD CONVERTED RELEASED EXPIRED
+property-operations (company),sale_offers,state,SUBMITTED COUNTERED ACCEPTED REJECTED WITHDRAWN
+property-operations (company),sale_transactions,state,LISTED UNDER_OFFER APPROVED CONTRACTED COMPLETED WITHDRAWN FALLEN_THROUGH
+property-operations (company),scheduled_replies,state,DRAFT SCHEDULED DISPATCHING SENT UNKNOWN_PENDING_READBACK FAILED CANCELLED BLOCKED
+property-operations (company),segments,state,ACTIVE RETIRED
+property-operations (company),sellable_products,state,DRAFT ACTIVE SUSPENDED RETIRED
+property-operations (company),service_charge_budgets,state,DRAFT APPROVED RECONCILED CLOSED CANCELLED
+property-operations (company),service_contract_refs,state,ACTIVE EXPIRING TERMINATED EXPIRED
+property-operations (company),service_recovery_cases,state,OPEN ASSIGNED INVESTIGATING REMEDY_PROPOSED PENDING_APPROVAL APPROVED EXECUTION_PENDING RESOLVED CLOSED REJECTED ESCALATED CANCELLED
+property-operations (company),service_recovery_compensation_refs,state,PENDING_EXECUTION EXECUTED PENDING_EXTERNAL_CONTRACT DECLINED CANCELLED
+property-operations (company),shortlet_settings,state,DRAFT ACTIVE SUPERSEDED DISCARDED
+property-operations (company),snag_items,state,OPEN ASSIGNED FIXED VERIFIED REJECTED
+property-operations (company),staff_handovers,status,PENDING ACKNOWLEDGED COMPLETED CANCELLED
+property-operations (company),staff_invitations,status,PENDING ACCEPTED REVOKED EXPIRED
+property-operations (company),staff_memberships,status,INVITED ACTIVE SUSPENDED HANDOVER_PENDING TERMINATED
+property-operations (company),stay_early_departures,financial_state,NO_CREDIT FOLIO_CREDIT_ONLY REFUND_PENDING_EXTERNAL READBACK_REQUIRED EXTERNAL_COLLECTION_UNKNOWN
+property-operations (company),stay_records,state,ACTIVE DEPARTED
+property-operations (company),storefront_collections,marketplace_state,NOT_PROJECTED PROJECTION_PUBLISHED ACKNOWLEDGED READBACK_UNAVAILABLE READBACK_MISMATCH
+property-operations (company),storefront_collections,state,DRAFT PUBLISHED PAUSED WITHDRAWN
+property-operations (company),support_cases,state,OPEN ASSIGNED IN_PROGRESS PENDING_EXTERNAL RESOLVED CLOSED CANCELLED
+property-operations (company),teams,status,ACTIVE ARCHIVED
+property-operations (company),tenancies,state,DRAFT PENDING_SIGNATURE ACTIVE NOTICE_GIVEN ENDED TERMINATED CANCELLED
+property-operations (company),upsell_acceptances,state,ACCEPTED_PENDING_FOLIO FOLIO_POSTED CANCELLED
+property-operations (company),upsell_offers,state,DRAFT ACTIVE PAUSED RETIRED
+property-operations (company),utility_accounts,state,ACTIVE TRANSFER_PENDING TRANSFERRED CLOSED
+property-operations (company),vendor_quote_refs,state,REQUESTED RECEIVED ACCEPTED REJECTED WITHDRAWN
+property-operations (company),viewings,state,REQUESTED CONFIRMED CANCELLED ATTENDED NO_SHOW COMPLETED
+property-operations (company),waitlist_automation_runs,state,OFFERED NO_ELIGIBLE_CANDIDATE POLICY_INACTIVE AUTHORITY_REVOKED PROPERTY_INELIGIBLE
+property-operations (company),waitlist_entries,state,WAITING OFFERED ACCEPTED REJECTED CANCELLED EXPIRED
+property-operations (company),waitlist_offers,state,OFFERED ACCEPTED REJECTED EXPIRED
+property-operations (company),warranties,state,ACTIVE CLAIMED VOIDED EXPIRED
+property-operations (company),warranty_cases,state,OPEN ACCEPTED IN_REPAIR RESOLVED REJECTED
+property-operations (company),webhook_subscriptions,state,PENDING_VERIFICATION ACTIVE PAUSED REVOKED
+property-operations (company),work_orders,state,DRAFT QUOTE_REQUESTED QUOTED APPROVED ASSIGNED REWORK IN_PROGRESS COMPLETED VERIFIED CANCELLED
+property-operations (owner),access_devices,status,ACTIVE RETIRED
+property-operations (owner),access_grants,status,REQUESTED APPROVED ISSUED ACTIVE EXPIRED REVOKED COMPROMISED
+property-operations (owner),agreement_templates,status,ACTIVE RETIRED
+property-operations (owner),agreements,status,DRAFT REVIEW SIGNING FULLY_SIGNED EFFECTIVE CANCELLED
+property-operations (owner),application_evidence_grants,status,REQUESTED GRANTED EXPIRED REVOKED
+property-operations (owner),application_participants,employment_status,EMPLOYED SELF_EMPLOYED STUDENT RETIRED UNEMPLOYED OTHER
+property-operations (owner),assistance_authorizations,status,ACTIVE REVOKED EXPIRED
+property-operations (owner),auth_challenges,delivery_status,NOT_REQUIRED PENDING ACCEPTED FAILED UNKNOWN
+property-operations (owner),authority_documents,media_status,PENDING READY REJECTED DELETED
+property-operations (owner),availability_calendar,status,AVAILABLE BLOCKED HOLD BOOKED
+property-operations (owner),availability_state,status,AVAILABLE RESERVED APPLICATION_UNDER_REVIEW OFFER_ACCEPTED OCCUPIED TEMP_UNAVAILABLE OFF_MARKET SOLD WITHDRAWN
+property-operations (owner),closing_milestones,status,PENDING AWAITING_CONFIRMATION SATISFIED WAIVED FAILED
+property-operations (owner),commercial_lois,status,SUBMITTED COUNTERED ACCEPTED DECLINED WITHDRAWN EXPIRED CONVERTED
+property-operations (owner),customer_notifications,status,PENDING ACCEPTED SUPPRESSED BLOCKED FAILED
+property-operations (owner),damage_claims,status,OPEN GUEST_ACCEPTED DISPUTED RESPONSE_OVERDUE RESOLVED WITHDRAWN SETTLED
+property-operations (owner),data_rooms,status,OPEN CLOSED
+property-operations (owner),data_subject_requests,status,SUBMITTED VERIFIED_REQUESTER PROCESSING PARTIALLY_FULFILLED FULFILLED DENIED_WITH_REASON CLOSED
+property-operations (owner),delegated_command_receipts,state,COMMITTED DENIED CONFLICT
+property-operations (owner),deposit_obligations,status,REQUIRED FUNDED HELD RELEASE_PENDING DEDUCTION_PROPOSED PARTIAL_RELEASED RELEASED DISPUTED
+property-operations (owner),domain_disputes,status,OPEN UNDER_REVIEW AWAITING_INFORMATION RESOLVED REJECTED WITHDRAWN
+property-operations (owner),due_diligence_items,status,OPEN IN_PROGRESS ISSUE_FOUND RESOLVED WAIVED
+property-operations (owner),finance_offers,status,OFFERED ACCEPTED DECLINED WITHDRAWN EXPIRED
+property-operations (owner),freshness_checks,status,PENDING REMINDED CONFIRMED MISSED CANCELLED
+property-operations (owner),idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+property-operations (owner),inquiries,status,NEW ACKNOWLEDGED QUALIFIED VIEWING APPLICATION OFFER BOOKING CLOSED_WON CLOSED_LOST
+property-operations (owner),insurance_claims,status,SUBMITTED UNDER_REVIEW APPROVED PARTIALLY_APPROVED REJECTED PAID WITHDRAWN COMPLAINT
+property-operations (owner),insurance_policies,status,ACTIVE EXPIRING EXPIRED CANCELLED
+property-operations (owner),jurisdiction_policies,status,DRAFT APPROVED RETIRED
+property-operations (owner),land_parcels,status,ACTIVE ARCHIVED
+property-operations (owner),listings,status,DRAFT READY_FOR_REVIEW PUBLISHED PAUSED WITHDRAWN ARCHIVED
+property-operations (owner),maintenance_change_orders,status,PROPOSED APPROVED REJECTED
+property-operations (owner),maintenance_jobs,status,ASSIGNED IN_PROGRESS COMPLETION_SUBMITTED REWORK_REQUESTED ACCEPTED CANCELLED
+property-operations (owner),maintenance_payer_references,state,CLAIM_RECORDED PENDING DECLINED ACCEPTED COMMITTED SUPERSEDED
+property-operations (owner),maintenance_quotes,status,SUBMITTED SELECTED REJECTED WITHDRAWN EXPIRED
+property-operations (owner),maintenance_requests,status,OPEN TRIAGED QUOTING APPROVAL_PENDING APPROVED ASSIGNED IN_PROGRESS COMPLETION_REVIEW COMPLETED REWORK CANCELLED DISPUTED
+property-operations (owner),maintenance_warranties,status,ACTIVE CLAIMED EXPIRED
+property-operations (owner),manager_agreement_links,bind_state,PENDING BOUND
+property-operations (owner),manager_agreement_tasks,state,OPEN DONE
+property-operations (owner),manager_approval_requests,state,PENDING APPROVED REJECTED EXPIRED USED WITHDRAWN
+property-operations (owner),manager_assignments,status,PROPOSED ACCEPTED ACTIVE SUSPENDED EXPIRING REVOKED EXPIRED TERMINATED
+property-operations (owner),manager_fee_payments,state,CHECKOUT_PENDING COLLECTED ALLOCATED RELEASED FAILED REVIEW_REQUIRED
+property-operations (owner),manager_proposals,status,SUBMITTED ACCEPTED DECLINED WITHDRAWN EXPIRED
+property-operations (owner),mfa_totp_credentials,status,PENDING ACTIVE DISABLED
+property-operations (owner),move_in_checklists,status,OPEN SUBMITTED ACKNOWLEDGED DISPUTED
+property-operations (owner),move_out_cases,status,OPEN INSPECTION_SCHEDULED INSPECTED SETTLEMENT_PENDING COMPLETED
+property-operations (owner),notice_templates,status,ACTIVE RETIRED
+property-operations (owner),notices,status,DRAFT ISSUED DELIVERED ACKNOWLEDGED DELIVERY_FAILED DISPUTED
+property-operations (owner),notification_dispatches,status,PENDING ACCEPTED DEAD
+property-operations (owner),owner_accounts,status,PENDING_VERIFICATION ACTIVE RESTRICTED SUSPENDED CLOSURE_PENDING CLOSED
+property-operations (owner),owner_external_operations,state,UNKNOWN CONFIRMED MANUAL_REVIEW
+property-operations (owner),owner_project_authorizations,state,PENDING APPROVED REVOKED
+property-operations (owner),owner_supply_rfqs,state,PROPOSED APPROVED PUBLISHED
+property-operations (owner),ownership_change_cases,status,OPEN EVIDENCE_PENDING UNDER_REVIEW APPROVED COMPLETED REJECTED CANCELLED
+property-operations (owner),ownership_parties,status,INVITED ACTIVE REVOKED EXPIRED
+property-operations (owner),ownership_records,status,DRAFT EVIDENCE_PENDING UNDER_VERIFICATION VERIFIED REJECTED CONFLICT REVERIFICATION_REQUIRED TRANSFER_PENDING TRANSFERRED
+property-operations (owner),payout_accounts,status,PENDING_VERIFICATION COOLING_OFF ACTIVE REJECTED REMOVED
+property-operations (owner),payout_change_requests,status,PENDING_COOLING_OFF APPLIED CANCELLED REJECTED
+property-operations (owner),preventive_schedules,status,ACTIVE PAUSED RETIRED
+property-operations (owner),professional_appointments,status,REQUESTED QUOTING APPOINTED IN_PROGRESS REPORT_SUBMITTED ACCEPTED DISPUTED CANCELLED
+property-operations (owner),properties,status,DRAFT ACTIVE RESTRICTED TRANSFER_PENDING ARCHIVED
+property-operations (owner),property_assets,status,ACTIVE RETIRED
+property-operations (owner),property_imports,status,RECEIVED PROCESSING COMPLETED COMPLETED_WITH_ERRORS FAILED
+property-operations (owner),property_media_links,media_status,PENDING READY REJECTED DELETED
+property-operations (owner),property_observations,status,OPEN ACKNOWLEDGED CLOSED APPROVED
+property-operations (owner),property_units,status,ACTIVE ARCHIVED
+property-operations (owner),renewal_cases,status,PROPOSED COUNTERED ACCEPTED DECLINED WITHDRAWN EXPIRED COMPLETED
+property-operations (owner),rent_obligations,status,SCHEDULED DUE PARTIAL PAID OVERDUE DISPUTED WAIVED REFUND_PENDING REFUNDED
+property-operations (owner),rental_applications,status,DRAFT RECEIVED SUBMITTED UNDER_REVIEW INFO_REQUESTED APPROVED CONDITIONAL DECLINED WAITLISTED WITHDRAWN EXPIRED APPEAL HUMAN_REVIEW
+property-operations (owner),rental_offers,status,DRAFT SENT ACCEPTED DECLINED EXPIRED WITHDRAWN
+property-operations (owner),report_snapshots,status,QUEUED READY FAILED
+property-operations (owner),sale_offers,status,SUBMITTED COUNTERED ACCEPTED DECLINED WITHDRAWN EXPIRED SUPERSEDED
+property-operations (owner),sale_transactions,status,INQUIRY OFFERING OFFER_ACCEPTED DUE_DILIGENCE CONTRACTING CONDITIONS_PENDING CLOSING COMPLETED CANCELLED FAILED DISPUTED
+property-operations (owner),service_charge_budgets,status,DRAFT APPROVED CLOSED
+property-operations (owner),shortlet_booking_extensions,status,REQUESTED PAYMENT_PENDING APPLIED DECLINED EXPIRED CANCELLED
+property-operations (owner),shortlet_bookings,status,INQUIRY HOLD PENDING_APPROVAL PENDING_PAYMENT CONFIRMED CHECKED_IN CHECKED_OUT COMPLETED CANCELLED NO_SHOW DISPUTED
+property-operations (owner),shortlet_guests,verification_status,NOT_PROVIDED PENDING VERIFIED REJECTED EXPIRED
+property-operations (owner),signature_requests,status,PENDING SENT VIEWED AWAITING_CONFIRMATION SIGNED DECLINED EXPIRED VOIDED
+property-operations (owner),statutory_obligations,status,UPCOMING COMPLETED CANCELLED
+property-operations (owner),tenancies,status,PENDING_MOVE_IN ACTIVE RENEWAL_PENDING TERMINATION_PENDING MOVE_OUT_PENDING ENDED
+property-operations (owner),turnover_jobs,status,SCHEDULED IN_PROGRESS COMPLETED ISSUE_REPORTED CANCELLED
+property-operations (owner),utility_accounts,status,ACTIVE CLOSED
+property-operations (owner),utility_bills,status,RECORDED ALLOCATED DISPUTED RESOLVED
+property-operations (owner),verification_links,status,DRAFT SUBMITTED PROCESSING MANUAL_REVIEW VERIFIED REJECTED EXPIRED
+property-operations (owner),viewing_requests,status,REQUESTED CONFIRMED CHECKED_IN COMPLETED RESCHEDULED CANCELLED NO_SHOW
+property-operations (owner),viewing_slots,status,OPEN CANCELLED
+vendor-artisan,artisan_arrival_decisions,status,MATCHED DISMISSED
+vendor-artisan,artisan_booking_payments,state,READY PENDING FUNDED REVIEW REFUNDED FAILED EXPIRED
+vendor-artisan,artisan_crew_payments,state,PREPARED AUTHORIZED PENDING FUNDED RELEASED FAILED REVIEW REFUNDED
+vendor-artisan,artisan_dispatch_windows,state,AVAILABLE PAUSED
+vendor-artisan,artisan_job_changes,state,PENDING APPROVED DECLINED WITHDRAWN
+vendor-artisan,artisan_job_requests,state,OPEN ASSESSED QUOTED CANCELLED DECLINED ACCEPTED WITHDRAWN EXPIRED
+vendor-artisan,artisan_profiles,state,UNVERIFIED PENDING VERIFIED REJECTED EXPIRED
+vendor-artisan,artisan_request_alerts,delivery_state,SENT FAILED_FINAL PARTIAL UNKNOWN
+vendor-artisan,artisan_return_visits,state,PENDING ACCEPTED DECLINED SUPERSEDED
+vendor-artisan,artisan_service_bookings,state,HELD EXPIRED CANCELLED CONFIRMED
+vendor-artisan,artisan_service_bookings,visit_state,SCHEDULED CHECKED_IN WORKING PAUSED SUBMITTED REWORK COMPLETED ACCESS_DENIED NO_SHOW
+vendor-artisan,artisan_service_contracts,state,ACTIVE PAUSED TERMINATED
+vendor-artisan,artisan_service_warranties,state,PROPOSED ACTIVE DECLINED EXPIRED
+vendor-artisan,artisan_services,state,DRAFT UNDER_REVIEW PUBLISHED PAUSED REJECTED
+vendor-artisan,artisan_timesheets,state,SUBMITTED APPROVED RETURNED
+vendor-artisan,artisan_workmanship_warranties,state,ACTIVE EXPIRED
+vendor-artisan,domain_accounts,status,ACTIVE SUSPENDED
+vendor-artisan,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+vendor-artisan,managed_supply_requests,state,RESERVED REQUESTED CANCELLED RETURN_REQUESTED DISPATCHED ACCEPTED DISPUTED CLAIM_OPEN CLAIM_AUTHORIZED CLAIM_DECLINED CLAIM_OFFERED CLAIM_CLOSED CLAIM_DISPUTED
+vendor-artisan,managed_supply_returns,state,AWAITING_RECEIPT PENDING_REVIEW PENDING_PAYMENT DECLINED FAILED REFUNDED
+vendor-artisan,owner_work_requests,status,OPEN TRIAGED QUOTING APPROVAL_PENDING APPROVED ASSIGNED IN_PROGRESS COMPLETION_REVIEW COMPLETED REWORK CANCELLED DISPUTED
+vendor-artisan,provider_activity_notices,state,PENDING ACCEPTED SENT PARTIAL FAILED_FINAL UNKNOWN EXPIRED EXHAUSTED SUPPRESSED INACTIVE
+vendor-artisan,provider_commercial_policy_refs,state,ACTIVE REVOKED SUPERSEDED
+vendor-artisan,provider_communication_grants,state,PENDING_AUTHORITY ACTIVE REVOKING REVOKED
+vendor-artisan,provider_crm_contacts,state,ACTIVE RESTRICTED ERASED
+vendor-artisan,provider_delivery_payments,state,PREPARED AUTHORIZED PENDING FUNDED RELEASED FAILED REVIEW REFUNDED
+vendor-artisan,provider_eligibility_reviews,state,UNDER_REVIEW APPROVED REJECTED
+vendor-artisan,provider_evidence_signals,status,SCANNING READY VERIFIED REJECTED EXPIRED DELETED
+vendor-artisan,provider_handover_refs,state,PROPOSED ACKNOWLEDGED DECLINED
+vendor-artisan,provider_installation_remedies,state,PENDING_PAYMENT FAILED DECLINED REFUNDED
+vendor-artisan,provider_insurance_claims,state,OPEN EXTERNAL_ACTIVATION_PENDING REFERRED INSPECTION REPAIR REPLACEMENT DECLINED AWAITING_PAYMENT_CONFIRMATION SETTLED AWAITING_CONFIRMATION DISPUTED FULFILLED
+vendor-artisan,provider_legacy_accounts,review_state,REVIEW_REQUIRED
+vendor-artisan,provider_mailbox_reviews,state,PENDING REFERRED INACTIVE EXHAUSTED
+vendor-artisan,provider_onboarding_flows,state,DRAFT SUBMITTED
+vendor-artisan,provider_privacy_requests,state,PENDING_ADMIN BLOCKED READY REJECTED COMPLETED
+vendor-artisan,provider_public_profiles,state,DRAFT UNDER_REVIEW PUBLISHED PAUSED REJECTED ARCHIVED
+vendor-artisan,provider_remediation_cases,state,PENDING REJECTED VERIFIED SUPERSEDED
+vendor-artisan,provider_report_requests,state,PENDING READY DENIED
+vendor-artisan,provider_role_applications,state,DRAFT EVIDENCE_REQUIRED
+vendor-artisan,provider_staff,state,INVITED ACTIVE DECLINED REVOKED EXPIRED
+vendor-artisan,quote_requests,state,REQUESTED SUBMITTED ACCEPTED REJECTED WITHDRAWN
+vendor-artisan,vendor_checkout_holds,state,HELD CANCELLED EXPIRED PAYMENT_PENDING PAID
+vendor-artisan,vendor_custom_orders,state,REQUESTED DESIGNED APPROVED_DESIGN QUOTED AWAITING_DEPOSIT DEPOSIT_READY PAYMENT_PENDING REFUND_PENDING APPROVED PLANNED IN_PROGRESS QUALITY_CHECK REWORK PASSED FINISHED ACCEPTED BALANCE_READY BALANCE_PENDING PAID DISPATCHED DELIVERED WARRANTY_CLAIM REMEDY_PROPOSED REMEDY_DISPUTED CANCELLED EXPIRED RETURNED RETURN_REVIEW
+vendor-artisan,vendor_equipment,state,UNINSPECTED SAFE UNSAFE MAINTENANCE OUT RETURNED
+vendor-artisan,vendor_invoice_requests,state,PENDING CANCELLED BLOCKED EXPIRED MATCHED
+vendor-artisan,vendor_line_cancellations,state,REQUESTED DECLINED PENDING_PAYMENT FAILED REFUNDED REVIEW
+vendor-artisan,vendor_order_disputes,state,PENDING REJECTED APPEALED UPHELD PARTIALLY_UPHELD RESOLVED
+vendor-artisan,vendor_order_preferences,state,ACTIVE REVOKED EXPIRED
+vendor-artisan,vendor_pos_charges,state,AWAITING_APPROVAL READY PENDING SETTLED REFUND_PENDING REFUNDED FAILED REVIEW EXPIRED
+vendor-artisan,vendor_pos_shifts,state,OPEN VARIANCE CLOSED
+vendor-artisan,vendor_product_warranties,state,ACTIVE EXPIRED
+vendor-artisan,vendor_products,recall_state,PENDING RECALLED
+vendor-artisan,vendor_products,state,DRAFT UNDER_REVIEW PUBLISHED PAUSED REJECTED ARCHIVED
+vendor-artisan,vendor_purchase_orders,state,APPROVED PARTIALLY_RECEIVED RECEIVED MATCHED CANCELLED
+vendor-artisan,vendor_recall_cases,state,PENDING RECALLED CLEARED
+vendor-artisan,vendor_rental_remedies,state,QUEUED IN_REVIEW APPROVED DECLINED
+vendor-artisan,vendor_rentals,state,QUOTED HELD PAYMENT_PENDING CONFIRMED OUT OVERDUE BREAKDOWN RETURNED REVIEW DISPUTED REFUND_DUE CANCELLED CLOSED EXPIRED
+vendor-artisan,vendor_return_collections,state,REQUESTED BOOKED DECLINED COLLECTED EXPIRED
+vendor-artisan,vendor_returns,state,REQUESTED AUTHORIZED RECEIVED INSPECTED DECLINED PENDING_PAYMENT REFUNDED FAILED REPLACED
+vendor-artisan,vendor_rfqs,state,OPEN PARTIALLY_AWARDED AWARDED CANCELLED EXPIRED
+vendor-artisan,vendor_seller_orders,state,AWAITING_SELLER AWAITING_PAYMENT CANCELLED EXPIRED PAYMENT_PENDING PAID PARTIAL COLLECTED EXCEPTION
+vendor-artisan,vendor_shipments,state,PICKED PACKED READY ACCEPTED DAMAGED SHORTAGE CANCELLED
+vendor-artisan,vendor_stock_reservations,state,HELD RELEASED EXPIRED COLLECTED
+vendor-artisan,vendor_supplier_bids,state,SUBMITTED WITHDRAWN AWARDED
+vendor-artisan,vendor_supply_agreements,state,PROPOSED AGREED DECLINED SUPERSEDED
+vendor-artisan,vendor_transfers,state,REQUESTED IN_TRANSIT RECEIVED DISCREPANCY CANCELLED
+vendor-artisan,vendor_transport_jobs,state,QUOTING QUOTED BOOKING BOOKED DISPATCHED DELIVERED CANCELLING CANCELLED FAILED
+vendor-artisan,vendor_warranty_claims,state,SUBMITTED INSPECTED PROPOSED REJECTED APPEALED ACCEPTED
+vendor-artisan,vendor_warranty_visits,state,OFFERED BOOKED DECLINED COMPLETED CANCELLED
+vendor-artisan,warranties,state,ACTIVE CLAIMED EXPIRED
+vendor-artisan,work_requests,state,OFFERED ACCEPTED DECLINED ON_SITE COMPLETED CANCELLED
+verification,financial_attestations,state,ATTESTED WITHDRAWAL_PENDING WITHDRAWN
+verification,idempotency_records,status,IN_PROGRESS COMPLETED FAILED_RETRYABLE FAILED_FINAL
+verification,manual_reviews,status,OPEN ASSIGNED DECIDED
+verification,verification_attempts,state,QUEUED SUBMITTING SUBMITTED UNKNOWN COMPLETED FAILED
+verification,verification_cases,processing_substatus,AWAITING_PROVIDER PROVIDER_SUBMITTED UNKNOWN_PROVIDER_RESULT
+verification,verification_cases,status,DRAFT SUBMITTED PROCESSING MANUAL_REVIEW VERIFIED REJECTED EXPIRED

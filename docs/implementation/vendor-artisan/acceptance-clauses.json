@@ -19,19 +19,19 @@
           "handler": "capabilities"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}/payment": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWorkPayment"
         },
         "GET /api/v1/vendor-artisan/profile": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getProfile"
         },
         "GET /internal/v1/artisans/search": {
@@ -43,19 +43,19 @@
           "handler": "marketplaceArtisanSearch"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/job-events": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "recordOwnerJobEvent"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/quotes": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "submitOwnerQuote"
         },
         "POST /api/v1/vendor-artisan/profile/verification": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "startVerification"
         },
         "POST /api/v1/vendor-artisan/profile/verification/refresh": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "refreshVerification"
         },
         "POST /api/v1/vendor-artisan/roles/{id}/pause": {
@@ -67,7 +67,7 @@
           "handler": "changeRole"
         },
         "PUT /api/v1/vendor-artisan/profile": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "putProfile"
         }
       },
@@ -1850,7 +1850,7 @@
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/profile": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getProfile"
         },
         "GET /api/v1/vendor-artisan/quality/metrics": {
@@ -1946,11 +1946,11 @@
           "handler": "transitionOffering"
         },
         "POST /api/v1/vendor-artisan/profile/verification": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "startVerification"
         },
         "POST /api/v1/vendor-artisan/profile/verification/refresh": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "refreshVerification"
         },
         "POST /api/v1/vendor-artisan/storefronts": {
@@ -1974,7 +1974,7 @@
           "handler": "changeProfile"
         },
         "PUT /api/v1/vendor-artisan/profile": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "putProfile"
         }
       },
@@ -6623,7 +6623,7 @@
           "handler": "walletReadback"
         },
         "GET /api/v1/vendor-artisan/work-requests/{id}/payment": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "businessPayment"
         },
         "GET /internal/v1/vendor-artisan/bookings/{id}/payment": {
@@ -7651,15 +7651,15 @@
           "handler": "artisanWarranties"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}/payment": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWorkPayment"
         },
         "GET /internal/v1/vendor-artisan/managed-supply/{id}/status": {
@@ -7683,11 +7683,11 @@
           "handler": "recordAsset"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/job-events": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "recordOwnerJobEvent"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/quotes": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "submitOwnerQuote"
         },
         "POST /api/v1/vendor-artisan/vendor/managed-supply/{id}/claim": {
@@ -7835,7 +7835,7 @@
           "handler": "artisanWarranties"
         },
         "GET /api/v1/vendor-artisan/work-requests/{id}/payment": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "businessPayment"
         },
         "GET /internal/v1/vendor-artisan/managed-supply/{id}/status": {
@@ -8695,15 +8695,15 @@
       ],
       "provider_operations": {
         "GET /api/v1/vendor-artisan/owner-work-requests": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWork"
         },
         "GET /api/v1/vendor-artisan/owner-work-requests/{id}/payment": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getOwnerWorkPayment"
         },
         "GET /api/v1/vendor-artisan/workspaces/{id}/product-uploads/{media_id}": {
@@ -8723,11 +8723,11 @@
           "handler": "triageEvidence"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/job-events": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "recordOwnerJobEvent"
         },
         "POST /api/v1/vendor-artisan/owner-work-requests/{id}/quotes": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "submitOwnerQuote"
         },
         "POST /api/v1/vendor-artisan/workspaces/{id}/product-uploads": {
@@ -9050,19 +9050,19 @@
           "handler": "listProviderSessions"
         },
         "GET /api/v1/vendor-artisan/quote-requests": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listQuotes"
         },
         "GET /api/v1/vendor-artisan/warranties": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listWarranties"
         },
         "GET /api/v1/vendor-artisan/work-requests": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "listWork"
         },
         "GET /api/v1/vendor-artisan/work-requests/{id}": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "getWork"
         },
         "GET /internal/v1/work-requests/by-assignment/{id}": {
@@ -9082,27 +9082,27 @@
           "handler": "verifyProviderStepUp"
         },
         "POST /api/v1/vendor-artisan/quote-requests/{id}/submit": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "submitQuote"
         },
         "POST /api/v1/vendor-artisan/work-requests/{id}/accept": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "action"
         },
         "POST /api/v1/vendor-artisan/work-requests/{id}/arrive": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "action"
         },
         "POST /api/v1/vendor-artisan/work-requests/{id}/complete": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "action"
         },
         "POST /api/v1/vendor-artisan/work-requests/{id}/decline": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "action"
         },
         "POST /api/v1/vendor-artisan/work-requests/{id}/evidence": {
-          "access": "Legacy Artisan",
+          "access": "Approved artisan",
           "handler": "addEvidence"
         },
         "POST /internal/v1/accounts/{id}/status": {

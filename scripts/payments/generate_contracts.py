@@ -142,6 +142,14 @@ operation["parameters"].append({"name": "X-Paystack-Signature", "in": "header", 
 operation["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["event", "data"], "properties": {"event": TEXT, "data": {"type": "object"}}}}}}
 webhook["components"]["securitySchemes"]["ServiceJWT"] = {"type": "apiKey", "in": "header", "name": "X-Service-Authorization", "description": "Bearer gateway service JWT; audience payment-service."}
 write("contracts/webhooks/paystack.yaml", webhook)
+pay = json.loads(json.dumps(webhook).replace("paystack", "cosmicforge-pay"))
+pay["info"]["title"] = "CosmicForge Pay durable webhook"
+operation = pay["paths"]["/webhooks/v1/cosmicforge-pay/{id}/callbacks"]["post"]
+operation["operationId"] = operation["operationId"].replace("-", "_")
+operation["description"] = "Gateway service JWT plus CosmicForge-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t.body> over raw bytes with the endpoint's signing secret, refused after 5 minutes. Subscribe to payment.succeeded, refund.succeeded and refund.failed. Acknowledge only after durable insertion; a repeat is stored once. Maximum 64 KiB. The result is always read back."
+operation["parameters"][-1]["name"] = "CosmicForge-Signature"
+operation["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["id", "type", "livemode", "data"], "properties": {"id": TEXT, "type": TEXT, "livemode": {"const": False}, "data": {"type": "object"}}}}}}
+write("contracts/webhooks/cosmicforge-pay.yaml", pay)
 
 items = []
 def example(schema, name="value"):
@@ -170,6 +178,7 @@ for prefix, routes, token in [("/internal/v1", INTERNAL, "service_token"), ("/ap
             request["header"].append({"key": "Idempotency-Key", "value": "project-external:{{quote_id}}" if path == "/project-external-records" else "{{idempotency_key}}"})
         items.append({"name": method + " " + prefix + path, "request": request})
 items.append({"name": "POST Paystack callbacks", "request": {"method": "POST", "url": "{{gateway_base_url}}/webhooks/v1/paystack/{{entity_id}}/callbacks", "header": [{"key": "X-Paystack-Signature", "value": "{{raw_body_hmac_sha512}}"}], "description": "Use exact signed provider body; gateway injects its service JWT. No fake signature fallback."}})
+items.append({"name": "POST CosmicForge Pay callbacks", "request": {"method": "POST", "url": "{{gateway_base_url}}/webhooks/v1/cosmicforge-pay/{{entity_id}}/callbacks", "header": [{"key": "CosmicForge-Signature", "value": "{{timestamped_hmac_sha256}}"}], "description": "Use exact signed provider body; gateway injects its service JWT. No fake signature fallback."}})
 write("postman/payment-service.postman_collection.json", {"info": {"name": "Payment Service Sections 1-14", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"}, "item": items, "variable": [{"key": "payment_base_url", "value": "http://localhost:8094"}, {"key": "gateway_base_url", "value": "http://localhost:8080"}, {"key": "entity_id", "value": ""},{"key":"pool_id","value":""}, {"key": "idempotency_key", "value": ""}]})
 
 payloads = {

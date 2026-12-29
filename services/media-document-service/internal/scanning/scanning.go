@@ -79,7 +79,7 @@ func (c ClamAV) Name() string { return "clamav" }
 func (c ClamAV) Scan(ctx context.Context, r io.Reader) (Verdict, error) {
 	timeout := c.Timeout
 	if timeout <= 0 {
-		timeout = 2 * time.Minute
+		timeout = 4 * time.Minute // below the scan lease; a model may have 500 MiB
 	}
 	d := net.Dialer{Timeout: 5 * time.Second}
 	conn, err := d.DialContext(ctx, "tcp", c.Addr)

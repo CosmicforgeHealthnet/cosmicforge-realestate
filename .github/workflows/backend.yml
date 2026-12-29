@@ -132,23 +132,7 @@ jobs:
         if: contains(fromJSON('["services/vendor-artisan-service","services/professional-services-service"]'), matrix.module)
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: |
-          set -eu
-          test -n "$POSTGRES_CONTAINER"
-          tools="$RUNNER_TEMP/provider-postgres"
-          mkdir -p "$tools"
-          for client in pg_dump pg_restore; do
-            cat > "$tools/$client" <<'SH'
-          #!/usr/bin/env bash
-          set -eu
-          exec docker exec -i -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGSSLMODE \
-            "$CF_POSTGRES_CONTAINER" "${0##*/}" "$@"
-          SH
-            chmod +x "$tools/$client"
-            CF_POSTGRES_CONTAINER="$POSTGRES_CONTAINER" "$tools/$client" --version
-          done
-          echo "$tools" >> "$GITHUB_PATH"
-          echo "CF_POSTGRES_CONTAINER=$POSTGRES_CONTAINER" >> "$GITHUB_ENV"
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/postgres-clients.sh"
       - name: go test -race (unit, integration, migrations, contracts)
         run: |
           set -euo pipefail
@@ -217,6 +201,11 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: "**/go.sum"
+      - name: Use backup clients from the same PostgreSQL service as the recovery journey
+        if: matrix.suite == 'professional'
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash "$GITHUB_WORKSPACE/scripts/ci/postgres-clients.sh"
       - name: go test (tests/e2e)
         working-directory: tests/e2e
         # The real-process suite boots the whole platform per test; it

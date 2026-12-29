@@ -13,17 +13,21 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/professional_services"))
 import testsource  # noqa: E402
+import yaml  # noqa: E402
 
 KINDS = {"EXTERNAL", "EQUIVALENT", "CI", "FUTURE", "GAP"}
 SERVICE = {"BO": ("services/property-operations-service/", "business"), "IO": ("services/property-operations-service/", "owner")}
 # How a test says that something was refused, held back or left unchanged.
-REFUSED = re.compile(r"\b4\d\d\b|\b503\b|Status(?:Bad|Forb|Unauth|Conf|Not|Unpro|Too|Serv)\w+|== nil|err == nil|[a-z] == nil|Panics|\"[A-Z]{3,}(?:_[A-Z]+)+\"|wantErr|ok \{|errors\.(?:Is|As)|recover\(\)|Err\w+|has_table_privilege")
+REFUSED = re.compile(r"\b4\d\d\b|\b503\b|Status(?:Bad|Forb|Unauth|Conf|Not|Unpro|Too|Serv)\w+|== nil|err == nil|[a-z] == nil|Panics|\"[A-Z]{3,}(?:_[A-Z]+)+\"|\"REFUSED\"|CodeOf\(|wantErr|ok \{|errors\.(?:Is|As)|recover\(\)|Err\w+|has_table_privilege")
 CODE = re.compile(r"\"([A-Z]{3,}(?:_[A-Z0-9]+)+)\"")
 
 
 @functools.cache
 def paths(family):
     """The published paths of an origin, without its prefix."""
+    if family is None:  # every published path, whole
+        found = [p for f in sorted((ROOT / "contracts/public/openapi").glob("*.yaml")) for p in yaml.safe_load(f.read_text())["paths"]]
+        return sorted(set(found))
     files = {"business": ["business-operations"], "owner": ["individual-owner", "individual-owner-domain"]}[family]
     text = "".join((ROOT / f"contracts/public/openapi/{f}.yaml").read_text() for f in files)
     return sorted(set(re.findall(rf"/api/v1/{family}(/[^\s\":]+)", text)))
@@ -46,6 +50,7 @@ def reviewed(name):
             errors.append(f"{parts[0]}: {len(parts)} columns")
             continue
         key, code, routes, who, good, bad, note = parts
+        key, _, title = key.partition(" ")
         base, family = SERVICE.get(key.split("-")[0], ("", None))
         code = [base + c for c in code.split() if c != "-"]
         errors += [f"{key}: {c} does not exist" for c in code if not (ROOT / c).exists()]
@@ -61,7 +66,9 @@ def reviewed(name):
         for kind, names in (("behaviour", good), ("refusal", bad)):
             tests[kind] = []
             for t in names.split():
-                t = t.replace("~", "TestBusiness")
+                if t == "-":
+                    continue
+                t = t.replace("~", "TestBusiness").replace("^", "TestOwner")
                 at = runs(t)
                 if not at:
                     errors.append(f"{key}: {t} does not exist")
@@ -74,7 +81,7 @@ def reviewed(name):
         kind, _, text = note.partition(":")
         if note and kind not in KINDS:
             errors.append(f"{key}: unknown kind {kind}")
-        out.append({"id": key, "code": code, "routes": found, "authorization": who, "tests": tests, "kind": kind if note else "", "note": text.strip()})
+        out.append({"id": key, "title": title, "code": code, "routes": found, "authorization": who, "tests": tests, "kind": kind if note else "", "note": text.strip()})
     return out, errors
 
 

@@ -65,6 +65,10 @@
                   "format": "int64",
                   "type": "integer"
                 },
+                "refunded_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
                 "released_minor": {
                   "format": "int64",
                   "type": "integer"

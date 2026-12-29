@@ -106,10 +106,12 @@ func NewRouter(c Config) http.Handler {
 			respond(w, r, v, e)
 		}))
 	})
-	r.Route("/webhooks/v1/paystack", func(r chi.Router) {
-		r.Use(serviceauth.Authenticate(c.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway))
-		r.Post("/{id}/callbacks", h.webhook)
-	})
+	for provider, header := range map[string]string{"paystack": "X-Paystack-Signature", "cosmicforge-pay": "CosmicForge-Signature"} {
+		r.Route("/webhooks/v1/"+provider, func(r chi.Router) {
+			r.Use(serviceauth.Authenticate(c.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway))
+			r.Post("/{id}/callbacks", h.webhook(header))
+		})
+	}
 	return r
 }
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -301,18 +303,20 @@ func (h handler) deactivateDVA(w http.ResponseWriter, r *http.Request) {
 	v, e := h.s.SyncDVA(r.Context(), id, true)
 	respond(w, r, v, e)
 }
-func (h handler) webhook(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseID(w, r)
-	if !ok {
-		return
+func (h handler) webhook(header string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := parseID(w, r)
+		if !ok {
+			return
+		}
+		body, e := io.ReadAll(r.Body)
+		if e != nil {
+			respond(w, r, nil, core.Fail(413, "PAYLOAD_TOO_LARGE"))
+			return
+		}
+		e = h.s.IngestWebhook(r.Context(), id, body, r.Header.Get(header))
+		respond(w, r, map[string]bool{"received": e == nil}, e)
 	}
-	body, e := io.ReadAll(r.Body)
-	if e != nil {
-		respond(w, r, nil, core.Fail(413, "PAYLOAD_TOO_LARGE"))
-		return
-	}
-	e = h.s.IngestWebhook(r.Context(), id, body, r.Header.Get("X-Paystack-Signature"))
-	respond(w, r, map[string]bool{"received": e == nil}, e)
 }
 func (h handler) replay(w http.ResponseWriter, r *http.Request) {
 	id, ok := parseID(w, r)

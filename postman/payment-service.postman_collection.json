@@ -3081,6 +3081,20 @@
         ],
         "description": "Use exact signed provider body; gateway injects its service JWT. No fake signature fallback."
       }
+    },
+    {
+      "name": "POST CosmicForge Pay callbacks",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway_base_url}}/webhooks/v1/cosmicforge-pay/{{entity_id}}/callbacks",
+        "header": [
+          {
+            "key": "CosmicForge-Signature",
+            "value": "{{timestamped_hmac_sha256}}"
+          }
+        ],
+        "description": "Use exact signed provider body; gateway injects its service JWT. No fake signature fallback."
+      }
     }
   ],
   "variable": [

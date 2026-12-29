@@ -1733,16 +1733,16 @@
    "workstream": "PM-11",
    "owning_service": "payment-service",
    "behavior": "Collection/allocation, percentage on verified settled base only, refunds/reversals",
-   "code": "Percentage fees on verified revenue from both sources: the owner service and Business (internal GET /manager-agreements/{id}/verified-revenue: payment-verified stays or settled rent of the agreement's bound properties only) feed PM's billing; Business-paid and owner-paid collection, allocation, release and policy commission certified with real processes (J15). Refunds: an Admin REFUND decision holds the fee; a reversed payment line moves it to REVERSED and a refund recorded by payment-service to REFUNDED",
+   "code": "Percentage fees on verified revenue from both sources: the owner service and Business (internal GET /manager-agreements/{id}/verified-revenue: payment-verified stays or settled rent of the agreement's bound properties only) feed PM's billing; Business-paid and owner-paid collection, allocation, release and policy commission certified with real processes (J15). Refunds: an Admin REFUND decision holds the fee; a reversed payment line moves it to REVERSED and a refund recorded by payment-service to REFUNDED. A manager fee is refunded to the owner by payment-service with a second person (real process); the refund is recorded only when payment-service confirms it",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestFeeCollectionFromThePayer, TestPercentageFeeFromVerifiedRevenue, TestManagerFeeCommissionIsPolicyDefined, TestPMJ15ManagerFeePaidByOwnerRealProcess, TestBusinessPaysManagerFeesAndRatesTheManager, TestPercentageFeeFromBusinessVerifiedRevenue, TestManagerVerifiedRevenueCountsOnlyVerifiedStays (business), TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess",
+   "named_test": "TestFeeCollectionFromThePayer, TestPercentageFeeFromVerifiedRevenue, TestManagerFeeCommissionIsPolicyDefined, TestPMJ15ManagerFeePaidByOwnerRealProcess, TestBusinessPaysManagerFeesAndRatesTheManager, TestPercentageFeeFromBusinessVerifiedRevenue, TestManagerVerifiedRevenueCountsOnlyVerifiedStays (business), TestPMJ04J15BusinessVolumeAppointmentAndFeeRealProcess, TestPMJ15ManagerFeeRefundedToOwnerRealProcess",
    "test_level": "",
-   "status": "DEFERRED_BY_DECISION",
-   "dependency": "Refund execution through payment-service (financial case, refund rail and provider refund capability), deferred with the payment work"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "S15-05",
@@ -2243,7 +2243,7 @@
    "workstream": "PM-07",
    "owning_service": "tests/e2e",
    "behavior": "Journey J08 real-process certification",
-   "code": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess: the owner accepts a Marketplace tenant; the manager sends the rental agreement for signature only with the owner's approval of that exact action and a passwordless step-up; the owner and tenant sign and the owner activates the tenancy; the manager moves the tenant in; the manager drafts a termination notice (owner-approved), the owner issues it and the tenant acknowledges; the manager starts the move-out on that notice; the manager's monthly report is submitted and the owner reads and acknowledges it in the owner app. Not certified: renewal by command, rent/deposit Payment readback (OFF_PLATFORM; Payment port S15-03/04), the Business source; Business side: TENANCY_RENEW offers renewed terms only with the organisation's approval of the exact offer (TestBusinessDelegatedRenewalAndRecordReads), TENANCY_MOVE_IN reserved to the organisation; managers read tenancies and rent/deposit obligations live (Owner /managed/properties/{id}/rent-obligations|deposit-obligations, Business /manager-records/{id}; PM GET /rent-obligations, /deposit-obligations). Business tenancy: TestPMJ08BusinessTenancyRenewalRealProcess - the organisation lets the unit (offer, tenancy, signed agreement, approved activation); the manager cannot activate the move-in, prepares a draft amendment, withdraws a superseded approval request at Business, offers renewed terms only with the organisation's approval of the exact offer (after a step-up) and reads the tenancy and rent obligations live through PM",
+   "code": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess: the owner accepts a Marketplace tenant; the manager sends the rental agreement for signature only with the owner's approval of that exact action and a passwordless step-up; the owner and tenant sign and the owner activates the tenancy; the manager moves the tenant in; the manager drafts a termination notice (owner-approved), the owner issues it and the tenant acknowledges; the manager starts the move-out on that notice; the manager's monthly report is submitted and the owner reads and acknowledges it in the owner app. The first rent is quoted, collected, funded and allocated by payment-service against the provider double; the move-in is refused until it is settled, and the manager reads it as PAID. Business side: TENANCY_RENEW offers renewed terms only with the organisation's approval of the exact offer (TestBusinessDelegatedRenewalAndRecordReads), TENANCY_MOVE_IN reserved to the organisation; managers read tenancies and rent/deposit obligations live (Owner /managed/properties/{id}/rent-obligations|deposit-obligations, Business /manager-records/{id}; PM GET /rent-obligations, /deposit-obligations). Business tenancy: TestPMJ08BusinessTenancyRenewalRealProcess - the organisation lets the unit (offer, tenancy, signed agreement, approved activation); the manager cannot activate the move-in, prepares a draft amendment, withdraws a superseded approval request at Business, offers renewed terms only with the organisation's approval of the exact offer (after a step-up) and reads the tenancy and rent obligations live through PM",
    "table": "",
    "api": "",
    "event": "",
@@ -2251,8 +2251,8 @@
    "security": "",
    "named_test": "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess, TestBusinessDelegatedRenewalAndRecordReads, TestManagerReadsRentAndDepositObligations, TestPMJ08BusinessTenancyRenewalRealProcess",
    "test_level": "real-process e2e (Owner source; local non-race run)",
-   "status": "DEFERRED_BY_DECISION",
-   "dependency": "Rent collected on platform through payment-service in a real process, deferred with the payment work (owner on-platform rent is certified in-process by payment-service TestActualOwnerFinancialCoreConsumer)"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J09",
@@ -2277,16 +2277,16 @@
    "workstream": "PM-08",
    "owning_service": "tests/e2e",
    "behavior": "Journey J10 real-process certification",
-   "code": "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess: owner, property-manager, real artisan-service and media as processes; manager reports maintenance by command, owner triages, manager requests platform quotes by command, the request reaches the real artisan-service, the artisan quotes, the manager approves within the owner's spend limit by command, artisan job events move the owner's job with completion photos the artisan uploaded to Media and shared with individual-owner-service, the manager sends it back for rework by command, the artisan resubmits, the manager accepts by command and the owner's record is COMPLETED with an ACTIVE warranty. Not certified: Payment readback (collection is OFF_PLATFORM; Payment port S15-03/04) and the Business source. Business mandate: TestPMJ10BusinessMaintenanceArtisanRealProcess - the manager requests quotes on the organisation's work order, recommends the vendor quote (approval refused: reserved to the organisation, which approves under its own policy), assigns; the real artisan-service receives the organisation's assignment and completes it with photo evidence; the manager completes the work order with its own Media-checked photo (the organisation's document refused as the manager's evidence) and the organisation verifies; a revoked mandate cannot act",
+   "code": "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess: owner, property-manager, real artisan-service and media as processes; manager reports maintenance by command, owner triages, manager requests platform quotes by command, the request reaches the real artisan-service, the artisan quotes, the manager approves within the owner's spend limit by command, artisan job events move the owner's job with completion photos the artisan uploaded to Media and shared with individual-owner-service, the manager sends it back for rework by command, the artisan resubmits, the manager accepts by command and the owner's record is COMPLETED with an ACTIVE warranty. On-platform collection for the artisan with readback and refund: TestPMJ10MaintenanceArtisanCollectionRealProcess. Business mandate: TestPMJ10BusinessMaintenanceArtisanRealProcess - the manager requests quotes on the organisation's work order, recommends the vendor quote (approval refused: reserved to the organisation, which approves under its own policy), assigns; the real artisan-service receives the organisation's assignment and completes it with photo evidence; the manager completes the work order with its own Media-checked photo (the organisation's document refused as the manager's evidence) and the organisation verifies; a revoked mandate cannot act",
    "table": "",
    "api": "",
    "event": "",
    "worker": "",
    "security": "",
-   "named_test": "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess",
+   "named_test": "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess, TestPMJ10BusinessMaintenanceArtisanRealProcess, TestPMJ10MaintenanceArtisanCollectionRealProcess",
    "test_level": "real-process e2e (Owner source; local non-race run)",
-   "status": "DEFERRED_BY_DECISION",
-   "dependency": "Payment readback of an on-platform artisan payment (collection through payment-service), deferred with the payment work"
+   "status": "DONE",
+   "dependency": ""
   },
   {
    "id": "J11",

@@ -214,6 +214,13 @@ func (p *crossEnv) buildFromAbroad(t *testing.T, goods *supplier) *expert {
 		builder.record(site, "progress", fields{"code": code, "on_date": onDay(0), "started_on": onDay(-10), "complete_bps": 10000, "spent_minor": 0, "spent_source": "Payment statement"}, photo)
 	}
 	builder.refused(409, "NOT_READY", "POST", "/cases/"+site+"/project/handover", nil)
+	if goods == nil {
+		// A disaster in the middle of the build: everybody continues from the
+		// backups, signed in as they were.
+		p.loseEveryDatabase(t)
+		builder.refused(409, "NOT_READY", "POST", "/cases/"+site+"/project/handover", nil)
+		remote.ok("GET", "/reports/"+idIn(report), nil)
+	}
 
 	// Certification by somebody who neither designed nor built it.
 	monitor := hire("certify@remote.cross", "DEVELOPMENT_MONITOR")
@@ -258,7 +265,7 @@ func (p *crossEnv) buildFromAbroad(t *testing.T, goods *supplier) *expert {
 	old.refused(403, "", "GET", "/requests/"+visit, nil)
 	var artisan string
 	if goods != nil {
-		artisan = goods.token // the seller is a verified mason too
+		artisan = goods.mason
 	} else {
 		artisan, _ = p.domainAccount(platform.DomainArtisan, "mason@remote.cross")
 	}

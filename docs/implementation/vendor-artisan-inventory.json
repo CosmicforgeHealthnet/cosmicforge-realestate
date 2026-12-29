@@ -23,7 +23,7 @@
       "professional-services-service": 26,
       "property-manager-service": 28,
       "property-operations-service": 10,
-      "vendor-artisan-service": 212,
+      "vendor-artisan-service": 213,
       "verification-service": 6
     }
   },
@@ -3532,6 +3532,11 @@
         "tables_introduced": [
           "account_recoveries"
         ]
+      },
+      {
+        "file": "00213_company_repairs.sql",
+        "sha256_lf": "bca1ed3b161114b7e2446cc784a9799f9557462b995a2f659b1c83192afada32",
+        "tables_introduced": []
       }
     ],
     "verification-service": [

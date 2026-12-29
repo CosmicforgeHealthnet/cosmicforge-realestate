@@ -74,6 +74,7 @@ type AllocationLine struct {
 	ReleasedMinor int64   `json:"released_minor"`
 	ReservedMinor int64   `json:"reserved_minor"`
 	PaidMinor     int64   `json:"paid_minor"`
+	RefundedMinor int64   `json:"refunded_minor"`
 }
 
 // Allocation is payment-service's allocation, filtered to the holder's lines.

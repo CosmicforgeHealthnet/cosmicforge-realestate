@@ -689,6 +689,14 @@ services:
     image: clamav/clamav:${CLAMAV_VERSION:-1.4}
     restart: unless-stopped
     networks: [backend]
+    environment:
+      # Drawings and models may have 500 MiB. A file that goes past a limit is
+      # refused; without the last line ClamAV would call it clean.
+      CLAMD_CONF_StreamMaxLength: 512M
+      CLAMD_CONF_MaxFileSize: 512M
+      CLAMD_CONF_MaxScanSize: 1500M
+      CLAMD_CONF_MaxScanTime: "180000"
+      CLAMD_CONF_AlertExceedsMax: "yes"
     volumes: [clamav-db:/var/lib/clamav]
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]

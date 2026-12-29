@@ -39,8 +39,8 @@ def routes(sources, internal):
     for line in text.splitlines():
         if "Actor: func(" in line:
             scope = "Account"
-        if "domainkit.RequireRole(Role)" in line:
-            scope = "Legacy Artisan"
+        if "s.requireArtisan" in line:
+            scope = "Approved artisan"
         route = re.match(r'\s*r\.(Get|Put|Post|Delete|Patch)\("([^"]+)", (.*)\)$', line)
         if not route:
             continue

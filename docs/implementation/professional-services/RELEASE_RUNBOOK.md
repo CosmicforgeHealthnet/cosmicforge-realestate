@@ -38,16 +38,16 @@ Losing the signing key does not invalidate old reports: the public key stays in
 1. Media, Notification and Payment first: they accept the new file class, notice
    callers and payers.
 2. Stop the Professional Services worker, then the API. Take the backup.
-3. Run `professional-services-migrate`. Expect version 23. Repeating it is safe.
+3. Run `professional-services-migrate`. Expect version 26. Repeating it is safe.
 4. Start the API, then the worker. Wait for `/ready`.
-5. Property Operations: stop the API, run its migrations (up to version 9), grant the tables named above, start
+5. Property Operations: stop the API, run its migrations (up to version 10), grant the tables named above, start
    the API and the worker.
 6. Marketplace, Property Manager, Admin, and the gateway last.
 
 ## 3. After
 
 - `GET /ready` answers 200 on every service.
-- `GET /professional-services/operations` through Admin shows migration 23, no
+- `GET /professional-services/operations` through Admin shows migration 26, no
   missing connection that you expect, and no failing task.
 - Compare the digests of the original tables with the queries in
   `MIGRATION_RECONCILIATION.md`.

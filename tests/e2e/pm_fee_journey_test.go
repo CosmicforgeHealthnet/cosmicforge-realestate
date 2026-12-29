@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -147,29 +149,7 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 		t.Fatalf("another owner read the invoice: %d", r.status)
 	}
 
-	// The manager's earnings wallet at payment-service, attested by
-	// verification-service from the verified identity.
-	ben := dataMap(t, m.pm("PUT", "/payout-beneficiary", map[string]any{"currency": "NGN"}), 200)
-	if ben["state"] != "VERIFIED" {
-		t.Fatalf("beneficiary %v", ben)
-	}
-
-	// The owner pays through the owner app.
-	pay := dataMap(t, m.owner("POST", "/manager-fees/"+fid+"/checkout", map[string]any{"payer_email": "owner@example.com"}), 200)
-	checkout, _ := pay["checkout_url"].(string)
-	if pay["state"] != "CHECKOUT_PENDING" || !strings.HasPrefix(checkout, "https://checkout.paystack.test/") {
-		t.Fatalf("checkout %v", pay)
-	}
-	if s := dataMap(t, m.pm("GET", "/fees/"+fid, nil), 200)["obligation"].(map[string]any)["state"]; s != "COLLECTION_PENDING" {
-		t.Fatalf("PM fee while collecting: %v", s)
-	}
-	ref := strings.TrimPrefix(checkout, "https://checkout.paystack.test/")
-	if !p.paystack.pay(ref, "success") {
-		t.Fatalf("unknown provider reference %s", ref)
-	}
-	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", ref); r.status >= 300 {
-		t.Fatalf("webhook %d %s", r.status, r.body)
-	}
+	ref := p.payManagerFee(t, m, fid)
 
 	// Collected and allocated: VERIFIED at PM (not yet earned), net of the
 	// policy commission.
@@ -219,5 +199,118 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 	}
 	if done := dataMap(t, m.pm("POST", "/handover-cases/"+hid+"/complete", nil), 200); done["state"] != "COMPLETED" {
 		t.Fatalf("handover %v", done)
+	}
+}
+
+// payManagerFee registers the manager's earnings wallet and pays the fee
+// through the owner app and the provider double; it returns the provider
+// reference once the provider's signed webhook was delivered.
+func (p *platformEnv) payManagerFee(t *testing.T, m managedAgreement, fid string) string {
+	t.Helper()
+	// The manager's earnings wallet at payment-service, attested by
+	// verification-service from the verified identity.
+	ben := dataMap(t, m.pm("PUT", "/payout-beneficiary", map[string]any{"currency": "NGN"}), 200)
+	if ben["state"] != "VERIFIED" {
+		t.Fatalf("beneficiary %v", ben)
+	}
+
+	// The owner pays through the owner app.
+	pay := dataMap(t, m.owner("POST", "/manager-fees/"+fid+"/checkout", map[string]any{"payer_email": "owner@example.com"}), 200)
+	checkout, _ := pay["checkout_url"].(string)
+	if pay["state"] != "CHECKOUT_PENDING" || !strings.HasPrefix(checkout, "https://checkout.paystack.test/") {
+		t.Fatalf("checkout %v", pay)
+	}
+	if s := dataMap(t, m.pm("GET", "/fees/"+fid, nil), 200)["obligation"].(map[string]any)["state"]; s != "COLLECTION_PENDING" {
+		t.Fatalf("PM fee while collecting: %v", s)
+	}
+	ref := strings.TrimPrefix(checkout, "https://checkout.paystack.test/")
+	if !p.paystack.pay(ref, "success") {
+		t.Fatalf("unknown provider reference %s", ref)
+	}
+	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.success", ref); r.status >= 300 {
+		t.Fatalf("webhook %d %s", r.status, r.body)
+	}
+	return ref
+}
+
+// TestPMJ15ManagerFeeRefundedToOwnerRealProcess: a settled fee returns to the
+// owner only through payment-service's reviewed refund. Nobody can record the
+// refund at property-manager-service before the provider confirmed it; once it
+// is confirmed PM reads it back from payment-service and the fee is REFUNDED,
+// and the returned earnings cannot be paid out.
+func TestPMJ15ManagerFeeRefundedToOwnerRealProcess(t *testing.T) {
+	p := startOwnerPlatformWithRefunds(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true, true)
+	policy := p.managerFeePolicy(t)
+	m := p.activeManagedAgreement(t, "j15r", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000})
+	var fee map[string]any
+	testkit.Eventually(t, 60*time.Second, func() bool {
+		fee = firstItem(t, m.pm("GET", "/fees", nil))
+		return fee != nil && fee["state"] == "DUE"
+	}, "no fee obligation was billed")
+	fid := fee["id"].(string)
+	ref := p.payManagerFee(t, m, fid)
+	obligation := func() map[string]any {
+		t.Helper()
+		return dataMap(t, m.pm("GET", "/fees/"+fid, nil), 200)["obligation"].(map[string]any)
+	}
+	testkit.Eventually(t, 90*time.Second, func() bool { return obligation()["state"] == "VERIFIED" }, "PM never read the allocation back")
+	collection := obligation()["collection"].(map[string]any)
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	admin := func(path string, body any) map[string]any {
+		t.Helper()
+		return p.checked(p.asServiceActor(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/"+path, body), 200)
+	}
+	admin("transaction-funding", map[string]any{"intent_id": collection["intent_id"], "settlement_ref": p.paystack.settle(ref), "cash_evidence_ref": "e2e-bank-reconciled", "approvers": []string{"finance-a", "finance-b"}})
+	testkit.Eventually(t, 120*time.Second, func() bool { return obligation()["state"] == "SETTLED" }, "the fee never settled after release")
+
+	record := func() response {
+		return p.asServiceActor(platform.AdminService, platform.PropertyManagerService, finance, "POST", "/internal/v1/fee-obligations/"+fid+"/remedy",
+			map[string]any{"action": "RECORD_REFUND", "reason_code": "GOODWILL", "case_ref": "e2e-refund"})
+	}
+	if r := record(); r.status != 409 || !strings.Contains(string(r.body), "REFUND_NOT_CONFIRMED") {
+		t.Fatalf("a refund that never happened was recorded: %d %s", r.status, r.body)
+	}
+
+	// The refund is reviewed and decided by separate people at payment-service.
+	var business string
+	if err := p.paymentDB.Pool.QueryRow(t.Context(), `SELECT q.business_ref FROM locked_quotes q JOIN payment_intents i ON i.locked_quote_id=q.quote_id WHERE i.intent_id=$1`, collection["intent_id"]).Scan(&business); err != nil {
+		t.Fatal(err)
+	}
+	now, line, net := time.Now().UTC(), collection["line_id"], collection["net_minor"]
+	admin("remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "e2e-fee-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600,
+		"escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true,
+		"refund_strategies": []string{"ORIGINAL_INSTRUMENT"}, "evidence_services": []string{string(platform.IndividualOwnerService)}})
+	evidence, caseID, authority := ids.New(), ids.New(), "manager-fee-refund:"+fid
+	p.checked(p.asServiceActor(platform.IndividualOwnerService, platform.PaymentService, serviceauth.Delegation{ActorDomain: platform.DomainIndividualOwner, ActorID: m.ownerID}, "POST", "/internal/v1/remedy-evidence",
+		map[string]any{"evidence_id": evidence, "business_ref": business, "reference": "service-not-rendered:" + fid, "version": "1", "actor_ref": "inspector",
+			"hash_ref": fmt.Sprintf("%x", sha256.Sum256([]byte(business+":"+ref))), "observed_at": now.Add(-time.Minute), "expires_at": now.Add(time.Hour)}), 200)
+	admin("financial-cases", map[string]any{"case_id": caseID, "line_id": line, "kind": "REFUND_REVIEW", "contested_minor": net, "claimant_ref": "payer",
+		"respondent_ref": "property-manager:" + m.mgrID.String(), "authority_ref": authority, "reason_ref": "service-not-rendered", "evidence_ids": []ids.ID{evidence}})
+	admin("financial-case-facts", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "REVIEW", "actor_ref": "reviewer", "authority_ref": authority, "reason_ref": "checked", "evidence_ids": []ids.ID{evidence}})
+	admin("financial-case-decisions", map[string]any{"case_id": caseID, "fact_id": ids.New(), "kind": "DECISION", "actor_ref": "decision-maker", "authority_ref": authority, "reason_ref": "return-payer",
+		"evidence_ids": []ids.ID{evidence}, "outcome": "RETURN_TO_PAYER", "reviewer_ref": "reviewer", "executor_ref": "executor", "approvers": []string{"approver-a", "approver-b"}})
+	request := map[string]any{"case_id": caseID, "line_id": line, "amount_minor": net, "destination_strategy": "ORIGINAL_INSTRUMENT", "authority_ref": authority,
+		"approvers": []string{"approver-a", "approver-b"}, "evidence_ids": []ids.ID{evidence}}
+	mustStatus(t, p.asServiceActor(platform.PropertyManagerService, platform.PaymentService, serviceauth.Delegation{}, "POST", "/internal/v1/refunds", request), 403)
+	attempt := admin("refunds", request)
+	if s := dataMap(t, m.pm("POST", "/fees/"+fid+"/readback", nil), 200)["state"]; s == "REFUNDED" {
+		t.Fatal("a refund that the provider has not confirmed was reported as done")
+	}
+	admin("refunds/"+attempt["refund_id"].(string)+"/submit", nil)
+	if s := admin("refunds/"+attempt["refund_id"].(string)+"/resolve", nil)["state"]; s != "CONFIRMED_REFUNDED" {
+		t.Fatalf("provider refund %v", s)
+	}
+	for range 2 {
+		if o := dataMap(t, m.pm("POST", "/fees/"+fid+"/readback", nil), 200); o["state"] != "REFUNDED" || o["collection"].(map[string]any)["refunded_minor"] != net {
+			t.Fatalf("PM did not read the confirmed refund: %v", o)
+		}
+	}
+	if r := m.pm("POST", "/payouts", map[string]any{"obligation_id": fid}); r.status < 400 {
+		t.Fatalf("refunded earnings were paid out: %s", r.body)
+	}
+	p.paystack.mu.Lock()
+	defer p.paystack.mu.Unlock()
+	if len(p.paystack.charges) != 1 || len(p.paystack.refunds) != 1 {
+		t.Fatalf("%d charges and %d refunds at the provider", len(p.paystack.charges), len(p.paystack.refunds))
 	}
 }

@@ -629,7 +629,7 @@ func (s *svc) app() domainkit.App {
 			r.Post("/roles/{id}/renew", s.changeRole("renew"))
 			r.Post("/roles/{id}/withdraw", s.requestPrivacy("WITHDRAW"))
 			r.Group(func(r chi.Router) {
-				r.Use(domainkit.RequireRole(Role))
+				r.Use(s.requireArtisan)
 				r.Get("/profile", s.getProfile)
 				r.Put("/profile", s.putProfile)
 				r.Post("/profile/verification", s.startVerification)
@@ -1082,6 +1082,11 @@ func (s *svc) action(name string) http.HandlerFunc {
 			if !slices.Contains(a.from, wr.State) {
 				return apperrors.Conflict("INVALID_TRANSITION", name+" is not allowed from "+wr.State+".")
 			}
+			if name == "ACCEPT" {
+				if err = takesWork(ctx, s.rt.Pool); err != nil {
+					return err
+				}
+			}
 			reason := strings.TrimSpace(in.Reason)
 			if len(reason) < 5 {
 				reason = "Artisan " + strings.ToLower(name) + " via artisan-service"
@@ -1188,6 +1193,9 @@ func (s *svc) submitQuote(w http.ResponseWriter, r *http.Request) {
 		}
 		if q.State != "REQUESTED" {
 			return apperrors.Conflict("INVALID_TRANSITION", "The quote request is not open.")
+		}
+		if err = takesWork(ctx, s.rt.Pool); err != nil {
+			return err
 		}
 		if len(in.EvidenceRefs) > 8 {
 			return apperrors.InvalidRequest("Choose at most eight quote attachments.")

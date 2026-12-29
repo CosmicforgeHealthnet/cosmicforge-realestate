@@ -1,6 +1,10 @@
 # Staging VPS deployment plan (all services)
 
-Status: **planned, not executed.** Nothing in this document has been applied to the VPS.
+> **Superseded** by the [deployment runbook](../implementation/system-closure/DEPLOYMENT_RUNBOOK.md).
+> This plan was written before Property Operations replaced the Owner and Business services,
+> and its digests are old. Kept as history; do not follow it.
+
+Status: **planned, never executed.** Nothing in this document has been applied to the VPS.
 It records what a full staging deployment of the Real Estate backend needs, so it can be
 done in one pass when the deployment is scheduled.
 

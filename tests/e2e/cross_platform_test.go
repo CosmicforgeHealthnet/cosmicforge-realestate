@@ -9,6 +9,7 @@ package e2e
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/hmac"
@@ -302,7 +303,11 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 		k := p.keys[s]
 		return map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "NATS_URL": p.nats.URL, "NATS_SUBJECT_PREFIX": "realestate",
 			"SERVICE_AUTH_KEY_ID": k.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(k.priv), "SERVICE_AUTH_TRUSTED_KEYS": string(trusted),
-			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms", "ACCOUNT_RECOVERY_WAIT": "10s", "DATABASE_URL": p.dbs[s]}
+			"OUTBOX_POLL_INTERVAL": "100ms", "DISPATCH_POLL_INTERVAL": "100ms", "ACCOUNT_RECOVERY_WAIT": "10s", "DATABASE_URL": p.dbs[s],
+			"DB_MAX_CONNS": cmp.Or(os.Getenv("CF_E2E_DB_MAX_CONNS"), "10"),
+			// The longest lifetime the services accept: a journey may outlast
+			// the default 15 minutes. The sign-in suites certify expiry.
+			"USER_ACCESS_TOKEN_TTL": "60m", "OWNER_ACCESS_TOKEN_TTL": "60m"}
 	}
 	reserve := func() string { return freeAddr(t) }
 	addrs := map[platform.Service][2]string{}

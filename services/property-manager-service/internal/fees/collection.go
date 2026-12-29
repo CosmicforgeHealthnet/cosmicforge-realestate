@@ -642,19 +642,21 @@ func (m *Module) readback(ctx context.Context, o Obligation, allocation ids.ID, 
 	}
 	to := "VERIFIED"
 	switch {
+	case line.RefundedMinor >= line.AmountMinor:
+		to = "REFUNDED" // the provider confirmed the return to the payer
 	case slices.Contains(lineSettled, line.State):
 		to = "SETTLED"
 	case slices.Contains(lineReversed, line.State):
 		to = "REVERSED"
 	}
 	collection, _ := json.Marshal(map[string]any{"allocation_id": a.ID, "intent_id": a.IntentID, "quote_id": a.QuoteID, "line_id": line.ID, "net_minor": line.AmountMinor,
-		"commission_minor": o.AmountMinor - line.AmountMinor, "line_state": line.State, "released_minor": line.ReleasedMinor, "paid_minor": line.PaidMinor, "read_at": m.rt.Now().UTC()})
+		"commission_minor": o.AmountMinor - line.AmountMinor, "line_state": line.State, "released_minor": line.ReleasedMinor, "paid_minor": line.PaidMinor, "refunded_minor": line.RefundedMinor, "read_at": m.rt.Now().UTC()})
 	err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		cur, err := scan(tx.QueryRow(ctx, `SELECT `+cols+` FROM fee_obligations WHERE id=$1 FOR UPDATE`, o.ID))
 		if err != nil {
 			return err
 		}
-		if cur.State == "DISPUTED" && to != "REVERSED" {
+		if cur.State == "DISPUTED" && to != "REVERSED" && to != "REFUNDED" {
 			to = "DISPUTED" // a held fee keeps its hold; the readback is still recorded
 		}
 		if _, err = tx.Exec(ctx, `UPDATE fee_obligations SET collection=collection||$2::jsonb WHERE id=$1`, o.ID, collection); err != nil {
@@ -720,7 +722,8 @@ type remedyInput struct {
 
 // adminRemedy applies an admin-service fee dispute decision: waive the fee
 // (CANCELLED, only before collection), hold it (DISPUTED), release the hold
-// (back to DUE), or record a refund executed by payment-service (REFUNDED).
+// (back to DUE), or record a refund (REFUNDED) that payment-service has already
+// confirmed on the manager's line; a claimed refund is refused.
 func (m *Module) adminRemedy(w http.ResponseWriter, r *http.Request) {
 	id, err := pathObligation(r)
 	if err != nil {
@@ -755,6 +758,14 @@ func (m *Module) adminRemedy(w http.ResponseWriter, r *http.Request) {
 			}
 		case "RECORD_REFUND":
 			if slices.Contains([]string{"VERIFIED", "SETTLED", "DISPUTED"}, o.State) && o.collectionString("allocation_id") != "" {
+				var c struct {
+					Net      int64 `json:"net_minor"`
+					Refunded int64 `json:"refunded_minor"`
+				}
+				_ = json.Unmarshal(o.Collection, &c)
+				if c.Net <= 0 || c.Refunded < c.Net {
+					return domainkit.Change{}, apperrors.Conflict("REFUND_NOT_CONFIRMED", "payment-service has not confirmed a full refund of this fee.")
+				}
 				to = "REFUNDED"
 			}
 		}
@@ -1008,7 +1019,7 @@ func (m *Module) rereadVerified(ctx context.Context) error {
 	if m.payment == nil {
 		return nil
 	}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT `+cols+` FROM fee_obligations WHERE state IN ('VERIFIED','PENDING_READBACK','SETTLED') AND collection ? 'allocation_id'
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+cols+` FROM fee_obligations WHERE state IN ('VERIFIED','PENDING_READBACK','SETTLED','DISPUTED') AND collection ? 'allocation_id'
 		AND coalesce(collection->>'line_state','') NOT IN ('PAID_OUT','REVERSED','CORRECTED') AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 100`)
 	if err != nil {
 		return err

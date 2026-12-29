@@ -87,9 +87,9 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /onboarding/options | Account | [getOnboardingOptions](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
 | GET /onboarding/{id} | Account | [getOnboarding](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 200 | Absent |
 | GET /onboarding/{id}/requirements | Account | [onboardingRequirements](../../../services/vendor-artisan-service/internal/usecases/onboarding_progress.go) | 200 | Absent |
-| GET /owner-work-requests | Legacy Artisan | [listOwnerWork](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
-| GET /owner-work-requests/{id} | Legacy Artisan | [getOwnerWork](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
-| GET /owner-work-requests/{id}/payment | Legacy Artisan | [getOwnerWorkPayment](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /owner-work-requests | Approved artisan | [listOwnerWork](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /owner-work-requests/{id} | Approved artisan | [getOwnerWork](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
+| GET /owner-work-requests/{id}/payment | Approved artisan | [getOwnerWorkPayment](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 200 | Absent |
 | GET /privacy/handovers | Account | [handoverList](../../../services/vendor-artisan-service/internal/usecases/privacy_handover.go) | 200 | Absent |
 | GET /privacy/preferences | Account | [readPreferences](../../../services/vendor-artisan-service/internal/usecases/privacy.go) | 200 | Absent |
 | GET /privacy/requests/{id} | Account | [readPrivacy](../../../services/vendor-artisan-service/internal/usecases/privacy.go) | 200 | Absent |
@@ -97,9 +97,9 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /privacy/requests/{id}/export | Account | [privacyExport](../../../services/vendor-artisan-service/internal/usecases/privacy_exports.go) | 200 | Absent |
 | GET /privacy/requests/{id}/records | Account | [privacyRecords](../../../services/vendor-artisan-service/internal/usecases/privacy_records.go) | 200 | Absent |
 | GET /privacy/requests/{id}/rental-custody | Account | [rentalCustody](../../../services/vendor-artisan-service/internal/usecases/rental_closure.go) | 200 | Absent |
-| GET /profile | Legacy Artisan | [getProfile](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Absent |
+| GET /profile | Approved artisan | [getProfile](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Absent |
 | GET /quality/metrics | Account | [qualityMetrics](../../../services/vendor-artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
-| GET /quote-requests | Legacy Artisan | [listQuotes](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /quote-requests | Approved artisan | [listQuotes](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
 | GET /reports/exports/{id} | Account | [readReport](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 200 | Absent |
 | GET /reviews | Account | [ownFeedback](../../../services/vendor-artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
 | GET /reviews/{id}/remediations | Account | [remediation](../../../services/vendor-artisan-service/internal/usecases/review_remediation.go) | 200 | Absent |
@@ -174,10 +174,10 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /vendor/warranties | Account | [productWarranties](../../../services/vendor-artisan-service/internal/usecases/product_warranties.go) | 200 | Absent |
 | GET /verification-cases/{id} | Account | [getWorkspaceVerification](../../../services/vendor-artisan-service/internal/usecases/workspace_verification.go) | 200 | Absent |
 | GET /verification-cases/{id}/appeal | Account | [proofAppeal](../../../services/vendor-artisan-service/internal/usecases/proof_appeals.go) | 200 | Absent |
-| GET /warranties | Legacy Artisan | [listWarranties](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
-| GET /work-requests | Legacy Artisan | [listWork](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
-| GET /work-requests/{id} | Legacy Artisan | [getWork](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
-| GET /work-requests/{id}/payment | Legacy Artisan | [businessPayment](../../../services/vendor-artisan-service/internal/usecases/business_payment.go) | 200 | Absent |
+| GET /warranties | Approved artisan | [listWarranties](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests | Approved artisan | [listWork](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests/{id} | Approved artisan | [getWork](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
+| GET /work-requests/{id}/payment | Approved artisan | [businessPayment](../../../services/vendor-artisan-service/internal/usecases/business_payment.go) | 200 | Absent |
 | GET /workspaces/{id} | Account | [getProviderWorkspace](../../../services/vendor-artisan-service/internal/usecases/workspaces.go) | 200 | Absent |
 | GET /workspaces/{id}/approval-rules | Account | [stockRules](../../../services/vendor-artisan-service/internal/usecases/stock_approvals.go) | 200 | Absent |
 | GET /workspaces/{id}/branches | Account | [workforceUnits](../../../services/vendor-artisan-service/internal/usecases/workforce_units.go) | 200 | Absent |
@@ -332,17 +332,17 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /notifications/{id}/retry | Account | [retryNotice](../../../services/vendor-artisan-service/internal/usecases/activity_notices.go) | 200 | Required |
 | POST /onboarding | Account | [startOnboarding](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 201, 200 | Required |
 | POST /onboarding/{id}/submit | Account | [submitOnboarding](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 202 | Required |
-| POST /owner-work-requests/{id}/job-events | Legacy Artisan | [recordOwnerJobEvent](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 201 | Required |
-| POST /owner-work-requests/{id}/quotes | Legacy Artisan | [submitOwnerQuote](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 201 | Required |
+| POST /owner-work-requests/{id}/job-events | Approved artisan | [recordOwnerJobEvent](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 201 | Required |
+| POST /owner-work-requests/{id}/quotes | Approved artisan | [submitOwnerQuote](../../../services/vendor-artisan-service/internal/usecases/owner.go) | 201 | Required |
 | POST /privacy/handovers/{id}/decide | Account | [decideHandover](../../../services/vendor-artisan-service/internal/usecases/privacy_handover.go) | 200 | Required |
 | POST /privacy/preferences | Account | [privacyPreferences](../../../services/vendor-artisan-service/internal/usecases/privacy.go) | 200 | Required |
 | POST /privacy/requests | Account | [requestPrivacy](../../../services/vendor-artisan-service/internal/usecases/privacy.go) | 202 | Required |
 | POST /privacy/requests/{id}/complete | Account | [completeClosure](../../../services/vendor-artisan-service/internal/usecases/privacy_closure.go) | 200 | Required |
 | POST /privacy/requests/{id}/handovers | Account | [proposeHandover](../../../services/vendor-artisan-service/internal/usecases/privacy_handover.go) | 201 | Required |
-| POST /profile/verification | Legacy Artisan | [startVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 202 | Required |
-| POST /profile/verification/refresh | Legacy Artisan | [refreshVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Required |
+| POST /profile/verification | Approved artisan | [startVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 202 | Required |
+| POST /profile/verification/refresh | Approved artisan | [refreshVerification](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Required |
 | POST /project-supply/{id}/earnings | Account | [projectEarnings](../../../services/vendor-artisan-service/internal/usecases/project_earnings.go) | 200 | Required |
-| POST /quote-requests/{id}/submit | Legacy Artisan | [submitQuote](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /quote-requests/{id}/submit | Approved artisan | [submitQuote](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
 | POST /reports/exports | Account | [requestReport](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 201 | Required |
 | POST /reviews/{id}/challenge | Account | [feedbackReply](../../../services/vendor-artisan-service/internal/usecases/reviews.go) | 202 | Required |
 | POST /reviews/{id}/remediations | Account | [remediation](../../../services/vendor-artisan-service/internal/usecases/review_remediation.go) | 202 | Required |
@@ -516,11 +516,11 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /verification-cases/{id}/renew | Account | [renewEvidence](../../../services/vendor-artisan-service/internal/usecases/reapplication.go) | 201 | Required |
 | POST /verification-cases/{id}/representatives | Account | [changeRepresentatives](../../../services/vendor-artisan-service/internal/usecases/reapplication.go) | 201 | Required |
 | POST /verification-cases/{id}/submit | Account | [submitWorkspaceVerification](../../../services/vendor-artisan-service/internal/usecases/workspace_verification.go) | 202 | Required |
-| POST /work-requests/{id}/accept | Legacy Artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
-| POST /work-requests/{id}/arrive | Legacy Artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
-| POST /work-requests/{id}/complete | Legacy Artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
-| POST /work-requests/{id}/decline | Legacy Artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
-| POST /work-requests/{id}/evidence | Legacy Artisan | [addEvidence](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 201 | Required |
+| POST /work-requests/{id}/accept | Approved artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/arrive | Approved artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/complete | Approved artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/decline | Approved artisan | [action](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Required |
+| POST /work-requests/{id}/evidence | Approved artisan | [addEvidence](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 201 | Required |
 | POST /workspaces | Account | [createBusinessWorkspace](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 201 | Required |
 | POST /workspaces/{id}/approval-rules | Account | [changeStockRule](../../../services/vendor-artisan-service/internal/usecases/stock_approvals.go) | 201 | Required |
 | POST /workspaces/{id}/branches | Account | [workforceUnits](../../../services/vendor-artisan-service/internal/usecases/workforce_units.go) | 201 | Required |
@@ -543,7 +543,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | PUT /memberships/{id}/team | Account | [placeEmployee](../../../services/vendor-artisan-service/internal/usecases/workforce_placements.go) | 200 | Required |
 | PUT /notifications/preferences | Account | [noticePreferences](../../../services/vendor-artisan-service/internal/usecases/activity_preferences.go) | 200 | Required |
 | PUT /onboarding/{id}/role-details/{role} | Account | [saveOnboardingRole](../../../services/vendor-artisan-service/internal/usecases/onboarding.go) | 200 | Required |
-| PUT /profile | Legacy Artisan | [putProfile](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Required |
+| PUT /profile | Approved artisan | [putProfile](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Required |
 | PUT /vendor/products/{id}/links | Account | [setProductLinks](../../../services/vendor-artisan-service/internal/usecases/product_connections.go) | 200 | Required |
 
 ## Internal operations

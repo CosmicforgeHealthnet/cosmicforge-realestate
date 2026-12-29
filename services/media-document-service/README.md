@@ -40,8 +40,9 @@ parts are joined on completion and the whole file is then scanned and compared
 with the declared SHA-256. Parts of abandoned uploads are removed by the worker.
 
 `clamd` refuses streams above its `StreamMaxLength` (25 to 100 MiB by default,
-by version). Set it, `MaxScanSize` and `MaxFileSize` to at least the largest
-class limit; until then larger files end as `REJECTED` with `SCAN_FAILED`.
+by version). The staging and production stacks raise it for the largest class and
+set `AlertExceedsMax`, so that a file `clamd` could not read completely is refused
+instead of called clean. Another installation needs the same settings.
 
 Size limits are configurable (`MEDIA_MAX_BYTES_<CLASS>`). Storage keys are generated
 server-side (`<domain>/<class>/<yyyy>/<mm>/<media_id>`); filenames are sanitized display

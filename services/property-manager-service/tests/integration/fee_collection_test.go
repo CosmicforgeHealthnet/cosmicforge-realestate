@@ -209,6 +209,16 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 		t.Fatalf("earnings %d %s", e.Status, e.Raw)
 	}
 
+	// A refund is payment-service's fact: admin cannot record one that was
+	// not confirmed on the manager's line.
+	claim := map[string]any{"action": "RECORD_REFUND", "reason_code": "GOODWILL", "case_ref": "case-r"}
+	refund := func(key string) domaintest.Response {
+		return k.ServiceAs(platform.AdminService, serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}, "POST", "/fee-obligations/"+fid+"/remedy", key, claim)
+	}
+	if r := refund("rr-1"); r.Status != 409 || errCode(r) != "REFUND_NOT_CONFIRMED" {
+		t.Fatalf("an unconfirmed refund was recorded: %d %s", r.Status, r.Raw)
+	}
+
 	// Payout: requested by the manager, decided by admin-service only, then
 	// executed by payment-service.
 	p := k.Actor(mgr, "POST", "/payouts", "po-1", map[string]any{"obligation_id": fid})

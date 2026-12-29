@@ -75,6 +75,7 @@ func titledOwner(t *testing.T, p *crossEnv, owner string, principal, property id
 type supplier struct {
 	token, email, warehouse, product, variant string
 	policy                                    ids.ID
+	mason                                     string // an approved artisan of another company
 }
 
 // This buyer is an independent property owner. Every approval, dispatch,

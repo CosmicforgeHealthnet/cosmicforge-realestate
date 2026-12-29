@@ -11,6 +11,14 @@ This service owns the accounts used by its product/domain, including the domain'
 
 Reusable cryptographic/auth/session primitives live under `shared/go/`, but persistence and account authority stay inside this service and `admin_db`.
 
+## The first administrator
+
+Registration gives no role. On a new installation one person registers at
+`/api/v1/admin/auth/register`, confirms the code, and an operator runs
+`/app/migrate first-supervisor <email>` once with the `admin_db` settings. It is
+recorded in `audit_events` and refuses when somebody active manages staff
+already. Everybody else is appointed by a person through `/accounts/{id}/roles`.
+
 ## Non-negotiable boundaries
 
 - This service is the only application service allowed to read/write `admin_db`.

@@ -2,6 +2,7 @@ package config
 
 import (
 	sharedcfg "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"strings"
 	"testing"
 )
 
@@ -29,6 +30,10 @@ func TestCosmicForgePaySettings(t *testing.T) {
 	}
 	refused := "provider mode/credentials/approval unsupported"
 	entry := `[{"provider":"cosmicforge-pay","mode":"test","credentials_ref":"PAY_TOKEN"}]`
+	// A callback secret that is named but not set stops the start.
+	if e := load("https://pay.example", `[{"provider":"cosmicforge-pay","mode":"test","credentials_ref":"PAY_TOKEN","webhook_ref":"PAY_WEBHOOK"}]`); e == nil || !strings.Contains(e.Error(), "PAY_WEBHOOK") {
+		t.Fatal(e)
+	}
 	if e := load("https://pay.example", entry); e != nil && e.Error() == refused {
 		t.Fatal(e)
 	}

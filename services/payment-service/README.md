@@ -56,19 +56,27 @@ production approval is implied by local passing tests.
 
 `provider: "cosmicforge-pay"` in `PAYMENT_PROVIDER_CONFIG` connects to the
 CosmicForge Pay core (CUFS, `cosmicforge-ledger-engine`), through
-`COSMICFORGE_PAY_BASE_URL`. `merchant_ref` is the merchant's tenant ID and
-`credentials_ref` names the variable, or `_FILE`, with a maker's access token.
-Rotate the token by changing that secret and restarting the API and worker.
+`COSMICFORGE_PAY_BASE_URL`. `merchant_ref` is the merchant's tenant ID,
+`credentials_ref` names the variable, or `_FILE`, with its secret API key, and
+`webhook_ref` the one with the signing secret of the callback endpoint. Payers
+come back to `COSMICFORGE_PAY_RETURN_URL`. Change a key by changing the secret
+and restarting the API and worker; the core signs with both callback secrets
+for 24 hours.
 
 The adapter uses only what that core serves today, which is sandbox only:
 
-| Need | CosmicForge Pay core 0.1.0 | Here |
+| Need | CosmicForge Pay core 0.1.0 (its `staging` branch) | Here |
 |---|---|---|
-| Register a payment | `POST /v1/merchants/{tenant}/intents`, idempotent | connected |
-| Learn its result | `GET .../intents` and `GET .../intents/{id}` | connected, by read-back |
-| Refund, partial refund | intent of kind `refund`; approved or rejected, never executed | requested and followed; stays `PROCESSING` until the core can execute it |
-| Checkout page, callbacks | not offered | no checkout URL; every callback is refused |
-| Transfers, payouts, custody, settlement, virtual accounts, disputes | not offered | unavailable; cannot be switched on |
+| Collect a payment | `POST /v1/merchants/{tenant}/checkout-sessions`, idempotent, with a hosted page | connected |
+| Learn its result | `GET .../checkout-sessions?reference=` and `GET .../intents/{id}` | connected, by read-back |
+| Callbacks | `CosmicForge-Signature`, HMAC-SHA256 with a time | `/webhooks/v1/cosmicforge-pay/{account_id}/callbacks`; each one is read back |
+| Refund, partial refund | intent of kind `refund`; a person there approves it | requested and followed; done only when the core reports `succeeded` |
+| Transfers, payouts | carried out only on an unmerged branch | unavailable; cannot be switched on |
+| Custody, virtual accounts | not offered | unavailable |
+
+Subscribe the endpoint there to `payment.succeeded`, `refund.succeeded` and
+`refund.failed`, and add `cosmicforge-pay=payment-service` to the gateway's
+`GATEWAY_WEBHOOK_ROUTES`.
 
 Deposits, instalments, milestones, bookings, invoices, vendor payments,
 reconciliation and disputes are kept by this service whatever the provider.
@@ -77,6 +85,8 @@ Approving work never pays for it: each payment has its own approval.
 `TestCosmicForgePayAdapter` runs against a labelled local double. Set
 `CF_COSMICFORGE_PAY_URL` and `CF_COSMICFORGE_PAY_TENANT_FILE` (the output of
 the core's `seed` command) to run the same test against the real sandbox core.
+Add `CF_COSMICFORGE_PAY_APPROVES_ONLY=1` for a version that approves refunds
+without carrying them out.
 
 ## Approved project payments
 

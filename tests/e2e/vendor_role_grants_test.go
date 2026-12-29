@@ -42,6 +42,28 @@ func (j *providerJourney) exerciseAdditionalRole(existing string) {
 	}
 }
 
+// approvedMason is a new company whose registration and trade are verified and
+// approved by administration. It returns the sign-in of its owner.
+func (base *providerJourney) approvedMason() string {
+	base.t.Helper()
+	j := base.newProvider("approved-mason@example.test", []string{"ARTISAN"})
+	workspace, flow := providerPrefix+"/workspaces/"+j.workspace, providerPrefix+"/onboarding/"+j.flow
+	j.request(j.owner, "PATCH", workspace, map[string]any{"expected_version": 1, "legal_name": "Slab and Wall Masons Ltd", "registration_country": "NG", "registration_registry": "CAC", "registration_number": "RC-MASON-551"}, 200)
+	j.request(j.owner, "PUT", flow+"/role-details/ARTISAN", map[string]any{"expected_version": 1, "details": map[string]any{"categories": []string{masonryCategory}, "regions": []string{"NG-LA"}}}, 200)
+	legal, _ := j.submitProof(map[string]any{"requirement_key": "BUSINESS_REGISTRATION", "media_ids": []string{j.workspaceDocument("mason-registration.pdf", "", "", "")}})
+	j.request(j.owner, "POST", providerPrefix+"/verification-cases/"+legal+"/refresh", nil, 200)
+	j.request(j.owner, "POST", flow+"/submit", nil, 202)
+	trade, _ := j.submitProof(map[string]any{"requirement_key": "CATEGORY_ELIGIBILITY", "role": "ARTISAN", "category_key": masonryCategory, "media_ids": []string{j.workspaceDocument("mason-trade.pdf", "CATEGORY_ELIGIBILITY", "ARTISAN", masonryCategory)}})
+	review := providerPrefix + "/verification-cases/" + trade + "/eligibility-review"
+	j.request(j.owner, "POST", review, nil, 200)
+	open := j.openCase("PROVIDER_ELIGIBILITY", "provider-category:"+trade)
+	j.request(j.owner, "GET", providerPrefix+"/owner-work-requests", nil, 403)
+	j.decideCase(open, "APPROVED")
+	j.request(j.owner, "POST", review, nil, 200)
+	j.request(j.owner, "GET", providerPrefix+"/owner-work-requests", nil, 200)
+	return j.owner
+}
+
 func (j *providerJourney) submitProof(body map[string]any) (string, string) {
 	j.t.Helper()
 	id := j.request(j.owner, "POST", providerPrefix+"/workspaces/"+j.workspace+"/verification-cases", body, 201)["id"].(string)

@@ -2423,23 +2423,32 @@
       },
       "source_end": 181,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Other domains are reached through signed calls; the service owns one database",
       "consumer_impact": [],
       "positive_tests": [
+        "TestOwnerFunctionalJourneyWithRealServices",
         "TestOwnerRealProcessTracingAndReadinessRecovery"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestConfigRequiresOwnedDatabase",
+        "TestUpstreamEventsCannotCorruptState"
+      ],
       "evidence": [
         {
-          "journey": "POJ-32",
-          "test": "TestOwnerRealProcessTracingAndReadinessRecovery",
-          "artifact": "requirement-regression-matrix.json#/journeys/31/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner",
+            "services/property-operations-service/internal",
+            "services/property-operations-service/cmd"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -2617,7 +2626,7 @@
       },
       "source_end": 431,
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -2729,18 +2738,25 @@
         "property_operations_db.po_owner.viewing_slots"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": null,
+      "authorization": "Every row belongs to one owner; guards keep accepted history unchanged",
       "consumer_impact": [],
       "positive_tests": [
+        "TestMigrationsRoundTrip",
+        "TestRequiredExtensionsMatchMigrations",
         "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestCoreWorkflowHistoryCannotBeReassignedOrRolledBack"
+      ],
       "evidence": [
         {
-          "journey": "POJ-25",
-          "test": "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
-          "artifact": "requirement-regression-matrix.json#/journeys/24/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/migrations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -3283,12 +3299,12 @@
       },
       "source_end": 792,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/dispatch.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Marketplace gets only the published summary",
       "consumer_impact": [
         "owner.account.activated.v1",
         "owner.account.restricted.v1",
@@ -3315,15 +3331,23 @@
         "access.grant.revoked.v1"
       ],
       "positive_tests": [
-        "TestOwnerConsumesRealProducerEvents"
+        "TestPropertyEventsMatchGeneratedSchemas",
+        "TestAccountEventsRelayToJetStreamWithRecoveryAndContracts",
+        "TestInternalPublicSummaryAdminRestrictionAndCapabilities"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestOwnerStreamDisjointFromProducerStreams"
+      ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestOwnerConsumesRealProducerEvents",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/dispatch.go",
+            "services/property-operations-service/origins/owner/internal/usecases/listing.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -3402,23 +3426,34 @@
       },
       "source_end": 858,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/consumers.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "An event counts only from the service that owns it",
       "consumer_impact": [],
       "positive_tests": [
-        "TestOwnerConsumesRealProducerEvents"
+        "TestOwnerConsumesRealProducerEvents",
+        "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
+        "TestUpstreamFixturesMatchProducerSchemas",
+        "TestConsumersBindToProducerOwnedStreams"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestUpstreamEventsCannotCorruptState",
+        "TestClientContractAndFailureClassification"
+      ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestOwnerConsumesRealProducerEvents",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/consumers.go",
+            "services/property-operations-service/origins/owner/internal/usecases/integration.go",
+            "services/property-operations-service/origins/owner/internal/usecases/reconciliation.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -3731,23 +3766,34 @@
       },
       "source_end": 1498,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/reconciliation.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "Recovery repeats a command with its first key",
       "consumer_impact": [],
       "positive_tests": [
-        "TestOwnerRealProcessTracingAndReadinessRecovery"
+        "TestOwnerRealProcessTracingAndReadinessRecovery",
+        "TestWorkerRequiredDependenciesAndRecovery",
+        "TestReconciliationIsClassifiedAndAdminScoped",
+        "TestOperationalMetricsUnknownIsNotZero"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestTerminalJetStreamFailuresPersistBeforeTermination",
+        "TestReadinessProbeCannotSucceedOnLivenessAlone"
+      ],
       "evidence": [
         {
-          "journey": "POJ-32",
-          "test": "TestOwnerRealProcessTracingAndReadinessRecovery",
-          "artifact": "requirement-regression-matrix.json#/journeys/31/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/reconciliation.go",
+            "services/property-operations-service/origins/owner/internal/usecases/event_review.go",
+            "services/property-operations-service/origins/owner/internal/usecases/external_operation.go"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -3818,23 +3864,31 @@
       },
       "source_end": 1540,
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/owner/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "The runtime role cannot change the schema",
       "consumer_impact": [],
       "positive_tests": [
+        "TestOwnerMigrationsPreflightOnRestrictedRole",
+        "TestMigrationsRoundTrip",
+        "TestExternalOperationMigrationRetainsPopulatedHistory",
+        "TestProfessionalRemoteOwnerRealProcess"
+      ],
+      "negative_tests": [
         "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
       ],
-      "negative_tests": [],
       "evidence": [
         {
-          "journey": "POJ-25",
-          "test": "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
-          "artifact": "requirement-regression-matrix.json#/journeys/24/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/migrations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4315,7 +4369,7 @@
         "line": 910
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/ownership.go",
       "legacy_operations": [
         "GET /api/v1/owner/consents",
         "GET /api/v1/owner/properties/{property_id}/ownership",
@@ -4335,20 +4389,31 @@
         "property_operations_db.po_owner.ownership_records"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The proven owner; a transfer needs every co-owner's consent",
       "consumer_impact": [],
       "positive_tests": [
-        "TestCoOwnersConsentAndGuardedTransfer"
+        "TestCoOwnersConsentAndGuardedTransfer",
+        "TestOwnershipTransferAfterSale",
+        "TestPropertyAuthority"
       ],
       "negative_tests": [
-        "TestCoOwnersConsentAndGuardedTransfer"
+        "TestPublicationNeedsProvenAuthorityRealProcess",
+        "TestSensitiveActionsRequireCurrentSessionMFA"
       ],
       "evidence": [
         {
-          "journey": "POJ-07",
-          "test": "TestCoOwnersConsentAndGuardedTransfer",
-          "artifact": "requirement-regression-matrix.json#/journeys/6/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/ownership.go",
+            "services/property-operations-service/origins/owner/internal/usecases/consent_transfer.go",
+            "services/property-operations-service/origins/owner/internal/usecases/authority.go"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/consents": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4402,7 +4467,7 @@
         "line": 927
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/property.go",
       "legacy_operations": [
         "GET /api/v1/owner/properties",
         "GET /api/v1/owner/properties/{property_id}/assets",
@@ -4434,27 +4499,31 @@
         "property_operations_db.po_owner.property_units"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the property",
       "consumer_impact": [
         "maps/geocoding provider"
       ],
       "positive_tests": [
         "TestPropertyLifecycleOwnershipVerificationAndEvents",
-        "TestPropertyListRequiresCurrentWorkspaceGrant"
+        "TestUnitsParcelsAssetsMediaAndImports"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPropertyListRequiresCurrentWorkspaceGrant",
+        "TestLogoutRemoteRevocationAndIDOR"
+      ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestPropertyLifecycleOwnershipVerificationAndEvents",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-08",
-          "test": "TestPropertyListRequiresCurrentWorkspaceGrant",
-          "artifact": "requirement-regression-matrix.json#/journeys/7/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/property.go",
+            "services/property-operations-service/origins/owner/internal/usecases/property_parts.go",
+            "services/property-operations-service/origins/owner/internal/usecases/passport.go"
+          ],
+          "routes": {
+            "/properties": 46
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4508,7 +4577,7 @@
         "line": 943
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/verification.go",
       "legacy_operations": [
         "GET /api/v1/owner/properties/{property_id}/verification",
         "GET /api/v1/owner/properties/{property_id}/verification-summary",
@@ -4525,20 +4594,33 @@
         "property_operations_db.po_owner.verification_links"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "Publishing needs current proof of the owner and of the property",
       "consumer_impact": [
         "production KYC provider"
       ],
       "positive_tests": [
-        "TestPropertyLifecycleOwnershipVerificationAndEvents"
+        "TestPropertyLifecycleOwnershipVerificationAndEvents",
+        "TestPS25PublicationProofAndPassportAccess",
+        "TestOwnerStaleListingNeedsIdentityToReturn"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestPublicationNeedsProvenAuthorityRealProcess",
+        "TestOwnerListingLeavesWithItsProof"
+      ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestPropertyLifecycleOwnershipVerificationAndEvents",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/verification.go",
+            "services/property-operations-service/origins/owner/internal/usecases/listing.go",
+            "services/property-operations-service/origins/owner/internal/usecases/ownership.go"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/listings": 18
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4798,7 +4880,7 @@
         "line": 1001
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/leads.go",
       "legacy_operations": [
         "GET /api/v1/owner/campaigns",
         "GET /api/v1/owner/inquiries",
@@ -4814,22 +4896,31 @@
         "property_operations_db.po_owner.lead_activities"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the listing; an enquirer sees only their own enquiry",
       "consumer_impact": [
         "CF Meet; paid promotion via payment-service"
       ],
       "positive_tests": [
-        "TestInquiriesAndViewings"
+        "TestInquiriesAndViewings",
+        "TestListingPublicationPricingAndVersions"
       ],
       "negative_tests": [
-        "TestInquiriesAndViewings"
+        "TestListingFreshnessAvailabilityReportsAndModeration",
+        "TestApplicationInquiryScope"
       ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestInquiriesAndViewings",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/leads.go",
+            "services/property-operations-service/origins/owner/internal/usecases/listing.go"
+          ],
+          "routes": {
+            "/campaigns": 1,
+            "/inquiries": 5
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4882,7 +4973,7 @@
         "line": 1015
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/viewings.go",
       "legacy_operations": [
         "GET /api/v1/owner/viewing-slots",
         "POST /api/v1/owner/viewing-slots"
@@ -4898,22 +4989,30 @@
         "property_operations_db.po_owner.viewing_slots"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; an occupied home needs the occupant's consent",
       "consumer_impact": [
         "CF Meet video; smart-lock provider"
       ],
       "positive_tests": [
-        "TestInquiriesAndViewings"
+        "TestInquiriesAndViewings",
+        "TestSmartAccessGrantsLifecycle"
       ],
       "negative_tests": [
-        "TestInquiriesAndViewings"
+        "TestOccupiedPropertyViewingNeedsOccupantConsent"
       ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestInquiriesAndViewings",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/viewings.go",
+            "services/property-operations-service/origins/owner/internal/usecases/access.go"
+          ],
+          "routes": {
+            "/viewing-slots": 2,
+            "/viewings": 9
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -4966,7 +5065,7 @@
         "line": 1031
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/applications.go",
       "legacy_operations": [
         "GET /api/v1/owner/applications",
         "POST /api/v1/owner/applications/{application_id}/request-info"
@@ -4985,22 +5084,29 @@
         "property_operations_db.po_owner.screening_results"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; screening uses consent and refuses protected grounds",
       "consumer_impact": [
         "marketplace-service"
       ],
       "positive_tests": [
-        "TestApplicationInquiryScope"
+        "TestApplicationsScreeningDecisionsAndOffers",
+        "TestApplicationAndOfferDeadlines"
       ],
       "negative_tests": [
-        "TestApplicationInquiryScope"
+        "TestApplicationInquiryScope",
+        "TestConcurrentOfferAcceptanceAllowsExactlyOne"
       ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestApplicationInquiryScope",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/applications.go"
+          ],
+          "routes": {
+            "/applications": 8
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5042,7 +5148,7 @@
         "line": 1047
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/agreements.go",
       "legacy_operations": [
         "GET /api/v1/owner/agreements",
         "POST /api/v1/owner/agreements",
@@ -5063,22 +5169,33 @@
         "property_operations_db.po_owner.signature_requests"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "Both parties accept one version; move-in needs the payments of that version",
       "consumer_impact": [
         "certified e-sign provider; legal template approval"
       ],
       "positive_tests": [
-        "TestResidentialLeaseLifecycle"
+        "TestResidentialLeaseLifecycle",
+        "TestElectronicSignatureReconciliation",
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess"
       ],
       "negative_tests": [
-        "TestResidentialLeaseLifecycle"
+        "TestMoveInCannotPrecedeAcceptedBusinessPeriod",
+        "TestConcurrentMoveInAllowsOneOccupancy"
       ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestResidentialLeaseLifecycle",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/agreements.go",
+            "services/property-operations-service/origins/owner/internal/usecases/tenancy.go",
+            "services/property-operations-service/origins/owner/internal/usecases/esign_recovery.go"
+          ],
+          "routes": {
+            "/agreements": 10,
+            "/tenancies": 20
+          },
+          "kind": "EXTERNAL",
+          "note": "A signature provider for electronic signatures; signing outside the platform is recorded with evidence"
         }
       ],
       "source_trace": {
@@ -5134,7 +5251,7 @@
         "line": 1064
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/core_rent_context.go",
       "legacy_operations": [
         "GET /api/v1/owner/statements",
         "GET /api/v1/owner/tenancies/{tenancy_id}/rent-obligations"
@@ -5150,22 +5267,36 @@
         "property_operations_db.po_owner.report_snapshots"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner reads; only Payment Service confirms money",
       "consumer_impact": [
         "payment-service; approved jurisdiction policy for automatic late fees/deposit silence"
       ],
       "positive_tests": [
-        "TestResidentialLeaseLifecycle"
+        "TestAcceptedRentComponentsPreserveFeesAndRejectInitialCharges",
+        "TestRentArrearsLateFeesAndWaivers",
+        "TestFinancialReportsExcludeRefundedRent",
+        "TestPMJ08TenancyAgreementNoticeMoveOutRealProcess"
       ],
       "negative_tests": [
-        "TestResidentialLeaseLifecycle"
+        "TestAutomaticLateFeesNeedApprovedPolicy",
+        "TestDepositSilenceNeedsApprovedPolicy",
+        "TestFinancialWalletDependencyUnavailable"
       ],
       "evidence": [
         {
-          "journey": "POJ-09",
-          "test": "TestResidentialLeaseLifecycle",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/core_rent_context.go",
+            "services/property-operations-service/origins/owner/internal/usecases/obligations.go",
+            "services/property-operations-service/origins/owner/internal/usecases/accepted_collection.go",
+            "services/property-operations-service/origins/owner/internal/usecases/reports.go"
+          ],
+          "routes": {
+            "/tenancies": 20,
+            "/statements": 1
+          },
+          "kind": "EXTERNAL",
+          "note": "Live payments through CosmicForge Pay or another approved provider"
         }
       ],
       "source_trace": {
@@ -5299,7 +5430,7 @@
         "line": 1099
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/utilities.go",
       "legacy_operations": [
         "GET /api/v1/owner/properties/{property_id}/utilities",
         "POST /api/v1/owner/properties/{property_id}/utilities"
@@ -5317,27 +5448,27 @@
         "property_operations_db.po_owner.utility_bills"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner of the property",
       "consumer_impact": [
         "marketplace-service recipient domain"
       ],
       "positive_tests": [
-        "TestCanonicalMaintenanceOriginFixture",
         "TestUtilitiesAndServiceCharges"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestRuleValidationPanics"
+      ],
       "evidence": [
         {
-          "journey": "POJ-07",
-          "test": "TestCanonicalMaintenanceOriginFixture",
-          "artifact": "requirement-regression-matrix.json#/journeys/6/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-09",
-          "test": "TestUtilitiesAndServiceCharges",
-          "artifact": "requirement-regression-matrix.json#/journeys/8/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/utilities.go"
+          ],
+          "routes": {
+            "/properties": 46
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5394,7 +5525,7 @@
         "line": 1114
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/commercial.go",
       "legacy_operations": [
         "GET /api/v1/owner/commercial-lois",
         "GET /api/v1/owner/transactions/sales",
@@ -5413,20 +5544,31 @@
         "property_operations_db.po_owner.sale_transactions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; an intent is not binding until the agreement",
       "consumer_impact": [
         "payment-service"
       ],
       "positive_tests": [
+        "TestCommercialTermsLOIAndLandTerms",
+        "TestPropertySaleOffersClosingAndDataRoom",
         "TestPMJ11LandFitOutProfessionalRealProcess"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestSaleDiligenceFindingScope"
+      ],
       "evidence": [
         {
-          "journey": "POJ-10",
-          "test": "TestPMJ11LandFitOutProfessionalRealProcess",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/commercial.go",
+            "services/property-operations-service/origins/owner/internal/usecases/sale.go"
+          ],
+          "routes": {
+            "/commercial-lois": 3,
+            "/transactions/sales": 14
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5466,7 +5608,7 @@
         "line": 1128
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/commercial.go",
       "legacy_operations": [
         "GET /api/v1/owner/properties/{property_id}/land-terms",
         "GET /api/v1/owner/transactions/sales",
@@ -5488,29 +5630,33 @@
         "property_operations_db.po_owner.sale_transactions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; closing waits for the diligence conditions",
       "consumer_impact": [
         "payment-service"
       ],
       "positive_tests": [
-        "TestPMJ11LandFitOutProfessionalRealProcess",
-        "TestSaleDiligenceFindingScope"
+        "TestCommercialTermsLOIAndLandTerms",
+        "TestUnitsParcelsAssetsMediaAndImports",
+        "TestPMJ11LandFitOutProfessionalRealProcess"
       ],
       "negative_tests": [
-        "TestSaleDiligenceFindingScope"
+        "TestSaleDiligenceFindingScope",
+        "TestPropertyAuthority"
       ],
       "evidence": [
         {
-          "journey": "POJ-10",
-          "test": "TestPMJ11LandFitOutProfessionalRealProcess",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-10",
-          "test": "TestSaleDiligenceFindingScope",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/commercial.go",
+            "services/property-operations-service/origins/owner/internal/usecases/property_parts.go",
+            "services/property-operations-service/origins/owner/internal/usecases/sale.go"
+          ],
+          "routes": {
+            "/properties": 46,
+            "/transactions/sales": 14
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5553,7 +5699,7 @@
         "line": 1145
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/sale.go",
       "legacy_operations": [
         "GET /api/v1/owner/transactions/sales",
         "POST /api/v1/owner/transactions/sales"
@@ -5572,30 +5718,31 @@
         "property_operations_db.po_owner.sale_transactions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "Every co-owner consents; one offer wins; closing needs settled money and conditions",
       "consumer_impact": [
         "payment-service"
       ],
       "positive_tests": [
-        "TestCoOwnersConsentAndGuardedTransfer",
-        "TestSaleDiligenceFindingScope"
+        "TestPropertySaleOffersClosingAndDataRoom",
+        "TestOwnershipTransferAfterSale",
+        "TestSalePlatformMilestonesAndCancellation"
       ],
       "negative_tests": [
         "TestCoOwnersConsentAndGuardedTransfer",
-        "TestSaleDiligenceFindingScope"
+        "TestConcurrentOfferAcceptanceAllowsExactlyOne"
       ],
       "evidence": [
         {
-          "journey": "POJ-07",
-          "test": "TestCoOwnersConsentAndGuardedTransfer",
-          "artifact": "requirement-regression-matrix.json#/journeys/6/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-10",
-          "test": "TestSaleDiligenceFindingScope",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/sale.go",
+            "services/property-operations-service/origins/owner/internal/usecases/ownership.go"
+          ],
+          "routes": {
+            "/transactions/sales": 14
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5650,7 +5797,7 @@
         "line": 1161
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/shortlet.go",
       "legacy_operations": [
         "GET /api/v1/owner/calendar"
       ],
@@ -5667,30 +5814,35 @@
         "property_operations_db.po_owner.turnover_jobs"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; a guest acts only on their own booking",
       "consumer_impact": [
         "payment-service; calendar-sync provider; smart-lock provider; CF Meet"
       ],
       "positive_tests": [
         "TestShortletBookingRaceApprovalStayAndDamageClaim",
-        "TestShortletPlatformPaymentRefundsAndHoldExpiry"
+        "TestShortletPlatformPaymentRefundsAndHoldExpiry",
+        "TestShortletStayExtensionPlatformPayment",
+        "TestShortletExternalCalendarSync"
       ],
       "negative_tests": [
-        "TestShortletBookingRaceApprovalStayAndDamageClaim",
-        "TestShortletPlatformPaymentRefundsAndHoldExpiry"
+        "TestShortletExtensionRacesNewBooking",
+        "TestShortletExpectedPriceBeforeReservation",
+        "TestDamageClaimSilenceGoesToReview"
       ],
       "evidence": [
         {
-          "journey": "POJ-11",
-          "test": "TestShortletBookingRaceApprovalStayAndDamageClaim",
-          "artifact": "requirement-regression-matrix.json#/journeys/10/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-11",
-          "test": "TestShortletPlatformPaymentRefundsAndHoldExpiry",
-          "artifact": "requirement-regression-matrix.json#/journeys/10/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/shortlet.go",
+            "services/property-operations-service/origins/owner/internal/usecases/shortlet_extensions.go",
+            "services/property-operations-service/origins/owner/internal/usecases/availability.go"
+          ],
+          "routes": {
+            "/calendar": 1,
+            "/shortlet": 10
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -5960,7 +6112,7 @@
         "line": 1211
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/professionals.go",
       "legacy_operations": [
         "GET /api/v1/owner/professional-appointments",
         "POST /api/v1/owner/professional-appointments"
@@ -5977,30 +6129,32 @@
         "property_operations_db.po_owner.professional_findings"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner appoints; a professional sees only the shared documents",
       "consumer_impact": [
         "professional-services-service; payment-service"
       ],
       "positive_tests": [
         "TestProfessionalAppointmentDueDiligence",
-        "TestSaleDiligenceFindingScope"
+        "TestOwnerWorksWithProfessionals",
+        "TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence"
       ],
       "negative_tests": [
-        "TestProfessionalAppointmentDueDiligence",
-        "TestSaleDiligenceFindingScope"
+        "TestSaleDiligenceFindingScope",
+        "TestPS25PublicationProofAndPassportAccess"
       ],
       "evidence": [
         {
-          "journey": "POJ-10",
-          "test": "TestProfessionalAppointmentDueDiligence",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-10",
-          "test": "TestSaleDiligenceFindingScope",
-          "artifact": "requirement-regression-matrix.json#/journeys/9/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/professionals.go",
+            "services/property-operations-service/origins/owner/internal/usecases/professional_client.go",
+            "services/property-operations-service/origins/owner/internal/usecases/authority.go"
+          ],
+          "routes": {
+            "/professional-appointments": 3
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -6509,7 +6663,7 @@
         "line": 1315
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/owner",
+      "target_module": "services/property-operations-service/origins/owner/internal/usecases/access.go",
       "legacy_operations": [
         "GET /api/v1/owner/access/grants",
         "GET /api/v1/owner/access/history",
@@ -6526,20 +6680,30 @@
         "property_operations_db.po_owner.key_access_inventory"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "OwnerBearer",
+      "authorization": "The owner; access ends with its window or on revocation",
       "consumer_impact": [
         "smart-lock provider"
       ],
       "positive_tests": [
-        "TestShortletPropertyClockAndAccessWindow"
+        "TestSmartAccessGrantsLifecycle",
+        "TestShortletPropertyClockAndAccessWindow",
+        "TestDelegatedAccessIssueAndRevoke"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestSmartAccessUnknownOutcomeRecoveryAndFencing"
+      ],
       "evidence": [
         {
-          "journey": "POJ-11",
-          "test": "TestShortletPropertyClockAndAccessWindow",
-          "artifact": "requirement-regression-matrix.json#/journeys/10/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/owner/internal/usecases/access.go",
+            "services/property-operations-service/origins/owner/internal/usecases/access_provider.go"
+          ],
+          "routes": {
+            "/access": 5
+          },
+          "kind": "EXTERNAL",
+          "note": "A certified door-lock provider; keys are handed over by hand until then"
         }
       ],
       "source_trace": {
@@ -6693,7 +6857,7 @@
         "line": 105
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/roles.go",
       "legacy_operations": [
         "GET /api/v1/business/approvals",
         "GET /api/v1/business/roles",
@@ -6717,27 +6881,38 @@
         "property_operations_db.po_business.security_events"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "MFA, SoD, version-bound approvals",
+      "authorization": "Named permissions on the exact branch or property; nobody approves their own request",
       "consumer_impact": [
         "`business.staff.updated.v1`"
       ],
       "positive_tests": [
         "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
-        "TestCrossServiceTenantIsolationAndConcurrentInventory"
+        "TestBusinessHierarchyScopedAccessAndIdempotency",
+        "TestBusinessStaffInvitationAcceptanceScopedAccessAndSuspension",
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessOrganisationKYBAndTenantIsolation",
+        "TestBusinessChannelPolicyAndDelegatedApprovalSeparation",
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining"
+      ],
       "evidence": [
         {
-          "journey": "POJ-16",
-          "test": "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
-          "artifact": "requirement-regression-matrix.json#/journeys/15/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-34",
-          "test": "TestCrossServiceTenantIsolationAndConcurrentInventory",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/roles.go",
+            "services/property-operations-service/origins/business/internal/http/approval_requests.go",
+            "services/property-operations-service/origins/business/internal/http/approval_policies.go",
+            "services/property-operations-service/origins/business/internal/http/staff_grants.go"
+          ],
+          "routes": {
+            "/approvals": 5,
+            "/approval-policies": 4,
+            "/roles": 3,
+            "/staff": 9
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -6892,23 +7067,30 @@
         "line": 167
       },
       "status": "BASELINE_PRESENT",
-      "target_module": null,
+      "target_module": "services/property-operations-service/origins/business/migrations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "runtime grants script",
+      "authorization": "The runtime database role cannot rewrite financial or source history",
       "consumer_impact": [],
       "positive_tests": [
+        "TestBusinessCompleteCatalogueMatchesActualPostgreSQL",
+        "TestBusinessInventoryDatabaseIntegrityAndConcurrentEdits",
         "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessReservationRuntimeRoleCannotRewriteFinancialOrSourceHistory"
+      ],
       "evidence": [
         {
-          "journey": "POJ-25",
-          "test": "TestPropertyOperationsMigrationRoundTripAndPopulatedDownGuard",
-          "artifact": "requirement-regression-matrix.json#/journeys/24/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/migrations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7015,7 +7197,7 @@
         "line": 222
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/commercial_stock.go",
       "legacy_operations": [
         "GET /api/v1/business/inventory",
         "GET /api/v1/business/rate-plans",
@@ -7030,20 +7212,34 @@
       ],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": "approvals on rate activation",
+      "authorization": "inventory:write and rates:write; activating a rate needs an approval bound to its amount",
       "consumer_impact": [
         "`inventory.changed.v1`, `rate_plan.changed.v1`"
       ],
       "positive_tests": [
-        "TestCrossServiceTenantIsolationAndConcurrentInventory"
+        "TestBusinessCommercialQuoteAtomicHoldRaceReleaseAndTenantIsolation",
+        "TestBusinessCommercialRoomTypePoolUsesDistinctPhysicalRoomsAndNeverManufacturesStock",
+        "TestBusinessCommercialDerivedOccupancyLOSInheritedRestrictionsAndCycleRejection"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessCommercialApprovalAmountBindingAndNoPrivilegeEscalation",
+        "TestBusinessCommercialQuoteRechecksRateStopSellAndCapacityAuthority"
+      ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestCrossServiceTenantIsolationAndConcurrentInventory",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/commercial_stock.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_rates.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_offers.go"
+          ],
+          "routes": {
+            "/inventory": 1,
+            "/rate-plans": 3,
+            "/restrictions": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7075,7 +7271,7 @@
         "line": 246
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/revenue",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -7083,30 +7279,33 @@
         "property_operations_db.po_business.pricing_decisions"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approval bands, floors/ceilings",
+      "authorization": "revenue permissions; a change applies only within approved floors, ceilings and bands",
       "consumer_impact": [
         "`pricing.*.v1`"
       ],
       "positive_tests": [
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback"
+        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
+        "TestBusinessRMSBaselineForecastUsesActualOwnedBookingHistory",
+        "TestBusinessJourneyRMSBookingDataToAutopilotChannelAndMonitoring"
       ],
       "negative_tests": [
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback"
+        "TestBusinessRMSPauseStaleRatesAndMandatoryUnknownInputsFailClosed",
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
       ],
       "evidence": [
         {
-          "journey": "POJ-13",
-          "test": "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-          "artifact": "requirement-regression-matrix.json#/journeys/12/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-13",
-          "test": "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
-          "artifact": "requirement-regression-matrix.json#/journeys/12/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/revenue",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_recommendations.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_decisions.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_observations.go"
+          ],
+          "routes": {
+            "/revenue": 41
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7169,29 +7368,39 @@
         "line": 272
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/reservations",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
         "property_operations_db.po_business.reservations"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "fencing, idempotent source",
+      "authorization": "reservations:write; a stay is confirmed only against stock and money that exist",
       "consumer_impact": [
         "`reservation.*.v1`"
       ],
       "positive_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationHoldConfirmCancelConservesStockAndHistory",
+        "TestBusinessReservationQuantityPartialCancelSplitMergeConservation",
+        "TestBusinessReservationActualEventsSurviveBrokerOutageAndConsumerRedelivery"
       ],
       "negative_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestBusinessReservationPaymentOutageAndForgedContractCannotConfirm"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/reservations",
+            "services/property-operations-service/origins/business/internal/http/operational_reservations.go",
+            "services/property-operations-service/origins/business/internal/http/operational_reservation_commands.go"
+          ],
+          "routes": {
+            "/reservations": 32
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7239,7 +7448,7 @@
         "line": 304
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/hospitality",
       "legacy_operations": [
         "GET /api/v1/business/folios",
         "POST /api/v1/business/folios"
@@ -7255,22 +7464,34 @@
         "property_operations_db.po_business.stay_records"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "supervisor overrides",
+      "authorization": "Front desk permissions; overrides need a supervisor's approval",
       "consumer_impact": [
         "`reservation.checked_*`, `night_audit.closed.v1`"
       ],
       "positive_tests": [
-        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport"
+        "TestBusinessPMSCheckInFolioDepartureDebtAndImmutableHistory",
+        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
+        "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit"
       ],
       "negative_tests": [
-        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport"
+        "TestBusinessPMSArrivalPolicyRequiresExactApprovalAndRejectsUnsupportedRemoteAutomation",
+        "TestBusinessPMSOccupiedHazardCannotBeClearedByInspectionOrCheckout"
       ],
       "evidence": [
         {
-          "journey": "POJ-14",
-          "test": "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
-          "artifact": "requirement-regression-matrix.json#/journeys/13/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/hospitality",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_stays.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_folios.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_days.go"
+          ],
+          "routes": {
+            "/folios": 10,
+            "/business-day-closes": 1
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7403,7 +7624,7 @@
         "line": 330
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_comms.go",
       "legacy_operations": [
         "GET /api/v1/business/communication-contexts",
         "POST /api/v1/business/communication-contexts"
@@ -7416,20 +7637,31 @@
         "property_operations_db.po_business.communication_contexts"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "fail-closed client",
+      "authorization": "Members with communication permissions; messages stay in CF Meet",
       "consumer_impact": [
         "`support.case.updated.v1`"
       ],
       "positive_tests": [
-        "TestClientSpeaksPinnedCFMeetMessagingContract"
+        "TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage",
+        "TestBusinessInboxExternalSyncDeduplicatesAndScheduledReplySendsOnceWithReadback",
+        "TestBusinessInboxAIGroundingInjectionActionCardsAndApprovedAutoReply"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessInboxProviderOutageDegradesAndRecoversWithoutDuplicates"
+      ],
       "evidence": [
         {
-          "journey": "POJ-29",
-          "test": "TestClientSpeaksPinnedCFMeetMessagingContract",
-          "artifact": "requirement-regression-matrix.json#/journeys/28/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_comms.go",
+            "services/property-operations-service/origins/business/internal/http/operational_comms_ai.go",
+            "services/property-operations-service/origins/business/internal/http/operational_comms_worker.go"
+          ],
+          "routes": {
+            "/communication-contexts": 3
+          },
+          "kind": "EXTERNAL",
+          "note": "CF Meet needs service principals for its live messaging and calls; CosmicForge AI is later integration work"
         }
       ],
       "source_trace": {
@@ -7822,7 +8054,7 @@
         "line": 427
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/events",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -7830,22 +8062,26 @@
         "property_operations_db.po_business.processed_events"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "producer identity checks",
+      "authorization": "A consumer accepts an event only from the service that owns it",
       "consumer_impact": [
         "194 BO schemas + 24 domain-service + owner/payment/etc."
       ],
       "positive_tests": [
+        "TestBusinessInventoryEventsKeepOwnerNamespaceAndRecoverAfterBrokerRestart",
         "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
       ],
       "negative_tests": [
-        "TestOwnerConsumedFamiliesLiveAcrossRealProducers"
+        "TestBusinessVerificationHintsCannotForgeTruthOrClearAdminRestriction"
       ],
       "evidence": [
         {
-          "journey": "POJ-22",
-          "test": "TestOwnerConsumedFamiliesLiveAcrossRealProducers",
-          "artifact": "requirement-regression-matrix.json#/journeys/21/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/events"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -7999,25 +8235,40 @@
         "line": 549
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/auth",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
         "property_operations_db.po_business.security_events"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "MFA, SoD, SSRF",
+      "authorization": "Step-up for sensitive actions; separate maker and approver",
       "consumer_impact": [],
       "positive_tests": [
-        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining"
+        "TestBusinessEmergencyScopeMFAImmutableReviewAndExpiry",
+        "TestAnnexDPartnerAPIScopesRateLimitSandboxRotationAndRevocation",
+        "TestBusinessCRMPrivacyExportLegalHoldAndErasure"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
+        "TestPartnerWebhookUnsafeDestinationsRejectedAtCreateVerifyAndDial"
+      ],
       "evidence": [
         {
-          "journey": "POJ-16",
-          "test": "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
-          "artifact": "requirement-regression-matrix.json#/journeys/15/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/auth",
+            "services/property-operations-service/origins/business/internal/http/partner_api.go",
+            "services/property-operations-service/origins/business/internal/http/operational_webhook_delivery.go",
+            "services/property-operations-service/origins/business/internal/http/temporary_access.go"
+          ],
+          "routes": {
+            "/break-glass": 3,
+            "/privacy-requests": 4,
+            "/sessions": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -8071,25 +8322,33 @@
         "line": 567
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/workers",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "A worker holds a lease and commits once",
       "consumer_impact": [],
       "positive_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessOutboxRecovery",
+        "TestBusinessRMSWorkerRestartRecoversExpiredLease",
+        "TestBusinessReservationActualEventsSurviveBrokerOutageAndConsumerRedelivery",
+        "TestJourney09PaymentAndBrokerOutageRecoverWithoutDuplicateEffects"
       ],
       "negative_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/workers",
+            "services/property-operations-service/origins/business/internal/reservations"
+          ],
+          "routes": {},
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -8712,7 +8971,7 @@
         "line": 736
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/organisation",
       "legacy_operations": [
         "GET /api/v1/business/approvals",
         "GET /api/v1/business/branches",
@@ -8749,30 +9008,37 @@
         "property_operations_db.po_business.teams"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "SoD, scoped grants",
+      "authorization": "organisation, staff and role permissions within the member's own scope",
       "consumer_impact": [
         "`business.staff.updated.v1`",
         "notification-service"
       ],
       "positive_tests": [
+        "TestBusinessStaffInvitationAcceptanceScopedAccessAndSuspension",
         "TestBusinessConcurrentRoleVersionsAndInvitationCreation",
-        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining"
+        "TestBusinessHierarchyScopedAccessAndIdempotency"
       ],
       "negative_tests": [
-        "TestBusinessConcurrentRoleVersionsAndInvitationCreation"
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
+        "TestBusinessConfiguredPolicySealsOnboardingPrivilegeException"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessConcurrentRoleVersionsAndInvitationCreation",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-16",
-          "test": "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
-          "artifact": "requirement-regression-matrix.json#/journeys/15/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/organisation",
+            "services/property-operations-service/origins/business/internal/http/organisation.go",
+            "services/property-operations-service/origins/business/internal/http/staff_invitations.go",
+            "services/property-operations-service/origins/business/internal/http/roles.go"
+          ],
+          "routes": {
+            "/branches": 2,
+            "/departments": 2,
+            "/roles": 3,
+            "/staff": 9
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -8830,7 +9096,7 @@
         "line": 747
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/finance",
       "legacy_operations": [
         "GET /api/v1/business/approval-policies",
         "GET /api/v1/business/budgets",
@@ -8858,21 +9124,35 @@
         "property_operations_db.po_business.revenue_split_rules"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "step-up, cooling-off",
+      "authorization": "finance permissions, step-up, a second person and a cooling-off period",
       "consumer_impact": [
         "`finance.approval.completed.v1`",
         "payment-service, accounting adapters"
       ],
       "positive_tests": [
+        "TestBusinessFinancePayoutDestinationMFAApprovalCoolingOffAndSplitConservation",
+        "TestBusinessFinanceBudgetControlIndependentApprovalAndObligations",
         "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessChannelPolicyAndDelegatedApprovalSeparation",
+        "TestBusinessFinanceObligationReadbackUnknownSettledAndReversal"
+      ],
       "evidence": [
         {
-          "journey": "POJ-16",
-          "test": "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
-          "artifact": "requirement-regression-matrix.json#/journeys/15/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/finance",
+            "services/property-operations-service/origins/business/internal/http/operational_finance.go",
+            "services/property-operations-service/origins/business/internal/approvals"
+          ],
+          "routes": {
+            "/approval-policies": 4,
+            "/budgets": 3,
+            "/payout-destinations": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -9634,7 +9914,7 @@
         "line": 846
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/project_milestone.go",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [
@@ -9645,23 +9925,34 @@
         "property_operations_db.po_business.warranty_cases"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "MFA, distinct actor",
+      "authorization": "Certification and payment need different people and an independent certificate",
       "consumer_impact": [
         "`development.milestone.updated.v1`",
         "payment, media, professional-services, notification"
       ],
       "positive_tests": [
-        "TestBusinessProjectCertifiedMilestone"
+        "TestBusinessProjectCertifiedMilestone",
+        "TestBusinessDevelopmentAllocationMilestonesSnagsAndHandover",
+        "TestAnnexDOffPlanProgressCertificationVariationAndConservation"
       ],
       "negative_tests": [
-        "TestBusinessProjectCertifiedMilestone"
+        "TestBusinessProjectAuthority"
       ],
       "evidence": [
         {
-          "journey": "POJ-40",
-          "test": "TestBusinessProjectCertifiedMilestone",
-          "artifact": "requirement-regression-matrix.json#/journeys/39/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/project_milestone.go",
+            "services/property-operations-service/origins/business/internal/http/project_authority.go",
+            "services/property-operations-service/origins/business/internal/http/operational_domains_annex_d.go"
+          ],
+          "routes": {
+            "/developments": 3,
+            "/projects": 20,
+            "/project-authorizations": 9
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -9780,7 +10071,7 @@
         "line": 868
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/hospitality",
       "legacy_operations": [
         "GET /api/v1/business/facilities",
         "GET /api/v1/business/rooms",
@@ -9805,23 +10096,34 @@
         "property_operations_db.po_business.sellable_products"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / products:read | BusinessBearer / products:write + step-up | BusinessBearer / structure:read | BusinessBearer / structure:write",
+      "authorization": "products:write with step-up on the exact property",
       "consumer_impact": [
         "`hotel.inventory.changed.v1`",
         "media, marketplace, channels"
       ],
       "positive_tests": [
-        "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold"
+        "TestBusinessCommercialRoomTypePoolUsesDistinctPhysicalRoomsAndNeverManufacturesStock",
+        "TestBusinessEnterpriseCanonicalStructures",
+        "TestBusinessPMSConferenceUsesActualFacilityReservationCapacity"
       ],
       "negative_tests": [
         "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/hospitality",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_rooms.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_mapping.go"
+          ],
+          "routes": {
+            "/rooms": 2,
+            "/facilities": 2,
+            "/sellable-products": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -9870,7 +10172,7 @@
         "line": 879
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/reservations",
       "legacy_operations": [
         "GET /api/v1/business/folios",
         "GET /api/v1/business/reservations",
@@ -9892,23 +10194,35 @@
         "property_operations_db.po_business.waitlist_entries"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "fencing",
+      "authorization": "Reservation and front desk permissions on the property",
       "consumer_impact": [
         "`reservation.*`",
         "payment, CF Meet, notification, access"
       ],
       "positive_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessJourneyGroupReservationFragmentationToCheckout",
+        "TestBusinessPMSCheckInFolioDepartureDebtAndImmutableHistory",
+        "TestBusinessJourneyCorporateBookingSplitFolioAndReporting"
       ],
       "negative_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
+        "TestBusinessReservationUnpaidRiskAndNoShowFailClosed"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/reservations",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_stays.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_groups.go"
+          ],
+          "routes": {
+            "/reservations": 32,
+            "/folios": 10,
+            "/groups": 6
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -9957,7 +10271,7 @@
         "line": 890
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_pms_rooms.go",
       "legacy_operations": [
         "GET /api/v1/business/guest-requests",
         "GET /api/v1/business/room-status",
@@ -9976,21 +10290,33 @@
         "property_operations_db.po_business.maintenance_requests"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "room-ready gate",
+      "authorization": "Housekeeping permissions; the inspector is not the cleaner",
       "consumer_impact": [
         "`room.status.changed.v1`",
         "artisan, notification"
       ],
       "positive_tests": [
-        "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock"
+        "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
+        "TestJourneyJ24CheckoutTurnoverInspectionReadyRoom",
+        "TestAnnexDHospitalityChecklistsLostFoundLinenSettingsServicesExperiments"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessPMSOccupiedHazardCannotBeClearedByInspectionOrCheckout"
+      ],
       "evidence": [
         {
-          "journey": "POJ-14",
-          "test": "TestBusinessHousekeepingRoomReadyGateInspectionSeparationAndMaintenanceBlock",
-          "artifact": "requirement-regression-matrix.json#/journeys/13/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_pms_rooms.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_requests.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_maintenance.go"
+          ],
+          "routes": {
+            "/room-status": 4,
+            "/guest-requests": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -10038,7 +10364,7 @@
         "line": 901
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/distribution",
       "legacy_operations": [
         "GET /api/v1/business/promotions",
         "GET /api/v1/business/restrictions",
@@ -10061,23 +10387,36 @@
         "property_operations_db.po_business.rate_rules"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approvals",
+      "authorization": "Channel, rate and promotion permissions with approval above the limit",
       "consumer_impact": [
         "`pricing.*`",
         "marketplace, channels, market-data adapters"
       ],
       "positive_tests": [
-        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback"
+        "TestBusinessCommercialSignedPublicationAmbiguousCommitReadbackAndPause",
+        "TestBusinessCommercialApprovedPromotionPackageAddOnPolicyPrecedence",
+        "TestBusinessCommercialBulkPreviewApprovedApplyConcurrentWorkersAndRollback"
       ],
       "negative_tests": [
-        "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback"
+        "TestBusinessCommercialBulkStalePreviewAndRevokedActorQuarantineAtomically",
+        "TestBusinessCommercialProviderCertificationCannotExpandCredentialAuthority"
       ],
       "evidence": [
         {
-          "journey": "POJ-13",
-          "test": "TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback",
-          "artifact": "requirement-regression-matrix.json#/journeys/12/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/distribution",
+            "services/property-operations-service/origins/business/internal/http/commercial_channel_controls.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_bulk_rates.go",
+            "services/property-operations-service/origins/business/internal/http/commercial_offers.go"
+          ],
+          "routes": {
+            "/channels": 18,
+            "/promotions": 2,
+            "/restrictions": 2
+          },
+          "kind": "EXTERNAL",
+          "note": "Certified travel channel accounts"
         }
       ],
       "source_trace": {
@@ -10221,7 +10560,7 @@
         "line": 923
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_sections_12_24.go",
       "legacy_operations": [
         "GET /api/v1/business/assets",
         "GET /api/v1/business/maintenance",
@@ -10247,21 +10586,36 @@
         "property_operations_db.po_business.work_orders"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "quote-bound approval",
+      "authorization": "Maintenance permissions; the approval is bound to the exact quote",
       "consumer_impact": [
         "`maintenance.work_order.updated.v1`",
         "artisan-service, payment-service"
       ],
       "positive_tests": [
-        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework"
+        "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework",
+        "TestAnnexDMaintenanceQuotesProviderWarrantyAndAssetHistory",
+        "TestPartnerArtisanQuoteAssignmentEvidenceAndBinding",
+        "TestPartnerArtisanPreventiveMaintenance"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessDelegatedWorkOrders"
+      ],
       "evidence": [
         {
-          "journey": "POJ-20",
-          "test": "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework",
-          "artifact": "requirement-regression-matrix.json#/journeys/19/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_sections_12_24.go",
+            "services/property-operations-service/origins/business/internal/http/maintenance_rework.go",
+            "services/property-operations-service/origins/business/internal/http/maintenance_payment.go",
+            "services/property-operations-service/origins/business/internal/http/provider_assets.go"
+          ],
+          "routes": {
+            "/maintenance": 3,
+            "/work-orders": 10,
+            "/assets": 3
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -10325,7 +10679,7 @@
         "line": 934
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/professional_client.go",
       "legacy_operations": [
         "GET /api/v1/business/data-rooms",
         "GET /api/v1/business/professional-appointments",
@@ -10349,23 +10703,32 @@
         "property_operations_db.po_business.professional_findings"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "purpose/expiry grants",
+      "authorization": "A grant names its purpose, documents and end; it can be revoked",
       "consumer_impact": [
         "`professional.appointment.updated.v1`",
         "professional-services, media, payment"
       ],
       "positive_tests": [
-        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
+        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
+        "TestAnnexDManagerPerformanceAndProfessionalFindingConditionLink"
       ],
       "negative_tests": [
-        "TestPartnerProfessionalAppointmentFindingCertificationAndGrant"
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining",
+        "TestPS25PublicationProofAndPassportAccess"
       ],
       "evidence": [
         {
-          "journey": "POJ-40",
-          "test": "TestPartnerProfessionalAppointmentFindingCertificationAndGrant",
-          "artifact": "requirement-regression-matrix.json#/journeys/39/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/professional_client.go",
+            "services/property-operations-service/origins/business/internal/http/professional_grant.go"
+          ],
+          "routes": {
+            "/professional-appointments": 9,
+            "/data-rooms": 3
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -10669,7 +11032,7 @@
         "line": 978
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/handovers.go",
       "legacy_operations": [
         "GET /api/v1/business/business-changes",
         "GET /api/v1/business/closure-cases",
@@ -10697,21 +11060,37 @@
         "property_operations_db.po_business.organisation_identity_history"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "approval bound to job digest; data minimisation; informational-only financial history",
+      "authorization": "The approval is bound to the exact preview; a new representative proves identity",
       "consumer_impact": [
         "`migration.completed.v1`, `business.closure.updated.v1`",
         "admin, media"
       ],
       "positive_tests": [
-        "TestBusinessRepresentativeHandover"
+        "TestBusinessRepresentativeHandover",
+        "TestBusinessImportPreviewResumeDedupeAndSafeRecovery",
+        "TestBusinessChangesApplyRepresentativeRecordContinuityAndClosureFinancialHolds",
+        "TestBusinessAnnexTerminationHandoverAndDraftClosure"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessImportStalePreviewPausesAndWorkersFenceConcurrentClaims",
+        "TestAssistedUseIsAuthorizedAttributedAndRevocable"
+      ],
       "evidence": [
         {
-          "journey": "POJ-25",
-          "test": "TestBusinessRepresentativeHandover",
-          "artifact": "requirement-regression-matrix.json#/journeys/24/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/handovers.go",
+            "services/property-operations-service/origins/business/internal/http/representative.go",
+            "services/property-operations-service/origins/business/internal/http/inventory_imports.go",
+            "services/property-operations-service/origins/business/internal/http/organisation_changes.go"
+          ],
+          "routes": {
+            "/migrations": 11,
+            "/business-changes": 3,
+            "/closure-cases": 3
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -10903,7 +11282,7 @@
         "line": 1011
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_pms_access.go",
       "legacy_operations": [
         "GET /api/v1/business/access/devices",
         "GET /api/v1/business/access/grants",
@@ -10923,21 +11302,32 @@
         "property_operations_db.po_business.device_health_snapshots"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "unknown never activates",
+      "authorization": "Access permissions on the property; a key is issued only for a real stay",
       "consumer_impact": [
         "`access.grant.updated.v1`, `access.device.alert.v1`",
         "smart-access adapters, notification"
       ],
       "positive_tests": [
-        "TestBusinessPMSManualAccessHandoverReturnAndImmutableEvidence"
+        "TestBusinessPMSManualAccessHandoverReturnAndImmutableEvidence",
+        "TestBusinessPMSSmartAccessLostResponseRecoversOriginalGrantAndRevokesAfterDeparture"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessPMSSmartAccessForgedObservationQuarantinesWithoutDelivery",
+        "TestBusinessPMSUnconfiguredAccessRemainsUnknownUntilExplicitScopedRequest"
+      ],
       "evidence": [
         {
-          "journey": "POJ-14",
-          "test": "TestBusinessPMSManualAccessHandoverReturnAndImmutableEvidence",
-          "artifact": "requirement-regression-matrix.json#/journeys/13/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_pms_access.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_access_commands.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_access_worker.go"
+          ],
+          "routes": {
+            "/access": 13
+          },
+          "kind": "EXTERNAL",
+          "note": "A certified door-lock provider; keys are handed over by hand until then"
         }
       ],
       "source_trace": {
@@ -11054,7 +11444,7 @@
         "line": 1033
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/revenue",
       "legacy_operations": [
         "POST /api/v1/business/revenue/forecast"
       ],
@@ -11070,31 +11460,35 @@
         "property_operations_db.po_business.pricing_recommendations"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "bounded autopilot",
+      "authorization": "Autopilot needs a human's approval and stays inside its limits",
       "consumer_impact": [
         "`pricing.recommendation.created.v1`",
         "market data, marketplace, channel performance"
       ],
       "positive_tests": [
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-        "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay"
+        "TestBusinessRMSAutopilotAppliesOnceWithinLimitsAndRollsBack",
+        "TestBusinessRMSAdvancedRecommendationsApplyCanonicallyOrStayAdvisory",
+        "TestBusinessRMSAnalyticsAggregationReproducibilityAndNonMutatingSimulation"
       ],
       "negative_tests": [
-        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-        "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay"
+        "TestBusinessRMSAutomationBlocksBlackoutStaleAndCumulativeLimits",
+        "TestBusinessRMSApprovalAutomationNeedsIndependentHumanApproval",
+        "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds"
       ],
       "evidence": [
         {
-          "journey": "POJ-13",
-          "test": "TestBusinessJourneyRMSUnknownChannelOutcomeNeverSucceeds",
-          "artifact": "requirement-regression-matrix.json#/journeys/12/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
-        },
-        {
-          "journey": "POJ-13",
-          "test": "TestBusinessRMSOverrideRejectionIsolationAndSimulationReplay",
-          "artifact": "requirement-regression-matrix.json#/journeys/12/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/revenue",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_advanced.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_automation.go",
+            "services/property-operations-service/origins/business/internal/http/operational_revenue_forecasts.go"
+          ],
+          "routes": {
+            "/revenue": 41
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -11152,7 +11546,7 @@
         "line": 1044
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_reservation_center.go",
       "legacy_operations": [
         "GET /api/v1/business/reservation-command-center",
         "GET /api/v1/business/reservations",
@@ -11168,23 +11562,33 @@
         "property_operations_db.po_business.reservations"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "BusinessBearer / reservations:read | BusinessBearer / reservations:write",
+      "authorization": "reservations:read and reservations:write, scoped before paging",
       "consumer_impact": [
         "`reservation.*`",
         "Marketplace/channels, payment, notification"
       ],
       "positive_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationCommandCenterScopesBeforePaginationAndUsesCivilDay",
+        "TestBusinessReservationOverbookingIsBoundedAndRequiresPhysicalReconciliation",
+        "TestBusinessJourneyOverbookingRecoveryNotificationAndClosure"
       ],
       "negative_tests": [
-        "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook"
+        "TestBusinessReservationConcurrentOverbookingCannotExceedApprovedQuota"
       ],
       "evidence": [
         {
-          "journey": "POJ-34",
-          "test": "TestBusinessReservationConcurrentAcceptanceCannotDoubleBook",
-          "artifact": "requirement-regression-matrix.json#/journeys/33/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_reservation_center.go",
+            "services/property-operations-service/origins/business/internal/http/operational_reservation_conflicts.go",
+            "services/property-operations-service/origins/business/internal/http/operational_reservation_overbooking.go"
+          ],
+          "routes": {
+            "/reservation-command-center": 1,
+            "/reservations": 32
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -11805,7 +12209,7 @@
         "line": 1121
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_pms_days.go",
       "legacy_operations": [
         "GET /api/v1/business/night-audit"
       ],
@@ -11821,23 +12225,34 @@
         "property_operations_db.po_business.night_audits"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "supervisor approvals",
+      "authorization": "The cashier hands over to another person; closing needs its own permission",
       "consumer_impact": [
         "`night_audit.closed.v1`",
         "payment-service"
       ],
       "positive_tests": [
-        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport"
+        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
+        "TestBusinessPMSCashierSignedExpectedCountDistinctHandover",
+        "TestBusinessPMSDayAutomationClosesOnceAfterCutoffWithoutHumanImpersonation"
       ],
       "negative_tests": [
-        "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport"
+        "TestBusinessPMSDayAutomationAuditsButNeverWaivesCashOrArrivalExceptions"
       ],
       "evidence": [
         {
-          "journey": "POJ-14",
-          "test": "TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport",
-          "artifact": "requirement-regression-matrix.json#/journeys/13/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_pms_days.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_cashier.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_automation.go"
+          ],
+          "routes": {
+            "/night-audit": 3,
+            "/business-day-closes": 1,
+            "/cashier-shifts": 4
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -12039,7 +12454,7 @@
         "line": 1154
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/http/operational_pms_offline.go",
       "legacy_operations": [
         "GET /api/v1/business/reconciliation-tasks",
         "POST /api/v1/business/offline-sync"
@@ -12053,21 +12468,33 @@
         "property_operations_db.po_business.offline_operation_receipts"
       ],
       "migration_transform": "Retain source identifiers in the named origin schema",
-      "authorization": "expected versions",
+      "authorization": "An offline command carries the version it was based on",
       "consumer_impact": [
         "`reconciliation.required.v1`",
         "none required for core replay"
       ],
       "positive_tests": [
-        "TestBusinessPMSOfflineStaleAssignmentDurableTaskAndRealReplay"
+        "TestBusinessPMSOfflineStaleAssignmentDurableTaskAndRealReplay",
+        "TestBusinessPMSOfflineStayExtensionReplay",
+        "TestProfessionalRemoteOwnerRealProcess",
+        "TestJourney09PaymentAndBrokerOutageRecoverWithoutDuplicateEffects"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessPMSRoomSourceFailureHoldsStockQuarantinesAndAllowsOtherRoomsToProgress"
+      ],
       "evidence": [
         {
-          "journey": "POJ-14",
-          "test": "TestBusinessPMSOfflineStaleAssignmentDurableTaskAndRealReplay",
-          "artifact": "requirement-regression-matrix.json#/journeys/13/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/http/operational_pms_offline.go",
+            "services/property-operations-service/origins/business/internal/http/operational_pms_reconciliation.go"
+          ],
+          "routes": {
+            "/offline-sync": 1,
+            "/reconciliation-tasks": 2
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {
@@ -12253,23 +12680,37 @@
         "line": 1498
       },
       "status": "BASELINE_PRESENT",
-      "target_module": "services/property-operations-service/origins/business",
+      "target_module": "services/property-operations-service/origins/business/internal/approvals",
       "legacy_operations": [],
       "target_operations": [],
       "entity_map": [],
       "migration_transform": null,
-      "authorization": null,
+      "authorization": "The matrix is policy data; maker, approver and step-up are enforced on the server",
       "consumer_impact": [],
       "positive_tests": [
-        "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion"
+        "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
+        "TestBusinessFinancePayoutDestinationMFAApprovalCoolingOffAndSplitConservation",
+        "TestBusinessCommercialApprovalAmountBindingAndNoPrivilegeEscalation"
       ],
-      "negative_tests": [],
+      "negative_tests": [
+        "TestBusinessConcurrentApprovalDecisionsCommitOnce",
+        "TestBusinessChannelPolicyAndDelegatedApprovalSeparation",
+        "TestBusinessDelegationLiveAuthorityExpiryAndNoChaining"
+      ],
       "evidence": [
         {
-          "journey": "POJ-16",
-          "test": "TestBusinessDurableMultiLevelApprovalsAndPolicyVersion",
-          "artifact": "requirement-regression-matrix.json#/journeys/15/evidence",
-          "result": "Related journey check only. Source group remains separately assessable."
+          "map": "scripts/closure/property_operations.map",
+          "code": [
+            "services/property-operations-service/origins/business/internal/approvals",
+            "services/property-operations-service/origins/business/internal/http/approval_policies.go",
+            "services/property-operations-service/origins/business/internal/http/roles.go"
+          ],
+          "routes": {
+            "/approvals": 5,
+            "/approval-policies": 4
+          },
+          "kind": "",
+          "note": ""
         }
       ],
       "source_trace": {

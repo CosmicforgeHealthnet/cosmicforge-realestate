@@ -34,7 +34,19 @@ func TestOpenAPIAndPostmanRouteParity(t *testing.T) {
 	root := "../../../../contracts/"
 	testkit.AssertRoutesMatchOpenAPI(t, root+"internal/openapi/payment-service.yaml", routes, "/internal/")
 	testkit.AssertRoutesMatchOpenAPI(t, root+"public/openapi/payments.yaml", routes, "/api/")
-	testkit.AssertRoutesMatchOpenAPI(t, root+"webhooks/paystack.yaml", routes, "/webhooks/")
+	callbacks := 0
+	for _, provider := range []string{"paystack", "cosmicforge-pay"} {
+		testkit.AssertRoutesMatchOpenAPI(t, root+"webhooks/"+provider+".yaml", routes, "/webhooks/v1/"+provider+"/")
+		callbacks++
+	}
+	for _, route := range routes {
+		if strings.HasPrefix(route.Path, "/webhooks/") {
+			callbacks--
+		}
+	}
+	if callbacks != 0 {
+		t.Error("a callback route has no contract of its own")
+	}
 	b, e := os.ReadFile("../../../../postman/payment-service.postman_collection.json")
 	if e != nil {
 		t.Fatal(e)

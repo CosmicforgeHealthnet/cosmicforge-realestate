@@ -97,7 +97,7 @@ func setup(t *testing.T, mut func(*config.Config)) *env {
 		platform.NotificationService:    e.notif.url(),
 		platform.IndividualOwnerService: e.owner.url(),
 		platform.PaymentService:         e.webhook.url(),
-	}, map[string]platform.Service{"sandbox-kyc": platform.VerificationService, "paystack": platform.PaymentService})
+	}, map[string]platform.Service{"sandbox-kyc": platform.VerificationService, "paystack": platform.PaymentService, "cosmicforge-pay": platform.PaymentService})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,6 +350,12 @@ func TestWebhookRouting(t *testing.T) {
 	}
 	if r, _, _ := e.webhook.snapshot(); r == nil {
 		t.Fatal("payment webhook not routed")
+	}
+	if resp, _ := e.do("POST", "/webhooks/v1/cosmicforge-pay/x/callbacks", "", map[string]string{"CosmicForge-Signature": "t=1,v1=ab"}, `{}`); resp.StatusCode != 200 {
+		t.Fatal("cosmicforge pay webhook", resp.StatusCode)
+	}
+	if r, _, _ := e.webhook.snapshot(); r.Header.Get("CosmicForge-Signature") != "t=1,v1=ab" {
+		t.Fatal("the signature did not reach payment-service")
 	}
 	if resp, _ := e.do("POST", "/webhooks/v1/unknown/x", "", nil, `{}`); resp.StatusCode != 404 {
 		t.Fatal("unknown provider must 404")

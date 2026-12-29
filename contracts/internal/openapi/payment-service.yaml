@@ -18624,6 +18624,10 @@
                   "format": "int64",
                   "type": "integer"
                 },
+                "refunded_minor": {
+                  "format": "int64",
+                  "type": "integer"
+                },
                 "released_minor": {
                   "format": "int64",
                   "type": "integer"
@@ -18776,6 +18780,10 @@
             "type": "string"
           },
           "paid_minor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "refunded_minor": {
             "format": "int64",
             "type": "integer"
           },
@@ -22892,6 +22900,10 @@
                         "format": "int64",
                         "type": "integer"
                       },
+                      "refunded_minor": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
                       "released_minor": {
                         "format": "int64",
                         "type": "integer"
@@ -23006,6 +23018,10 @@
                         "type": "string"
                       },
                       "paid_minor": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "refunded_minor": {
                         "format": "int64",
                         "type": "integer"
                       },
@@ -25469,6 +25485,7 @@
     "CURRENT_BENEFICIARY_AUTHORITY_REQUIRED",
     "CURRENT_PAYOUT_CONSENT_REQUIRED",
     "CURRENT_WORK_MANDATE_REQUIRED",
+    "CUSTODY_POOL_NOT_FOUND",
     "CUSTOMER_FUNDED_WALLET_REQUIRED",
     "CUSTOMER_FUNDING_POLICY_REQUIRED",
     "CUSTOMER_WALLET_REQUIRED",
