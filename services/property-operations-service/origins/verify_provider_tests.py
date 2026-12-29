@@ -99,7 +99,7 @@ def helper_source(text, names, tests=()):
     return "package integration\n\n" + body + "\n"
 
 
-# The passport routes are a separately pinned extension of the original contract.
+# The passport and platform routes are separately pinned extensions of the original contract.
 PASSPORT_CONTRACT = r'''	read("contracts/schemas/property-operations-passport.schema.json", &payments)
 	if !reflect.DeepEqual(payments.Operations, []string{
 		"GET /api/v1/business/properties/{property_id}/passport",
@@ -111,6 +111,16 @@ PASSPORT_CONTRACT = r'''	read("contracts/schemas/property-operations-passport.sc
 		"POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke",
 	}) {
 		t.Fatal("Business property passport contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
+	read("contracts/schemas/property-operations-platform-decision.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"POST /internal/v1/business-supply/platform/organisations/{org}/decisions",
+		"POST /internal/v1/business-supply/platform/organisations/{org}/listings/{id}/decisions",
+	}) {
+		t.Fatal("Platform decision contract drift")
 	}
 	for _, op := range payments.Operations {
 		candidate[op] = 0
@@ -183,8 +193,8 @@ def verify(origin, seed=False):
         if not dest.is_file() or "tests/integration/" + filename not in REWRITTEN[origin] and dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
-        "owner": {"blocked_sign_in_test.go", "listing_resume_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
-        "business": {"approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go"},
+        "owner": {"auth_test.go", "blocked_sign_in_test.go", "listing_resume_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
+        "business": {"auth_http_test.go", "mfa_test.go", "mfa_delivery_test.go", "notification_events_test.go", "passwordless_upgrade_test.go", "approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")

@@ -168,8 +168,14 @@ PLATFORM_HOLDS = {
          b"t.Organisation).Scan(&state, &version); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n",
          b"\t\tvar version int64\n\t\tvar hold string\n\t\tif err = tx.QueryRow(ctx, `SELECT state,version,platform_hold FROM organisations WHERE id=$1 FOR UPDATE`, "
          b"t.Organisation).Scan(&state, &version, &hold); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n"
-         b"\t\tif hold != \"\" && in.State != organisation.ClosurePending && in.State != organisation.Closed {\n"
-         b"\t\t\treturn 0, nil, apperrors.PermissionDenied(\"CosmicForge holds this company. Ask support for a review.\")\n\t\t}\n"),
+         b"\t\tif err := heldRefuses(hold, in.State); err != nil {\n\t\t\treturn 0, nil, err\n\t\t}\n"),
+        (b"\tvar sourceProof reviewSource\n\tif in.Review != nil {",
+         b"\t// A held company learns so without asking the provider; the command checks\n"
+         b"\t// the hold again on the locked row.\n\tvar hold string\n"
+         b"\tif err := h.Auth.Service.Pool.QueryRow(r.Context(), `SELECT platform_hold FROM organisations WHERE id=$1`, t.Organisation).Scan(&hold); err != nil {\n"
+         b"\t\treply(w, r, 0, nil, err)\n\t\treturn\n\t}\n"
+         b"\tif err := heldRefuses(hold, in.State); err != nil {\n\t\treply(w, r, 0, nil, err)\n\t\treturn\n\t}\n"
+         b"\tvar sourceProof reviewSource\n\tif in.Review != nil {"),
     ],
 }
 

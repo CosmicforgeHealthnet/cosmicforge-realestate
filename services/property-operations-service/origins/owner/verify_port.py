@@ -161,6 +161,18 @@ def main():
                 if expected.count(read) != 2:
                     raise SystemExit("Review the Owner verification projection reads")
                 expected = expected.replace(read, read.replace(b"s.Pool", b"s.dbq(ctx)"))
+            for name, proof, id_ in (("internal/usecases/ownership.go", b"Ownership parties changed", b"propertyID"),
+                                     ("internal/usecases/property.go", b"Address changed", b"id")):
+                # Proof that ends because the owner changed what was proven takes
+                # the listings down like proof that expires.
+                if path == name:
+                    head, found, tail = expected.partition(proof)
+                    body, end, rest = tail.partition(b"return err\n")
+                    brace, close, rest = rest.partition(b"}\n")
+                    if not found or not end or brace.strip():
+                        raise SystemExit("Review the Owner loss of authority")
+                    expected = (head + found + body + end + brace + close + brace + b"if err := s.authorityLost(ctx, " + id_
+                                + b", \"REVERIFICATION_REQUIRED\"); err != nil {\n" + brace + b"\treturn err\n" + brace + b"}\n" + rest)
             if path in REMOVED:
                 continue
             expected = passport("owner", path, expected)

@@ -70,18 +70,39 @@ func (u *member) decide(mandate, subject string) {
 	u.p.t.Fatalf("no pending %s", subject)
 }
 
+// stepUp proves the owner again before a command that commits money.
+func (u *member) stepUp() {
+	u.p.t.Helper()
+	u.p.checked(u.p.as(u.token, "POST", "/api/v1/owner/auth/step-up", fields{"method": "RECOVERY_CODE", "code": u.codes[0]}), 200)
+	u.codes = u.codes[1:]
+}
+
 func onDay(n int) string { return time.Now().UTC().AddDate(0, 0, n).Format(time.DateOnly) }
 
-// TestProfessionalRemoteOwnerRealProcess is PS-J48: somebody abroad checks a
-// title, takes over the property through its source, has it designed, built
-// and independently certified, pays one approved charge, accepts the
-// handover and appoints a manager. Every decision goes through the gateway.
-// Purchases of materials and crews are followed by the project tests.
+// TestProfessionalRemoteOwnerRealProcess is PS-J48 without the purchase of
+// materials, which needs a verified seller: the vendor journey continues
+// with the same steps and buys them (see buildFromAbroad).
 func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	if !consolidatePropertyOperations() {
 		t.Skip("requires the consolidated owner and company sources")
 	}
 	p := startCrossPlatform(t)
+	p.partnerSystem(p.buildFromAbroad(t, nil))
+	p.delivered(t)
+}
+
+// buildFromAbroad is one property from the first enquiry to its upkeep:
+// somebody abroad has the title, boundary and price of a plot checked, buys
+// it, has a house designed, permitted, budgeted and tendered, buys materials
+// (when a seller is given), sees it built and independently certified, pays
+// one approved charge, accepts the handover with record drawings and
+// warranties, appoints a manager and has a repair done. Every decision of a
+// client or professional goes through the gateway. It returns the architect.
+func (p *crossEnv) buildFromAbroad(t *testing.T, goods *supplier) *expert {
+	t.Helper()
+	previous := p.t
+	p.t = t
+	defer func() { p.t = previous }()
 	p.professionalFees()
 	hire := func(email, profession string) *expert {
 		e := p.expert(email)
@@ -89,10 +110,9 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 		return e
 	}
 	const amount = 5000000
-	seller := p.managedListing(t, "ps48", []string{"property.view"})
-	remoteTok, _ := p.activeOwner(t)
-	p.secureOwnerFixture(remoteTok)
-	remote := &member{p: p, token: remoteTok, base: "/api/v1/owner/professional-services"}
+	seller := p.managedListingOf(t, "ps48", "SALE", []string{"property.view"}, 0)
+	remoteTok, remoteID := p.activeOwner(t)
+	remote := &member{p: p, token: remoteTok, base: "/api/v1/owner/professional-services", codes: p.ownerCodes(remoteTok)}
 	engage := func(e *expert, service, role string, more fields) string {
 		t.Helper()
 		q := e.quote(remote.request(e.publish(service), service, role, more), amount)
@@ -106,13 +126,26 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	remote.ok("GET", "/reports/"+idIn(report), nil)
 	(&member{p: p, token: seller.tok, base: remote.base}).refused(404, "", "GET", "/reports/"+idIn(report), nil)
 
+	plot := fields{"property_label": "House at LA/12/345"}
+	land, price := hire("land@remote.cross", "SURVEYOR"), hire("price@remote.cross", "VALUER")
+	boundary := engage(land, "LAND_SURVEY", "BUYER", plot)
+	if o := land.report(boundary, "SURVEY_REPORT", "LAND_SURVEY", fields{"case_id": land.surveys(boundary)})["outcome"]; o != "BOUNDARY_CONFIRMED" {
+		t.Fatalf("survey %v", o)
+	}
+	worth := engage(price, "VALUATION", "BUYER", plot)
+	// The mean of the three sales is 14,766,666.67 a square metre.
+	if o := price.report(worth, "VALUATION_REPORT", "VALUATION", fields{"case_id": price.values(worth)})["outcome"]; o != "NGN 9007700000" {
+		t.Fatalf("valuation %v", o)
+	}
+
 	builder := hire("build@remote.cross", "PRINCIPAL_CONTRACTOR")
 	works := builder.publish("CONSTRUCTION_MANAGEMENT")
 	early := fields{"offering_id": works, "service": "CONSTRUCTION_MANAGEMENT", "jurisdiction": "NG-LA", "purpose": "Extend the house", "scope": "Everything needed for an informed decision.", "currency": "NGN", "party_role": "OWNER", "requester_name": "Chidi Client", "origin_type": "PROPERTY_ENQUIRY", "origin_id": ids.New(), "property_ref": seller.propertyID}
 	if r := remote.do("POST", "/requests", early); r.status < 400 {
 		t.Fatal("a buyer commissioned work on a property of somebody else")
 	}
-	p.changesHands(seller, remoteTok)
+	p.sells(seller, remoteTok)
+	buyer := titledOwner(t, p, remoteTok, remoteID, seller.propertyID)
 	owned := fields{"property_ref": seller.propertyID}
 
 	// Design by a practice of two.
@@ -134,14 +167,49 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	}
 	drawing("A-1", "ISSUED_FOR_CONSTRUCTION")
 
-	// Construction to the programme the owner approved from abroad.
-	build := engage(builder, "CONSTRUCTION_MANAGEMENT", "OWNER", owned)
+	// The designer may also apply for the permit, once the owner knows and
+	// agrees that they judge the property they designed.
+	application := remote.request(lead.publish("PLANNING_PERMITS"), "PLANNING_PERMITS", "OWNER", owned)
+	disclosure := fields{"statement": "I searched my records and asked my colleagues about this matter."}
+	if o := lead.ok("POST", "/requests/"+application+"/conflicts", disclosure)["outcome"]; o != "BLOCKED" {
+		t.Fatalf("undisclosed design work: %v", o)
+	}
+	disclosure["interests"] = []fields{{"code": "DESIGNER_ON_PROJECT", "detail": "My firm designed this house."}}
+	settled := lead.ok("POST", "/requests/"+application+"/conflicts", disclosure)
+	if settled["outcome"] != "WAIVER_REQUIRED" {
+		t.Fatalf("disclosed design work: %v", settled["outcome"])
+	}
+	if o := remote.ok("POST", "/requests/"+application+"/conflict/waive", fields{"digest": settled["digest"], "name": "Chidi Client"})["outcome"]; o != "WAIVED" {
+		t.Fatalf("consent: %v", o)
+	}
+	offered := lead.offer(application, amount)
+	permit := lead.begins(remote.ok("POST", "/quotes/"+idIn(offered)+"/accept", accepts(offered)))
+	if o := lead.report(permit, "PLANNING_REPORT", "PLANNING_PERMITS", fields{"case_id": lead.permits(permit)})["outcome"]; o != "PERMITTED" {
+		t.Fatalf("permit %v", o)
+	}
+	costs := hire("costs@remote.cross", "QUANTITY_SURVEYOR")
+	costs.budgets(remote, engage(costs, "QUANTITY_SURVEYING", "OWNER", owned))
+
+	// Construction by the winner of a tender, to the programme the owner
+	// approved from abroad.
+	agreed := builder.quote(remote.tenders(seller.propertyID, builder, hire("rival@remote.cross", "PRINCIPAL_CONTRACTOR"), amount), amount)
+	build := builder.begins(remote.ok("POST", "/quotes/"+idIn(agreed)+"/accept", accepts(agreed)))
 	site := idIn(builder.ok("POST", "/mandates/"+build+"/cases/project", fields{"title": "Extension", "service": "CONSTRUCTION_MANAGEMENT", "data": fields{"currency": "NGN", "budget_minor": 1000000, "starts_on": onDay(-10), "ends_on": onDay(30)}}))
 	photo := builder.attach(build, "PHOTO", "Site photograph")
 	builder.record(site, "activities", fields{"code": "A", "name": "Build the room", "level": "TASK", "duration_days": 10, "budget_minor": 900000, "after": []fields{}})
 	builder.record(site, "activities", fields{"code": "DONE", "name": "Finished", "level": "MILESTONE", "duration_days": 0, "budget_minor": 0, "after": []fields{{"code": "A", "lag_days": 0}}})
 	builder.ok("POST", "/cases/"+site+"/project/baseline", nil)
 	remote.decide(build, "PROJECT_BASELINE")
+	if goods != nil {
+		// The owner buys for this property, accepts each delivery and pays the
+		// one invoice that matches them. The site records what it received.
+		remote.stepUp()
+		order := goods.sells(t, p, buyer, nil)
+		if len(order.Provider.Deliveries) != 2 || order.Payment == nil || !order.Payment.Funded || order.Payment.Refunded != 0 {
+			t.Fatal("the materials are not delivered and paid")
+		}
+		builder.record(site, "supplies", fields{"item": "Cement", "unit": "bag", "activity_code": "A", "planned": "2", "ordered": "2", "received": "2", "used": "2", "required_by": onDay(1), "lead_days": 0, "committed_minor": order.Terms.Amount, "vendor_reference": order.ID.String()}, photo)
+	}
 	for _, code := range []string{"A", "DONE"} {
 		builder.record(site, "progress", fields{"code": code, "on_date": onDay(0), "started_on": onDay(-10), "complete_bps": 10000, "spent_minor": 0, "spent_source": "Payment statement"}, photo)
 	}
@@ -180,7 +248,7 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	// the seller's manager may not, and neither reads the private legal work.
 	email := "after-" + ids.New().String()[24:] + "@pm.e2e"
 	managerTok, managerID := p.domainAccount(platform.DomainPropertyManager, email)
-	mine := p.acceptOwnerAssignment(t, managedListing{tok: remoteTok, mgrTok: managerTok, mgrEmail: email, propertyID: seller.propertyID}, managerID, []string{"property.view", "professionals.appoint"}, 0)
+	mine := p.acceptOwnerAssignment(t, managedListing{tok: remoteTok, mgrTok: managerTok, mgrEmail: email, propertyID: seller.propertyID}, managerID, []string{"property.view", "professionals.appoint", "maintenance.request", "maintenance.approve"}, 5000000)
 	manager := &member{p: p, token: managerTok, base: "/api/v1/property-manager/professional-services/OWNER/" + mine.mandateID}
 	inspector := hire("inspect@remote.cross", "INSPECTOR")
 	visit := manager.request(inspector.publish("BUILDING_INSPECTION"), "BUILDING_INSPECTION", "OWNER", nil)
@@ -188,8 +256,14 @@ func TestProfessionalRemoteOwnerRealProcess(t *testing.T) {
 	manager.refused(404, "", "GET", "/reports/"+idIn(report), nil)
 	old := &member{p: p, token: seller.mgrTok, base: "/api/v1/property-manager/professional-services/OWNER/" + seller.mandateID}
 	old.refused(403, "", "GET", "/requests/"+visit, nil)
-	p.partnerSystem(lead)
-	p.delivered(t)
+	var artisan string
+	if goods != nil {
+		artisan = goods.token // the seller is a verified mason too
+	} else {
+		artisan, _ = p.domainAccount(platform.DomainArtisan, "mason@remote.cross")
+	}
+	p.repairs(mine, artisan)
+	return lead
 }
 
 // partnerSystem is PS-J52 through the gateway: a verified firm that Admin
@@ -232,9 +306,9 @@ func (p *crossEnv) partnerSystem(head *expert) {
 	mustStatus(t, send(key), 401)
 }
 
-// changesHands moves a property to its new owner through the source's own
+// titlePasses moves a property to its new owner through the source's own
 // guarded transfer: an accepted invitation, a deed and an Admin decision.
-func (p *crossEnv) changesHands(m managedListing, to string) {
+func (p *crossEnv) titlePasses(m managedListing, to string, open func(email any) response) {
 	t := p.t
 	t.Helper()
 	const base = "/api/v1/owner"
@@ -246,7 +320,7 @@ func (p *crossEnv) changesHands(m managedListing, to string) {
 	})
 	email := p.checked(p.as(to, "GET", base+"/me", nil), 200)["email"]
 	property := "/properties/" + m.propertyID.String()
-	c := p.checked(p.as(m.tok, "POST", base+property+"/ownership-transfer", fields{"case_type": "TRANSFER", "to_email": email, "reason": "Sold after due diligence"}), 201)
+	c := p.checked(open(email), 201)
 	transfer := "/ownership-transfers/" + idIn(c)
 	p.checked(p.as(to, "POST", base+transfer+"/accept", nil), 200)
 	deed := p.upload(m.tok, "DOCUMENT", "deed.pdf", "application/pdf", pdf("new deed"), fields{"document_type": "DEED_OF_ASSIGNMENT", "access_classification": "DOMAIN_RESTRICTED"})

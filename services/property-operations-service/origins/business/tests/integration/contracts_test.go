@@ -164,6 +164,16 @@ func TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman(t *testing.T) {
 	for _, op := range payments.Operations {
 		candidate[op] = 0
 	}
+	read("contracts/schemas/property-operations-platform-decision.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"POST /internal/v1/business-supply/platform/organisations/{org}/decisions",
+		"POST /internal/v1/business-supply/platform/organisations/{org}/listings/{id}/decisions",
+	}) {
+		t.Fatal("Platform decision contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
 	legacy := []string{}
 	for _, name := range registered {
 		if _, ok := candidate[name]; ok {

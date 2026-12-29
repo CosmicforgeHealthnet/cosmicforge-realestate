@@ -130,3 +130,16 @@ func (h *businessHarness) call(u *businessUser, method, path string, body any, h
 	}
 	return response.StatusCode, out
 }
+
+// lendPerson lets the helpers above create companies in an early schema;
+// returnPerson leaves the accounts as that schema had them.
+func lendPerson(migration []byte) []byte {
+	return bytes.Replace(migration, []byte("-- +goose Down"), []byte("ALTER TABLE business_accounts ADD COLUMN person_id uuid UNIQUE;\n-- +goose Down"), 1)
+}
+
+func (h *businessHarness) returnPerson() {
+	h.t.Helper()
+	if _, err := h.db.Pool.Exec(h.t.Context(), `ALTER TABLE business_accounts DROP COLUMN person_id; INSERT INTO business_credentials(account_id,password_hash) SELECT id,'earlier' FROM business_accounts`); err != nil {
+		h.t.Fatal(err)
+	}
+}

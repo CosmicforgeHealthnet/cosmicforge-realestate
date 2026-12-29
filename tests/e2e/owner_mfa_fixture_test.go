@@ -11,7 +11,15 @@ import (
 )
 
 // Black-box TEST authenticator enrolment; no production bypass or DB fixture.
+// It returns an unused recovery code: a separate challenge must consume a
+// distinct one.
 func (p *platformEnv) secureOwnerFixture(token string) string {
+	return p.ownerCodes(token)[0]
+}
+
+// ownerCodes enrols the authenticator, proves it once and returns the recovery
+// codes that are left.
+func (p *platformEnv) ownerCodes(token string) (left []string) {
 	setup := p.checked(p.asUser(token, "POST", "/api/v1/owner/me/mfa/totp/setup", nil, ids.New().String()), 201)
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(setup["secret"].(string))
 	if err != nil {
@@ -27,6 +35,8 @@ func (p *platformEnv) secureOwnerFixture(token string) string {
 	codes := p.checked(p.asUser(token, "POST", "/api/v1/owner/me/mfa/totp/confirm", map[string]any{"code": code}, ids.New().String()), 200)
 	recovery := codes["recovery_codes"].([]any)[0].(string)
 	p.checked(p.asUser(token, "POST", "/api/v1/owner/auth/step-up", map[string]any{"method": "RECOVERY_CODE", "code": recovery}, ""), 200)
-	// A separate challenge must consume a distinct code.
-	return codes["recovery_codes"].([]any)[1].(string)
+	for _, c := range codes["recovery_codes"].([]any)[1:] {
+		left = append(left, c.(string))
+	}
+	return left
 }

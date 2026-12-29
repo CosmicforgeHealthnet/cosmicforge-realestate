@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/organisation"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
@@ -233,4 +234,12 @@ func notHeld(ctx context.Context, tx pgx.Tx, org, listing ids.ID) error {
 		return apperrors.PermissionDenied("CosmicForge holds this listing or company. Ask support for a review.")
 	}
 	return nil
+}
+
+// heldRefuses leaves a company held by the platform only its own closure.
+func heldRefuses(hold string, to organisation.State) error {
+	if hold == "" || to == organisation.ClosurePending || to == organisation.Closed {
+		return nil
+	}
+	return apperrors.PermissionDenied("CosmicForge holds this company. Ask support for a review.")
 }

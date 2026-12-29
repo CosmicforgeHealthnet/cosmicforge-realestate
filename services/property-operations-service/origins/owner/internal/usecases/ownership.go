@@ -422,6 +422,9 @@ func (s *Service) ownershipStructureChanged(ctx context.Context, propertyID ids.
 	if err := s.propertyHistory(ctx, propertyID, "REVERIFICATION_REQUIRED", "Ownership parties changed; authority must be re-verified", AggOwnership, rec.ID); err != nil {
 		return err
 	}
+	if err := s.authorityLost(ctx, propertyID, "REVERIFICATION_REQUIRED"); err != nil {
+		return err
+	}
 	return s.emitVerificationChanged(ctx, propertyID)
 }
 

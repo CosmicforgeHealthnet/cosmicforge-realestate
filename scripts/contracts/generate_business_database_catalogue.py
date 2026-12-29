@@ -7,7 +7,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICE = ROOT / 'archive/business-operations-service'
+# The retained origin runs these: the archived chain and what came after it.
+MIGRATIONS = sorted((ROOT / 'services/property-operations-service/origins/business/migrations').glob('*.sql'))
+
+
+def upgrade(path):
+    return path.read_text(encoding='utf-8').split('-- +goose Down')[0]
+
+
 spec = (ROOT / 'docs/specifications/CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0.md').read_text(encoding='utf-8')
 categories = {
     'Organisation & security': ('organisation/workforce/auth/approvals', '3'),
@@ -29,8 +36,10 @@ categories = {
     'Platform': ('platform/events', '1 / 2 / 19 / 22'),
 }
 tables = {}
-for migration in sorted((SERVICE / 'migrations').glob('*.sql')):
-    source = migration.read_text(encoding='utf-8')
+for migration in MIGRATIONS:
+    source = upgrade(migration)
+    for name in re.findall(r'DROP TABLE (\w+);', source):
+        del tables[name]
     for match in re.finditer(r'CREATE TABLE (\w+)\s*\((.*?)\);', source, re.S | re.I):
         name, body = match.groups()
         tables[name] = {
@@ -104,7 +113,7 @@ annex_owners={1:'organisation',2:'auth',3:'workforce',4:'finance',5:'portfolio',
 for entry in entries:
     name=entry['canonical_table']
     owner=None
-    groups=[('support',('messaging_connections','communication_contexts','inbox_threads','inbox_assignments','inbox_message_receipts','inbox_sla_policies','inbox_sync_cursors','quick_reply_templates','scheduled_replies','scheduled_reply_attempts','support_cases')),
+    groups=[('organisation',('platform_decisions',)),('support',('messaging_connections','communication_contexts','inbox_threads','inbox_assignments','inbox_message_receipts','inbox_sla_policies','inbox_sync_cursors','quick_reply_templates','scheduled_replies','scheduled_reply_attempts','support_cases')),
             ('automation',('ai_knowledge_entries','ai_suggestions','action_cards','automation_rules','automation_runs')),
             ('reputation',('review_','reputation_metrics','quality_')),
             ('crm',('lead_','leads','segments','campaigns','campaign_','attribution_touchpoints','funnel_observations','conversion_projection_cursors')),
@@ -147,8 +156,8 @@ for entry in entries:
     entry['owner_package']='internal/'+owner
     entry['repository']='internal/repositories/db (SQLC); internal/'+owner+' owning command/query interfaces' if entry['schema'] else 'Planned internal/'+owner+' repository with owning-section migration'
     if entry['schema']:
-        all_source='\n'.join(p.read_text(encoding='utf-8') for p in (SERVICE/'migrations').glob('*.sql'))
-        entry['schema']['altered_in']=[p.name for p in sorted((SERVICE/'migrations').glob('*.sql')) if re.search(r'ALTER TABLE '+re.escape(name)+r'\b',p.read_text(encoding='utf-8'),re.I)]
+        all_source='\n'.join(upgrade(p) for p in MIGRATIONS)
+        entry['schema']['altered_in']=[p.name for p in MIGRATIONS if re.search(r'ALTER TABLE '+re.escape(name)+r'\b',upgrade(p),re.I)]
         entry['schema']['indexes']=sorted(set(re.findall(r'CREATE (?:UNIQUE )?INDEX (\w+) ON '+re.escape(name)+r'\b',all_source,re.I)))
 # Section 8–11 gaps belong to the current assignment, not future sections.
 
@@ -160,6 +169,7 @@ for entry in entries:
 # canonical table, why no independent lifecycle exists, and the executable
 # test proving the required behaviour on the shared persistence.
 EQUIVALENCES = {
+ 'business_credentials': ('business_accounts', 'Nobody has a company credential. business_accounts.person_id names the one Property Operations identity, which signs in with one-time codes.', 'TestOneIdentityAdoptsAnEarlierCompanySignIn; TestBusinessAuthenticationHTTPGatewayBoundary'),
  'ai_recommendations': ('ai_suggestions', 'AI recommendations are ai_suggestions (grounded, cited, confidence, decided_by) plus pricing_recommendations/rms_advanced_recommendations and action_cards; a fourth store would duplicate provenance.', 'TestBusinessInboxAIGroundingInjectionActionCardsAndApprovedAutoReply; TestBusinessRMSGovernedApplicationSimulationAndCompensatingRollback'),
  'close_exceptions': ('night_audit_exceptions', 'Business-day close exceptions are night_audit_exceptions (hard_block) with financial_exception_cases for money variances; close is blocked on unresolved hard blocks.', 'TestBusinessPMSNightAuditSnapshotFenceSingleCloseAndImmutableReport; TestBusinessFinanceChannelRemittanceReconciliationAndCloseBlocking'),
  'communication_context_refs': ('communication_contexts', 'CF Meet/external conversation references are communication_contexts (authority, external_conversation_ref, no message bodies).', 'TestBusinessInboxCFMeetAuthorityPendingThenEstablishedWithoutMessageStorage'),
@@ -191,7 +201,7 @@ for entry in entries:
         entry.update(canonical_table=table, schema=tables[table], decision='EQUIVALENT_IMPLEMENTATION_VERIFIED', dependency=why + ' Proven by: ' + test + '.')
 unresolved = [e['canonical_table'] for e in entries if not e['schema']]
 entries.sort(key=lambda e: (e['category'], e['canonical_table']))
-data = {'latest_migration':sorted((SERVICE/'migrations').glob('*.sql'))[-1].name,'specification': 'CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0', 'aliases': aliases, 'entries': entries}
+data = {'latest_migration':MIGRATIONS[-1].name,'specification': 'CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0', 'aliases': aliases, 'entries': entries}
 md = ['# Section 5: reconciled database catalogue', '', 'Generated from the complete Section 5 catalogue, Annex D table supplements and actual owned migrations. SCHEMA_PRESENT certifies presence, not unexecuted workflows. EQUIVALENT_IMPLEMENTATION_VERIFIED maps an Annex D name to an existing canonical model and names the executable test proving the behaviour. REQUIRED_CURRENT_WORK records unfinished current Sections 8–11 schema; DEFERRED_FUTURE_DOMAIN is reserved for genuinely later sections. No placeholder DDL is generated. Run `python scripts/contracts/generate_business_database_catalogue.py --check` to detect drift. Integration tests verify implemented tables against real pg_catalog. SQLC generates typed query models; domain commands retain owning transactions and explicit scope checks.', '', '| Specified table | Canonical table | Owner / section | Decision | Migration | Tenant / FK / unique / check / indexes / immutability |', '|---|---|---|---|---|---|']
 for e in entries:
     a = e['schema']

@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 
 SERVICE = "services/property-operations-service"
 ARCHIVES = {"owner": "archive/individual-owner-service", "business": "archive/business-operations-service"}
@@ -306,6 +307,8 @@ def overlay_inventory(root):
     if len(pins) != 1 or pins[0].keys() != ARCHIVES.keys():
         raise ValueError("Review retained origin overlay scopes")
     module = (root / SERVICE / "go.mod").read_text(encoding="utf-8").splitlines()[0].removeprefix("module ")
+    # Tests about password storage alone run as the test that replaced them.
+    superseded = runpy.run_path(str(root / SERVICE / "origins/passwordless_tests.py"))["SUPERSEDED"]
     packages, by_name = {}, {}
     for origin, service in ARCHIVES.items():
         package = f"{module}/origins/{origin}/tests/integration"
@@ -322,6 +325,8 @@ def overlay_inventory(root):
                 tagged_sources[source] = condition
             for name in names:
                 declaration = {"archive": source, "package": package}
+                if (origin, path.name, name) in superseded:
+                    declaration["superseded_by"] = superseded[origin, path.name, name]
                 if condition:
                     declaration["build_constraint"] = condition
                     tagged[name] = {"archive": source, "build_constraint": condition}
@@ -331,7 +336,8 @@ def overlay_inventory(root):
         if (digest.hexdigest(), len(ordinary)) != pins[0][origin]:
             raise ValueError(f"{origin} test sources differ from the pinned regression overlay")
         packages[origin] = {"package": package, "source_sha256": digest.hexdigest(),
-                            "ordinary": ordinary, "requires_build_tag": tagged, "tagged_sources": tagged_sources}
+                            "ordinary": ordinary, "requires_build_tag": tagged, "tagged_sources": tagged_sources,
+                            "superseded": {test: now for (o, _, test), now in superseded.items() if o == origin}}
     return {"runner": script, "workflow": workflow, "packages": packages}, by_name
 
 

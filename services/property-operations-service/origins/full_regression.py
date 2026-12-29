@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 
+import passwordless_tests as passwordless
 import verify_provider_tests as port
 
 
@@ -66,10 +67,7 @@ OWNER_CONTRACT = r'''	var spec struct {
 
 def adapt(origin, name, original):
     text = port.adapt(origin, name, original, None)
-    if (origin, name) in {("owner", "harness_test.go"), ("business", "auth_test.go")}:
-        if text.count("originfixture.New(") != 1:
-            raise ValueError("the handler harness must use its private origin schema")
-        text = replace(text, "import (\n", 'import (\n\t"' + port.HOST + 'internal/originfixture"\n')
+    text = passwordless.adapt(origin, name, text)
     if origin == "owner":
         if name == "contract_test.go":
             text = replace(text, '"../../../../', '"../../../../../../', 2)
@@ -98,7 +96,7 @@ def adapt(origin, name, original):
 
 
 def overlay(directory):
-    targets = {}
+    targets, present, needed = {}, {o: set() for o in SOURCES}, {o: set() for o in SOURCES}
     for origin, (expected, ordinary) in SOURCES.items():
         src = port.REPO / "archive" / port.ORIGINS[origin] / "tests" / "integration"
         dst = port.HERE / origin / "tests" / "integration"
@@ -108,13 +106,23 @@ def overlay(directory):
         for source in files:
             text = source.read_text(encoding="utf-8")
             digest.update(source.name.encode() + b"\0" + text.encode() + b"\0")
-            translated = adapt(origin, source.name, text)
             tests = re.findall(r"^func (Test\w+)\(", text, re.M)
-            if re.findall(r"^func (Test\w+)\(", translated, re.M) != tests:
-                raise ValueError("test declarations changed: " + source.name)
             if not text.startswith("//go:build "):
                 names.update(tests)
             target = dst / source.name
+            ported = source.name in passwordless.PORTED[origin]
+            translated = target.read_text(encoding="utf-8") if ported else adapt(origin, source.name, text)
+            running = re.findall(r"^func (Test\w+)\(", translated, re.M)
+            present[origin].update(running)
+            for test, now in zip(tests, passwordless.expected(origin, source.name, tests)):
+                if test == now and test not in running:
+                    raise ValueError(f"{source.name} lost {test}")
+                needed[origin].add(now)
+            if not ported and set(running) - set(tests):
+                raise ValueError("test declarations changed: " + source.name)
+            fixture = (origin, source.name) in {("owner", "harness_test.go"), ("business", "auth_test.go")}
+            if fixture and translated.count("originfixture.New(") != 1:
+                raise ValueError("the handler harness must use its private origin schema")
             if target.is_file() and target.read_text(encoding="utf-8") == translated:
                 continue
             temp = directory / origin / source.name
@@ -123,6 +131,8 @@ def overlay(directory):
             targets[str(target)] = str(temp)
         if digest.hexdigest() != expected or len(names) != ordinary:
             raise ValueError("review the complete pinned test inventory for " + origin)
+        if needed[origin] - present[origin]:
+            raise ValueError(f"no replacement for an archived test: {sorted(needed[origin] - present[origin])}")
     path = directory / "overlay.json"
     path.write_text(json.dumps({"Replace": targets}), encoding="utf-8")
     return path

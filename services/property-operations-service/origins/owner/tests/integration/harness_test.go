@@ -62,6 +62,10 @@ func (f *fakeNotify) Send(_ context.Context, req notification.SendRequest, key s
 	return notification.Accepted{NotificationID: ids.New()}, nil
 }
 
+func (f *fakeNotify) set(mode string) { f.mu.Lock(); f.mode = mode; f.mu.Unlock() }
+
+func (f *fakeNotify) count() int { f.mu.Lock(); defer f.mu.Unlock(); return len(f.sent) }
+
 func (f *fakeNotify) lastCode(t *testing.T, destination string) string {
 	t.Helper()
 	f.mu.Lock()
@@ -403,6 +407,17 @@ func (h *harness) login(o *owner, device string) (result, authResult) {
 	return r, a
 }
 
+// stepUp proves the person again with a code sent to their email address.
+func (h *harness) stepUp(o *owner) {
+	h.t.Helper()
+	r := h.do(call{method: "POST", path: "/api/v1/owner/auth/step-up/challenge", token: o.access, body: map[string]any{"method": "EMAIL"}})
+	h.expect(r, 202, "")
+	var ch usecases.ChallengeView
+	r.data(h.t, &ch)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/owner/auth/step-up", token: o.access,
+		body: map[string]any{"method": "EMAIL", "challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.email)}}), 200, "")
+}
+
 func (h *harness) secure(o *owner) {
 	h.t.Helper()
 	post := func(path string, status int, body map[string]any) (ch usecases.ChallengeView) {
@@ -423,6 +438,15 @@ func (h *harness) secure(o *owner) {
 	}
 	ch := post("/auth/step-up/challenge", 202, map[string]any{"method": "SMS"})
 	post("/auth/step-up", 200, map[string]any{"method": "SMS", "challenge_id": ch.ChallengeID, "code": h.notify.lastCode(h.t, o.phone)})
+}
+
+func (h *harness) status(id ids.ID) string {
+	h.t.Helper()
+	var s string
+	if err := h.db.Pool.QueryRow(context.Background(), `SELECT status FROM owner_accounts WHERE account_id=$1`, id).Scan(&s); err != nil {
+		h.t.Fatal(err)
+	}
+	return s
 }
 
 func (h *harness) count(sql string, args ...any) int {

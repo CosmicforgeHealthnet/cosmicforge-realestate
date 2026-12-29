@@ -50,6 +50,9 @@ type bizEnv struct {
 	dateFrom, dateTo string
 	paymentPolicy    ids.ID
 	connection       ids.ID
+	// The listing that distribute published, with its content and command.
+	listing        ids.ID
+	draft, publish map[string]any
 }
 
 // call performs a Business API call through the gateway.

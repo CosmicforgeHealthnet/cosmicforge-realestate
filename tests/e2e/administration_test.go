@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -155,12 +156,99 @@ func TestAdministrationAcrossServices(t *testing.T) {
 		act(analyst, factor, "POST", path, map[string]any{"decision": "REINSTATE", "reason": "It was not them", "reference": "e2e-customer-2"}, 200)
 	})
 
+	// onSale is a company with one listing that customers find on the
+	// Marketplace; shown tells whether they still do.
+	var fees ids.ID // both companies sell under one published policy
+	onSale := func(t *testing.T) (b *bizEnv, shown func() bool) {
+		previous := p.t
+		p.t = t
+		t.Cleanup(func() { p.t = previous })
+		b = onboardBusiness(t, p)
+		b.supplyBusiness()
+		b.paymentPolicy = fees
+		title := b.distribute()
+		fees = b.paymentPolicy
+		shown = func() bool {
+			r := mustStatus(t, send(t, "GET", p.gateway+"/api/v1/marketplace/listings?q="+strings.Fields(title)[2], "", "", nil, ""), 200)
+			return strings.Contains(string(r.body), title)
+		}
+		eventually(t, 60*time.Second, "the listing on the Marketplace", shown)
+		return b, shown
+	}
+
+	t.Run("a listing", func(t *testing.T) {
+		b, shown := onSale(t)
+		var mine struct {
+			Items []struct {
+				Listing struct {
+					ID ids.ID `json:"id"`
+				} `json:"listing"`
+			} `json:"items"`
+		}
+		if b.must(b.owner, "GET", "/listings", nil, 200).data(t, &mine); len(mine.Items) != 1 {
+			t.Fatalf("%d listings", len(mine.Items))
+		}
+		id := mine.Items[0].Listing.ID
+		moderator, _, factor := p.staffMember("moderator")
+		path := "/companies/" + b.owner.org.String() + "/listings/" + id.String() + "/decisions"
+		pause := map[string]any{"decision": "PAUSE", "reason": "Photos of another building", "reference": "e2e-listing-1"}
+		support, _, supportFactor := p.staffMember("support2")
+		act(support, supportFactor, "POST", path, pause, 403)
+		if !shown() {
+			t.Fatal("a refused decision took the listing down")
+		}
+		act(moderator, factor, "POST", path, pause, 200)
+		eventually(t, 60*time.Second, "the held listing to leave the Marketplace", func() bool { return !shown() })
+		// The release gives the company the right to publish, nothing more.
+		act(moderator, factor, "POST", path, map[string]any{"decision": "RELEASE", "reason": "New photos are correct", "reference": "e2e-listing-2"}, 200)
+		time.Sleep(3 * time.Second)
+		if shown() {
+			t.Fatal("the released listing came back without being published")
+		}
+	})
+
+	t.Run("a property without proof", func(t *testing.T) {
+		b, shown := onSale(t)
+		title := dataOf[struct {
+			ID ids.ID `json:"case_id"`
+		}](t, b.must(b.owner, "GET", "/inventory-nodes/"+b.property.String()+"/verification", nil, 200))
+		expireCompanyCase(t, p, title.ID, "PROPERTY_AUTHORITY", "PROPERTY", b.property)
+		eventually(t, 90*time.Second, "the unproven property to leave the Marketplace", func() bool { return !shown() })
+
+		// The company reviews its listing again, but review is no proof.
+		type listed struct {
+			Listing struct {
+				Version int64 `json:"version"`
+			} `json:"listing"`
+			Version struct {
+				ID ids.ID `json:"id"`
+			} `json:"current_version"`
+		}
+		path := "/listings/" + b.listing.String()
+		b.draft["version"] = dataOf[listed](t, b.must(b.owner, "GET", path, nil, 200)).Listing.Version
+		again := dataOf[listed](t, b.must(b.owner, "PATCH", path, b.draft, 200))
+		review := dataOf[struct {
+			Version int64 `json:"version"`
+		}](t, b.must(b.owner, "POST", path+"/submit", map[string]any{"version": again.Listing.Version, "reason": "Submit it once more"}, 200))
+		b.publish["version"], b.publish["listing_version_id"] = review.Version, again.Version.ID
+		if r := b.must(b.owner, "POST", path+"/publish", b.publish, 403); !strings.Contains(string(r.body), "property verification is required") {
+			t.Fatalf("refused for another reason: %s", r.body)
+		}
+		// Administration can end a hold that exists. It cannot publish either.
+		moderator, _, factor := p.staffMember("moderator2")
+		act(moderator, factor, "POST", "/companies/"+b.owner.org.String()+path+"/decisions", map[string]any{"decision": "RELEASE", "reason": "The company asked for it", "reference": "e2e-proof-1"}, 409)
+		if shown() {
+			t.Fatal("an unproven property is on the Marketplace")
+		}
+	})
+
 	t.Run("a company", func(t *testing.T) {
 		analyst, _, factor := p.staffMember("fraud2")
-		b := onboardBusiness(t, p)
+		b, shown := onSale(t)
 		b.must(b.owner, "GET", "/properties", nil, 200)
 		path := "/companies/" + b.owner.org.String() + "/decisions"
 		act(analyst, factor, "POST", path, map[string]any{"decision": "SUSPEND", "reason": "Forged company papers", "reference": "e2e-company-1"}, 200)
+		eventually(t, 60*time.Second, "the suspended company to leave the Marketplace", func() bool { return !shown() })
 		b.stepUp(b.owner)
 		branch := map[string]any{"name": "Second branch", "timezone": "Africa/Lagos", "currency": "NGN"}
 		if r := b.call(b.owner, "POST", "/branches", branch); r.status != 403 && r.status != 409 {

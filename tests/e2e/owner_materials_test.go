@@ -24,26 +24,35 @@ func verifiedOwnerProcurement(t *testing.T, p *crossEnv) ownerProcurement {
 	t.Helper()
 	owner, principal := p.activeOwner(t)
 	const prefix = "/api/v1/owner"
+	pdf := func(label string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(label), 200)...) }
+	idDoc := p.platformEnv.upload(t, owner, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("owner identity "))
+	mustStatus(t, p.asUser(owner, "POST", prefix+"/verification", map[string]any{"evidence": []map[string]any{{"media_id": idDoc, "evidence_type": "ID_DOCUMENT_FRONT"}}}, ids.New().String()), 201)
+	eventually(t, 45*time.Second, "material buyer identity", func() bool {
+		return bytes.Contains(mustStatus(t, p.asUser(owner, "GET", prefix+"/verification", nil, ""), 200).body, []byte(`"status":"VERIFIED"`))
+	})
+	created := mustStatus(t, p.asUser(owner, "POST", prefix+"/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "Material delivery site", "address": map[string]string{"line1": ids.New().String() + " Supply Road", "city": "Lagos", "state_region": "Lagos", "country_code": "NG"}}, ids.New().String()), 201)
+	buyer := titledOwner(t, p, owner, principal, ids.MustParse(idOf(dataOf[map[string]any](t, created))))
+	p.secureOwnerFixture(owner)
+	return buyer
+}
+
+// titledOwner proves the owner's title to a property and buys for it.
+func titledOwner(t *testing.T, p *crossEnv, owner string, principal, property ids.ID) ownerProcurement {
+	t.Helper()
 	request := func(method, path string, body any) response {
 		t.Helper()
 		key := ""
 		if method == "POST" {
 			key = ids.New().String()
 		}
-		return p.asUser(owner, method, prefix+path, body, key)
+		return p.asUser(owner, method, "/api/v1/owner"+path, body, key)
 	}
 	get := func(path string) response { t.Helper(); return mustStatus(t, request("GET", path, nil), 200) }
 	post := func(path string, body any, status int) response {
 		t.Helper()
 		return mustStatus(t, request("POST", path, body), status)
 	}
-	pdf := func(label string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(label), 200)...) }
-	idDoc := p.platformEnv.upload(t, owner, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("owner identity "))
-	post("/verification", map[string]any{"evidence": []map[string]any{{"media_id": idDoc, "evidence_type": "ID_DOCUMENT_FRONT"}}}, 201)
-	eventually(t, 45*time.Second, "material buyer identity", func() bool { return bytes.Contains(get("/verification").body, []byte(`"status":"VERIFIED"`)) })
-	deed := p.platformEnv.upload(t, owner, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("owner deed "))
-	created := post("/properties", map[string]any{"category": "RESIDENTIAL", "property_type": "APARTMENT", "title": "Material delivery site", "address": map[string]string{"line1": ids.New().String() + " Supply Road", "city": "Lagos", "state_region": "Lagos", "country_code": "NG"}}, 201)
-	property := ids.MustParse(idOf(dataOf[map[string]any](t, created)))
+	deed := p.platformEnv.upload(t, owner, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte("owner deed "+property.String()), 200)...))
 	pp := "/properties/" + property.String()
 	post(pp+"/ownership", map[string]any{"documents": []map[string]any{{"media_id": deed, "document_type": "DEED_OF_ASSIGNMENT"}}}, 200)
 	post(pp+"/verification", nil, 200)
@@ -59,19 +68,35 @@ func verifiedOwnerProcurement(t *testing.T, p *crossEnv) ownerProcurement {
 		sourceVersion = v.Primary.Version
 		return v.Primary.Status == "VERIFIED" && sourceVersion > 0
 	})
-	p.secureOwnerFixture(owner)
 	return ownerProcurement{principal, property, sourceVersion, request, get, post}
+}
+
+// supplier is a verified seller with one published product in stock.
+type supplier struct {
+	token, email, warehouse, product, variant string
+	policy                                    ids.ID
 }
 
 // This buyer is an independent property owner. Every approval, dispatch,
 // invoice and refund below uses the same published listing and test rail.
-func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse, product, variant, reviewer, supervisor string, mfa *bizUser, policy ids.ID) {
+func exerciseOwnerMaterials(t *testing.T, p *crossEnv, s supplier, reviewer, supervisor string, mfa *bizUser) {
 	t.Helper()
+	s.sells(t, p, verifiedOwnerProcurement(t, p), func(claimID string, principal ids.ID, purchase domainkit.SupplyOrder, admin func(string, string, any) map[string]any) {
+		exerciseOwnerRefund(t, p, reviewer, supervisor, mfa, claimID, principal, purchase, admin)
+	})
+	t.Log("Owner accepted partial deliveries and reconciled a protected purchase, return and full refund to the original instrument")
+}
+
+// sells delivers two bags in two parts, invoices them and is paid. With
+// refund the owner sends both back; without it they stay on the site.
+func (s supplier) sells(t *testing.T, p *crossEnv, buyer ownerProcurement, refund func(string, ids.ID, domainkit.SupplyOrder, func(string, string, any) map[string]any)) domainkit.SupplyOrder {
+	t.Helper()
+	seller, email, warehouse, product, variant, policy := s.token, s.email, s.warehouse, s.product, s.variant, s.policy
+	tag := "OWNER-" + buyer.property.String()[24:]
 	const vendor = platform.VendorArtisanAPIPrefix + "/vendor"
 	const amount int64 = 1717000
 	const tax int64 = 17000
 	const orders = "/supply/orders"
-	buyer := verifiedOwnerProcurement(t, p)
 	principal, property, sourceVersion := buyer.principal, buyer.property, buyer.version
 	request, get, post := buyer.request, buyer.get, buyer.post
 	// This session may already have verified earlier provider operations.
@@ -84,7 +109,7 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 	var code string
 	eventually(t, 25*time.Second, "supply seller step-up", func() bool { code = p.capturedCode(email); return code != oldCode })
 	mustStatus(t, p.as(seller, "POST", platform.VendorArtisanAPIPrefix+"/auth/step-up/verify", map[string]string{"challenge_id": challenge.ID, "code": code}), 200)
-	mustStatus(t, p.as(seller, "POST", vendor+"/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": "OWNER-SUPPLY", "qty": "2", "unit": "BAG", "owner_ref": "VENDOR"}), 201)
+	mustStatus(t, p.as(seller, "POST", vendor+"/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": variant, "batch": tag, "qty": "2", "unit": "BAG", "owner_ref": "VENDOR"}), 201)
 	if !bytes.Contains(get("/supply/catalogue?kind=products&property_id="+property.String()).body, []byte(product)) {
 		t.Fatal("missing owner supply catalogue entry")
 	}
@@ -130,7 +155,7 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 		t.Fatal("owner purchase not reserved")
 	}
 	supplier := vendor + "/managed-supply/" + purchase.Provider.ID.String()
-	for i, ref := range []string{"OWNER-BAG-1", "OWNER-BAG-2"} {
+	for i, ref := range []string{tag + "-1", tag + "-2"} {
 		dispatch := map[string]any{"version": purchase.Provider.Version, "quantity": "1", "reference": ref}
 		mustStatus(t, p.as(seller, "POST", supplier+"/dispatch", dispatch), 200)
 		mustStatus(t, p.as(seller, "POST", supplier+"/dispatch", dispatch), 409)
@@ -197,6 +222,9 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 	if purchase.Payment == nil || !purchase.Payment.Funded || purchase.Payment.Intent != collection.Intent || purchase.Payment.Allocation == nil || purchase.Payment.Allocation.Seller != 1666000 || purchase.Payment.Allocation.Released != 0 {
 		t.Fatal("missing protected owner allocation")
 	}
+	if refund == nil {
+		return purchase
+	}
 	claimInput := domainkit.SupplyInput{Action: domainkit.ManagedReturn, Property: property, Terms: domainkit.ManagedTerms{SourceVersion: sourceVersion, Listing: terms.Listing, Revision: purchase.Provider.Version, Currency: "NGN", Deadline: time.Now().UTC().Add(10 * time.Minute), Original: &purchase.ID, Claim: "RETURN", Scope: "Return both unopened bags", Delivery: invoice.Delivery}}
 	claim := order(claimInput)
 	if claim.Provider == nil || claim.State != "CLAIM_OPEN" {
@@ -207,7 +235,7 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 		if len(claim.Provider.Claim) != n+1 {
 			t.Fatal("missing source receipt evidence")
 		}
-		step := map[string]any{"version": claim.Provider.Version, "action": action, "digest": claim.Provider.Claim[n].Digest, "reason": "Both unopened bags returned intact", "reference": "OWNER-RETURN-1"}
+		step := map[string]any{"version": claim.Provider.Version, "action": action, "digest": claim.Provider.Claim[n].Digest, "reason": "Both unopened bags returned intact", "reference": tag + "-RETURN"}
 		mustStatus(t, p.as(seller, "POST", vendor+"/managed-supply/"+claimID+"/claim", step), 200)
 		claim = refresh(claim.ID)
 	}
@@ -218,7 +246,7 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 	if v := refresh(claim.ID); v.State != "CLAIM_CLOSED" || payment().Refunded != 0 {
 		t.Fatal("physical acknowledgement moved money")
 	}
-	exerciseOwnerRefund(t, p, reviewer, supervisor, mfa, claimID, principal, purchase, admin)
+	refund(claimID, principal, purchase, admin)
 	purchase = refresh(purchase.ID)
 	if purchase.Payment == nil || purchase.Payment.Refunded != amount || payment().Refunded != amount {
 		t.Fatal("refund missing from original owner invoice")
@@ -231,7 +259,7 @@ func exerciseOwnerMaterials(t *testing.T, p *crossEnv, seller, email, warehouse,
 	if report.Supply.Funded["NGN"] != amount || report.Supply.Refunded["NGN"] != amount {
 		t.Fatal("owner property report did not reconcile")
 	}
-	t.Log("Owner accepted partial deliveries and reconciled a protected purchase, return and full refund to the original instrument")
+	return purchase
 }
 
 func exerciseOwnerRefund(t *testing.T, p *crossEnv, reviewer, supervisor string, mfa *bizUser, claimID string, principal ids.ID, purchase domainkit.SupplyOrder, admin func(string, string, any) map[string]any) {

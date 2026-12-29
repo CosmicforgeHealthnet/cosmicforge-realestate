@@ -4180,7 +4180,9 @@
         "suite_files": [
           "archive/individual-owner-service/tests/integration/auth_test.go",
           "archive/individual-owner-service/tests/integration/lifecycle_test.go",
-          "archive/individual-owner-service/tests/integration/mfa_test.go"
+          "archive/individual-owner-service/tests/integration/mfa_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/auth_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/mfa_test.go"
         ],
         "source_owners": [
           "individual-owner-service"
@@ -19614,6 +19616,11 @@
         "tagged_sources": {
           "archive/individual-owner-service/tests/integration/core_workflow_cross_test.go": "financial_cross_service",
           "archive/individual-owner-service/tests/integration/financial_core_cross_test.go": "financial_cross_service"
+        },
+        "superseded": {
+          "TestPasswordHashUpgradePreservesSuccessfulAuthentication": "TestPasswordlessMigrationKeepsEveryAccount",
+          "TestConcurrentPasswordResetCannotBeOverwrittenByRehash": "TestSignInCodeCannotOutliveItsAddress",
+          "TestPasswordChangeForgotResetAndNoEnumeration": "TestSignInCodesReplacePasswordsWithoutEnumeration"
         }
       },
       "business": {
@@ -19897,7 +19904,8 @@
           "TestBusinessKYBExpiryRenewalIsIdempotentAndAuthoritative": "archive/business-operations-service/tests/integration/verification_renewal_test.go"
         },
         "requires_build_tag": {},
-        "tagged_sources": {}
+        "tagged_sources": {},
+        "superseded": {}
       }
     }
   }

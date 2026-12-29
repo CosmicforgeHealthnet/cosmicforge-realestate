@@ -1291,7 +1291,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 					if !bytes.Contains(record.body, []byte("REPLACED")) || !bytes.Contains(record.body, []byte("FRESH")) || bytes.Contains(record.body, []byte("1122334455667788")) {
 						t.Fatal(string(record.body))
 					}
-					exerciseOwnerMaterials(t, p, session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, reviewer, supervisor, mfa, policyID)
+					goods := supplier{session.AccessToken, email, depot.ID, product.ID, listing.Variants[0].ID, policyID}
+					exerciseOwnerMaterials(t, p, goods, reviewer, supervisor, mfa)
+					p.buildFromAbroad(t, &goods)
 					exerciseWholesalePrices(t, p, session.AccessToken, employee.AccessToken, product.ID, listing.Variants[0].ID, depot.ID, group.Orders[0].ID)
 					exerciseHotelWholesale(t, p, supply, session.AccessToken, draft.WorkspaceID, productInput["category_type_id"].(string), product.ID, listing.Variants[0].ID, depot.ID, financeAdmins, policy)
 					exerciseSofaStock(t, p, session.AccessToken, reviewer, supervisor, mfa, uploadProof, decide, productInput, depot.ID)

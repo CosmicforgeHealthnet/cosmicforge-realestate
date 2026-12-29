@@ -71,6 +71,17 @@ func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, err)
 		return
 	}
+	// A held company learns so without asking the provider; the command checks
+	// the hold again on the locked row.
+	var hold string
+	if err := h.Auth.Service.Pool.QueryRow(r.Context(), `SELECT platform_hold FROM organisations WHERE id=$1`, t.Organisation).Scan(&hold); err != nil {
+		reply(w, r, 0, nil, err)
+		return
+	}
+	if err := heldRefuses(hold, in.State); err != nil {
+		reply(w, r, 0, nil, err)
+		return
+	}
 	var sourceProof reviewSource
 	if in.Review != nil {
 		sourceProof, err = h.citedSuspension(r.Context(), t, in)
@@ -139,8 +150,8 @@ func (h *Handler) changeLifecycle(w http.ResponseWriter, r *http.Request) {
 		if err = tx.QueryRow(ctx, `SELECT state,version,platform_hold FROM organisations WHERE id=$1 FOR UPDATE`, t.Organisation).Scan(&state, &version, &hold); err != nil {
 			return 0, nil, err
 		}
-		if hold != "" && in.State != organisation.ClosurePending && in.State != organisation.Closed {
-			return 0, nil, apperrors.PermissionDenied("CosmicForge holds this company. Ask support for a review.")
+		if err := heldRefuses(hold, in.State); err != nil {
+			return 0, nil, err
 		}
 		if version != in.Version {
 			return 0, nil, apperrors.Conflict("VERSION_CONFLICT", "Organisation version changed.")

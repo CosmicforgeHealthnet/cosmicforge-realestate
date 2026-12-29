@@ -125,7 +125,9 @@ func (b *bizEnv) distribute() (listingTitle string) {
 			ID ids.ID `json:"id"`
 		} `json:"current_version"`
 	}
-	b.must(b.owner, "POST", "/listings", map[string]any{"property_id": b.property, "product_id": b.product, "property_version": prop.Version, "content": content, "reason": "Create versioned canonical content"}, 201).data(t, &draft)
+	b.draft = map[string]any{"property_id": b.property, "product_id": b.product, "property_version": prop.Version, "content": content, "reason": "Create versioned canonical content"}
+	b.must(b.owner, "POST", "/listings", b.draft, 201).data(t, &draft)
+	b.listing = draft.Listing.ID
 	review := dataOf[struct {
 		ID      ids.ID `json:"id"`
 		Version int64  `json:"version"`
@@ -135,6 +137,7 @@ func (b *bizEnv) distribute() (listingTitle string) {
 	amount := int64(5000000) // server-derived exposure: 2 nights at the approved nightly rate
 	publish["approval_id"] = b.approval("VERIFIED_PROPERTY_PUBLICATION", "publication:approve", marketplace, &amount, "NGN", map[string]any{"listing_id": review.ID, "command": withoutApproval(publish)}, "PROPERTY", b.property)
 	b.must(b.owner, "POST", "/listings/"+review.ID.String()+"/publish", publish, 202)
+	b.publish = publish
 	return title
 }
 

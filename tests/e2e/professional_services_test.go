@@ -31,6 +31,8 @@ type member struct {
 	token string
 	base  string
 	id    ids.ID
+	// codes are an owner's unused recovery codes.
+	codes []string
 }
 
 func (u *member) do(method, path string, body any) response {
@@ -144,6 +146,12 @@ func (e *expert) quote(request string, amount int64) fields {
 	if o := e.ok("POST", "/requests/"+request+"/conflicts", fields{"statement": "I searched my records and asked my colleagues about this matter."})["outcome"]; o != "CLEAR" {
 		e.p.t.Fatalf("conflict check: %v", o)
 	}
+	return e.offer(request, amount)
+}
+
+// offer prices a request whose conflicts are settled.
+func (e *expert) offer(request string, amount int64) fields {
+	e.p.t.Helper()
 	q := idIn(e.ok("POST", "/requests/"+request+"/quotes", fields{"basis": "MILESTONE", "lines": []any{fields{"code": "WORK", "description": "The agreed work", "component": "MILESTONE", "amount_minor": amount}},
 		"deliverables": []string{"Signed report"}, "reliance": "Only the named client may rely on it.", "expense_cap_minor": 0, "no_show_fee_minor": 0, "ends_on": time.Now().UTC().AddDate(0, 6, 0).Format(time.DateOnly), "valid_days": 14}))
 	return e.ok("POST", "/quotes/"+q+"/issue", nil)

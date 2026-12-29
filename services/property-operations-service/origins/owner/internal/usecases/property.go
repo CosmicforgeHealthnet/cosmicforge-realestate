@@ -636,6 +636,9 @@ func (s *Service) addressChanged(ctx context.Context, id ids.ID, fp string) erro
 		if err := s.propertyHistory(ctx, id, "REVERIFICATION_REQUIRED", "Address changed; ownership authority must be re-verified", AggOwnership, rec.ID); err != nil {
 			return err
 		}
+		if err := s.authorityLost(ctx, id, "REVERIFICATION_REQUIRED"); err != nil {
+			return err
+		}
 		return s.emitVerificationChanged(ctx, id)
 	}
 	return nil

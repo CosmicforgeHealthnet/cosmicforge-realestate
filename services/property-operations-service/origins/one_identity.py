@@ -11,7 +11,7 @@ REWRITTEN = {
         "internal/config/config.go", "internal/config/config_test.go", "internal/http/auth_handlers.go",
         "internal/http/me_handlers.go", "internal/repositories/db/accounts.sql.go", "internal/repositories/db/models.go",
         "internal/usecases/accounts.go", "internal/usecases/challenges.go", "internal/usecases/mfa.go",
-        "internal/usecases/service.go", "tests/integration/harness_test.go",
+        "internal/usecases/service.go", "tests/integration/harness_test.go", "tests/integration/mfa_test.go",
     },
     "business": {
         "internal/app/identity.go", "internal/auth/http.go", "internal/auth/runtime.go", "internal/auth/service.go", "internal/http/staff_invitations.go",
