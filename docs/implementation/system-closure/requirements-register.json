@@ -1,11 +1,10 @@
 {
- "commit": "4fd53f81be7641ecc2b0c2e4ec461d45f41eaafa",
+ "commit": "232aa7705e3697c1a0a040ed029f3ee322aec1cd",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1166,
+  "IMPLEMENTED_AND_VERIFIED": 1172,
   "EXTERNAL_ACTIVATION_PENDING": 53,
-  "INTERNAL_GAP_REMAINS": 7,
   "FUTURE_SCOPE_NOT_IMPLEMENTED": 4,
-  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 6
+  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 7
  },
  "requirements": [
   {
@@ -1483,9 +1482,9 @@
       "TestOriginRefusesAnotherDatabase",
       "TestOwnerOriginRefusesAnotherDatabase"
     ],
-    "result": "3 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOriginRefusesAnotherDatabase: not run; TestOwnerOriginRefusesAnotherDatabase: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-13-A",
@@ -46209,9 +46208,9 @@
       "TestOriginRefusesAnotherDatabase",
       "TestExistingPaymentHTTPContractRequiresIdentityAndPropagatesContext"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOriginRefusesAnotherDatabase: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-SEC-02",
@@ -46232,9 +46231,9 @@
       "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman",
       "TestOriginRefusesAnotherDatabase"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "The modules live in the consolidated Property Operations service; TestOriginRefusesAnotherDatabase: not run"
+    "result": "2 of 2 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "The modules live in the consolidated Property Operations service"
   },
   {
     "id": "BO-SEC-03",
@@ -46796,9 +46795,9 @@
       "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman",
       "TestRouterHealthAndUnimplementedRoutes"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRouterHealthAndUnimplementedRoutes: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-SEC-24",
@@ -48114,9 +48113,9 @@
       "TestRouterHealthAndUnimplementedRoutes",
       "TestBusinessAuthenticationHTTPGatewayBoundary"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRouterHealthAndUnimplementedRoutes: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-ANNEX-F",
@@ -48219,9 +48218,9 @@
       "TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman",
       "TestRouterHealthAndUnimplementedRoutes"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRouterHealthAndUnimplementedRoutes: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "BO-ANNEX-J",
@@ -48320,9 +48319,9 @@
       "TestOwnerOriginRefusesAnotherDatabase",
       "TestUpstreamEventsCannotCorruptState"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOwnerOriginRefusesAnotherDatabase: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "IO-SEC-03",

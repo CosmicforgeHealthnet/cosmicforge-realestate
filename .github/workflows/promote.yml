@@ -7,7 +7,7 @@ name: Promote to production
 on:
   workflow_dispatch:
     inputs:
-      staging_sha: {description: "Full staging commit with complete Backend evidence and eleven digests", required: true, type: string}
+      staging_sha: {description: "Full staging commit with complete Backend evidence and twelve digests", required: true, type: string}
       api_gateway_digest: {description: "api-gateway digest (sha256:...)", required: true}
       verification_service_digest: {description: "verification-service digest", required: true}
       media_document_service_digest: {description: "media-document-service digest", required: true}
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install PyYAML==6.0.3
-          python scripts/ci/provider-evidence.py "$STAGING_SHA" "$RUNNER_TEMP/verified" --require-complete --profile property-operations
+          python scripts/ci/provider-evidence.py "$STAGING_SHA" "$RUNNER_TEMP/verified" --require-complete
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           out=production-digests.env
-          manifest="$RUNNER_TEMP/verified/property-operations/$STAGING_SHA.env"
+          manifest="$RUNNER_TEMP/verified/$STAGING_SHA.env"
           # The collector has verified the keys and hex digests. Never source
           # an artifact as shell code. Preserve the four operator confirmations.
           declare -A digests=()
@@ -73,10 +73,8 @@ jobs:
             c="$(echo "$base" | tr 'A-Z_' 'a-z-')"
             digests["$c"]="$digest"
           done < "$manifest"
-          [[ "${#digests[@]}" -eq 11 ]]
-          for c in api-gateway verification-service media-document-service notification-service \
-                   payment-service property-operations-service marketplace-service property-manager-service \
-                   vendor-artisan-service professional-services-service admin-service; do
+          [[ "${#digests[@]}" -eq 12 ]]
+          for c in api-gateway verification-service media-document-service notification-service; do
             [[ -n "${digests[$c]:-}" ]]
           done
           # Finish every comparison before writing the first tag.

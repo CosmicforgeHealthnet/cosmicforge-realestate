@@ -41,6 +41,7 @@ Centralized Admin and CosmicForge AI: [ECOSYSTEM_INTEGRATION.md](ECOSYSTEM_INTEG
 |---|---|
 | Deployment to a staging server | Needs a server, addresses, certificates and an authorization |
 | Rehearsal of the import of the former property databases on PostgreSQL 18, with sign-in by code | Only where such data exists; see [DATA_AND_RECOVERY.md](DATA_AND_RECOVERY.md) |
+| Opening the promotion workflow for the eleven images | A release decision of the owner; see [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md), section 6. The production stack in `infrastructure/docker/production` is a proposal until then |
 | Penetration test, load test on the real machines | Before production |
 | Legal texts: terms, privacy, recording, escrow and custody | Legal adviser. No bank function is claimed |
 

@@ -20,6 +20,8 @@ Docker is used for deployment only; it is not required for local development.
 - `.github/workflows/promote.yml` (manual, `production` environment approval) verifies that
   each digest exists, tags it `production-<run>` and emits the production `.env` digest block.
   Production therefore runs the exact bytes certified in staging; nothing is rebuilt.
+  It is closed today: it asks for the twelve images of the old layout, and opening it for
+  the present eleven is a separate release decision of the owner.
 
 ## Process model
 

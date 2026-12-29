@@ -86,9 +86,16 @@ Through the public address, with people made for the test:
 
 ## 6. Production
 
-`.github/workflows/promote.yml` with the certified commit and digests. It needs the
-approval of the `production` environment, checks the evidence again, rebuilds nothing and
-prints the digest block for `.env`. Then sections 2 to 5 on the production server.
+**Promotion is closed.** `.github/workflows/promote.yml` still asks for the twelve images
+of the old layout and refuses the eleven of today. The
+[topology review](../property-operations-consolidation/staging-topology-review.md) reserves
+opening it for a separate release decision of the owner, who reviews the eleven names, the
+four confirmation digests, the whole manifest and the production files. The evidence
+profile `property-operations` must not be passed to it before that decision.
+
+Once it is opened: run it with the certified commit and digests. It needs the approval of
+the `production` environment, checks the evidence again, rebuilds nothing and prints the
+digest block for `.env`. Then sections 2 to 5 on the production server.
 
 Production refuses by itself: test payment providers, live payment switches, the sandbox
 verification provider and missing keys. That is intended. Live money is a change of its
