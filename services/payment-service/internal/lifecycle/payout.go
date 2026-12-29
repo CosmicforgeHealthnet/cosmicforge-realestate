@@ -46,7 +46,7 @@ func (s *Service) BindDestination(ctx context.Context, in Destination) error {
 	if e != nil {
 		return e
 	}
-	if !valid || !r.Active || r.Reference != in.RecipientRef || r.Currency != currency || r.Mode != mode || formatID(r.MerchantID) != merchant {
+	if !valid || !r.Active || r.Reference != in.RecipientRef || r.Currency != currency || r.Mode != mode || r.MerchantKey() != merchant {
 		return core.Fail(403, "VERIFIED_DESTINATION_REQUIRED")
 	}
 	tx, e := s.DB.Begin(ctx)
@@ -425,7 +425,7 @@ func (s *Service) ResolvePayout(ctx context.Context, id ids.ID) (Payout, error) 
 	if e = decode(b, &route); e != nil {
 		return out, e
 	}
-	valid := callErr == nil && result.Reference == out.Reference && result.AmountMinor == out.AmountMinor && result.Currency == out.Currency && result.RecipientRef == out.RecipientRef && result.Mode == route.Mode && formatID(result.MerchantID) == route.MerchantRef
+	valid := callErr == nil && result.Reference == out.Reference && result.AmountMinor == out.AmountMinor && result.Currency == out.Currency && result.RecipientRef == out.RecipientRef && result.Mode == route.Mode && result.MerchantKey() == route.MerchantRef
 	if valid && has([]string{"CONFIRMED_PAID", "CONFIRMED_FAILED"}, result.State) && (!result.FeeKnown || result.FeeMinor < 0 || result.FeeMinor > route.PayoutFeeMinor) {
 		valid = false
 	}

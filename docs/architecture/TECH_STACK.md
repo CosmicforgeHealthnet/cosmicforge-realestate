@@ -31,7 +31,7 @@
 - NATS JetStream: durable asynchronous events/jobs
 - Firebase: FCM, Crashlytics, Analytics, App Distribution
 - CF Meet: messaging, calling, video, privacy relay
-- Paystack: payment rail via payment-service only
+- CosmicForge Pay: payment gateway via payment-service only; the Paystack adapter is optional
 - S3-compatible object storage: files/media
 
 ## Authentication model

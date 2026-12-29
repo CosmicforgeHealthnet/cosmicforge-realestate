@@ -84,6 +84,17 @@ func (s *Service) ProcessInbox(ctx context.Context) (int, error) {
 			}
 			// Unmatched DVA or unknown charge is kept for reconciliation; never attributed
 			// solely by a customer-supplied reference.
+		} else if x.typ == "charge.failed" {
+			// A checkout that ended without money. The payment is read back like any other.
+			var id ids.ID
+			processErr = s.DB.QueryRow(ctx, `SELECT intent_id FROM payment_intents WHERE provider_reference=$1 AND provider_account_id=$2`, x.ref, x.provider).Scan(&id)
+			if processErr == nil {
+				var i Intent
+				i, processErr = s.VerifyIntent(ctx, id)
+				if processErr == nil && i.State != "VERIFIED_FAILURE" && i.State != "VERIFIED_SUCCESS" {
+					processErr = core.Fail(503, "PROVIDER_CONFIRMATION_PENDING")
+				}
+			}
 		} else if x.typ == "transfer.success" || x.typ == "transfer.failed" || x.typ == "transfer.reversed" {
 			processErr = s.transferCallback(ctx, x.provider, x.ref)
 		} else if x.typ == "customeridentification.success" || x.typ == "customeridentification.failed" || x.typ == "dedicatedaccount.assign.success" || x.typ == "dedicatedaccount.assign.failed" {

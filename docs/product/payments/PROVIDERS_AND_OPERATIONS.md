@@ -1,5 +1,7 @@
 # Provider integration and operations
 
+> CosmicForge Pay is the payment gateway now; its [activation guide](../../deployment/cosmicforge-pay.md) lists what is connected and what it still has to offer. A Paystack account is not required, and the Paystack text below is about the optional adapter.
+
 > Current real-provider status: [Paystack TEST certification](PAYSTACK_SANDBOX_CERTIFICATION.md) and [sandbox operations](PAYSTACK_SANDBOX_OPERATIONS.md). Earlier sandbox statements below describe their historical run.
 
 > Historical Sections 1–3 baseline. The current [Sections 4–6 closure](SECTIONS_4_6_CLOSURE_REPORT.md) and [operations guide](SECTIONS_4_6_OPERATIONS.md) supersede deferred lifecycle descriptions below. Original test evidence and scope are retained.

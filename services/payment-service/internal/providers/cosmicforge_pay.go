@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -23,8 +24,9 @@ import (
 
 // CosmicForgePay speaks the API that the CosmicForge Pay core (CUFS,
 // cosmicforge-ledger-engine, api/openapi.yaml 0.1.0 on its staging branch)
-// offers a shop's own server: hosted checkout, lookup by reference, refunds and
-// signed callbacks. That core is sandbox only. Results are learned by reading
+// offers a shop's own server: hosted checkout, lookup by reference, refunds,
+// payouts to bank accounts, settlements, balances, disputes and signed
+// callbacks. That core is sandbox only. Results are learned by reading
 // them back; a callback only says when to read.
 type CosmicForgePay struct {
 	base, merchant, returnURL string
@@ -78,6 +80,10 @@ type payIntent struct {
 	State       string `json:"state"`
 	Mode        string `json:"mode"`
 	PaymentID   string `json:"payment_id"`
+	FeeMinor    int64  `json:"fee_minor"`
+	Recipient   struct {
+		ID string `json:"id"`
+	} `json:"recipient"`
 }
 
 func (p *CosmicForgePay) call(ctx context.Context, method, path, key string, in, out any) (err error) {
@@ -182,19 +188,30 @@ func (p *CosmicForgePay) InitializeCharge(ctx context.Context, in ChargeRequest)
 	return Initialized{Reference: out.Reference, CheckoutURL: out.URL}, nil
 }
 
-func (p *CosmicForgePay) VerifyCharge(ctx context.Context, reference string) (Charge, error) {
+var errNoCheckout = fmt.Errorf("no checkout has this reference: %w", ErrUnknown)
+
+// session reads the one checkout of a reference.
+func (p *CosmicForgePay) session(ctx context.Context, reference string) (payCheckout, error) {
 	var page struct {
 		Items []payCheckout `json:"items"`
 	}
 	if e := p.call(ctx, http.MethodGet, "/checkout-sessions?"+url.Values{"reference": {reference}}.Encode(), "", nil, &page); e != nil {
-		return Charge{}, e
+		return payCheckout{}, e
 	}
 	if len(page.Items) == 0 {
-		return Charge{}, ErrUnknown
+		return payCheckout{}, errNoCheckout
 	}
 	s := page.Items[0]
-	if len(page.Items) != 1 || s.Reference != reference || s.PaymentID == "" {
-		return Charge{}, ErrMismatch
+	if len(page.Items) != 1 || s.Reference != reference || s.ID == "" || s.PaymentID == "" {
+		return payCheckout{}, ErrMismatch
+	}
+	return s, nil
+}
+
+func (p *CosmicForgePay) VerifyCharge(ctx context.Context, reference string) (Charge, error) {
+	s, e := p.session(ctx, reference)
+	if e != nil {
+		return Charge{}, e
 	}
 	c := Charge{Reference: s.Reference, IntentID: s.Metadata.IntentID, AmountMinor: s.AmountMinor, Currency: s.Currency, Mode: "test", Merchant: p.merchant, State: "UNKNOWN_OUTCOME"}
 	switch s.State {
@@ -215,13 +232,28 @@ func (p *CosmicForgePay) VerifyCharge(ctx context.Context, reference string) (Ch
 			return Charge{}, ErrMismatch
 		}
 		if i.State == "sandbox_confirmed" {
-			c.State = "VERIFIED_SUCCESS"
+			c.State, c.FeeMinor = "VERIFIED_SUCCESS", i.FeeMinor
 		}
 	}
 	return c, nil
 }
 
-func (p *CosmicForgePay) CancelCharge(context.Context, string) error { return ErrUnsupported }
+// CancelCharge closes a checkout that nobody has paid. Once it is paid, or being
+// paid, the core refuses and the outcome has to be read.
+func (p *CosmicForgePay) CancelCharge(ctx context.Context, reference string) error {
+	s, e := p.session(ctx, reference)
+	if e != nil || s.State == "cancelled" || s.State == "expired" {
+		return e
+	}
+	var out payCheckout
+	if e = p.call(ctx, http.MethodPost, "/checkout-sessions/"+url.PathEscape(s.ID)+"/cancel", "", struct{}{}, &out); e != nil {
+		return e
+	}
+	if out.ID != s.ID || out.State != "cancelled" {
+		return ErrUnknown
+	}
+	return nil
+}
 
 // payTolerance is the age at which the core tells receivers to refuse a
 // signature.
@@ -265,6 +297,8 @@ func (p *CosmicForgePay) ReceiveWebhook(body []byte, signature string) (Callback
 		Type string `json:"type"`
 		Live *bool  `json:"livemode"`
 		Data struct {
+			ID        string `json:"id"`
+			Status    string `json:"status"`
 			Reference string `json:"reference"`
 		} `json:"data"`
 	}
@@ -274,8 +308,19 @@ func (p *CosmicForgePay) ReceiveWebhook(body []byte, signature string) (Callback
 	switch in.Type {
 	case "payment.succeeded", "checkout.completed":
 		in.Type = "charge.success"
+	case "payment.failed", "checkout.expired":
+		in.Type = "charge.failed"
 	case "refund.succeeded":
 		in.Type = "refund.processed"
+	case "payout.succeeded":
+		in.Type = "transfer.success"
+	case "payout.failed":
+		in.Type = "transfer.failed"
+	case "dispute.updated":
+		in.Type, in.Data.Reference = "charge.dispute.create", "dispute:"+in.Data.ID
+		if in.Data.Status == "lost" {
+			in.Type = "charge.dispute.resolve"
+		}
 	}
 	return Callback{EventType: in.Type, Reference: in.Data.Reference}, nil
 }

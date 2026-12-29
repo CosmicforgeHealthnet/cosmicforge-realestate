@@ -60,7 +60,7 @@ func (s *Service) ReverseCollection(ctx context.Context, in ReversalRequest) (Re
 	if e = decode(b, &cfg); e != nil {
 		return ReversalRecord{}, e
 	}
-	if !obs.Confirmed || obs.Reference != in.ProviderReference || obs.EconomicReference == "" || obs.ChargeReference != intent.Reference || obs.AmountMinor <= 0 || obs.AmountMinor > intent.AmountMinor || obs.Currency != intent.Currency || obs.Mode != cfg.Mode || formatID(obs.MerchantID) != cfg.MerchantRef {
+	if !obs.Confirmed || obs.Reference != in.ProviderReference || obs.EconomicReference == "" || obs.ChargeReference != intent.Reference || obs.AmountMinor <= 0 || obs.AmountMinor > intent.AmountMinor || obs.Currency != intent.Currency || obs.Mode != cfg.Mode || obs.MerchantKey() != cfg.MerchantRef {
 		return ReversalRecord{}, core.Fail(409, "REVERSAL_CONTEXT_MISMATCH")
 	}
 	tx, e := s.DB.Begin(ctx)
@@ -284,7 +284,7 @@ func (s *Service) ReversePaidPayout(ctx context.Context, id ids.ID) (Payout, err
 	if e = decode(b, &cfg); e != nil {
 		return out, e
 	}
-	if (obs.State != "REVERSED" && !obs.Reversed) || obs.Reference != out.Reference || obs.AmountMinor != out.AmountMinor || obs.Currency != out.Currency || obs.Mode != cfg.Mode || formatID(obs.MerchantID) != cfg.MerchantRef || obs.RecipientRef != out.RecipientRef {
+	if (obs.State != "REVERSED" && !obs.Reversed) || obs.Reference != out.Reference || obs.AmountMinor != out.AmountMinor || obs.Currency != out.Currency || obs.Mode != cfg.Mode || obs.MerchantKey() != cfg.MerchantRef || obs.RecipientRef != out.RecipientRef {
 		return out, core.Fail(409, "PAYOUT_REVERSAL_CONTEXT_MISMATCH")
 	}
 	a, e := s.lineAllocation(ctx, out.LineID)

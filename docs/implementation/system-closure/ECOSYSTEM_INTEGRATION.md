@@ -5,7 +5,7 @@ product does not offer something yet, the line says so.
 
 | Product | Read at | What Real Estate uses | State |
 |---|---|---|---|
-| CosmicForge Pay (`cosmicforge-ledger-engine`) | `fee5836`, 25 Dec 2026 (its `staging`; `main` is still `2485608`) and `8bf1efc`, 28 Dec 2026 (unmerged) | Hosted checkout, lookup by our reference, refunds, signed callbacks | Adapter tested against a labelled double and against both versions of the product's own sandbox core, run locally. Off |
+| CosmicForge Pay (`cosmicforge-ledger-engine`) | `fee5836`, 25 Dec 2026 (its `staging`; `main` is still `2485608`) and `8bf1efc`, 28 Dec 2026 (unmerged) | Hosted checkout, lookup by our reference, refunds, bank check, payouts, settlements, balance, disputes, signed callbacks | Adapter tested against a labelled double and against both versions of the product's own sandbox core, run locally. Off |
 | CF Meet (`cfmeet`) | `59cd00d`, 20 Dec 2026, contract 1.34.0 | Conversations, members, calls, removal | Clients of Property Operations and Professional checked against a pinned part of its contract (`contracts/external/cf-meet`). Off |
 | Centralized Admin (`centralize-admin`) | `5bf9f7f`, 5 Nov 2026 | Universal Product Admin Protocol v1 | Prepared behind a switch; future work by instruction |
 | CosmicForge AI (`Cosmicforge-AI`) | `4f09c6c`, 22 Dec 2026, API 0.1.0 | Nothing yet. It plans Real Estate for after its first 16 weeks | Future work by instruction; see below |
@@ -13,6 +13,7 @@ product does not offer something yet, the line says so.
 
 ## CosmicForge Pay
 
+CosmicForge Pay is the payment gateway of Real Estate; no Paystack account is needed.
 Payment is the only service that knows any gateway
 ([README](../../../services/payment-service/README.md#cosmicforge-pay)). Its account
 settings choose the gateway, so the other services do not change when it does.
@@ -20,18 +21,20 @@ settings choose the gateway, so the other services do not change when it does.
 What the payer does: opens the checkout address that Payment returns, pays, and comes
 back to the app. Payment then reads the result; the callback only says when to look.
 A closed or expired checkout ends as a failed payment. A refund is finished only when
-the core has carried it out, not when somebody approved it.
+the core has carried it out, not when somebody approved it. The same holds for a payout.
 
 | Missing there | Effect here |
 |---|---|
 | Live execution: the core is sandbox only | No real money through it |
 | Carrying out refunds is on an unmerged branch (`fix/refund-payout-execution`) | With the merged version a refund stays "being processed" |
-| Payouts are carried out only on that branch, and a person approves each one | Not connected. Payouts go through the other provider or by hand |
-| No custody or virtual accounts | Not offered |
+| Payouts are carried out only on that branch, and a person approves each one | Connected, and equally "being processed" with the merged version |
+| Settled money leaves for the merchant's bank; nothing stays to pay beneficiaries from | Allocations cannot be funded from it, so payouts of settled money are made and recorded by hand |
+| No custody or virtual accounts, no currency but NGN, no mandates | Not offered |
 
-The test ran with the core's own seeded staff tokens. A shop's server uses a secret
-API key instead, which only its owner can create, so that step is still to be checked.
-The core sends callbacks only to public HTTPS addresses: the signature is checked here
+The full list with its effects is in the
+[activation guide](../../deployment/cosmicforge-pay.md#what-cosmicforge-pay-still-has-to-offer).
+
+The tests ran with a secret server key made in the core itself. The core sends callbacks only to public HTTPS addresses: the signature is checked here
 with a header made by the core's own signing code, and a delivery over the internet
 waits for a staging server.
 

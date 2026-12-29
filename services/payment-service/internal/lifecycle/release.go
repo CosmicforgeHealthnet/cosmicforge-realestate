@@ -12,12 +12,9 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5"
 	"math/big"
-	"strconv"
 	"strings"
 	"time"
 )
-
-func formatID(n int64) string { return strconv.FormatInt(n, 10) }
 
 type FundingInput struct {
 	IntentID           ids.ID   `json:"intent_id"`

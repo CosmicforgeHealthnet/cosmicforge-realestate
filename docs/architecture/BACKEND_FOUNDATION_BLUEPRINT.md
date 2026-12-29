@@ -243,7 +243,7 @@ Event contracts are versioned and immutable once published.
 Provider-specific code stays behind integration/adaptor boundaries.
 
 - CF Meet: messaging, voice, video, privacy relay
-- Paystack: payment rail, payment-service only
+- CosmicForge Pay: payment gateway, payment-service only (the Paystack adapter is optional)
 - Firebase: FCM, Crashlytics, Analytics, App Distribution
 - Object storage: media-document-service
 - Maps, KYC/KYB and registries: provider adapters

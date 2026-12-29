@@ -146,7 +146,7 @@ pay = json.loads(json.dumps(webhook).replace("paystack", "cosmicforge-pay"))
 pay["info"]["title"] = "CosmicForge Pay durable webhook"
 operation = pay["paths"]["/webhooks/v1/cosmicforge-pay/{id}/callbacks"]["post"]
 operation["operationId"] = operation["operationId"].replace("-", "_")
-operation["description"] = "Gateway service JWT plus CosmicForge-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t.body> over raw bytes with the endpoint's signing secret, refused after 5 minutes. Subscribe to payment.succeeded, refund.succeeded and refund.failed. Acknowledge only after durable insertion; a repeat is stored once. Maximum 64 KiB. The result is always read back."
+operation["description"] = "Gateway service JWT plus CosmicForge-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t.body> over raw bytes with the endpoint's signing secret, refused after 5 minutes. Subscribe to payment.succeeded, payment.failed, checkout.expired, refund.succeeded, refund.failed, payout.succeeded, payout.failed and dispute.updated. Acknowledge only after durable insertion; a repeat is stored once. Maximum 64 KiB. The result is always read back."
 operation["parameters"][-1]["name"] = "CosmicForge-Signature"
 operation["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["id", "type", "livemode", "data"], "properties": {"id": TEXT, "type": TEXT, "livemode": {"const": False}, "data": {"type": "object"}}}}}}
 write("contracts/webhooks/cosmicforge-pay.yaml", pay)

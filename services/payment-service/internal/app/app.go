@@ -67,8 +67,8 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 		if pc.Name == "cosmicforge-pay" {
 			p, e := providers.NewCosmicForgePay(c.CosmicForgePayURL, providers.CosmicForgePayAccount{Token: c.ProviderSecrets[pc.CredentialsRef], Webhook: c.ProviderSecrets[pc.WebhookRef], Merchant: pc.MerchantRef, Mode: pc.Mode, ReturnURL: c.CosmicForgePayReturnURL}, nil)
 			if e == nil {
-				// Its core does not carry out transfers yet and has no virtual accounts.
-				e = s.Register(ctx, pc, finance.Adapter{Collection: p, Refund: p})
+				// Its core has no virtual accounts and holds no money in custody.
+				e = s.Register(ctx, pc, finance.Adapter{Collection: p, Refund: p, Payout: p, Settlement: p, Reversal: p})
 			}
 			if e != nil {
 				db.Close()

@@ -38,7 +38,7 @@ There is no automatic debit worker or raw journal/balance-edit HTTP endpoint.
 API: `go run ./cmd/api`; worker: `go run ./cmd/worker`; migration:
 `go run ./cmd/migrate up`. Supply owned `DATABASE_URL` and standard service
 signing/trusted keys; the worker also requires `NATS_URL`. Provider config may
-be `[]`: registration wallets do not require Paystack. The API health defaults
+be `[]`: the service runs without any provider, and Paystack is never required. The API health defaults
 to :8080 and worker health to :8081. The independent module and Docker image
 build api/worker/migrate binaries.
 
@@ -53,6 +53,10 @@ implemented behavior and certification limits. No real sandbox, staging or
 production approval is implied by local passing tests.
 
 ## CosmicForge Pay
+
+CosmicForge Pay is the payment gateway. The [activation guide](../../docs/deployment/cosmicforge-pay.md)
+has the settings, the checks and what the product still has to offer. The Paystack
+adapter is optional.
 
 `provider: "cosmicforge-pay"` in `PAYMENT_PROVIDER_CONFIG` connects to the
 CosmicForge Pay core (CUFS, `cosmicforge-ledger-engine`), through
@@ -71,22 +75,28 @@ The adapter uses only what that core serves today, which is sandbox only:
 | Learn its result | `GET .../checkout-sessions?reference=` and `GET .../intents/{id}` | connected, by read-back |
 | Callbacks | `CosmicForge-Signature`, HMAC-SHA256 with a time | `/webhooks/v1/cosmicforge-pay/{account_id}/callbacks`; each one is read back |
 | Refund, partial refund | intent of kind `refund`; a person there approves it | requested and followed; done only when the core reports `succeeded` |
-| Transfers, payouts | carried out only on an unmerged branch | unavailable; cannot be switched on |
-| Custody, virtual accounts | not offered | unavailable |
+| Close an unpaid checkout | `POST .../checkout-sessions/{id}/cancel` | `CancelCharge` |
+| Bank check, payout destination | `POST .../banks/resolve`, `.../recipients` | `VerifyBank`, `CreateRecipient`, `FetchRecipient`; an account number is never logged or used as a reference |
+| Payouts | `POST .../payouts`; a person there approves it. Carried out only on an unmerged branch | requested and followed; needs the `TRANSFER` capability with its own approval; paid only when the core reports `succeeded` |
+| Settlements, balance | `GET .../settlements/{id}`, its payments, `.../balances` | read only; no proof of custody |
+| Disputes | `GET .../disputes/{id}` | only a lost dispute is booked as a reversal |
+| Custody, virtual accounts, live mode | not offered | unavailable |
 
-Subscribe the endpoint there to `payment.succeeded`, `refund.succeeded` and
-`refund.failed`, and add `cosmicforge-pay=payment-service` to the gateway's
+Subscribe the endpoint there to `payment.succeeded`, `payment.failed`,
+`checkout.expired`, `refund.succeeded`, `refund.failed`, `payout.succeeded`,
+`payout.failed` and `dispute.updated`, and add `cosmicforge-pay=payment-service` to the gateway's
 `GATEWAY_WEBHOOK_ROUTES`.
 
 Deposits, instalments, milestones, bookings, invoices, vendor payments,
 reconciliation and disputes are kept by this service whatever the provider.
 Approving work never pays for it: each payment has its own approval.
 
-`TestCosmicForgePayAdapter` runs against a labelled local double. Set
+The `TestCosmicForgePay…` tests run against a labelled local double. Set
 `CF_COSMICFORGE_PAY_URL` and `CF_COSMICFORGE_PAY_TENANT_FILE` (the output of
-the core's `seed` command) to run the same test against the real sandbox core.
-Add `CF_COSMICFORGE_PAY_APPROVES_ONLY=1` for a version that approves refunds
-without carrying them out.
+the core's `seed` command, with a `secret_key` added if there is one) to run them against the real sandbox core.
+Add `CF_COSMICFORGE_PAY_APPROVES_ONLY=1` for a version that approves refunds and
+payouts without carrying them out. The payout test needs two confirmed payments of
+earlier days there, `FUND-30000` and `FUND-2500`.
 
 ## Approved project payments
 

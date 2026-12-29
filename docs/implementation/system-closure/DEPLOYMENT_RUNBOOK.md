@@ -20,8 +20,9 @@ Outside the stack, to be prepared by the operator:
 | Connections | About 240 for one copy of every process with the default limits. Set `max_connections` to 300 or more, or lower `DB_MAX_CONNS`, or use several servers |
 | File store | A private S3-compatible bucket with versioning, encryption and browser upload (CORS) for the client's address |
 | Address | A reverse proxy with a certificate in front of `127.0.0.1:${GATEWAY_PUBLISH_PORT}`. Nothing else is published |
-| Mail and SMS | A mail provider or Termii. **Without one nobody can sign in** |
-| Outgoing access | Mail, Termii, the file store, the scanner's signature mirror, the payment provider |
+| Mail and SMS | Resend for email, Termii for SMS. Both are off until their file in `infrastructure/docker/activation` is added: [email](../../deployment/email-resend.md). **Without one nobody can sign in** |
+| Payments | A merchant in the CosmicForge Pay sandbox: [guide](../../deployment/cosmicforge-pay.md). The stack starts without it and then takes no payments. No Paystack account is needed |
+| Outgoing access | Resend, Termii, the file store, the scanner's signature mirror, CosmicForge Pay |
 
 ## 2. Before
 
@@ -79,7 +80,7 @@ Through the public address, with people made for the test:
 3. Upload a file until `READY`; upload the harmless EICAR test file, which must be
    `REJECTED`; one model of nearly 500 MB.
 4. Submit a verification, decide it in Admin, publish a property, find it in Marketplace.
-5. One payment with the provider's test key, its callback, one refund. Stop the Payment
+5. One payment in the CosmicForge Pay sandbox, its callback, one refund. Stop the Payment
    worker during a second payment and start it again: one receipt, not two.
 6. A token of one app must be refused by another; another company's record must be `404`.
 7. Restore last night's backup elsewhere and compare the counts.

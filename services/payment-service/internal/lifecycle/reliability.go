@@ -208,7 +208,7 @@ func (s *Service) Reconcile(ctx context.Context, in ReconciliationRequest) (Reco
 		v, e := adapter.Payout.VerifyTransfer(ctx, p.Reference)
 		if e != nil {
 			add("MISSING_PROVIDER_PAYOUT", p.ID.String(), p.Reference, "readback unavailable")
-		} else if v.Reference != p.Reference || v.AmountMinor != p.AmountMinor || v.Currency != p.Currency || v.Mode != "test" || v.RecipientRef != p.RecipientRef || formatID(v.MerchantID) != cfg.MerchantRef {
+		} else if v.Reference != p.Reference || v.AmountMinor != p.AmountMinor || v.Currency != p.Currency || v.Mode != "test" || v.RecipientRef != p.RecipientRef || v.MerchantKey() != cfg.MerchantRef {
 			add("PAYOUT_CONTEXT_MISMATCH", p.ID.String(), p.Reference, v.Reference)
 		} else if v.State != p.State && !has([]string{"SUBMITTING", "UNKNOWN_OUTCOME", "RESERVED"}, p.State) {
 			var reversed bool

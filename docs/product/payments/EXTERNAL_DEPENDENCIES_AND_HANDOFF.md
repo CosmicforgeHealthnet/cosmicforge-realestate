@@ -1,5 +1,7 @@
 # External dependencies and Section 4 handoff
 
+> CosmicForge Pay is the payment gateway now; its [activation guide](../../deployment/cosmicforge-pay.md) lists what is connected and what it still has to offer. A Paystack account is not required, and the Paystack text below is about the optional adapter.
+
 > Current Owner compatibility handoff: [Owner Sections 12–13 integration closure](../individual-owner/SECTIONS_12_13_INTEGRATION_CLOSURE.md). The existing signed wallet client now consumes accepted business/receipt/authority/remedy/statement/payout contracts. Core adds scoped read compatibility and current verified-reference eligibility only; this does not approve payout execution or replace any production gate. Earlier Section 1–3 descriptions below remain historical.
 
 > Current provider evidence and remaining account/commercial/legal blockers: [Paystack TEST certification](PAYSTACK_SANDBOX_CERTIFICATION.md). The dependency statuses below are historical Sections 1–3 observations.

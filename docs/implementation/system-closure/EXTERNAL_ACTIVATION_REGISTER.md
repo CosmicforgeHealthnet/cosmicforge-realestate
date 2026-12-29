@@ -1,7 +1,8 @@
 # External activation and credentials
 
 Everything here waits for an account, a contract or a decision outside this
-repository. The code is there and tested against doubles. Keys belong in the secret
+repository. The code is there and tested against labelled doubles, and for CosmicForge
+Pay also against the product's own sandbox code. Keys belong in the secret
 store as `${SECRETS_DIR}/<service>.env`, or as a file named by `…_FILE`; never here.
 
 ## Needed for the first real users
@@ -9,17 +10,17 @@ store as `${SECRETS_DIR}/<service>.env`, or as a file named by `…_FILE`; never
 | What | Contract and sign-in to it | Settings | Permission or approval | Callback and check | When it fails | Tests | Remaining |
 |---|---|---|---|---|---|---|---|
 | **SMS: Termii** | Messaging API, key in the body, fixed in `internal/channels` | notification: `NOTIFY_SMS_PROVIDER=termii`, `TERMII_BASE_URL`, `TERMII_API_KEY`, `TERMII_SENDER_ID`, `TERMII_ROUTE=dnd` | Sender ID approved, DND route active, balance | none used | Retry with growing pauses; a definite refusal is final | `TestTermii`, `TestTermiiSettings` | Account, key, sender ID. A Twilio adapter exists if this changes |
-| **Email: SMTP** | Any provider with SMTP and TLS | `NOTIFY_EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Domain with SPF, DKIM and DMARC | none used | as above | Notification channel tests | Provider, domain. **Without email or SMS nobody can sign in** |
+| **Email: Resend** | HTTPS API with a sending-only key; the sender follows CF Meet and Karryam | notification: `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_WEBHOOK_SECRET`, with `infrastructure/docker/activation/email-resend.yml` ([guide](../../deployment/email-resend.md)) | Verified sender domain with SPF, DKIM and DMARC | `/webhooks/v1/resend/events`, signed; gateway `GATEWAY_WEBHOOK_ROUTES=resend=notification-service` | as above; a bounced address is blocked | `TestResend…`, `TestEmailReceipts` | Account, key and the **name of the Real Estate domain**. Any SMTP provider also works. **Without email or SMS nobody can sign in** |
 | **Identity and company checks** | Adapter interface; only `sandbox-kyc` exists, and production refuses it | verification: `VERIFICATION_PROVIDERS` | Data agreement with the provider | `/webhooks/v1/<provider>/callbacks`, signed | The case waits for a person | `TestVerifierRejections`, Verification suites | Choose the provider; its adapter is written then. Until then staff decide each case through Admin |
 | **File store** | S3-compatible | media: `STORAGE_*` | Private bucket, versioning, encryption, browser upload rule (CORS) for the client's address | none | Files unavailable; nothing opens without them | Media suites with an S3-compatible store | Bucket and keys |
 | **Malware scanner** | ClamAV in the stack | `CLAMAV_ADDR`; limits are set in the stack | Outgoing access to its signature mirror | none | File stays unusable | `TestClamAVProtocol` | None; check one 500 MB model in staging |
-| **Money: Paystack** | Collections, refunds, transfers; secret key | payment: `PAYMENT_PROVIDER_CONFIG`, `PAYSTACK_BASE_URL`, key named by `credentials_ref` | Company account, settlement bank, category approvals | `/webhooks/v1/paystack/{account_id}/callbacks`, HMAC-SHA512 of the body; gateway `GATEWAY_WEBHOOK_ROUTES=paystack=payment-service` | "Unknown", read back | Payment suites, lifecycle and journey tests | Test key first. **Live is refused by the code**: `PAYMENT_LIVE_*_ENABLED=true` stops the start until finance certifies it, and that certification is a change of its own |
+| **Money: CosmicForge Pay** | Checkout, refunds, payouts, settlements, disputes; secret key | payment: `PAYMENT_PROVIDER_CONFIG`, `COSMICFORGE_PAY_BASE_URL`, `COSMICFORGE_PAY_RETURN_URL`, `COSMICFORGE_PAY_TOKEN`, `COSMICFORGE_PAY_WEBHOOK_SECRET` ([guide](../../deployment/cosmicforge-pay.md)) | Merchant there, people there who approve refunds and payouts, category approvals here | `/webhooks/v1/cosmicforge-pay/{account_id}/callbacks`, HMAC-SHA256 with a time; gateway `GATEWAY_WEBHOOK_ROUTES=cosmicforge-pay=payment-service` | "Unknown", read back | `TestCosmicForgePay…`, Payment suites, lifecycle and journey tests | Merchant and secret key in its sandbox. It is **sandbox only**: live money waits for the [capabilities it still has to offer](../../deployment/cosmicforge-pay.md#what-cosmicforge-pay-still-has-to-offer). Here `PAYMENT_LIVE_*_ENABLED=true` stops the start until finance certifies it |
 
 ## Useful later
 
 | What | Settings | Remaining |
 |---|---|---|
-| Money: CosmicForge Pay (sandbox) | payment: `COSMICFORGE_PAY_BASE_URL`, `COSMICFORGE_PAY_RETURN_URL`, `COSMICFORGE_PAY_TOKEN`, `COSMICFORGE_PAY_WEBHOOK_SECRET`, provider `cosmicforge-pay`; gateway `GATEWAY_WEBHOOK_ROUTES=cosmicforge-pay=payment-service`; callback `/webhooks/v1/cosmicforge-pay/{account_id}/callbacks` | A merchant and secret key there, then the missing parts in [ECOSYSTEM_INTEGRATION.md](ECOSYSTEM_INTEGRATION.md) |
+| Money: Paystack, optional | payment: provider `paystack`, `PAYSTACK_BASE_URL`, key named by `credentials_ref`; gateway `paystack=payment-service` | Nothing requires it. Kept for an installation that already has an account; test keys only |
 | Push: Firebase | `NOTIFY_PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID`, `FCM_CREDENTIALS_JSON` | Project, service account, app identifiers |
 | WhatsApp | `NOTIFY_WHATSAPP_PROVIDER` | Provider not chosen; no adapter. Consent and templates are ready |
 | Meetings: CF Meet | `PROPERTY_OPERATIONS_BUSINESS_CFMEET_API_BASE_URL`, `…_CFMEET_API_CREDENTIAL`, `…_CFMEET_ACTING_PRINCIPAL_ID` (company); `PROFESSIONAL_CFMEET_*` (professional) | Credential and the principals of participants from CF Meet's owner |
@@ -49,7 +50,7 @@ Centralized Admin and CosmicForge AI: [ECOSYSTEM_INTEGRATION.md](ECOSYSTEM_INTEG
 
 1. File store, email, SMS; then sign-in works.
 2. Staff accounts, second factors, category rules and financial policies in Admin.
-3. Paystack test key; one payment, one refund, one lost callback.
+3. CosmicForge Pay sandbox: one payment, one refund, one lost callback.
 4. Verification provider.
 5. Meetings, push, channels as wanted.
 6. Live money last, with its own approval.

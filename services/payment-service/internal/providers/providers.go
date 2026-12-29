@@ -131,7 +131,12 @@ type Transfer struct {
 	FeeKnown           bool
 	AmountMinor        int64
 	Currency           string
+	Merchant           string // when the provider's merchants are not numbers
 }
+
+// MerchantKey is compared with the merchant_ref of the provider account.
+func (t Transfer) MerchantKey() string { return merchantKey(t.Merchant, t.MerchantID) }
+
 type Payout interface {
 	VerifyBank(context.Context, Bank) (Bank, error)
 	CreateRecipient(context.Context, Bank) (string, error)
@@ -143,7 +148,12 @@ type Recipient struct {
 	Reference, Currency, Mode string
 	MerchantID                int64
 	Active                    bool
+	Merchant                  string // when the provider's merchants are not numbers
 }
+
+// MerchantKey is compared with the merchant_ref of the provider account.
+func (r Recipient) MerchantKey() string { return merchantKey(r.Merchant, r.MerchantID) }
+
 type RecipientLookup interface {
 	FetchRecipient(context.Context, string) (Recipient, error)
 }
@@ -168,7 +178,12 @@ type Reversal struct {
 	AmountMinor                                                   int64
 	MerchantID                                                    int64
 	Confirmed                                                     bool
+	Merchant                                                      string // when the provider's merchants are not numbers
 }
+
+// MerchantKey is compared with the merchant_ref of the provider account.
+func (r Reversal) MerchantKey() string { return merchantKey(r.Merchant, r.MerchantID) }
+
 type ReversalProvider interface {
 	VerifyReversal(context.Context, string) (Reversal, error)
 }

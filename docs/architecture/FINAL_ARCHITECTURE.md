@@ -38,7 +38,7 @@ The gateway trusts configured domain token issuers/signing keys and validates do
 ## External/shared platforms
 
 - CF Meet: messaging, voice, video, virtual viewing, communication context, privacy relay
-- Paystack: payment rail accessed only through payment-service
+- CosmicForge Pay: payment gateway accessed only through payment-service; the Paystack adapter is optional
 - Firebase: FCM, Crashlytics, Analytics, App Distribution
 - S3-compatible object storage
 - Maps and verification/registry providers

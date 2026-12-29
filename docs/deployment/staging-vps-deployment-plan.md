@@ -116,7 +116,7 @@ Variables specific to each service:
 | marketplace-service | `PROPERTY_MANAGER_SERVICE_URL` |
 | verification-service | `PAYMENT_SERVICE_URL` (beneficiary attestation) |
 | artisan-service | `VERIFICATION_SERVICE_URL`, `MEDIA_SERVICE_URL` |
-| payment-service | provider double on staging; `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` only when the live provider is activated |
+| payment-service | `PAYMENT_PROVIDER_CONFIG=[]` first; then the CosmicForge Pay sandbox as in [cosmicforge-pay.md](cosmicforge-pay.md) |
 
 On staging, leave `CFMEET_API_BASE_URL` and the other CF Meet variables empty. Communication
 contexts then stay `PENDING_AUTHORITY`.

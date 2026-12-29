@@ -2,6 +2,7 @@ package config
 
 import (
 	sharedcfg "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
+	"os"
 	"strings"
 	"testing"
 )
@@ -46,5 +47,20 @@ func TestCosmicForgePaySettings(t *testing.T) {
 		if e := load(url, provider); e == nil || e.Error() != refused {
 			t.Fatalf("%s %s: %v", url, provider, e)
 		}
+	}
+}
+
+// The example that operators copy is one the service accepts, and it needs no
+// Paystack setting.
+func TestExampleProviderSettings(t *testing.T) {
+	b, e := os.ReadFile("../../../../infrastructure/docker/service-env/payment-service.env.example")
+	if e != nil {
+		t.Fatal(e)
+	}
+	_, example, _ := strings.Cut(string(b), "# PAYMENT_PROVIDER_CONFIG=[{")
+	example, _, _ = strings.Cut(example, "\n")
+	c, e := Load(sharedcfg.FromMap(map[string]string{"APP_ENV": "staging", "DATABASE_URL": "postgres://fixture", "COSMICFORGE_PAY_BASE_URL": "https://pay.example", "COSMICFORGE_PAY_TOKEN": "t", "COSMICFORGE_PAY_WEBHOOK_SECRET": "w", "PAYMENT_PROVIDER_CONFIG": "[{" + example}), false)
+	if c != nil || e == nil || strings.Contains(e.Error(), "PROVIDER") || strings.Contains(e.Error(), "provider") || !strings.Contains(e.Error(), "SERVICE_AUTH") {
+		t.Fatalf("only the service keys may be missing: %v", e)
 	}
 }

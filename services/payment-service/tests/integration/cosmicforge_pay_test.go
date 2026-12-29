@@ -34,6 +34,8 @@ type payCore struct {
 	Tenant  string `json:"tenant_id"`
 	Maker   string `json:"maker_token"`
 	Checker string `json:"checker_token"`
+	Owner   string `json:"owner_token"`
+	Key     string `json:"secret_key"` // a shop server's key, when the core gave one
 }
 
 func newPayCore(t *testing.T) payCore {
@@ -47,11 +49,14 @@ func newPayCore(t *testing.T) payCore {
 		if e != nil {
 			t.Fatal(e)
 		}
+		if core.Key == "" {
+			core.Key = core.Maker
+		}
 		t.Log("real CosmicForge Pay sandbox core")
 		return core
 	}
 	t.Log("DOUBLE of the CosmicForge Pay core")
-	core := payCore{Tenant: "0b0e4c9e-5f0c-4c54-9a51-0d7c1f1d2a3b", Maker: "maker", Checker: "checker"}
+	core := payCore{Tenant: "0b0e4c9e-5f0c-4c54-9a51-0d7c1f1d2a3b", Maker: "maker", Checker: "checker", Owner: "owner", Key: "maker"}
 	type intent struct {
 		ID        string `json:"id"`
 		Kind      string `json:"kind"`
@@ -61,6 +66,8 @@ func newPayCore(t *testing.T) payCore {
 		State     string `json:"state"`
 		Mode      string `json:"mode"`
 		PaymentID string `json:"payment_id,omitempty"`
+		Fee       int64  `json:"fee_minor,omitempty"`
+		Recipient any    `json:"recipient,omitempty"`
 	}
 	type checkout struct {
 		ID        string          `json:"id"`
@@ -77,6 +84,12 @@ func newPayCore(t *testing.T) payCore {
 	var all []*intent
 	sessions := map[string]*checkout{} // by reference
 	keys := map[string]*intent{}
+	// Two payments of earlier days, whose money can be used.
+	for _, amount := range []int64{30000, 2500} {
+		all = append(all, &intent{ID: ids.New().String(), Kind: "payment", Amount: amount, Currency: "NGN", Reference: "FUND-" + strconv.FormatInt(amount, 10), State: "sandbox_confirmed", Mode: "sandbox"})
+	}
+	recipients, disputes := map[string]map[string]any{}, map[string]map[string]any{}
+	var batch map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -93,6 +106,16 @@ func newPayCore(t *testing.T) payCore {
 				}
 			}
 			return nil
+		}
+		// What a payout can use: the money of earlier days, less what is asked for.
+		available := func() int64 {
+			left := all[0].Amount + all[1].Amount
+			for _, i := range all {
+				if i.Kind == "transfer" && i.State != "rejected" && i.State != "failed" {
+					left -= i.Amount
+				}
+			}
+			return left
 		}
 		// The checkout page, opened by the payer with no other proof.
 		if rest, page := strings.CutPrefix(r.URL.Path, "/v1/checkout/cs_"); page {
@@ -115,7 +138,7 @@ func newPayCore(t *testing.T) payCore {
 		path, checkouts := strings.CutPrefix(path, "/checkout-sessions")
 		path, _ = strings.CutPrefix(path, "/intents")
 		role := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if role != "maker" && role != "checker" {
+		if role != "maker" && role != "checker" && role != "owner" {
 			refuse(401, "unauthenticated")
 			return
 		}
@@ -136,6 +159,10 @@ func newPayCore(t *testing.T) payCore {
 		case checkouts && len(parts) == 2 && parts[1] == "cancel":
 			for _, s := range sessions {
 				if s.ID == parts[0] {
+					if s.State == "paid" {
+						refuse(409, "checkout_closed")
+						return
+					}
 					s.State, s.URL = "cancelled", ""
 					answer(200, s)
 					return
@@ -162,12 +189,113 @@ func newPayCore(t *testing.T) payCore {
 			in.URL = "https://checkout.example.invalid/pay/cs_" + in.ID
 			sessions[in.Reference] = in
 			answer(201, in)
+		case parts[0] == "banks" && r.Method == "POST":
+			var in struct {
+				Code   string `json:"bank_code"`
+				Number string `json:"account_number"`
+			}
+			if json.NewDecoder(r.Body).Decode(&in) != nil || len(in.Number) != 10 {
+				refuse(422, "invalid_account_number")
+				return
+			}
+			answer(200, map[string]string{"bank_code": in.Code, "bank": "CosmicForge Test Bank", "account_name": "Jide Balogun", "last4": in.Number[6:]})
+		case parts[0] == "recipients" && r.Method == "POST":
+			var in struct {
+				Code      string `json:"bank_code"`
+				Number    string `json:"account_number"`
+				Reference string `json:"reference"`
+			}
+			if json.NewDecoder(r.Body).Decode(&in) != nil || len(in.Number) != 10 || in.Reference == "" || len(in.Reference) > 64 {
+				refuse(422, "invalid_reference")
+				return
+			}
+			for _, x := range recipients {
+				if x["reference"] == in.Reference {
+					answer(200, x)
+					return
+				}
+			}
+			id := ids.New().String()
+			recipients[id] = map[string]any{"id": id, "bank_code": in.Code, "account_name": "Jide Balogun", "last4": in.Number[6:], "currency": "NGN", "reference": in.Reference, "state": "active"}
+			answer(201, recipients[id])
+		case parts[0] == "recipients" && len(parts) == 2 && recipients[parts[1]] != nil:
+			answer(200, recipients[parts[1]])
+		case parts[0] == "balances":
+			answer(200, map[string]any{"currency": "NGN", "mode": "sandbox", "available_minor": strconv.FormatInt(available(), 10)})
+		case parts[0] == "payouts" && r.Method == "POST":
+			var in struct {
+				Amount    int64  `json:"amount_minor"`
+				Currency  string `json:"currency"`
+				Recipient string `json:"recipient_id"`
+				Reference string `json:"reference"`
+				Reason    string `json:"reason"`
+			}
+			if json.NewDecoder(r.Body).Decode(&in) != nil || recipients[in.Recipient] == nil || in.Amount <= 0 || role != "maker" || len(r.Header.Get("Idempotency-Key")) < 16 {
+				refuse(422, "invalid_payout")
+				return
+			}
+			if old := keys[r.Header.Get("Idempotency-Key")]; old != nil {
+				answer(200, old)
+				return
+			}
+			if in.Amount > available() {
+				refuse(409, "not_enough_available")
+				return
+			}
+			made := &intent{ID: ids.New().String(), Kind: "transfer", Amount: in.Amount, Currency: in.Currency, Reference: in.Reference, State: "approval_pending", Mode: "sandbox", Recipient: recipients[in.Recipient]}
+			all = append(all, made)
+			keys[r.Header.Get("Idempotency-Key")] = made
+			answer(201, made)
+		case path == "/payouts":
+			items := []*intent{}
+			for _, i := range all {
+				if i.Kind == "transfer" && i.Reference == r.URL.Query().Get("q") {
+					items = append(items, i)
+				}
+			}
+			answer(200, map[string]any{"items": items})
+		case parts[0] == "settlement-accounts" && len(parts) == 1:
+			answer(201, map[string]string{"id": ids.New().String()})
+		case parts[0] == "settlement-accounts":
+			answer(200, map[string]string{"state": "approved"})
+		case path == "/settlements":
+			answer(200, map[string]any{"items": []any{map[string]any{"id": "2026-01-01", "state": "ready", "amount_minor": strconv.FormatInt(available(), 10)}}})
+		case path == "/settlements/simulate-pay" && role == "owner":
+			batch = map[string]any{"id": ids.New().String(), "state": "paid", "gross_minor": "32500", "fees_minor": "0", "amount_minor": strconv.FormatInt(available(), 10), "paid_at": time.Now().Add(-time.Second)}
+			answer(200, batch)
+		case parts[0] == "settlements" && batch != nil && len(parts) == 2 && parts[1] == batch["id"]:
+			answer(200, batch)
+		case parts[0] == "settlements" && batch != nil && len(parts) == 3 && parts[1] == batch["id"] && parts[2] == "payments":
+			items := []*intent{}
+			if r.URL.Query().Get("offset") == "0" {
+				items = all[:2]
+			}
+			answer(200, map[string]any{"items": items})
+		case path == "/disputes/simulate-open" && role == "owner":
+			var in struct {
+				Payment string `json:"payment_id"`
+				Amount  int64  `json:"amount_minor"`
+			}
+			if json.NewDecoder(r.Body).Decode(&in) != nil || find(in.Payment) == nil {
+				refuse(422, "invalid_dispute")
+				return
+			}
+			id := ids.New().String()
+			disputes[id] = map[string]any{"id": id, "payment_id": in.Payment, "payment_reference": find(in.Payment).Reference, "amount_minor": strconv.FormatInt(in.Amount, 10), "state": "evidence_required"}
+			answer(201, disputes[id])
+		case parts[0] == "disputes" && len(parts) > 1 && disputes[parts[1]] != nil:
+			if len(parts) == 3 && parts[2] == "accept" && role == "owner" {
+				disputes[parts[1]]["state"] = "lost"
+			}
+			answer(200, disputes[parts[1]])
 		case r.Method == "GET" && path == "":
 			limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 			items := []*intent{}
 			for n := len(all) - 1 - offset; n >= 0 && len(items) < limit; n-- {
-				items = append(items, all[n])
+				if kind := r.URL.Query().Get("kind"); kind == "" || kind == all[n].Kind {
+					items = append(items, all[n])
+				}
 			}
 			answer(200, map[string]any{"items": items, "limit": limit, "offset": offset})
 		case r.Method == "GET" && find(parts[0]) != nil:
@@ -222,6 +350,9 @@ func newPayCore(t *testing.T) payCore {
 			answer(200, find(parts[0]))
 			if state == "approved" {
 				find(parts[0]).State = "succeeded" // the simulated bank, at once
+				if find(parts[0]).Amount == 10101 {
+					find(parts[0]).State = "failed" // the core's documented refusal amount
+				}
 			}
 		default:
 			refuse(404, "not_found")
@@ -278,7 +409,7 @@ func signed(body string, at time.Time, secret string) string {
 func TestCosmicForgePayAdapter(t *testing.T) {
 	core := newPayCore(t)
 	f := setup(t)
-	account := providers.CosmicForgePayAccount{Token: security.NewSecret(core.Maker), Webhook: security.NewSecret(paySecret), Merchant: core.Tenant, Mode: "test", ReturnURL: "https://app.example.invalid/payments"}
+	account := providers.CosmicForgePayAccount{Token: security.NewSecret(core.Key), Webhook: security.NewSecret(paySecret), Merchant: core.Tenant, Mode: "test", ReturnURL: "https://app.example.invalid/payments"}
 	p, e := providers.NewCosmicForgePay(core.URL, account, nil)
 	if e != nil {
 		t.Fatal(e)
@@ -292,11 +423,15 @@ func TestCosmicForgePayAdapter(t *testing.T) {
 	if e = f.s.Register(system(), c, finance.Adapter{Collection: p, Refund: p}); e != nil {
 		t.Fatal(e)
 	}
-	// Transfers and custody cannot be switched on: neither is connected.
+	// Payouts need their own approval, and custody cannot be switched on: the core
+	// does not offer it.
 	for _, capability := range []string{"TRANSFER", "CUSTODY"} {
 		bad := c
-		bad.ID, bad.Capabilities, bad.PayoutApproved, bad.PayoutApprovalRef, bad.PayoutFeeApproved = ids.New(), []string{"COLLECTION", capability}, true, "x", true
-		if e = f.s.Register(system(), bad, finance.Adapter{Collection: p, Refund: p}); e == nil {
+		bad.ID, bad.Capabilities = ids.New(), []string{"COLLECTION", capability}
+		if capability == "CUSTODY" {
+			bad.PayoutApproved, bad.PayoutApprovalRef, bad.PayoutFeeApproved = true, "x", true
+		}
+		if e = f.s.Register(system(), bad, finance.Adapter{Collection: p, Refund: p, Payout: p, Settlement: p, Reversal: p}); e == nil {
 			t.Fatal(capability)
 		}
 	}

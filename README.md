@@ -36,7 +36,7 @@ The staging topology has **10 database-owning services and one API gateway**. Th
 - Durable asynchronous propagation uses NATS JetStream and transactional outbox patterns.
 - Marketplace aggregates searchable/public projections from originating domains; it never becomes the source of truth for those records.
 - CF Meet owns human-to-human messaging, voice, video, virtual viewing and privacy relay.
-- Paystack is reachable only through `payment-service`.
+- CosmicForge Pay, the payment gateway, is reachable only through `payment-service`. The Paystack adapter there is optional.
 - Firebase is used for FCM, Crashlytics, Analytics and App Distribution.
 - Docker is used for deployment, not required for local development.
 - Terraform provisions infrastructure; Docker Compose deploys application containers initially.
@@ -50,7 +50,7 @@ The staging topology has **10 database-owning services and one API gateway**. Th
 **Data:** PostgreSQL, Redis  
 **Events:** NATS JetStream + transactional outbox  
 **Communications:** CF Meet  
-**Payments:** Paystack through Payment Service  
+**Payments:** CosmicForge Pay through Payment Service  
 **Notifications/mobile platform:** Firebase  
 **Files:** S3-compatible object storage through Media & Document Service  
 **Deployment:** Docker, Docker Compose, GHCR, Nginx  

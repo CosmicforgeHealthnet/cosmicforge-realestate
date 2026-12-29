@@ -10,7 +10,7 @@
       "post": {
         "summary": "POST /webhooks/v1/cosmicforge-pay/{id}/callbacks",
         "operationId": "POST_webhooks_v1_cosmicforge_pay_id_callbacks",
-        "description": "Gateway service JWT plus CosmicForge-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t.body> over raw bytes with the endpoint's signing secret, refused after 5 minutes. Subscribe to payment.succeeded, refund.succeeded and refund.failed. Acknowledge only after durable insertion; a repeat is stored once. Maximum 64 KiB. The result is always read back.",
+        "description": "Gateway service JWT plus CosmicForge-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of t.body> over raw bytes with the endpoint's signing secret, refused after 5 minutes. Subscribe to payment.succeeded, payment.failed, checkout.expired, refund.succeeded, refund.failed, payout.succeeded, payout.failed and dispute.updated. Acknowledge only after durable insertion; a repeat is stored once. Maximum 64 KiB. The result is always read back.",
         "security": [
           {
             "ServiceJWT": []
