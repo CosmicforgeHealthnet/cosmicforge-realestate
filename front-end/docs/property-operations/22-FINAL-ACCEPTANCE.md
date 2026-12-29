@@ -7,8 +7,8 @@
 | Implementation completeness | Partial across Phase 1 and Phase 2. |
 | API coverage | All 4,613 public contract method and path pairs inventoried, including all 2,071 baseline pairs. 84 are mapped as required. 2,152 are reserved to another actor, 31 are internal, two are compatibility aliases and three are retired. 2,341 remain unclassified. |
 | Web verification | Production build, 20 Chromium fixture cases and a signed-gateway browser account and company smoke test passed. Full portal acceptance remains open. |
-| Android verification | 62 Flutter tests passed on a desktop host. An Android ARM64 debug package and signature were verified. Native journeys remain open. |
-| iOS verification | The Intel runner passed Flutter tests. The iOS 14 minimum corrects the Xcode file picker incompatibility. The simulator build and launch require CI evidence for the corrected project. |
+| Android verification | 62 Flutter tests passed. An ARM64 debug APK and signature were verified. The Android emulator passed signed-gateway sign-in, session restoration, company creation and sign-out. Full journey and physical-device verification remain open. |
+| iOS verification | The Intel runner passed Flutter tests and compiled the simulator app at `cf06361f` with the iOS 14 minimum. The launch check is tracked in the Ownesto frontend workflow. Full journey and physical-device verification remain open. |
 | Cross-service integration | Targeted Go service and gateway tests passed. Company context isolation passed through the signed gateway. The professional identity process run timed out at its final SMS confirmation in the Windows fixture. |
 | Visual quality | Initial branded web and Flutter screens are reviewable. Full screen visual acceptance is open. |
 | Accessibility | Twelve automated scans of public screens passed. Manual and authenticated application coverage is open. |

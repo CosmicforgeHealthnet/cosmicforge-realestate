@@ -554,43 +554,48 @@ class _CompanySheetState extends State<_CompanySheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      24,
-      24,
-      24,
-      24 + MediaQuery.viewInsetsOf(context).bottom,
-    ),
-    child: Form(
-      key: _form,
-      child: Wrap(
-        runSpacing: 16,
-        children: [
-          Text(
-            widget.invitation ? 'Accept an invitation' : 'Create a company',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          TextFormField(
-            controller: _value,
-            decoration: InputDecoration(
-              labelText: widget.invitation ? 'Invitation code' : 'Company name',
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Form(
+        key: _form,
+        child: Wrap(
+          runSpacing: 16,
+          children: [
+            Text(
+              widget.invitation ? 'Accept an invitation' : 'Create a company',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            validator: (value) => value == null || value.trim().isEmpty
-                ? 'Enter the requested information.'
-                : null,
-            maxLength: widget.invitation ? 2048 : 160,
-          ),
-          FilledButton(
-            onPressed: () {
-              if (_form.currentState!.validate()) {
-                Navigator.of(context).pop(_value.text.trim());
-              }
-            },
-            child: Text(
-              widget.invitation ? 'Accept invitation' : 'Create company',
+            TextFormField(
+              controller: _value,
+              decoration: InputDecoration(
+                labelText: widget.invitation
+                    ? 'Invitation code'
+                    : 'Company name',
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Enter the requested information.'
+                  : null,
+              maxLength: widget.invitation ? 2048 : 160,
             ),
-          ),
-        ],
+            FilledButton(
+              onPressed: () {
+                if (_form.currentState!.validate()) {
+                  Navigator.of(context).pop(_value.text.trim());
+                }
+              },
+              child: Text(
+                widget.invitation ? 'Accept invitation' : 'Create company',
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
