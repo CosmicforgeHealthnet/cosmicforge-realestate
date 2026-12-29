@@ -1,0 +1,79 @@
+@font-face{font-family:"Fraunces";src:url("../Fonts/fraunces/Fraunces_700Bold.ttf");font-weight:700;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("../Fonts/dm-sans/DMSans_400Regular.ttf");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url("../Fonts/dm-sans/DMSans_700Bold.ttf");font-weight:700;font-display:swap}
+:root {
+  --ownesto-forest: #103F32;
+  --ownesto-gold: #B58B49;
+  --ownesto-ink: #192C25;
+  --ownesto-white: #FFFFFF;
+  --ownesto-ivory: #FAF7EE;
+  --ownesto-light-gold: #E7CB91;
+  --ownesto-slate: #475D53;
+  --ownesto-verified: #08734D;
+  --ownesto-pending: #8A4B08;
+  --ownesto-error: #B42332;
+  --ownesto-title: Fraunces, serif;
+  --ownesto-body: "DM Sans", sans-serif;
+}
+:root,[data-theme="light"]{
+  --oe-canvas: #FAF7EE;
+  --oe-surface: #FFFFFF;
+  --oe-raised: #F0F4EF;
+  --oe-text: #192C25;
+  --oe-muted: #475D53;
+  --oe-border: #76877F;
+  --oe-accent: #103F32;
+  --oe-action: #103F32;
+  --oe-on-action: #FFFFFF;
+  --oe-hover: #092F25;
+  --oe-pressed: #061F19;
+  --oe-focus: #08634A;
+  --oe-success: #08734D;
+  --oe-warning: #8A4B08;
+  --oe-danger: #B42332;
+  --oe-info: #305778;
+  --oe-disabled: #E1E6E2;
+  --oe-on-disabled: #475D53;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]),[data-theme="system"]{
+  --oe-canvas: #091D17;
+  --oe-surface: #112D24;
+  --oe-raised: #1C3B31;
+  --oe-text: #FAF7EE;
+  --oe-muted: #BBD0C6;
+  --oe-border: #809D90;
+  --oe-accent: #E7CB91;
+  --oe-action: #E7CB91;
+  --oe-on-action: #10251E;
+  --oe-hover: #F4DCAA;
+  --oe-pressed: #D4B579;
+  --oe-focus: #FFD47E;
+  --oe-success: #85E5B6;
+  --oe-warning: #FFCC76;
+  --oe-danger: #FF9A9F;
+  --oe-info: #A8D9FA;
+  --oe-disabled: #314840;
+  --oe-on-disabled: #C4D0CA;
+}
+}
+[data-theme="dark"]{
+  --oe-canvas: #091D17;
+  --oe-surface: #112D24;
+  --oe-raised: #1C3B31;
+  --oe-text: #FAF7EE;
+  --oe-muted: #BBD0C6;
+  --oe-border: #809D90;
+  --oe-accent: #E7CB91;
+  --oe-action: #E7CB91;
+  --oe-on-action: #10251E;
+  --oe-hover: #F4DCAA;
+  --oe-pressed: #D4B579;
+  --oe-focus: #FFD47E;
+  --oe-success: #85E5B6;
+  --oe-warning: #FFCC76;
+  --oe-danger: #FF9A9F;
+  --oe-info: #A8D9FA;
+  --oe-disabled: #314840;
+  --oe-on-disabled: #C4D0CA;
+}
+:root{color-scheme:light dark;--oe-unit:4px;--oe-card-radius:16px;--oe-control-radius:10px} [data-theme="dark"]{color-scheme:dark} [data-theme="light"]{color-scheme:light}
