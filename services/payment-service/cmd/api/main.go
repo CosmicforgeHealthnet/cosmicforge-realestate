@@ -10,6 +10,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 	"os"
 	"os/signal"
 	"syscall"
@@ -34,7 +35,7 @@ func run() error {
 	log := logging.New(logging.Config{Service: "payment-service", Environment: c.Environment, Level: "info"})
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	shutdown, e := observability.Setup(ctx, observability.Config{ServiceName: "payment-service", Environment: c.Environment, SampleRatio: 0.1, OTLPEndpoint: os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")})
+	shutdown, e := observability.Setup(ctx, observability.Config{ServiceName: "payment-service", Environment: c.Environment, SampleRatio: c.SampleRatio, OTLPEndpoint: c.OTLPEndpoint, OTLPInsecure: c.OTLPInsecure})
 	if e != nil {
 		return e
 	}
@@ -44,5 +45,10 @@ func run() error {
 		return e
 	}
 	defer a.Close()
+	reg, e := vitals.Register(vitals.Source{Database: "payment", Pool: a.Pool, ConnectionsOnly: true})
+	if e != nil {
+		return e
+	}
+	defer func() { _ = reg.Unregister() }()
 	return httpx.ListenAndServe(ctx, httpx.ServerConfig{Addr: c.HTTPAddr, Handler: a.Router, Logger: log, ShutdownTimeout: c.ShutdownTimeout, BeforeShutdown: a.Health.SetShuttingDown})
 }

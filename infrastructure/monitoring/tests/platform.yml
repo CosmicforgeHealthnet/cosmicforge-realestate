@@ -1,0 +1,140 @@
+# promtool test rules infrastructure/monitoring/tests/platform.yml
+# One alert of each area fires when it should, and stays silent when it should not.
+rule_files: [../rules/platform.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - {series: "probe_success{job=\"ready\",service=\"payment-api\",instance=\"u\",role=\"api\"}", values: "1 0x10"}
+    alert_rule_test:
+      - alertname: ServiceDown
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "services", "job": "ready", "service": "payment-api", "instance": "u", "role": "api"}
+            exp_annotations: {"summary": "payment-api is not ready.", "runbook": "docs/deployment/monitoring.md#servicedown"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation_available{database=\"owner\",job=\"j\",instance=\"i\"}", values: "0x10"}
+    alert_rule_test:
+      - alertname: DatabaseUnreadable
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "database", "database": "owner", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "The owner database cannot be read by its own service.", "runbook": "docs/deployment/monitoring.md#databaseunreadable"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"payment\",family=\"money\",kind=\"refunds_unresolved\",state=\"UNKNOWN_OUTCOME\",job=\"j\",instance=\"i\"}", values: "2x30"}
+    alert_rule_test:
+      - alertname: PaymentOutcomeUnknown
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "payments", "database": "payment", "family": "money", "kind": "refunds_unresolved", "state": "UNKNOWN_OUTCOME", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "2 refunds_unresolved are in UNKNOWN_OUTCOME.", "runbook": "docs/deployment/monitoring.md#paymentoutcomeunknown"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"payment\",family=\"money\",kind=\"refunds_unresolved\",state=\"UNKNOWN_OUTCOME\",job=\"j\",instance=\"i\"}", values: "2x5 0x30"}
+    alert_rule_test:
+      - alertname: PaymentOutcomeUnknown
+        eval_time: 20m
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"notification\",family=\"delivery\",kind=\"attempts_1h\",state=\"ACCEPTED\",job=\"j\",instance=\"i\"}", values: "10x30"}
+      - {series: "cf_observation{database=\"notification\",family=\"delivery\",kind=\"attempts_1h\",state=\"TRANSIENT_ERROR\",job=\"j\",instance=\"i\"}", values: "6x30"}
+    alert_rule_test:
+      - alertname: MessagesFailing
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "notifications", "database": "notification", "family": "delivery", "kind": "attempts_1h", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "More than 20 % of the messages of the last hour were refused.", "runbook": "docs/deployment/monitoring.md#messagesfailing"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"notification\",family=\"delivery\",kind=\"attempts_1h\",state=\"ACCEPTED\",job=\"j\",instance=\"i\"}", values: "100x30"}
+      - {series: "cf_observation{database=\"notification\",family=\"delivery\",kind=\"attempts_1h\",state=\"TRANSIENT_ERROR\",job=\"j\",instance=\"i\"}", values: "6x30"}
+    alert_rule_test:
+      - alertname: MessagesFailing
+        eval_time: 15m
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"owner\",family=\"events\",kind=\"outbox_dead\",state=\"DEAD\",job=\"j\",instance=\"i\"}", values: "1x10"}
+    alert_rule_test:
+      - alertname: EventsDead
+        eval_time: 3m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "events", "database": "owner", "family": "events", "kind": "outbox_dead", "state": "DEAD", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "1 events of owner are no longer published.", "runbook": "docs/deployment/monitoring.md#eventsdead"}
+  - interval: 1m
+    input_series:
+      - {series: "up{job=\"broker\",instance=\"n\"}", values: "0x10"}
+    alert_rule_test:
+      - alertname: BrokerDown
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "events", "job": "broker", "instance": "n"}
+            exp_annotations: {"summary": "The broker does not answer or is not healthy.", "runbook": "docs/deployment/monitoring.md#brokerdown"}
+  - interval: 1m
+    input_series:
+      - {series: "up{job=\"broker\",instance=\"n\"}", values: "1x10"}
+      - {series: "gnatsd_healthz_status{job=\"broker\",instance=\"n\"}", values: "0x10"}
+    alert_rule_test:
+      - alertname: BrokerDown
+        eval_time: 5m
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"verification\",family=\"verification\",kind=\"provider_calls_1h\",state=\"RESULT\",job=\"j\",instance=\"i\"}", values: "6x30"}
+      - {series: "cf_observation{database=\"verification\",family=\"verification\",kind=\"provider_calls_1h\",state=\"TIMEOUT\",job=\"j\",instance=\"i\"}", values: "4x30"}
+    alert_rule_test:
+      - alertname: VerificationProviderFailing
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "verification", "database": "verification", "family": "verification", "kind": "provider_calls_1h", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "More than 20 % of the calls to the verification provider fail.", "runbook": "docs/deployment/monitoring.md#verificationproviderfailing"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"media-document\",family=\"files\",kind=\"waiting_scan_oldest_seconds\",state=\"WAITING\",job=\"j\",instance=\"i\"}", values: "1000x30"}
+    alert_rule_test:
+      - alertname: FilesWaiting
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "files", "database": "media-document", "family": "files", "kind": "waiting_scan_oldest_seconds", "state": "WAITING", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "A file has waited for its virus scan for more than 15 minutes.", "runbook": "docs/deployment/monitoring.md#fileswaiting"}
+  - interval: 1m
+    input_series:
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"401\"}", values: "0+10x40"}
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"200\"}", values: "0+1x40"}
+    alert_rule_test:
+      - alertname: SignInRefused
+        eval_time: 25m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "sign-in", "job": "artisan-service"}
+            exp_annotations: {"summary": "More than half of the sign-ins at artisan-service are refused.", "runbook": "docs/deployment/monitoring.md#signinrefused"}
+  - interval: 1m
+    input_series:
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"401\"}", values: "0+1x40"}
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"200\"}", values: "0+10x40"}
+    alert_rule_test:
+      - alertname: SignInRefused
+        eval_time: 25m
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"500\"}", values: "0+10x40"}
+      - {series: "http_requests_total{job=\"artisan-service\",component=\"artisan-service\",http_route=\"/api/v1/artisan/auth/otp/verify\",http_response_status_code=\"200\"}", values: "0+50x40"}
+    alert_rule_test:
+      - alertname: ServerErrors
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "services", "job": "artisan-service"}
+            exp_annotations: {"summary": "More than 5 % of the answers of artisan-service are errors.", "runbook": "docs/deployment/monitoring.md#servererrors"}
+  - interval: 1m
+    input_series:
+      - {series: "node_filesystem_avail_bytes{mountpoint=\"/\",fstype=\"ext4\"}", values: "5x20"}
+      - {series: "node_filesystem_size_bytes{mountpoint=\"/\",fstype=\"ext4\"}", values: "100x20"}
+    alert_rule_test:
+      - alertname: DiskFull
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "resources", "mountpoint": "/", "fstype": "ext4"}
+            exp_annotations: {"summary": "Less than 8 % of the disk / is free.", "runbook": "docs/deployment/monitoring.md#diskfull"}

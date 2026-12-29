@@ -24,6 +24,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 )
 
 // App is a domain service's composition over its Runtime.
@@ -53,6 +54,10 @@ type App struct {
 	Consumers func(ctx context.Context, conn *jetstream.Conn) error
 	// WorkerLoops run under the same shutdown boundary as the canonical relay.
 	WorkerLoops []func(context.Context) error
+	// Measures are the service's own counts for monitoring, read by the worker.
+	Measures []vitals.Measure
+	// Databases are the ones that the application opened beside the Runtime's.
+	Databases []vitals.Source
 	// Close releases application resources after the server and worker loops stop.
 	Close func()
 	// Sweep runs periodically in the worker (expiries, reconciliation).
@@ -136,7 +141,7 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 	log := logging.New(logging.Config{Service: string(svc), Environment: cfg.Environment, Version: buildinfo.Version, Level: cfg.LogLevel})
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	shutdown, err := observability.Setup(ctx, observability.Config{ServiceName: string(svc), ServiceVersion: buildinfo.Version, Environment: cfg.Environment, OTLPEndpoint: cfg.OTLPEndpoint, OTLPInsecure: cfg.OTLPInsecure, SampleRatio: cfg.SampleRatio})
+	shutdown, err := observability.Setup(ctx, observability.Config{ServiceName: string(svc) + map[Mode]string{ModeWorker: "-worker"}[mode], ServiceVersion: buildinfo.Version, Environment: cfg.Environment, OTLPEndpoint: cfg.OTLPEndpoint, OTLPInsecure: cfg.OTLPInsecure, SampleRatio: cfg.SampleRatio})
 	if err != nil {
 		return err
 	}
@@ -156,6 +161,11 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 	if rt.recoveryErr != nil {
 		return rt.recoveryErr
 	}
+	reg, err := vitals.Register(databases(rt, app, mode)...)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = reg.Unregister() }()
 	log.Info(string(svc)+" "+string(mode)+" starting", "commit", buildinfo.Get().Commit)
 	if mode == ModeWorker {
 		if app.Sweep != nil {
@@ -185,6 +195,16 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 		return rt.RunWorker(ctx, app.Consumers, app.WorkerLoops...)
 	}
 	return httpx.ListenAndServe(ctx, httpx.ServerConfig{Addr: cfg.HTTPAddr, Handler: rt.Handler(app), Logger: log, ShutdownTimeout: cfg.ShutdownTimeout, BeforeShutdown: rt.Health.SetShuttingDown})
+}
+
+// databases lists what the process watches. Only the worker reads the tables.
+func databases(rt *Runtime, app App, mode Mode) []vitals.Source {
+	name := strings.TrimSuffix(string(rt.Cfg.Service), "-service")
+	out := append([]vitals.Source{{Database: name, Pool: rt.Pool, Measures: app.Measures}}, app.Databases...)
+	for i := range out {
+		out[i].ConnectionsOnly = mode != ModeWorker
+	}
+	return out
 }
 
 // CommandWithPre is Command with a pre step that runs after the idempotency

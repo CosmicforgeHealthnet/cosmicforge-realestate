@@ -1,0 +1,1033 @@
+{
+ "uid": "platform",
+ "title": "CosmicForge Real Estate",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "tags": [
+  "platform"
+ ],
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "row",
+   "title": "Now",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 1
+  },
+  {
+   "type": "stat",
+   "title": "Services not ready",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(probe_success{job=\"ready\"} == 0) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "id": 2
+  },
+  {
+   "type": "stat",
+   "title": "Alerts",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "id": 3
+  },
+  {
+   "type": "stat",
+   "title": "Unresolved money",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(cf_observation{family=\"money\",kind=~\"payments_unresolved|refunds_unresolved|payouts_unresolved|reconciliation_open\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "id": 4
+  },
+  {
+   "type": "stat",
+   "title": "Dead events",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(cf_observation{family=\"events\",kind=\"outbox_dead\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "id": 5
+  },
+  {
+   "type": "stat",
+   "title": "Open reviews",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(cf_observation{family=\"verification\",kind=\"reviews_open\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "id": 6
+  },
+  {
+   "type": "row",
+   "title": "Services",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 7
+  },
+  {
+   "type": "timeseries",
+   "title": "Requests",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (job) (rate(http_requests_total[5m]))",
+     "legendFormat": "{{job}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 8
+  },
+  {
+   "type": "timeseries",
+   "title": "Errors",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (job, http_route) (rate(http_requests_total{http_response_status_code=~\"5..\"}[5m])) > 0",
+     "legendFormat": "{{job}} {{http_route}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 9
+  },
+  {
+   "type": "timeseries",
+   "title": "95 % of answers within",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m])))",
+     "legendFormat": "{{job}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 10
+  },
+  {
+   "type": "row",
+   "title": "Database",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 11
+  },
+  {
+   "type": "timeseries",
+   "title": "Query time, 95 %",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (job, le) (rate(db_query_duration_seconds_bucket[5m])))",
+     "legendFormat": "{{job}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 12
+  },
+  {
+   "type": "timeseries",
+   "title": "Connections in use",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 15,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (database) (cf_database_pool_connections{state=\"ACQUIRED\"})",
+     "legendFormat": "{{database}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 13
+  },
+  {
+   "type": "timeseries",
+   "title": "Lock waits",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"database\",kind=\"lock_waiters\"}",
+     "legendFormat": "{{database}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 14
+  },
+  {
+   "type": "timeseries",
+   "title": "Size",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 15,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"database\",kind=\"size_bytes\"}",
+     "legendFormat": "{{database}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 15
+  },
+  {
+   "type": "row",
+   "title": "Money",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 16
+  },
+  {
+   "type": "timeseries",
+   "title": "Without a certain outcome",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"money\",kind=~\".*unresolved|reconciliation_open|.*_dead|unmatched_credits\"}",
+     "legendFormat": "{{kind}} {{state}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 17
+  },
+  {
+   "type": "timeseries",
+   "title": "Oldest waiting",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 24,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"money\",kind=~\".*_seconds\"}",
+     "legendFormat": "{{database}} {{kind}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 18
+  },
+  {
+   "type": "timeseries",
+   "title": "Calls to the provider",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 24,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (provider, outcome) (rate(payment_provider_requests_total[5m]))",
+     "legendFormat": "{{provider}} {{outcome}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 19
+  },
+  {
+   "type": "row",
+   "title": "Messages and sign-in",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 20
+  },
+  {
+   "type": "timeseries",
+   "title": "Attempts, last hour",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 33,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"delivery\",kind=\"attempts_1h\"}",
+     "legendFormat": "{{state}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 21
+  },
+  {
+   "type": "timeseries",
+   "title": "Oldest waiting message",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 33,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"delivery\",kind=\"waiting_oldest_seconds\"}",
+     "legendFormat": "",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 22
+  },
+  {
+   "type": "timeseries",
+   "title": "Codes, last hour",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 33,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"sign_in\",kind=\"codes_1h\"}",
+     "legendFormat": "{{database}} {{state}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 23
+  },
+  {
+   "type": "timeseries",
+   "title": "Refused sign-ins",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 33,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (job) (rate(http_requests_total{http_route=~\".*/auth/.*\",http_response_status_code=~\"4..\"}[5m]))",
+     "legendFormat": "{{job}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 24
+  },
+  {
+   "type": "row",
+   "title": "Events",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 41,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 25
+  },
+  {
+   "type": "timeseries",
+   "title": "Waiting in the services",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 42,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"events\",kind=\"outbox_waiting\"}",
+     "legendFormat": "{{database}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 26
+  },
+  {
+   "type": "timeseries",
+   "title": "Oldest event",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 42,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"events\",kind=\"outbox_oldest_seconds\"}",
+     "legendFormat": "{{database}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 27
+  },
+  {
+   "type": "timeseries",
+   "title": "Waiting at consumers",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 42,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (consumer_name) (jetstream_consumer_num_pending)",
+     "legendFormat": "{{consumer_name}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 28
+  },
+  {
+   "type": "row",
+   "title": "Verification and files",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 50,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 29
+  },
+  {
+   "type": "timeseries",
+   "title": "Reviews",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 51,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"verification\",kind=\"reviews_open\"}",
+     "legendFormat": "{{state}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 30
+  },
+  {
+   "type": "timeseries",
+   "title": "Oldest review and check",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 51,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"verification\",kind=~\"reviews_oldest_seconds|processing_oldest_seconds\"}",
+     "legendFormat": "{{kind}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 31
+  },
+  {
+   "type": "timeseries",
+   "title": "Files waiting for the scan",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 51,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"files\",kind=\"waiting_scan\"}",
+     "legendFormat": "",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 32
+  },
+  {
+   "type": "timeseries",
+   "title": "Files refused, last day",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 51,
+    "w": 6,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "cf_observation{family=\"files\",kind=\"refused_24h\"}",
+     "legendFormat": "{{state}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 33
+  },
+  {
+   "type": "row",
+   "title": "Resources",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 59,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "id": 34
+  },
+  {
+   "type": "timeseries",
+   "title": "Memory",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 60,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "container_memory_working_set_bytes{name!=\"\"}",
+     "legendFormat": "{{name}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 35
+  },
+  {
+   "type": "timeseries",
+   "title": "Processor",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 60,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\"}[5m]))",
+     "legendFormat": "{{name}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 36
+  },
+  {
+   "type": "timeseries",
+   "title": "Disk free",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "platform"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 60,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes",
+     "legendFormat": "{{mountpoint}}",
+     "instant": false
+    }
+   ],
+   "options": {},
+   "id": 37
+  }
+ ]
+}

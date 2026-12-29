@@ -26,6 +26,9 @@ type Config struct {
 	Worker                                                         bool
 	Readback                                                       finance.RecoveryPolicy
 	DBMaxConns                                                     int32
+	OTLPEndpoint                                                   string
+	OTLPInsecure                                                   bool
+	SampleRatio                                                    float64
 }
 
 func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
@@ -35,6 +38,9 @@ func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	if c.DBMaxConns = int32(l.Int("DB_MAX_CONNS", 15)); c.DBMaxConns < 1 || c.DBMaxConns > 100 {
 		return nil, errors.New("DB_MAX_CONNS must be between 1 and 100")
 	}
+	c.OTLPEndpoint = l.String("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+	c.OTLPInsecure = l.Bool("OTEL_EXPORTER_OTLP_INSECURE", false)
+	c.SampleRatio = l.Float("OTEL_TRACES_SAMPLER_RATIO", 0.1)
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
 	if worker {

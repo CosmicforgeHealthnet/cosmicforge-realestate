@@ -123,6 +123,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		rt.Accounts.DefaultRoles = []string{Role}
 	}
 	return domainkit.App{
+		Measures:  measures,
 		Oversight: []oversight.Source{{Pool: rt.Pool, Views: views}},
 		Raw: func(r chi.Router) {
 			if d.Supply != nil && rt.Cfg.Identity != nil {

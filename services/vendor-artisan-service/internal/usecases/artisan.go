@@ -119,6 +119,7 @@ func (s *svc) app() domainkit.App {
 		rt.Accounts.OwnEmail = true
 	}
 	return domainkit.App{
+		Measures:        measures,
 		Oversight:       []oversight.Source{{Pool: rt.Pool, Views: views}},
 		ActorAlias:      platform.VendorArtisanAPIPrefix,
 		ActorMiddleware: s.requireActiveProviderSession,

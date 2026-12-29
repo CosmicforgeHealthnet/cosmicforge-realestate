@@ -56,6 +56,31 @@ jobs:
         run: python scripts/closure/boundaries.py
       - name: The production stack is written from the staging stack
         run: python scripts/ci/production_stack.py --check
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+          cache: false
+      - name: Monitoring watches what the services measure, and its alerts work
+        env:
+          PROMETHEUS: v0.55.1 # the module version of Prometheus 2.55.1
+          ALERTMANAGER: v0.27.0
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP"
+          # "go install" refuses modules with replacements, so build in a copy.
+          build() {
+            dir="$(go mod download -json "$1@$2" | python3 -c 'import json, sys; print(json.load(sys.stdin)["Dir"])')"
+            cp -r "$dir" "$3" && chmod -R u+w "$3"
+            (cd "$3" && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/tools/$3" "./cmd/$3")
+          }
+          build github.com/prometheus/prometheus "$PROMETHEUS" promtool
+          build github.com/prometheus/alertmanager "$ALERTMANAGER" amtool
+          cd "$GITHUB_WORKSPACE"
+          PATH="$RUNNER_TEMP/tools:$PATH" python scripts/monitoring/check.py --tools
+          sed 's/^REDIS_PASSWORD=$/REDIS_PASSWORD=check/; s/_CONFIRMATION=$/&check/' infrastructure/docker/staging/.env.example > "$RUNNER_TEMP/stack.env"
+          cd infrastructure/docker/staging
+          docker compose --env-file "$RUNNER_TEMP/stack.env" -f docker-compose.yml -f ../../monitoring/docker-compose.yml config --no-env-resolution --quiet
       - name: The requirements register matches the code, contracts and recorded tests
         run: python scripts/closure/register.py --check
       - name: Property Manager requirements matrix is rendered from its JSON source

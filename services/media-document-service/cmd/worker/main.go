@@ -20,6 +20,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 )
 
 func main() {
@@ -49,6 +50,11 @@ func run() error {
 		return err
 	}
 	defer a.Close()
+	reg, err := vitals.Register(vitals.Source{Database: "media-document", Pool: a.Pool, Measures: app.Measures})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = reg.Unregister() }()
 	runLoops, conn, err := a.Worker(ctx)
 	if err != nil {
 		return err

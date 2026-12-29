@@ -157,6 +157,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		rt.Accounts.NoAdministration = true
 	}
 	return domainkit.App{
+		Measures: measures,
 		Actor: func(r chi.Router) {
 			r.Post("/mfa/enrol", s.mfaEnrol)
 			r.Post("/mfa/confirm", s.mfaConfirm)

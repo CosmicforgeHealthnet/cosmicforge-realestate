@@ -13,6 +13,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -47,7 +48,10 @@ type Config struct {
 // Setup installs global tracer/meter providers and the W3C propagator.
 // The returned shutdown flushes exporters and must be called on exit.
 func Setup(ctx context.Context, cfg Config) (func(context.Context) error, error) {
+	host, _ := os.Hostname()
 	res := resource.NewWithAttributes(semconv.SchemaURL,
+		// Replicas report the same series; the instance keeps them apart.
+		semconv.ServiceInstanceID(host+"-"+strconv.Itoa(os.Getpid())),
 		semconv.ServiceName(cfg.ServiceName),
 		semconv.ServiceVersion(cfg.ServiceVersion),
 		semconv.DeploymentEnvironment(cfg.Environment),
@@ -150,7 +154,8 @@ func HTTPMiddleware(operation string) func(http.Handler) http.Handler {
 			default:
 				method = "OTHER"
 			}
-			attrs := []attribute.KeyValue{attribute.String("http.route", route), attribute.String("http.request.method", method), attribute.Int("http.response.status_code", status)}
+			// One process may hold several routers; the component keeps their series apart.
+			attrs := []attribute.KeyValue{attribute.String("component", operation), attribute.String("http.route", route), attribute.String("http.request.method", method), attribute.Int("http.response.status_code", status)}
 			span.SetName(method + " " + route)
 			span.SetAttributes(attrs...)
 			if status >= 500 {
@@ -240,7 +245,12 @@ func NewCounter(meter, name, description string) Counter {
 
 // NewHistogram returns a histogram from the global meter provider.
 func NewHistogram(meter, name, description, unit string) Histogram {
-	h, err := otel.Meter(meter).Float64Histogram(name, metric.WithDescription(description), metric.WithUnit(unit))
+	options := []metric.Float64HistogramOption{metric.WithDescription(description), metric.WithUnit(unit)}
+	if unit == "s" {
+		// The library's own steps are meant for milliseconds: every call would count as "up to 5".
+		options = append(options, metric.WithExplicitBucketBoundaries(.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30))
+	}
+	h, err := otel.Meter(meter).Float64Histogram(name, options...)
 	if err != nil {
 		return noopHistogram{}
 	}

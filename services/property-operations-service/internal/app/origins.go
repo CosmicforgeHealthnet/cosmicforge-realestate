@@ -18,6 +18,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/oversight"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -93,6 +94,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
 		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 43)},
 		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 60)})
+	a.Databases = []vitals.Source{{Database: "owner", Pool: pools.owner, Measures: ownerMeasures}, {Database: "business", Pool: pools.business, Measures: businessMeasures}}
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
 	if worker {

@@ -1,0 +1,25 @@
+# Who hears about an alert. The addresses are secrets: one per file in
+# ${SECRETS_DIR}/alertmanager. Any receiver that takes Alertmanager's webhook works.
+route:
+  receiver: warnings
+  group_by: [alertname, area]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: critical
+      group_wait: 10s
+      repeat_interval: 1h
+inhibit_rules:
+  # A service that is down explains its own silence.
+  - source_matchers: [alertname="ServiceDown"]
+    target_matchers: [severity="warning"]
+    equal: [service]
+receivers:
+  - name: critical
+    webhook_configs:
+      - {url_file: /run/secrets/alertmanager/critical-url, send_resolved: true}
+  - name: warnings
+    webhook_configs:
+      - {url_file: /run/secrets/alertmanager/warnings-url, send_resolved: true}

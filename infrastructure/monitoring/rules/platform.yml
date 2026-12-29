@@ -1,0 +1,418 @@
+# Alerts for every service. Written by hand; checked by scripts/monitoring/check.py.
+# Limits are starting points for staging: change them after two weeks of real use.
+# What to do for each: docs/deployment/monitoring.md
+groups:
+  - name: services
+    rules:
+      - alert: ServiceDown
+        expr: 'probe_success{job="ready"} == 0'
+        for: 2m
+        labels: {severity: critical, area: services}
+        annotations:
+          summary: '{{ $labels.service }} is not ready.'
+          runbook: docs/deployment/monitoring.md#servicedown
+      - alert: ServiceSilent
+        expr: 'absent(cf_process_start_time_seconds)'
+        for: 5m
+        labels: {severity: critical, area: services}
+        annotations:
+          summary: 'No service sends measurements.'
+          runbook: docs/deployment/monitoring.md#servicesilent
+      - alert: ServiceRestarts
+        expr: 'changes(container_start_time_seconds{name!=""}[30m]) > 3'
+        labels: {severity: warning, area: services}
+        annotations:
+          summary: '{{ $labels.name }} started again more than three times in 30 minutes.'
+          runbook: docs/deployment/monitoring.md#servicerestarts
+      - alert: ServerErrors
+        expr: 'sum by (job) (rate(http_requests_total{http_response_status_code=~"5.."}[5m])) / sum by (job) (rate(http_requests_total[5m])) > 0.05 and sum by (job) (rate(http_requests_total{http_response_status_code=~"5.."}[5m])) > 0.05'
+        for: 5m
+        labels: {severity: critical, area: services}
+        annotations:
+          summary: 'More than 5 % of the answers of {{ $labels.job }} are errors.'
+          runbook: docs/deployment/monitoring.md#servererrors
+      - alert: SlowAnswers
+        expr: 'histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[10m]))) > 2.5'
+        for: 10m
+        labels: {severity: warning, area: services}
+        annotations:
+          summary: '5 % of the answers of {{ $labels.job }} take longer than 2.5 seconds.'
+          runbook: docs/deployment/monitoring.md#slowanswers
+      - alert: DependencyDown
+        expr: 'probe_success{job="port"} == 0'
+        for: 2m
+        labels: {severity: critical, area: services}
+        annotations:
+          summary: '{{ $labels.service }} does not accept connections.'
+          runbook: docs/deployment/monitoring.md#dependencydown
+  - name: database
+    rules:
+      - alert: DatabaseUnreadable
+        expr: 'cf_observation_available == 0'
+        for: 3m
+        labels: {severity: critical, area: database}
+        annotations:
+          summary: 'The {{ $labels.database }} database cannot be read by its own service.'
+          runbook: docs/deployment/monitoring.md#databaseunreadable
+      - alert: DatabaseUnwatched
+        expr: 'count(count by (database) (cf_observation_available)) < 12'
+        for: 10m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: 'Only {{ $value }} of twelve databases are watched.'
+          runbook: docs/deployment/monitoring.md#databaseunwatched
+      - alert: DatabaseConnectionsLow
+        expr: 'cf_observation{family="database",kind="server_connections_ratio"} > 0.8'
+        for: 5m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: 'The server of the {{ $labels.database }} database has used more than 80 % of its connections.'
+          runbook: docs/deployment/monitoring.md#databaseconnectionslow
+      - alert: DatabasePoolExhausted
+        expr: 'cf_database_pool_connections{state="ACQUIRED"} >= on (job, instance, database) cf_database_pool_connections{state="MAXIMUM"}'
+        for: 5m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: '{{ $labels.job }} uses all of its connections to {{ $labels.database }}.'
+          runbook: docs/deployment/monitoring.md#databasepoolexhausted
+      - alert: DatabaseLocks
+        expr: 'cf_observation{family="database",kind="lock_waiters"} > 10'
+        for: 5m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: 'More than ten sessions wait for locks in {{ $labels.database }}.'
+          runbook: docs/deployment/monitoring.md#databaselocks
+      - alert: DatabaseLongTransaction
+        expr: 'cf_observation{family="database",kind="oldest_transaction_seconds"} > 900'
+        for: 5m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: 'A transaction in {{ $labels.database }} is open for more than 15 minutes.'
+          runbook: docs/deployment/monitoring.md#databaselongtransaction
+      - alert: DatabaseErrors
+        expr: 'sum by (job, sqlstate) (rate(db_operation_failures_total{sqlstate=~"08...|53...|57P0.|58...|XX..."}[5m])) > 0'
+        for: 5m
+        labels: {severity: warning, area: database}
+        annotations:
+          summary: '{{ $labels.job }} receives system errors {{ $labels.sqlstate }} from its database.'
+          runbook: docs/deployment/monitoring.md#databaseerrors
+  - name: payments
+    rules:
+      - alert: PaymentOutcomeUnknown
+        expr: 'cf_observation{family="money",kind="payments_unresolved"} > 0 or cf_observation{family="money",kind="refunds_unresolved"} > 0 or cf_observation{family="money",kind="payouts_unresolved"} > 0'
+        for: 15m
+        labels: {severity: critical, area: payments}
+        annotations:
+          summary: '{{ $value }} {{ $labels.kind }} are in {{ $labels.state }}.'
+          runbook: docs/deployment/monitoring.md#paymentoutcomeunknown
+      - alert: PaymentUnanswered
+        expr: 'cf_observation{family="money",kind="payments_oldest_unanswered_seconds"} > 1800'
+        for: 5m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: 'A payment order has had no answer for 30 minutes.'
+          runbook: docs/deployment/monitoring.md#paymentunanswered
+      - alert: PaymentReconciliationOpen
+        expr: 'cf_observation{family="money",kind="reconciliation_open"} > 0'
+        for: 15m
+        labels: {severity: critical, area: payments}
+        annotations:
+          summary: '{{ $value }} differences between our books and the provider are open.'
+          runbook: docs/deployment/monitoring.md#paymentreconciliationopen
+      - alert: PaymentUnmatchedCredit
+        expr: 'cf_observation{family="money",kind="unmatched_credits"} > 0'
+        for: 30m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: 'Money arrived that belongs to no known payment.'
+          runbook: docs/deployment/monitoring.md#paymentunmatchedcredit
+      - alert: PaymentCallbacksDead
+        expr: 'cf_observation{family="money",kind="callbacks_dead"} > 0 or cf_observation{family="money",kind="readbacks_dead"} > 0'
+        for: 5m
+        labels: {severity: critical, area: payments}
+        annotations:
+          summary: '{{ $labels.kind }}: {{ $value }} are no longer tried.'
+          runbook: docs/deployment/monitoring.md#paymentcallbacksdead
+      - alert: PaymentCallbacksLate
+        expr: 'cf_observation{family="money",kind="callbacks_oldest_seconds"} > 600'
+        for: 5m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: 'A callback of the provider has waited for more than ten minutes.'
+          runbook: docs/deployment/monitoring.md#paymentcallbackslate
+      - alert: PaymentProviderFailing
+        expr: 'sum by (provider) (rate(payment_provider_requests_total{outcome!="success"}[10m])) / sum by (provider) (rate(payment_provider_requests_total[10m])) > 0.2'
+        for: 10m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: 'More than 20 % of the calls to {{ $labels.provider }} fail.'
+          runbook: docs/deployment/monitoring.md#paymentproviderfailing
+      - alert: PaymentMismatch
+        expr: 'cf_observation{family="money",kind="booking_payment_mismatch"} > 0'
+        for: 5m
+        labels: {severity: critical, area: payments}
+        annotations:
+          summary: 'A booking counts as paid although Payment says otherwise.'
+          runbook: docs/deployment/monitoring.md#paymentmismatch
+      - alert: PaymentWaitingElsewhere
+        expr: 'cf_observation{family="money",kind="payments_overdue"} > 0 or cf_observation{family="money",kind="checkouts_oldest_seconds"} > 7200'
+        for: 10m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: '{{ $labels.database }} has waited too long for a payment result.'
+          runbook: docs/deployment/monitoring.md#paymentwaitingelsewhere
+      - alert: MoneyOrderWaiting
+        expr: 'cf_observation{family="money",kind="orders_oldest_seconds"} > 86400'
+        for: 10m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: 'An order about money has waited for a second person for a day.'
+          runbook: docs/deployment/monitoring.md#moneyorderwaiting
+  - name: notifications
+    rules:
+      - alert: MessagesFailing
+        expr: 'sum without (state) (cf_observation{family="delivery",kind="attempts_1h",state!="ACCEPTED"}) / sum without (state) (cf_observation{family="delivery",kind="attempts_1h"}) > 0.2 and sum without (state) (cf_observation{family="delivery",kind="attempts_1h"}) > 10'
+        for: 10m
+        labels: {severity: critical, area: notifications}
+        annotations:
+          summary: 'More than 20 % of the messages of the last hour were refused.'
+          runbook: docs/deployment/monitoring.md#messagesfailing
+      - alert: MessageSettingRefused
+        expr: 'cf_observation{family="delivery",kind="provider_setting_refused_1h"} > 0'
+        for: 5m
+        labels: {severity: critical, area: notifications}
+        annotations:
+          summary: 'The provider refuses our key or our sender address.'
+          runbook: docs/deployment/monitoring.md#messagesettingrefused
+      - alert: MessagesGivenUp
+        expr: 'cf_observation{family="delivery",kind="given_up_24h"} > 20'
+        for: 15m
+        labels: {severity: warning, area: notifications}
+        annotations:
+          summary: '{{ $value }} {{ $labels.state }} messages were given up within a day.'
+          runbook: docs/deployment/monitoring.md#messagesgivenup
+      - alert: MessagesLate
+        expr: 'cf_observation{family="delivery",kind="waiting_oldest_seconds"} > 600'
+        for: 5m
+        labels: {severity: critical, area: notifications}
+        annotations:
+          summary: 'A message has waited for more than ten minutes.'
+          runbook: docs/deployment/monitoring.md#messageslate
+      - alert: MessagesBounced
+        expr: 'cf_observation{family="delivery",kind="bounced_24h"} > 50'
+        for: 30m
+        labels: {severity: warning, area: notifications}
+        annotations:
+          summary: '{{ $value }} messages bounced within a day.'
+          runbook: docs/deployment/monitoring.md#messagesbounced
+  - name: events
+    rules:
+      - alert: EventsDead
+        expr: 'cf_observation{family="events",kind="outbox_dead"} > 0'
+        for: 1m
+        labels: {severity: critical, area: events}
+        annotations:
+          summary: '{{ $value }} events of {{ $labels.database }} are no longer published.'
+          runbook: docs/deployment/monitoring.md#eventsdead
+      - alert: EventsLate
+        expr: 'cf_observation{family="events",kind="outbox_oldest_seconds"} > 300'
+        for: 5m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: 'Events of {{ $labels.database }} wait longer than five minutes for the broker.'
+          runbook: docs/deployment/monitoring.md#eventslate
+      - alert: ConsumerBehind
+        expr: 'max by (stream_name, consumer_name) (jetstream_consumer_num_pending) > 1000'
+        for: 10m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: '{{ $labels.consumer_name }} is {{ $value }} events behind.'
+          runbook: docs/deployment/monitoring.md#consumerbehind
+      - alert: ConsumerRepeats
+        expr: 'max by (stream_name, consumer_name) (jetstream_consumer_num_redelivered) > 20'
+        for: 15m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: '{{ $labels.consumer_name }} receives events again and again.'
+          runbook: docs/deployment/monitoring.md#consumerrepeats
+      - alert: ConsumerFailures
+        expr: 'cf_observation{family="events",kind="consumer_failures_24h"} > 0'
+        for: 5m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: '{{ $labels.database }} could not process {{ $value }} events ({{ $labels.state }}).'
+          runbook: docs/deployment/monitoring.md#consumerfailures
+      - alert: BrokerDown
+        expr: 'up{job="broker"} == 0 or gnatsd_healthz_status > 0'
+        for: 2m
+        labels: {severity: critical, area: events}
+        annotations:
+          summary: 'The broker does not answer or is not healthy.'
+          runbook: docs/deployment/monitoring.md#brokerdown
+      - alert: WebhookStopped
+        expr: 'cf_observation{family="events",kind="partner_webhooks_dead"} > 0'
+        for: 15m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: 'A partner''s system no longer accepts deliveries.'
+          runbook: docs/deployment/monitoring.md#webhookstopped
+      - alert: ChannelFailures
+        expr: 'cf_observation{family="events",kind="channel_failures_24h"} > 10'
+        for: 15m
+        labels: {severity: warning, area: events}
+        annotations:
+          summary: '{{ $value }} {{ $labels.state }} errors with a travel channel within a day.'
+          runbook: docs/deployment/monitoring.md#channelfailures
+      - alert: TaskFailing
+        expr: 'cf_observation{family="tasks",kind="failing"} > 0 or cf_observation{family="tasks",kind="oldest_run_seconds"} > 1800'
+        for: 5m
+        labels: {severity: critical, area: events}
+        annotations:
+          summary: 'Background work of {{ $labels.database }} fails or stands still.'
+          runbook: docs/deployment/monitoring.md#taskfailing
+  - name: verification
+    rules:
+      - alert: VerificationProviderFailing
+        expr: 'sum without (state) (cf_observation{family="verification",kind="provider_calls_1h",state=~"TIMEOUT|ERROR.*"}) / sum without (state) (cf_observation{family="verification",kind="provider_calls_1h"}) > 0.2'
+        for: 10m
+        labels: {severity: warning, area: verification}
+        annotations:
+          summary: 'More than 20 % of the calls to the verification provider fail.'
+          runbook: docs/deployment/monitoring.md#verificationproviderfailing
+      - alert: VerificationUnresolved
+        expr: 'cf_observation{family="verification",kind="attempts_unresolved",state="UNKNOWN"} > 0'
+        for: 30m
+        labels: {severity: warning, area: verification}
+        annotations:
+          summary: 'The outcome of {{ $value }} checks is not known.'
+          runbook: docs/deployment/monitoring.md#verificationunresolved
+      - alert: VerificationStuck
+        expr: 'cf_observation{family="verification",kind="processing_oldest_seconds"} > 7200'
+        for: 10m
+        labels: {severity: warning, area: verification}
+        annotations:
+          summary: 'A verification has been in progress for more than two hours.'
+          runbook: docs/deployment/monitoring.md#verificationstuck
+      - alert: VerificationReviewsLate
+        expr: 'cf_observation{family="verification",kind="reviews_oldest_seconds"} > 172800'
+        for: 1h
+        labels: {severity: warning, area: verification}
+        annotations:
+          summary: 'A verification has waited for a member of staff for two days.'
+          runbook: docs/deployment/monitoring.md#verificationreviewslate
+      - alert: VerificationPastExpiry
+        expr: 'cf_observation{family="verification",kind="past_expiry"} > 0 or cf_observation{family="verification",kind="withdrawals_oldest_seconds"} > 3600'
+        for: 15m
+        labels: {severity: critical, area: verification}
+        annotations:
+          summary: 'An expired verification still counts somewhere.'
+          runbook: docs/deployment/monitoring.md#verificationpastexpiry
+  - name: files
+    rules:
+      - alert: FilesWaiting
+        expr: 'cf_observation{family="files",kind="waiting_scan_oldest_seconds"} > 900'
+        for: 5m
+        labels: {severity: warning, area: files}
+        annotations:
+          summary: 'A file has waited for its virus scan for more than 15 minutes.'
+          runbook: docs/deployment/monitoring.md#fileswaiting
+      - alert: FilesScanFailed
+        expr: 'cf_observation{family="files",kind="refused_24h",state="FAILED"} > 5'
+        for: 15m
+        labels: {severity: warning, area: files}
+        annotations:
+          summary: '{{ $value }} files could not be scanned within a day.'
+          runbook: docs/deployment/monitoring.md#filesscanfailed
+      - alert: FilesInfected
+        expr: 'cf_observation{family="files",kind="refused_24h",state="INFECTED"} > 0'
+        labels: {severity: warning, area: files}
+        annotations:
+          summary: '{{ $value }} infected files were refused within a day.'
+          runbook: docs/deployment/monitoring.md#filesinfected
+      - alert: FilesNotDeleted
+        expr: 'cf_observation{family="files",kind="deletion_oldest_seconds"} > 86400'
+        for: 1h
+        labels: {severity: warning, area: files}
+        annotations:
+          summary: 'A deletion has been open for more than a day.'
+          runbook: docs/deployment/monitoring.md#filesnotdeleted
+  - name: sign-in
+    rules:
+      - alert: SignInRefused
+        expr: 'sum by (job) (rate(http_requests_total{http_route=~".*/auth/(login|otp/verify|mfa/verify|step-up.*|contact/verify)",http_response_status_code=~"401|403|422|423"}[10m])) / sum by (job) (rate(http_requests_total{http_route=~".*/auth/(login|otp/verify|mfa/verify|step-up.*|contact/verify)"}[10m])) > 0.5 and sum by (job) (increase(http_requests_total{http_route=~".*/auth/(login|otp/verify|mfa/verify|step-up.*|contact/verify)",http_response_status_code=~"401|403|422|423"}[10m])) > 30'
+        for: 10m
+        labels: {severity: warning, area: sign-in}
+        annotations:
+          summary: 'More than half of the sign-ins at {{ $labels.job }} are refused.'
+          runbook: docs/deployment/monitoring.md#signinrefused
+      - alert: SignInGuessing
+        expr: 'cf_observation{family="sign_in",kind="codes_1h",state="WRONG_5_TIMES"} > 20'
+        for: 5m
+        labels: {severity: critical, area: sign-in}
+        annotations:
+          summary: '{{ $value }} codes were entered wrongly five times within an hour at {{ $labels.database }}.'
+          runbook: docs/deployment/monitoring.md#signinguessing
+      - alert: SignInLimited
+        expr: 'sum by (job) (rate(http_requests_total{http_response_status_code="429"}[10m])) > 1'
+        for: 10m
+        labels: {severity: warning, area: sign-in}
+        annotations:
+          summary: 'The gateway turns away more than one request each second.'
+          runbook: docs/deployment/monitoring.md#signinlimited
+      - alert: ServiceIdentityRefused
+        expr: 'sum by (job) (rate(http_requests_total{http_route=~"/internal/.*",http_response_status_code="401"}[5m])) > 0.1'
+        for: 5m
+        labels: {severity: critical, area: sign-in}
+        annotations:
+          summary: '{{ $labels.job }} refuses calls of other services.'
+          runbook: docs/deployment/monitoring.md#serviceidentityrefused
+  - name: resources
+    rules:
+      - alert: MemoryNearLimit
+        expr: 'container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0) > 0.9'
+        for: 10m
+        labels: {severity: warning, area: resources}
+        annotations:
+          summary: '{{ $labels.name }} uses more than 90 % of its memory limit.'
+          runbook: docs/deployment/monitoring.md#memorynearlimit
+      - alert: ContainerKilled
+        expr: 'increase(container_oom_events_total{name!=""}[15m]) > 0'
+        labels: {severity: critical, area: resources}
+        annotations:
+          summary: '{{ $labels.name }} was ended because it had no memory left.'
+          runbook: docs/deployment/monitoring.md#containerkilled
+      - alert: GoroutinesGrow
+        expr: 'cf_process_goroutines > 5000'
+        for: 30m
+        labels: {severity: warning, area: resources}
+        annotations:
+          summary: '{{ $labels.job }} has {{ $value }} open routines.'
+          runbook: docs/deployment/monitoring.md#goroutinesgrow
+      - alert: DiskFilling
+        expr: 'node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes < 0.2'
+        for: 15m
+        labels: {severity: warning, area: resources}
+        annotations:
+          summary: 'Less than 20 % of the disk {{ $labels.mountpoint }} is free.'
+          runbook: docs/deployment/monitoring.md#diskfilling
+      - alert: DiskFull
+        expr: 'node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes < 0.08'
+        for: 5m
+        labels: {severity: critical, area: resources}
+        annotations:
+          summary: 'Less than 8 % of the disk {{ $labels.mountpoint }} is free.'
+          runbook: docs/deployment/monitoring.md#diskfull
+      - alert: HostMemoryLow
+        expr: 'node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1'
+        for: 10m
+        labels: {severity: warning, area: resources}
+        annotations:
+          summary: 'The machine has less than 10 % of its memory left.'
+          runbook: docs/deployment/monitoring.md#hostmemorylow
+      - alert: ProcessorBusy
+        expr: '1 - avg without (cpu, mode) (rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.9'
+        for: 30m
+        labels: {severity: warning, area: resources}
+        annotations:
+          summary: 'The machine has been busy above 90 % for half an hour.'
+          runbook: docs/deployment/monitoring.md#processorbusy

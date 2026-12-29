@@ -1,0 +1,64 @@
+# Prometheus for one deployment. Addresses are the service names of the stack in
+# infrastructure/docker. No secret belongs here.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+rule_files: [/etc/prometheus/rules/*.yml]
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]
+scrape_configs:
+  # What the services say about themselves. job and instance come from them.
+  - job_name: services
+    honor_labels: true
+    static_configs: [{targets: ["otel-collector:8889"]}]
+  - job_name: otel-collector
+    static_configs: [{targets: ["otel-collector:8888"]}]
+  # /ready answers 200 only when the process reaches its database, broker and cache.
+  - job_name: ready
+    metrics_path: /probe
+    params: {module: [ready]}
+    static_configs:
+      - labels: {role: api}
+        targets:
+          - http://api-gateway:8080/ready
+          - http://property-operations-api:8080/ready
+          - http://verification-api:8080/ready
+          - http://media-api:8080/ready
+          - http://notification-api:8080/ready
+          - http://payment-api:8080/ready
+          - http://property-manager-api:8080/ready
+          - http://professional-services-api:8080/ready
+          - http://admin-api:8080/ready
+          - http://marketplace-api:8080/ready
+          - http://artisan-api:8080/ready
+      - labels: {role: worker}
+        targets:
+          - http://property-operations-worker:8081/ready
+          - http://verification-worker:8081/ready
+          - http://media-worker:8081/ready
+          - http://notification-worker:8081/ready
+          - http://payment-worker:8081/ready
+          - http://property-manager-worker:8081/ready
+          - http://professional-services-worker:8081/ready
+          - http://admin-worker:8081/ready
+          - http://marketplace-worker:8081/ready
+          - http://artisan-worker:8081/ready
+    relabel_configs: &probe
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__address__], regex: "(?:https?://)?([^:/]+).*", target_label: service}
+      - {source_labels: [__param_target], target_label: instance}
+      - {target_label: __address__, replacement: "blackbox:9115"}
+  - job_name: port
+    metrics_path: /probe
+    params: {module: [port]}
+    static_configs: [{targets: ["redis:6379", "clamav:3310"]}]
+    relabel_configs: *probe
+  - job_name: broker
+    static_configs: [{targets: ["nats-exporter:7777"]}]
+  - job_name: containers
+    static_configs: [{targets: ["cadvisor:8080"]}]
+    metric_relabel_configs:
+      - {source_labels: [__name__], regex: "container_(cpu_usage_seconds_total|cpu_cfs_throttled_periods_total|cpu_cfs_periods_total|memory_working_set_bytes|spec_memory_limit_bytes|oom_events_total|start_time_seconds|last_seen)|machine_memory_bytes", action: keep}
+  - job_name: host
+    static_configs: [{targets: ["node-exporter:9100"]}]

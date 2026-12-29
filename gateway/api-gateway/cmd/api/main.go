@@ -21,6 +21,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/logging"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 )
 
 func main() {
@@ -48,6 +49,12 @@ func run() error {
 		return err
 	}
 	defer func() { _ = shutdownTel(context.Background()) }()
+
+	reg, err := vitals.Register()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = reg.Unregister() }()
 
 	opts := ratelimit.Options(cfg.RedisAddr, cfg.RedisPassword.Reveal(), cfg.RedisDB)
 	if cfg.RedisTLS {

@@ -1,0 +1,95 @@
+# Monitoring beside a deployment. Read docs/deployment/monitoring.md first.
+#
+#   cd infrastructure/docker/staging
+#   docker compose -f docker-compose.yml -f ../../monitoring/docker-compose.yml up -d
+#
+# with these lines in .env, so that the services send their measurements:
+#   OTEL_EXPORTER_OTLP_ENDPOINT=otel-collector:4318
+#   OTEL_EXPORTER_OTLP_INSECURE=true
+#
+# The pages listen on this machine only; reach them through a tunnel or the VPN.
+x-monitor: &monitor
+  restart: unless-stopped
+  networks: [backend]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  otel-collector:
+    <<: *monitor
+    image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_VERSION:-0.115.0}
+    command: [--config=/etc/otelcol/config.yml]
+    mem_limit: 512m
+    volumes: ["../../monitoring/otel-collector.yml:/etc/otelcol/config.yml:ro"]
+  prometheus:
+    <<: *monitor
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v2.55.1}
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-30d}", --web.enable-lifecycle]
+    mem_limit: 2g
+    ports: ["127.0.0.1:${PROMETHEUS_PUBLISH_PORT:-9090}:9090"]
+    volumes:
+      - ../../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../../monitoring/rules/platform.yml:/etc/prometheus/rules/platform.yml:ro
+      - ../../observability/professional-services.rules.yml:/etc/prometheus/rules/professional-services.yml:ro
+      - prometheus-data:/prometheus
+  alertmanager:
+    <<: *monitor
+    image: prom/alertmanager:${ALERTMANAGER_VERSION:-v0.27.0}
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager]
+    mem_limit: 128m
+    ports: ["127.0.0.1:${ALERTMANAGER_PUBLISH_PORT:-9093}:9093"]
+    volumes:
+      - ../../monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - "${SECRETS_DIR:-/etc/cosmicforge}/alertmanager:/run/secrets/alertmanager:ro"
+      - alertmanager-data:/alertmanager
+  grafana:
+    <<: *monitor
+    image: grafana/grafana:${GRAFANA_VERSION:-11.4.0}
+    mem_limit: 512m
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana/admin-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:${GRAFANA_PUBLISH_PORT:-3000}:3000"]
+    volumes:
+      - ../../monitoring/grafana/provisioning.yml:/etc/grafana/provisioning/datasources/platform.yml:ro
+      - ../../monitoring/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/platform.yml:ro
+      - ../../monitoring/grafana/platform.json:/var/lib/grafana/dashboards/platform.json:ro
+      - "${SECRETS_DIR:-/etc/cosmicforge}/grafana:/run/secrets/grafana:ro"
+      - grafana-data:/var/lib/grafana
+  blackbox:
+    <<: *monitor
+    image: prom/blackbox-exporter:${BLACKBOX_VERSION:-v0.25.0}
+    command: [--config.file=/etc/blackbox/blackbox.yml]
+    mem_limit: 128m
+    volumes: ["../../monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
+  nats-exporter:
+    <<: *monitor
+    image: natsio/prometheus-nats-exporter:${NATS_EXPORTER_VERSION:-0.16.0}
+    command: [-varz, -healthz, -jsz=all, "http://nats:8222"]
+    mem_limit: 128m
+  # These two read the machine. They cannot change it.
+  cadvisor:
+    <<: *monitor
+    image: gcr.io/cadvisor/cadvisor:${CADVISOR_VERSION:-v0.49.1}
+    command: [--docker_only=true, --housekeeping_interval=30s]
+    mem_limit: 256m
+    volumes: ["/:/rootfs:ro", "/var/run:/var/run:ro", "/sys:/sys:ro", "/var/lib/docker:/var/lib/docker:ro"]
+  node-exporter:
+    <<: *monitor
+    image: prom/node-exporter:${NODE_EXPORTER_VERSION:-v1.8.2}
+    command: [--path.rootfs=/host]
+    mem_limit: 128m
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+
+volumes:
+  prometheus-data: {}
+  alertmanager-data: {}
+  grafana-data: {}
