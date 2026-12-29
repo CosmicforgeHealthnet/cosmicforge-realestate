@@ -17,6 +17,7 @@ export function WorkspacePicker({ accountId, select, verify }: { accountId: stri
   const [notice, setNotice] = useState("");
   const [mode, setMode] = useState<"company" | "invitation">();
   const lock = useRef(false);
+  const companyIntent = useRef<{ name: string; key: string } | undefined>(undefined);
 
   async function perform(task: () => Promise<void>) {
     if (lock.current) return;
@@ -75,7 +76,11 @@ export function WorkspacePicker({ accountId, select, verify }: { accountId: stri
           const value = String(new FormData(event.currentTarget).get("value") ?? "").trim();
           void perform(async () => {
             if (mode === "company") {
-              await call("create-company", { name: value });
+              if (companyIntent.current?.name !== value) {
+                companyIntent.current = { name: value, key: crypto.randomUUID() };
+              }
+              await call("create-company", { name: value, intent: companyIntent.current.key });
+              companyIntent.current = undefined;
               setNotice("Company created. Check its verification status below your workspaces.");
             } else {
               await call("accept-invitation", { invitation_token: value });

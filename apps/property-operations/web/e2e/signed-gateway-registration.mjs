@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "@playwright/test";
+
+const { OWNESTO_TEST_ORIGIN: origin, OWNESTO_TEST_OTP: capture,
+  OWNESTO_TEST_EMAIL: email, OWNESTO_TEST_PHONE: phone } = process.env;
+
+for (const address of [origin, capture]) {
+  const url = new URL(address);
+  assert.equal(url.protocol, "http:");
+  assert.equal(url.hostname, "127.0.0.1");
+}
+assert.match(email, /^ownesto-[a-f0-9-]+@browser\.cross$/);
+
+function authenticatorCode(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bytes = [];
+  let remaining = 0;
+  let bits = 0;
+  for (const digit of secret) {
+    const value = alphabet.indexOf(digit);
+    assert.ok(value >= 0, "Invalid authenticator key format");
+    bits = (bits << 5) | value;
+    remaining += 5;
+    if (remaining >= 8) {
+      remaining -= 8;
+      bytes.push((bits >>> remaining) & 0xff);
+    }
+  }
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", Buffer.from(bytes)).update(time).digest();
+  return String((digest.readUInt32BE(digest.at(-1) & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+async function newCode(previous = "") {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const response = await fetch(capture + "/otp?" + new URLSearchParams({ previous }), {
+      signal: AbortSignal.timeout(2000),
+    });
+    if (response.status === 200) {
+      const code = await response.text();
+      assert.ok(/^\d{6}$/.test(code), "Invalid OTP format");
+      return code;
+    }
+    await delay(350);
+  }
+  throw new Error("The isolated notification capture received no new code");
+}
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  const heading = (name) => page.getByRole("heading", { name, exact: true });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const wait = (locator) => locator.waitFor({ timeout: 15_000 });
+  const enterCode = async (value) => {
+    await page.getByLabel("One-time code").fill(value);
+    await button("Verify code").click();
+  };
+  await page.goto(origin);
+  await button("Create an account").click();
+  await page.getByLabel("Display name").fill("Ownesto Browser Test");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Phone number").fill(phone);
+  await button("Continue with verification").click();
+  await wait(page.getByLabel("One-time code"));
+  const otp = await newCode();
+  await enterCode(otp);
+
+  const emailStep = button("Send verification code");
+  const authenticator = button("Get setup key");
+  await wait(emailStep.or(authenticator));
+  if (await emailStep.isVisible()) {
+    await emailStep.click();
+    await enterCode(await newCode(otp));
+  }
+  await authenticator.click();
+  const secret = await page.locator("code.panel").textContent();
+  if (Date.now() % 30_000 > 27_000) await delay(3200);
+  await enterCode(authenticatorCode(secret.trim()));
+  const backup = button("I’ve saved my codes");
+  await wait(backup.or(heading("Your workspaces")));
+  if (await backup.isVisible()) await backup.click();
+  await wait(heading("Your workspaces"));
+  assert.ok((await page.context().cookies()).some((cookie) =>
+    cookie.name === "ownesto-session" && cookie.httpOnly && cookie.sameSite === "Strict"));
+
+  await page.reload();
+  await wait(heading("Your workspaces"));
+  await button("Create a company").click();
+  await page.getByLabel("Company name").fill("Ownesto Browser Test Company");
+  await button("Create company").click();
+  await wait(page.getByText("Company created. Check its verification status below your workspaces.", { exact: true }));
+  const company = page.getByRole("button", { name: /Ownesto Browser Test Company.*Verification required/ });
+  await wait(company);
+  assert.ok(await company.isDisabled(), "Company verification must precede workspace entry");
+
+  const signOut = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/ownesto/logout");
+  await button("Sign out").click();
+  assert.ok((await (await signOut).json()).data?.confirmed === true,
+    "The gateway did not confirm session revocation");
+  await wait(heading("Sign in to Ownesto"));
+} finally {
+  await browser.close();
+}

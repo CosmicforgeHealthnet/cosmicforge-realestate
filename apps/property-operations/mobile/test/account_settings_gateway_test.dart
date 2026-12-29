@@ -102,4 +102,38 @@ void main() {
       ]);
     },
   );
+
+  test('company creation sends the explicit idempotency key', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = Gateway('http://127.0.0.1:${server.port}');
+    addTearDown(client.close);
+    addTearDown(() => server.close(force: true));
+    final intent = client.newIntent();
+    server.listen((request) async {
+      final content = await utf8.decoder.bind(request).join();
+      expect(request.method, 'POST');
+      expect(request.uri.path, '/api/v1/property-operations/companies');
+      expect(request.headers.value('idempotency-key'), intent);
+      expect(jsonDecode(content), {'name': 'Test Company'});
+      request.response.statusCode = HttpStatus.created;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode({
+          'data': {
+            'organisation_id': '0193bc5e-f780-7000-8000-000000000003',
+            'organisation_state': 'DRAFT',
+          },
+        }),
+      );
+      await request.response.close();
+    });
+    final session = Session(
+      accountId: '0193bc5e-f780-7000-8000-000000000001',
+      id: '0193bc5e-f780-7000-8000-000000000002',
+      accessToken: 'canonical-fixture',
+      refreshToken: 'fixture-refresh',
+      expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+    );
+    await client.createCanonicalCompany(session, 'Test Company', intent);
+  });
 }

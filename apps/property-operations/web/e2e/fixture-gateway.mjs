@@ -26,6 +26,7 @@ const tokens = {
 };
 
 const draft = { id: uuid(20), title: "Test apartment", status: "DRAFT", category: "RESIDENTIAL", property_type: "APARTMENT", version: 1, timezone: "Africa/Lagos" };
+const fixtureCompanyRequests = new Map();
 
 createServer(async (req, res) => {
   function output(status, data) {
@@ -53,6 +54,19 @@ createServer(async (req, res) => {
     }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
     if (path === root + "/account") return output(200, { id: account, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
+    if (path === root + "/companies" && req.method === "POST") {
+      const key = req.headers["idempotency-key"];
+      assert.deepEqual(Object.keys(input), ["name"]);
+      assert.match(key, /^[a-f0-9-]{36}$/);
+      const previous = fixtureCompanyRequests.get(input.name);
+      if (!previous) {
+        fixtureCompanyRequests.set(input.name, key);
+        return output(503, "DEPENDENCY_UNAVAILABLE");
+      }
+      assert.equal(key, previous);
+      fixtureCompanyRequests.delete(input.name);
+      return output(201, { organisation_id: uuid(900), organisation_state: "DRAFT" });
+    }
     if (path === root + "/workspaces/origins") return output(200, {
       items: workspaces.map((item, index) => ({
         origin: index === 0 ? "OWNER" : "BUSINESS", ...(index ? { organisation_id: uuid(100 + index) } : {}),

@@ -36,6 +36,70 @@ def schema_summary(content):
     return json_value(result)
 
 
+# These prefixes are admitted for a single actor in gateway routing/routes.go.
+# Public discovery is deliberately left for operation-by-operation review.
+DOMAIN_SURFACES = {
+    "admin": ("Administrator", ("/api/v1/admin/",)),
+    "artisan": ("Vendor or artisan", ("/api/v1/artisan/", "/api/v1/vendor-artisan/")),
+    "professional-services": ("Professional", ("/api/v1/professional-services/",)),
+    "property-manager": ("Property manager", ("/api/v1/property-manager/",)),
+}
+
+
+def edge_exclusion(contract, path, security):
+    gateway_routes = "gateway/api-gateway/internal/routing/routes.go"
+    if path.startswith("/internal/") and security == [{"ServiceBearer": []}]:
+        return {
+            "disposition": "internal service-only operation",
+            "actor": "Calling service",
+            "permission": "ServiceBearer",
+            "integration_status": "excluded",
+            "exclusion_reason": (
+                "The operation requires ServiceBearer and the public gateway rejects "
+                "the internal prefix in gateway/api-gateway/internal/server/server.go."
+            ),
+        }
+    if path.startswith("/webhooks/v1/business-channels/") and security == [{"SupplyCallbackSignature": []}]:
+        return {
+            "disposition": "operation belonging exclusively to another actor",
+            "actor": "Business-channel provider",
+            "permission": "SupplyCallbackSignature",
+            "integration_status": "excluded",
+            "exclusion_reason": (
+                "SupplyCallbackSignature identifies a provider callback. "
+                f"The webhook route in {gateway_routes} receives deliveries from configured providers."
+            ),
+        }
+    if contract not in DOMAIN_SURFACES:
+        return {}
+    actor, prefixes = DOMAIN_SURFACES[contract]
+    for prefix in prefixes:
+        if not path.startswith(prefix):
+            continue
+        if security == [{"bearerAuth": []}]:
+            permission = f"{actor} bearer session"
+            reason = (
+                f"The operation requires bearerAuth and the {prefix} gateway route "
+                f"admits only the {actor} identity domain. See {gateway_routes}."
+            )
+        elif not security and path.startswith(prefix + "auth/"):
+            permission = f"{actor} identity lifecycle"
+            reason = (
+                f"The {prefix}auth/ route handles sign-in or recovery for the independently "
+                f"authenticated {actor} domain. See {gateway_routes}."
+            )
+        else:
+            return {}
+        return {
+            "disposition": "operation belonging exclusively to another actor",
+            "actor": actor,
+            "permission": permission,
+            "integration_status": "excluded",
+            "exclusion_reason": reason,
+        }
+    return {}
+
+
 def inventory():
     reviewed = {}
     if EVIDENCE.exists():
@@ -55,12 +119,13 @@ def inventory():
                 operation = item[method]
                 statuses = {str(code): value for code, value in operation["responses"].items()}
                 request = operation.get("requestBody", {})
+                security = operation.get("security", document.get("security", []))
                 row = {
                     "contract": path.stem,
                     "method": method.upper(),
                     "path": route,
                     "operation_id": operation.get("operationId", ""),
-                    "security": json_value(operation.get("security", document.get("security", []))),
+                    "security": json_value(security),
                     "request_model": request.get("$ref") or schema_summary(request.get("content", {})),
                     "response_model": "; ".join(
                         str(res.get("$ref") or schema_summary(res.get("content", {})))
@@ -73,6 +138,7 @@ def inventory():
                         json_value([schema_revision, item.get("parameters"), operation]).encode()
                     ).hexdigest(),
                 }
+                row.update(edge_exclusion(path.stem, route, security))
                 row.update(reviewed.pop((path.stem, method.upper(), route), {}))
                 rows.append(row)
     if reviewed:

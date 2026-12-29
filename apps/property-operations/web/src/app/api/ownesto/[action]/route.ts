@@ -120,10 +120,10 @@ async function dispatch(request: NextRequest, action: string) {
     return response;
   }
 
-  const accountCall = async (path: string, method: string, input?: unknown) => {
+  const accountCall = async (path: string, method: string, input?: unknown, idempotencyKey?: string) => {
     const active = await accountToken(sessionKey);
     try {
-      return await gateway(path, method, input, active.access_token);
+      return await gateway(path, method, input, active.access_token, { idempotencyKey });
     } catch (error) {
       if (!(error instanceof GatewayError) || error.status !== 401 || method !== "GET") throw error;
       const renewed = await accountToken(sessionKey, active.access_token);
@@ -144,8 +144,8 @@ async function dispatch(request: NextRequest, action: string) {
     return reply({ data: checked(workspace, result) });
   }
   if (action === "create-company") {
-    const input = z.strictObject({ name: z.string().trim().min(1).max(160) }).parse(await body(request));
-    const result = await accountCall(prefix + "/companies", "POST", input);
+    const { name, intent } = z.strictObject({ name: z.string().trim().min(1).max(160), intent: id }).parse(await body(request));
+    const result = await accountCall(prefix + "/companies", "POST", { name }, intent);
     return reply({ data: checked(z.object({ organisation_id: id, organisation_state: z.string() }), result) });
   }
   if (action === "accept-invitation") {

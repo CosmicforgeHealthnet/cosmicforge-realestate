@@ -156,3 +156,15 @@ test("runs a dated owner report and waits for an authorised export link", async 
   await page.getByRole("button", { name: "Refresh report" }).click();
   await expect(page.getByRole("link", { name: "Open authorised PDF" })).toHaveAttribute("href", "http://127.0.0.1:3107/fixture-report.pdf");
 });
+
+test("reuses the company creation request key after an uncertain result", async ({ page }, run) => {
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button", { name: "Create a company" }).click();
+  await page.getByLabel("Company name").fill("Test company " + run.project.name);
+  const submit = page.getByRole("button", { name: "Create company", exact: true });
+  await submit.click();
+  await expect(page.getByRole("alert").filter({ hasText: "couldn’t confirm the request" })).toBeVisible();
+  await submit.click();
+  await expect(page.getByRole("status").filter({ hasText: "Company created." })).toBeVisible();
+});

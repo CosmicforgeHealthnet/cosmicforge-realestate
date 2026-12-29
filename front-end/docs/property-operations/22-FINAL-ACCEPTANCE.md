@@ -5,16 +5,16 @@
 | Dimension | Status |
 |---|---|
 | Implementation completeness | Partial across Phase 1 and Phase 2. |
-| API coverage | 2,071 required baseline-inventory pairs and 4,613 total declared public pairs inventoried. 84 operations mapped as required. 4,524 remain unclassified. Applicable integration remains incomplete. |
-| Web verification | Production build and targeted fixture checks available. Portal acceptance remains open. |
-| Android verification | Debug package and signature verified. Native journeys unexecuted. |
-| iOS verification | macOS simulator gate configured. Native journey verification open. |
-| Cross-service integration | Targeted local service tests passed. Signed client-to-Gateway fixture rehearsal blocked on Windows Notification startup. |
+| API coverage | All 4,613 public contract method and path pairs inventoried, including all 2,071 baseline pairs. 84 are mapped as required. 2,152 are reserved to another actor, 31 are internal, two are compatibility aliases and three are retired. 2,341 remain unclassified. |
+| Web verification | Production build, 20 Chromium fixture cases and a signed-gateway browser account and company smoke test passed. Full portal acceptance remains open. |
+| Android verification | 62 Flutter tests passed on a desktop host. An Android ARM64 debug package and signature were verified. Native journeys remain open. |
+| iOS verification | The Intel runner passed Flutter tests. The iOS 14 minimum corrects the Xcode file picker incompatibility. The simulator build and launch require CI evidence for the corrected project. |
+| Cross-service integration | Targeted Go service and gateway tests passed. Company context isolation passed through the signed gateway. The professional identity process run timed out at its final SMS confirmation in the Windows fixture. |
 | Visual quality | Initial branded web and Flutter screens are reviewable. Full screen visual acceptance is open. |
-| Accessibility | Initial controls and responsive checks exercised. Formal AA acceptance is open. |
-| Performance | Full benchmarks are open. |
-| Security | Basic credential isolation, scoped reads and unit/fixture checks in place. Production session-store and release checks are open. |
-| External activation | Pending according to the backend register. |
+| Accessibility | Twelve automated scans of public screens passed. Manual and authenticated application coverage is open. |
+| Performance | The local mobile-width sign-in median was 488 ms. Full production and device benchmarks are open. |
+| Security | Basic credential isolation, scoped reads and fixture checks are in place. A coordinated deployment-grade browser session store and production release checks are open. |
+| External activation | Dependencies remain pending according to the backend register. |
 | Deployment readiness | Staging release and production deployment readiness are open. |
 
 [Open requirements and blockers](21-REMAINING-GAPS.md) · [Test evidence](19-TEST-EVIDENCE.md)

@@ -396,6 +396,7 @@ class _CanonicalWorkspacesState extends State<_CanonicalWorkspaces> {
   late Future<List<WorkspaceSource>?> _sources;
   bool _working = false;
   String? _notice;
+  ({String name, String key})? _companyIntent;
 
   @override
   void initState() {
@@ -442,7 +443,15 @@ class _CanonicalWorkspacesState extends State<_CanonicalWorkspaces> {
       if (invitation) {
         await widget.gateway.acceptCanonicalInvitation(session, value);
       } else {
-        await widget.gateway.createCanonicalCompany(session, value);
+        if (_companyIntent?.name != value) {
+          _companyIntent = (name: value, key: widget.gateway.newIntent());
+        }
+        await widget.gateway.createCanonicalCompany(
+          session,
+          value,
+          _companyIntent!.key,
+        );
+        _companyIntent = null;
       }
       return true;
     });

@@ -663,11 +663,16 @@ class Gateway
     );
   }
 
-  Future<void> createCanonicalCompany(Session session, String name) async {
+  Future<void> createCanonicalCompany(
+    Session session,
+    String name,
+    String intent,
+  ) async {
     final result = await _request(
       '$_po/companies',
       bearer: session.accessToken,
       body: {'name': name},
+      key: intent,
     );
     _id(result, 'organisation_id');
   }

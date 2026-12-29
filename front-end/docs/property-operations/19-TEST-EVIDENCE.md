@@ -3,11 +3,13 @@
 | Layer | Result |
 |---|---|
 | Historical owner prototype baseline | 30 web unit tests passed and one existing dashboard accessible-name assertion failed. Prototype code is preserved. |
-| Flutter local baseline and new entry | 61 tests passed on Windows including two new passwordless widget tests and an account-settings loopback gateway test. These are desktop-hosted Flutter tests. |
-| Browser | 18 Chromium fixture cases passed across desktop and Pixel 7 emulation, covering theme persistence, invalid OTP, restored session, workspace switching, chart-to-filtered records, property draft submission, blocked listing publication, professional directory and quote submission, maintenance, reservation readback, dated reports and export status, and origin checks. |
-| Service integration | Five targeted Go tests passed with isolated PostgreSQL 18 covering unified identity, companies/contact changes, recovery, restrictions and professional work through scoped permissions. |
-| Full local Gateway rehearsal | Stopped during Notification startup. The configured development capture file is unsupported on Windows. |
-| Android | Local debug packaging and APK signature verification succeeded. Platform installation and account journeys were unexercised. |
-| iOS | Windows has no Xcode runtime. The first macOS Arm64 runner request was cancelled before a runner started. The iOS CI job was moved to a standard Intel macOS runner for a simulator compile. Device scenarios require additional execution. |
+| Flutter local baseline and new entry | Flutter analysis and 62 tests passed on Windows. The tests include passwordless widgets, contact and notification gateway fixtures and company idempotency at the HTTP boundary. |
+| Browser | Production build, type checking and lint passed. 20 Chromium fixture cases passed across desktop and Pixel 7 emulation. They include session restoration, workspace isolation, chart-to-filtered records, listing gating, professional quotes, maintenance, reservation and report readback, and company creation replay with an unchanged idempotency key. |
+| Live browser and signed gateway | `TestOwnestoBrowserRegistrationRealProcess` passed using the normal production Next.js entry, disposable backend services, PostgreSQL and SMTP capture. It exercised registration, email OTP, authenticator enrolment, session restoration, company creation and sign-out. The initial execution identified a missing company request key, corrected in both clients. Identity evidence through to the personal dashboard remains open. |
+| Service integration | Five targeted Go service cases covering identity, companies/contact changes, recovery, restrictions and professional work passed with isolated PostgreSQL 18. Four gateway routing tests passed. |
+| Cross-service process suite | `TestPOJ26CompanyWorkspaceReviewRealProcess` passed. `TestProfessionalUnifiedIdentityRealProcess` passed the workspace and role-isolation subtests. Its last subtest timed out waiting for phone confirmation because the Windows SMTP fallback only captures email. |
+| Android | Local ARM64 debug packaging and APK signature verification succeeded. Physical-device or emulator workflow execution remains open. |
+| iOS | The macOS Intel runner executed the Flutter tests. Xcode rejected the initial iOS 13 minimum because the existing file picker requires iOS 14. The project now targets iOS 14 and CI requests an iPhone launch and screenshot after the build. Device journeys remain open. |
+| Accessibility | No axe-core violations were found in 12 automated scans of public screens. Authenticated coverage and manual assistive-technology testing are open. |
 
-Test fixtures remain isolated from the normal application. Passing service integration tests are not client-to-Gateway acceptance.
+Test fixtures remain isolated from the normal application. The signed gateway exercise used development services and sandbox providers.
