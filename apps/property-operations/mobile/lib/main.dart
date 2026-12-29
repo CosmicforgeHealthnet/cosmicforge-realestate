@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
-import 'src/app.dart';
-import 'src/gateway.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'src/typefaces.dart';
+import 'src/gateway.dart';
+import 'src/ownesto_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await loadTypefaces();
+  final preferences = await SharedPreferences.getInstance();
   runApp(
-    PropertyApp(api: Gateway(const String.fromEnvironment('PO_GATEWAY_URL'))),
+    OwnestoApp(
+      preferences: preferences,
+      gateway: Gateway(const String.fromEnvironment('PO_GATEWAY_URL')),
+    ),
   );
 }

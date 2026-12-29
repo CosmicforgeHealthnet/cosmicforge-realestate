@@ -1,0 +1,17 @@
+# Dashboard metric dictionary
+
+| Metric | Operation and basis | Calculation and scope | Destination |
+|---|---|---|---|
+| Properties | `GET /owner/dashboard` | Server count of distinct personal property access records valid at read time. Scope is the signed owner account. | Personal property register |
+| Properties by status | Same owner aggregate | Current property counts keyed by server status. No client extrapolation. | Personal register filtered by the selected status |
+| Listings by status | Same owner aggregate | Current server groups for entitled properties. | Personal listings filtered by supported status |
+| Active tenancies | Same owner aggregate | Counts ACTIVE, RENEWAL_PENDING, TERMINATION_PENDING and MOVE_OUT_PENDING across the authorised property set. | Summary only |
+| Identity check | Same owner aggregate | Latest identity verification projection. | Settings |
+| Needs attention | Same owner aggregate | Source counts are shown separately. Includes overdue obligations, pending applications and records awaiting owner decisions. | Summary only |
+| Rent collected, last 30 days | Same owner aggregate | Payment-service confirmations and recorded off-platform evidence. Amounts grouped by currency in minor units. | Summary only |
+| Rent due, next 30 days | Same owner aggregate | Remaining scheduled, due and partial obligations due in the window. Amounts grouped by currency. | Summary only |
+| Arrears and deposits | Same owner aggregate | Arrears uses currently overdue or partially paid obligations in the backend period, and deposits uses held amounts. Displayed separately by currency. | Summary only |
+| Room nights and occupancy | `GET /business/dashboards`, `analytics:read` on the selected property | Reported available capacity less blocked nights, committed sold nights and occupancy in basis points. Explicit reporting dates. | Summary only |
+| Cancellation and no-show rates | Same business aggregate | Server Annex H cohorts. Insufficient input yields unavailable. | Summary only |
+
+The company endpoint can return a single currency label for an aggregate across reservations. Currency-sensitive business metrics are withheld pending evidence that the underlying scope is single currency or returns grouped values. Personal monetary figures never combine currencies.

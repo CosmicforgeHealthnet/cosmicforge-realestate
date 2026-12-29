@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'models.dart';
 
@@ -58,11 +60,85 @@ class WorkspaceScope {
 }
 
 class SessionController extends ChangeNotifier {
-  SessionController(this._api, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  SessionController(
+    this._api, {
+    DateTime Function()? clock,
+    this.persistCanonical,
+  }) : _clock = clock ?? DateTime.now;
   final PortalApi _api;
   final DateTime Function() _clock;
+  final Future<void> Function(Session?)? persistCanonical;
   Session? _session;
+  Session? _accountCredential;
+
+  Future<void> adoptCanonical(Session session) async {
+    if (_session != null) return;
+    await _run((epoch) async {
+      if (session.workspaceId != null) throw Problem.contract;
+      final account = await _api.account(session);
+      _guard(epoch);
+      await persistCanonical?.call(session);
+      _guard(epoch);
+      _accountCredential = session;
+      _session = session;
+      _account = account;
+      await _list(epoch);
+    });
+  }
+
+  Future<void> waitUntilIdle() {
+    if (!_busy || _disposed) return Future<void>.value();
+    final ready = Completer<void>();
+    void settled() {
+      if (_busy || ready.isCompleted) return;
+      removeListener(settled);
+      ready.complete();
+    }
+
+    addListener(settled);
+    return ready.future;
+  }
+
+  Future<T?> workspaceRequest<T>(Future<T> Function(Session) action) async {
+    final scope = _scope;
+    if (scope == null || _current?.kind != WorkspaceKind.individual) {
+      return null;
+    }
+    T? value;
+    await _run((epoch) async {
+      final result = await _authorized(epoch, action, replayRead: false);
+      _guard(epoch);
+      if (_scope == scope) value = result;
+    });
+    return value;
+  }
+
+  Future<T?> canonicalRequest<T>(Future<T> Function(Session) action) async {
+    T? value;
+    await _run((epoch) async {
+      final account = _accountCredential;
+      if (account == null) throw Problem.expired;
+      final active =
+          account.expiresAt.isAfter(_clock().add(const Duration(seconds: 15)))
+          ? account
+          : await _refreshCanonical(account, epoch);
+      final result = await action(active);
+      _guard(epoch);
+      value = result;
+    });
+    return value;
+  }
+
+  Future<Session> _refreshCanonical(Session previous, int epoch) async {
+    final next = await _api.refresh(previous);
+    _guard(epoch);
+    await persistCanonical?.call(next);
+    _guard(epoch);
+    _accountCredential = next;
+    if (_session?.workspaceId == null) _session = next;
+    return next;
+  }
+
   WorkspaceScope? _scope;
   Workspace? _current;
   Challenge? _challenge;
@@ -383,6 +459,7 @@ class SessionController extends ChangeNotifier {
 
   void _clearWorkspace() {
     _scope?._close();
+    if (_accountCredential != null) _session = _accountCredential;
     _scope = null;
     _account = null;
     _current = null;
@@ -394,6 +471,7 @@ class SessionController extends ChangeNotifier {
     _busy = false;
     _clearWorkspace();
     _session = null;
+    _accountCredential = null;
     _primary = null;
     _bound.clear();
     _clearAttach();
@@ -572,7 +650,21 @@ class SessionController extends ChangeNotifier {
   Future<Session> _rotate(Session old, int epoch) async {
     late Session next;
     try {
-      next = await _api.refresh(old);
+      if (_accountCredential case final account?) {
+        final renewed = await _refreshCanonical(account, epoch);
+        if (old.workspaceId case final id?) {
+          final selected = await _api.switchTo(renewed, id);
+          _guard(epoch);
+          if (selected.workspace.membershipVersion != old.membershipVersion) {
+            throw Problem.revoked;
+          }
+          next = selected.session;
+        } else {
+          next = renewed;
+        }
+      } else {
+        next = await _api.refresh(old);
+      }
     } on Problem catch (e) {
       // A lost rotation response can leave the old refresh token spent.
       if (e == Problem.revoked) rethrow;
@@ -917,7 +1009,7 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    final previous = _session;
+    final previous = _accountCredential ?? _session;
     _reset(null);
     final epoch = _epoch;
     _emit();

@@ -1,0 +1,127 @@
+// Isolated HTTP fixtures for browser tests. Default Ownesto never starts this server.
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+
+const root = "/api/v1/property-operations";
+const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
+const account = uuid(1);
+const home = uuid(2);
+const companyA = uuid(3);
+const companyB = uuid(4);
+const sessionId = uuid(5);
+const challengeId = uuid(6);
+const propertyA = uuid(7);
+const propertyB = uuid(8);
+
+const workspaces = [
+  { id: home, name: "Personal", kind: "INDIVIDUAL", role: "OWNER", membership_version: 1 },
+  { id: companyA, name: "Iroko Estates", kind: "BUSINESS", role: "REPRESENTATIVE", membership_version: 1 },
+  { id: companyB, name: "Lagoon Homes", kind: "BUSINESS", role: "STAFF", membership_version: 1 },
+];
+
+const tokens = {
+  account_id: account, session_id: sessionId, token_type: "Bearer",
+  access_token: "fixture-account-token", refresh_token: "fixture-refresh-token",
+  access_token_expires_at: "2035-01-01T00:00:00Z", refresh_token_expires_at: "2035-01-31T00:00:00Z",
+};
+
+const draft = { id: uuid(20), title: "Test apartment", status: "DRAFT", category: "RESIDENTIAL", property_type: "APARTMENT", version: 1, timezone: "Africa/Lagos" };
+
+createServer(async (req, res) => {
+  function output(status, data) {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    if (status === 204) res.end();
+    else res.end(JSON.stringify(status < 400 ? { data } : { error: { code: data } }));
+  }
+  try {
+    const url = new URL(req.url, "http://127.0.0.1");
+    const path = url.pathname;
+    if (path === "/ready") return output(200, {});
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const input = body ? JSON.parse(body) : {};
+    assert.equal(Object.keys(input).some((key) => /password/i.test(key)), false);
+    const auth = req.headers.authorization;
+    if (path === root + "/auth/login" || path === root + "/auth/register") {
+      assert.ok(input.email || input.phone);
+      return output(202, { challenge_id: challengeId, channel: "EMAIL", destination_hint: "a***@example.test", expires_at: "2035-01-01T00:00:00Z" });
+    }
+    if (path === root + "/auth/otp/verify") {
+      assert.equal(input.challenge_id, challengeId);
+      if (input.code !== "123456") return output(422, "INVALID_CODE");
+      return output(200, { status: "AUTHENTICATED", tokens });
+    }
+    if (!auth) return output(401, "SIGN_IN_REQUIRED");
+    if (path === root + "/account") return output(200, { id: account, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
+    if (path === root + "/workspaces/origins") return output(200, {
+      items: workspaces.map((item, index) => ({
+        origin: index === 0 ? "OWNER" : "BUSINESS", ...(index ? { organisation_id: uuid(100 + index) } : {}),
+        workspace_id: item.id, name: item.name, role: item.role, verified: true,
+      })),
+    });
+    const selection = /\/workspaces\/([^/]+)\/switch$/.exec(path)?.[1];
+    if (selection) {
+      assert.equal(auth, "Bearer fixture-account-token");
+      const workspace = workspaces.find((item) => item.id === selection);
+      return workspace ? output(200, { workspace, access_token: `scope-${selection}` }) : output(404, "NOT_FOUND");
+    }
+    const selected = /\/workspaces\/([^/]+)\/properties$/.exec(path)?.[1];
+    if (selected) {
+      assert.equal(auth, `Bearer scope-${selected}`);
+      return output(200, { items: [{ id: selected === companyA ? propertyA : propertyB, state: "DRAFT", version: 1 }] });
+    }
+    if (path === root + "/auth/origin-access") {
+      assert.equal(auth, "Bearer fixture-account-token");
+      assert.equal(input.origin, "OWNER");
+      return output(200, { access_token: "fixture-owner-token" });
+    }
+    if (path === "/api/v1/owner/dashboard") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      return output(200, {
+        properties: 1, active_tenancies: 0, listings_by_status: {},
+        action_items: { overdue_rent: 0 }, portfolio: { properties_by_status: { DRAFT: 1 }, identity_verification: "VERIFIED" },
+        rent_collected_30d: {}, arrears: {}, deposits_held: {}, obligations_due_next_30d: {},
+        money_basis: "Payment and obligation projections.", upcoming: [],
+      });
+    }
+    if (path === "/api/v1/owner/properties") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      if (req.method === "POST") {
+        assert.match(req.headers["idempotency-key"], /^[a-f0-9-]+$/);
+        assert.equal(input.address.country_code, "NG");
+        return output(201, draft);
+      }
+      assert.ok([null, "DRAFT"].includes(url.searchParams.get("status")));
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: [draft], page: { has_more: false, next_cursor: null } }));
+    }
+    if (path === "/api/v1/owner/properties/" + draft.id) return output(200, draft);
+    if (path === "/api/v1/owner/listings") {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      if (req.method === "POST") {
+        assert.match(req.headers["idempotency-key"], /^[a-f0-9-]+$/);
+        assert.equal(input.property_id, draft.id);
+        return output(201, {
+          id: uuid(30), property_id: draft.id, status: "DRAFT", title: input.title,
+          transaction_type: input.transaction_type, version: 1, allowed_next_statuses: ["PUBLISHED", "ARCHIVED"],
+        });
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: [], page: { has_more: false, next_cursor: null } }));
+    }
+    const listingPath = "/api/v1/owner/listings/" + uuid(30);
+    if (path === listingPath) return output(200, {
+      id: uuid(30), property_id: draft.id, status: "DRAFT", title: "Test listing",
+      transaction_type: "RENT_LONG_TERM", version: 1, allowed_next_statuses: ["PUBLISHED", "ARCHIVED"],
+    });
+    if (path === listingPath + "/pricing") return output(200, { listing_id: uuid(30), version: 0, active: null });
+    if (path === listingPath + "/preview") return output(200, {
+      publishable: false, problems: [{ code: "MISSING_EVIDENCE", message: "Add approved ownership evidence." }],
+      snapshot: { title: "Test listing" },
+    });
+    if (path === root + "/auth/logout") return output(204);
+    return output(404, "NOT_FOUND");
+  } catch {
+    return output(500, "FIXTURE_ASSERTION_FAILED");
+  }
+}).listen(3107, "127.0.0.1");

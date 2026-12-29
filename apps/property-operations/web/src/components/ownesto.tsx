@@ -1,0 +1,204 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound } from "lucide-react";
+import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
+import type { Workspace } from "@/lib/contracts";
+import { AccountEntry } from "./account-entry";
+import { AccountSettings } from "./account-settings";
+import { Portfolio, WorkspacePicker } from "./workspace";
+import { OwnerPortfolio } from "./owner-portfolio";
+import { Dashboard } from "./dashboard";
+import { Tenancies } from "./tenancies";
+import { WorkspaceGuide } from "./workspace-guide";
+
+const logoutMarker = "ownesto:logout-pending";
+type Section = "home" | "portfolio" | "listings" | "tenancies" | "help";
+import { Brand, Button, Problem } from "./ui";
+
+type Account = { id: string; state: string };
+
+export function Ownesto() {
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 0, gcTime: 0 } },
+  }));
+  return <QueryClientProvider client={client}><Application /></QueryClientProvider>;
+}
+
+function Application() {
+  const queryClient = useQueryClient();
+  const [account, setAccount] = useState<Account>();
+  const [workspace, setWorkspace] = useState<Workspace>();
+  const [settings, setSettings] = useState(false);
+  const [section, setSection] = useState<Section>("home");
+  const [filter, setFilter] = useState<string>();
+  const [opening, setOpening] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [problem, setProblem] = useState<unknown>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function restore() {
+      let pending = false;
+      try { pending = localStorage.getItem(logoutMarker) === "1"; } catch {}
+      if (pending) {
+        await call("logout", {}, controller.signal);
+        try { localStorage.removeItem(logoutMarker); } catch {}
+        return;
+      }
+      return call<Account>("account", {}, controller.signal);
+    }
+    restore().then((value) => {
+      if (!value) return;
+      if (controller.signal.aborted) return;
+      if (value.state !== "ACTIVE") throw new ApiProblem(403, "ACCOUNT_SUSPENDED");
+      bindAccount(value.id);
+      setAccount(value);
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted && (!(error instanceof ApiProblem) || error.status !== 401)) setProblem(error);
+    }).finally(() => {
+      if (!controller.signal.aborted) setOpening(false);
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  useEffect(() => {
+    function clear() {
+      bindAccount();
+      void queryClient.cancelQueries();
+      queryClient.clear();
+      setAccount(undefined);
+      setWorkspace(undefined);
+      setSettings(false);
+      setOpening(false);
+      setNotice("Your session changed. Sign in to continue.");
+    }
+    const channel = new BroadcastChannel("ownesto:session");
+    channel.onmessage = clear;
+    window.addEventListener("ownesto:session-expired", clear);
+    return () => {
+      channel.close();
+      window.removeEventListener("ownesto:session-expired", clear);
+    };
+  }, [queryClient]);
+
+  function notifyOtherTabs() {
+    const channel = new BroadcastChannel("ownesto:session");
+    channel.postMessage("changed");
+    channel.close();
+  }
+
+  async function logout() {
+    try { localStorage.setItem(logoutMarker, "1"); } catch {}
+    const remote = call<{ confirmed: boolean }>("logout");
+    bindAccount();
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    setAccount(undefined);
+    setWorkspace(undefined);
+    setSettings(false);
+    setOpening(true);
+    setNotice("");
+    setProblem(undefined);
+    notifyOtherTabs();
+    try {
+      const result = await remote;
+      try { localStorage.removeItem(logoutMarker); } catch {}
+      setNotice(result.confirmed ? "Signed out." : "Signed out on this tab. The gateway couldn’t confirm session revocation.");
+    } catch { setNotice("Signed out on this tab. The gateway couldn’t confirm session revocation."); }
+    finally { setOpening(false); }
+  }
+
+  function signedIn() {
+    try { localStorage.removeItem(logoutMarker); } catch {}
+    setNotice("");
+    setProblem(undefined);
+    setOpening(true);
+    notifyOtherTabs();
+    setAttempt((value) => value + 1);
+  }
+
+  function switchWorkspace() {
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    setWorkspace(undefined);
+    setSettings(false);
+  }
+
+  function navigate(next: Section, filter?: string) {
+    setSection(next);
+    setFilter(filter);
+    setSettings(false);
+  }
+
+  const skip = <a className="skip-link button primary" href="#main">Skip to content</a>;
+  if (!account) return (
+    <div className="public-layout">
+      {skip}
+      <section className="public-side">
+        <header className="split">
+          <Brand />
+          <Button variant="secondary" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> {settings ? "Back" : "Settings"}</Button>
+        </header>
+        <main className="public-content stack" id="main">
+          <Problem value={problem} />
+          {notice && <p role="status">{notice}</p>}
+          {settings ? <><h1>Settings</h1><AccountSettings /></> :
+            opening ? <p role="status">Checking your session…</p> : <AccountEntry onAuthenticated={signedIn} />}
+        </main>
+        <footer className="public-footer">Property Operations by CosmicForge</footer>
+      </section>
+      <aside className="hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/Templates/Architecture-concept.png" alt="" />
+        <div className="hero-copy">
+          <p className="hero-title">From land to keys.</p>
+          <p>Follow your properties, projects and company work from one account.</p>
+        </div>
+      </aside>
+    </div>
+  );
+  return (
+    <div className="workspace-layout">
+      {skip}
+      <header className="workspace-bar split">
+        <Brand />
+        <nav className="cluster" aria-label="Account">
+          {workspace && <Button data-guide="workspace-switch" variant="secondary" onClick={switchWorkspace}><ArrowLeftRight size={17} aria-hidden /> Switch workspace</Button>}
+          <Button variant="ghost" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> {settings ? "Back" : "Settings"}</Button>
+          <Button variant="ghost" onClick={logout}><LogOut size={17} aria-hidden /> Sign out</Button>
+        </nav>
+      </header>
+      <div className={workspace ? "workspace-grid" : ""}>
+        {workspace && <nav className="workspace-nav" aria-label="Workspace">
+          <p className="caption muted">{workspace.kind === "INDIVIDUAL" ? "Personal workspace" : "Company workspace"}</p>
+          <strong>{workspace.name}</strong>
+          <Button aria-current={!settings && section === "home" ? "page" : undefined} variant="ghost" onClick={() => navigate("home")}><LayoutDashboard size={18} aria-hidden /> Overview</Button>
+          <Button data-guide="portfolio" aria-current={!settings && section === "portfolio" ? "page" : undefined} variant="ghost" onClick={() => navigate("portfolio")}><Building2 size={18} aria-hidden /> Portfolio</Button>
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "listings" ? "page" : undefined} variant="ghost" onClick={() => navigate("listings")}><ClipboardList size={18} aria-hidden /> Listings</Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
+          <Button aria-current={!settings && section === "help" ? "page" : undefined} variant="ghost" onClick={() => navigate("help")}><CircleHelp size={18} aria-hidden /> Help</Button>
+        </nav>}
+        <main className="workspace-content stack" id="main">
+          <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
+            home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", help: "Help",
+          }[section]}</h1>
+          {workspace && !settings && <WorkspaceGuide
+            key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
+            personal={workspace.kind === "INDIVIDUAL"} page={section} go={navigate}
+          />}
+          {settings ? <AccountSettings key={account.id} accountId={account.id} /> : !workspace ?
+            <WorkspacePicker key={account.id} accountId={account.id} verify={() => setSettings(true)} select={(value) => { navigate("home"); setWorkspace(value); }} />
+            : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />
+            : section === "portfolio" && workspace.kind === "BUSINESS" ?
+              <Portfolio key={`${account.id}:${workspace.id}`} workspace={workspace} accountId={account.id} />
+            : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
+            : section !== "help" && <OwnerPortfolio key={`${account.id}:${workspace.id}:${section}:${filter}`}
+                workspace={workspace} accountId={account.id} initialStatus={filter} listings={section === "listings"} />}
+        </main>
+      </div>
+    </div>
+  );
+}

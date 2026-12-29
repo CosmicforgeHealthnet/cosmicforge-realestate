@@ -1,0 +1,582 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'canonical_models.dart';
+import 'gateway.dart';
+import 'models.dart';
+import 'ownesto_theme.dart';
+import 'owner_portfolio.dart';
+import 'passwordless_entry.dart';
+import 'session_controller.dart';
+import 'workspaces.dart';
+
+class OwnestoApp extends StatefulWidget {
+  const OwnestoApp({
+    super.key,
+    required this.gateway,
+    required this.preferences,
+    this.secureStorage = const FlutterSecureStorage(),
+  });
+
+  final Gateway gateway;
+  final SharedPreferences preferences;
+  final FlutterSecureStorage secureStorage;
+
+  @override
+  State<OwnestoApp> createState() => _OwnestoAppState();
+}
+
+class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
+  static const _refreshKey = 'ownesto.canonical.refresh';
+  static const _appearanceKey = 'ownesto.appearance';
+  static const _motionKey = 'ownesto.reducedMotion';
+  static const _signedOutKey = 'ownesto.signedOut';
+
+  late final SessionController _session;
+  late ThemeMode _appearance;
+  late bool _reducedMotion;
+  bool _covered = false, _restoring = true, _settings = false;
+  bool _hadSession = false, _signingOut = false;
+  String? _notice;
+  Future<void> _storageQueue = Future<void>.value();
+
+  @override
+  void initState() {
+    super.initState();
+    _appearance =
+        ThemeMode.values
+            .where(
+              (value) =>
+                  value.name == widget.preferences.getString(_appearanceKey),
+            )
+            .firstOrNull ??
+        ThemeMode.system;
+    _reducedMotion = widget.preferences.getBool(_motionKey) ?? false;
+    _session = SessionController(
+      widget.gateway,
+      persistCanonical: _saveSession,
+    );
+    _session.addListener(_sessionChanged);
+    WidgetsBinding.instance.addObserver(this);
+    final route = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+    if (route != '/') unawaited(_session.handleLink(route));
+    unawaited(_restore());
+  }
+
+  Future<void> _saveSession(Session? value) {
+    final work = _storageQueue.then((_) async {
+      if (kIsWeb) return;
+      if (value == null) {
+        await widget.secureStorage.delete(key: _refreshKey);
+      } else {
+        await widget.secureStorage.write(
+          key: _refreshKey,
+          value: value.refreshToken,
+        );
+      }
+    });
+    _storageQueue = work.catchError((Object _) {});
+    return work;
+  }
+
+  void _sessionChanged() {
+    if (_hadSession && !_session.signedIn) {
+      _hadSession = false;
+      _settings = false;
+      unawaited(
+        _saveSession(null).catchError((Object _) {
+          if (mounted) {
+            setState(() => _notice = 'Secure storage could not be cleared.');
+          }
+        }),
+      );
+    } else if (_session.signedIn) {
+      _hadSession = true;
+    }
+  }
+
+  Future<void> _restore() async {
+    try {
+      if (kIsWeb || widget.preferences.getBool(_signedOutKey) == true) return;
+      final refresh = await widget.secureStorage.read(key: _refreshKey);
+      if (refresh == null || !mounted) return;
+      await _session.adoptCanonical(
+        await widget.gateway.restoreCanonical(refresh),
+      );
+    } on Problem catch (error) {
+      if (error == Problem.expired || error == Problem.revoked) {
+        await _saveSession(null);
+      }
+      if (mounted) setState(() => _notice = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _notice =
+              'Could not restore secure sign-in. You can sign in again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  Future<void> _authenticate(Map<String, dynamic> tokens) async {
+    final session = widget.gateway.readCanonicalSession(tokens);
+    await _session.adoptCanonical(session);
+    if (_session.signedIn) {
+      await widget.preferences.remove(_signedOutKey);
+    }
+    if (mounted) setState(() => _notice = null);
+  }
+
+  Future<void> _logout() async {
+    if (_signingOut) return;
+    setState(() {
+      _signingOut = true;
+      _settings = false;
+      _notice = null;
+    });
+    try {
+      await widget.preferences.setBool(_signedOutKey, true);
+      await _session.logout();
+      await _saveSession(null);
+    } catch (_) {
+      _session.revoke();
+      if (mounted) {
+        setState(() => _notice = 'Secure storage could not be cleared.');
+      }
+    } finally {
+      if (mounted) setState(() => _signingOut = false);
+    }
+  }
+
+  Future<void> _appearanceChanged(ThemeMode mode) async {
+    setState(() => _appearance = mode);
+    try {
+      if (!await widget.preferences.setString(_appearanceKey, mode.name)) {
+        throw StateError('save');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _notice = 'Appearance was changed for this session.');
+      }
+    }
+  }
+
+  Future<void> _motionChanged(bool enabled) async {
+    setState(() => _reducedMotion = enabled);
+    try {
+      if (!await widget.preferences.setBool(_motionKey, enabled)) {
+        throw StateError('save');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _notice = 'Motion preference was changed for this session.',
+        );
+      }
+    }
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation info) {
+    if (info.uri.scheme != 'cosmicforge-po') return Future.value(false);
+    return _session.handleLink(info.uri.toString());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      if (!_covered) {
+        _session.suspend();
+        setState(() {
+          _covered = true;
+          _settings = false;
+        });
+      }
+    } else if (state == AppLifecycleState.resumed && _covered) {
+      setState(() => _covered = false);
+      if (_session.signedIn) unawaited(_session.chooseWorkspace());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _session.removeListener(_sessionChanged);
+    _session.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Ownesto',
+    debugShowCheckedModeBanner: false,
+    theme: ownestoTheme(Brightness.light),
+    darkTheme: ownestoTheme(Brightness.dark),
+    themeMode: _appearance,
+    initialRoute: '/',
+    builder: (context, child) {
+      final media = MediaQuery.of(context);
+      return MediaQuery(
+        data: media.copyWith(
+          disableAnimations: media.disableAnimations || _reducedMotion,
+        ),
+        child: child!,
+      );
+    },
+    home: ListenableBuilder(
+      listenable: _session,
+      builder: (context, _) {
+        if (_covered || _signingOut) return const Scaffold();
+        final current = _session.current;
+        final inner =
+            _settings || (current != null && _session.area != Area.dashboard);
+        return PopScope(
+          canPop: !inner,
+          onPopInvokedWithResult: (popped, _) {
+            if (popped || !inner) return;
+            if (_settings) {
+              setState(() => _settings = false);
+            } else {
+              unawaited(_session.open(Area.dashboard));
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              leading: inner
+                  ? BackButton(
+                      onPressed: () {
+                        if (_settings) {
+                          setState(() => _settings = false);
+                        } else {
+                          unawaited(_session.open(Area.dashboard));
+                        }
+                      },
+                    )
+                  : null,
+              title: const OwnestoLogo(),
+              actions: [
+                if (current != null)
+                  IconButton(
+                    onPressed: _session.busy
+                        ? null
+                        : () {
+                            setState(() => _settings = false);
+                            unawaited(_session.chooseWorkspace());
+                          },
+                    icon: const Icon(Icons.swap_horiz),
+                    tooltip: 'Switch workspace',
+                  ),
+                if (!_settings)
+                  IconButton(
+                    onPressed: () => setState(() => _settings = true),
+                    icon: const Icon(Icons.settings_outlined),
+                    tooltip: 'Settings',
+                  ),
+                if (_session.signedIn)
+                  IconButton(
+                    onPressed: _logout,
+                    icon: const Icon(Icons.logout),
+                    tooltip: 'Sign out',
+                  ),
+              ],
+            ),
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    children: [
+                      if (_restoring || _session.busy)
+                        const LinearProgressIndicator(),
+                      if ((_notice ?? _session.problem?.message)
+                          case final message?)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(message),
+                          ),
+                        ),
+                      Expanded(
+                        child: _restoring
+                            ? const Center(
+                                child: Text('Checking your session…'),
+                              )
+                            : _settings
+                            ? _deviceSettings(context)
+                            : !_session.signedIn
+                            ? PasswordlessEntry(
+                                request: widget.gateway.canonicalAuth,
+                                onAuthenticated: _authenticate,
+                              )
+                            : current?.kind == WorkspaceKind.individual &&
+                                  _session.area == Area.properties
+                            ? OwnerPortfolio(
+                                key: ValueKey(_session.scope),
+                                session: _session,
+                                gateway: widget.gateway,
+                              )
+                            : current != null
+                            ? WorkspacePanel(
+                                key: ValueKey(_session.scope),
+                                session: _session,
+                                theme: _appearance,
+                                onTheme: _appearanceChanged,
+                              )
+                            : _CanonicalWorkspaces(
+                                controller: _session,
+                                gateway: widget.gateway,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _deviceSettings(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 24),
+      DropdownButtonFormField<ThemeMode>(
+        initialValue: _appearance,
+        decoration: const InputDecoration(labelText: 'Appearance'),
+        items: const [
+          DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
+          DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
+          DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+        ],
+        onChanged: (mode) {
+          if (mode != null) unawaited(_appearanceChanged(mode));
+        },
+      ),
+      const SizedBox(height: 12),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Reduce motion'),
+        value: _reducedMotion,
+        onChanged: _motionChanged,
+      ),
+      const SizedBox(height: 12),
+      const Text('English (Nigeria) · Metric units'),
+    ],
+  );
+}
+
+class _CanonicalWorkspaces extends StatefulWidget {
+  const _CanonicalWorkspaces({required this.controller, required this.gateway});
+  final SessionController controller;
+  final Gateway gateway;
+
+  @override
+  State<_CanonicalWorkspaces> createState() => _CanonicalWorkspacesState();
+}
+
+class _CanonicalWorkspacesState extends State<_CanonicalWorkspaces> {
+  late Future<List<WorkspaceSource>?> _sources;
+  bool _working = false;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _sources = _list();
+  }
+
+  Future<List<WorkspaceSource>?> _list() async {
+    // Defer controller notifications until after the initial widget build.
+    await Future<void>.delayed(Duration.zero);
+    if (mounted) await widget.controller.waitUntilIdle();
+    if (!mounted) return null;
+    return widget.controller.canonicalRequest(widget.gateway.workspaceSources);
+  }
+
+  Future<void> _select(WorkspaceSource source) async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      final workspaceId =
+          source.workspaceId ??
+          (await widget.controller.canonicalRequest(
+            (session) => widget.gateway.adoptOrigin(session, source),
+          ))?.id;
+      if (workspaceId != null && mounted) {
+        await widget.controller.chooseWorkspace();
+        await widget.controller.select(workspaceId);
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _company({required bool invitation}) async {
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _CompanySheet(invitation: invitation),
+    );
+    if (!mounted || value == null) return;
+    setState(() => _working = true);
+    final result = await widget.controller.canonicalRequest((session) async {
+      if (invitation) {
+        await widget.gateway.acceptCanonicalInvitation(session, value);
+      } else {
+        await widget.gateway.createCanonicalCompany(session, value);
+      }
+      return true;
+    });
+    if (!mounted) return;
+    setState(() {
+      _working = false;
+      if (result == true) {
+        _notice = invitation
+            ? 'Invitation accepted.'
+            : 'Company created. Check its verification status below.';
+        _sources = _list();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _sources,
+    builder: (context, snapshot) {
+      final disabled = _working || widget.controller.busy;
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            'Your workspaces',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Choose the personal or company workspace you want to open.',
+          ),
+          const SizedBox(height: 16),
+          if (_notice case final notice?)
+            Semantics(liveRegion: true, child: Text(notice)),
+          if (snapshot.connectionState == ConnectionState.waiting)
+            const Text('Checking your workspaces…'),
+          if (snapshot.data?.isEmpty == true)
+            const Text('No workspaces are available for this account yet.'),
+          for (final source in snapshot.data ?? const <WorkspaceSource>[])
+            Card(
+              child: ListTile(
+                enabled: !disabled && source.verified,
+                onTap: () => _select(source),
+                leading: Icon(
+                  source.origin == Origin.owner
+                      ? Icons.home_outlined
+                      : Icons.business_outlined,
+                ),
+                title: Text(source.name),
+                subtitle: Text(
+                  source.verified
+                      ? source.role.toLowerCase()
+                      : 'Verification required',
+                ),
+                trailing: source.verified
+                    ? const Icon(Icons.chevron_right)
+                    : null,
+              ),
+            ),
+          if (widget.controller.problem != null)
+            TextButton(
+              onPressed: disabled
+                  ? null
+                  : () => setState(() => _sources = _list()),
+              child: const Text('Reload workspaces'),
+            ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: disabled ? null : () => _company(invitation: false),
+            label: const Text('Create a company'),
+            icon: const Icon(Icons.add_business_outlined),
+          ),
+          OutlinedButton.icon(
+            onPressed: disabled ? null : () => _company(invitation: true),
+            label: const Text('Accept an invitation'),
+            icon: const Icon(Icons.mail_outline),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _CompanySheet extends StatefulWidget {
+  const _CompanySheet({required this.invitation});
+  final bool invitation;
+
+  @override
+  State<_CompanySheet> createState() => _CompanySheetState();
+}
+
+class _CompanySheetState extends State<_CompanySheet> {
+  final _form = GlobalKey<FormState>();
+  final _value = TextEditingController();
+
+  @override
+  void dispose() {
+    _value.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      24,
+      24,
+      24,
+      24 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Form(
+      key: _form,
+      child: Wrap(
+        runSpacing: 16,
+        children: [
+          Text(
+            widget.invitation ? 'Accept an invitation' : 'Create a company',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          TextFormField(
+            controller: _value,
+            decoration: InputDecoration(
+              labelText: widget.invitation ? 'Invitation code' : 'Company name',
+            ),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Enter the requested information.'
+                : null,
+            maxLength: widget.invitation ? 2048 : 160,
+          ),
+          FilledButton(
+            onPressed: () {
+              if (_form.currentState!.validate()) {
+                Navigator.of(context).pop(_value.text.trim());
+              }
+            },
+            child: Text(
+              widget.invitation ? 'Accept invitation' : 'Create company',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

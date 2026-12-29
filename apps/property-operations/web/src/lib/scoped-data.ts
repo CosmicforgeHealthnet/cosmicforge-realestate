@@ -1,0 +1,124 @@
+import { z } from "zod";
+import { id, workspace } from "./contracts";
+import { basePrice, listingCopy, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
+import { tenancyActions, tenancyData } from "./tenancy-data";
+import { checked, gateway, GatewayError, prefix } from "./gateway";
+import {
+  businessDashboard, listing, listingStatus, personalDashboard, personalProperty, propertyDetail, propertyDraft, propertyStatus,
+} from "./portfolio-contracts";
+
+const scoped = z.object({ workspace, access_token: z.string().min(1) });
+const businessProperty = z.object({ id, name: z.string(), kind: z.literal("PROPERTY") });
+const loginProof = z.object({ access_token: z.string().min(1), organisation_id: id.optional() });
+const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
+const cursor = z.string().max(512).optional();
+export const portfolioActions = new Set([
+  ...tenancyActions,
+  "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
+  "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
+  "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
+]);
+type CallAccount = (path: string, method: string, data?: unknown) => Promise<unknown>;
+
+export async function scopedData(action: string, payload: unknown, accountCall: CallAccount) {
+  const request = z.object({ workspaceId: id }).parse(payload);
+  const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
+  if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if (action === "business-dashboard") {
+    if (scope.workspace.kind !== "BUSINESS") throw new GatewayError(403, "PERMISSION_DENIED");
+    const filters = z.strictObject({
+      workspaceId: id, propertyId: id, from: z.iso.date(), to: z.iso.date(),
+    }).refine((value) => value.from <= value.to).parse(payload);
+    const mapped = checked(businessProperty, await gateway(
+      prefix + `/business/properties/${filters.propertyId}`, "GET", undefined, scope.access_token,
+    ));
+    const sources = checked(z.object({
+      items: z.array(z.object({
+        origin: z.enum(["OWNER", "BUSINESS"]),
+        organisation_id: id.optional(), workspace_id: id.optional(), verified: z.boolean(),
+      })),
+    }), await accountCall(prefix + "/workspaces/origins", "GET"));
+    const company = sources.items.find((item) =>
+      item.origin === "BUSINESS" && item.workspace_id === scope.workspace.id && item.verified);
+    if (!company) throw new GatewayError(403, "PERMISSION_DENIED");
+    const source = checked(companySource, company);
+    const grant = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", {
+      origin: "BUSINESS", organisation_id: source.organisation_id,
+    }));
+    if (grant.organisation_id !== source.organisation_id) throw new GatewayError(403, "PERMISSION_DENIED");
+    const query = new URLSearchParams({ property_id: mapped.id, date_from: filters.from, date_to: filters.to });
+    const data = checked(businessDashboard, await gateway(
+      `/api/v1/business/dashboards?${query}`, "GET", undefined, grant.access_token,
+    ));
+    if (data.property_id !== mapped.id) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    return { ...data, property_id: filters.propertyId, property_name: mapped.name };
+  }
+
+  if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
+  const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
+  const owner = "/api/v1/owner";
+  if (tenancyActions.has(action)) return tenancyData(action, payload, access_token);
+  if (action === "owner-dashboard") {
+    return checked(personalDashboard, await gateway(owner + "/dashboard", "GET", undefined, access_token));
+  }
+  if (action === "owner-create-property") {
+    const input = z.strictObject({ workspaceId: id, intent: id, property: propertyDraft }).parse(payload);
+    return checked(propertyDetail, await gateway(owner + "/properties", "POST", input.property, access_token, {
+      idempotencyKey: input.intent,
+    }));
+  }
+  if (action === "owner-property") {
+    const input = z.strictObject({ workspaceId: id, propertyId: id }).parse(payload);
+    const record = checked(propertyDetail, await gateway(owner + `/properties/${input.propertyId}`, "GET", undefined, access_token));
+    if (record.id !== input.propertyId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    return record;
+  }
+  if (action === "owner-create-listing") {
+    const input = z.strictObject({ workspaceId: id, intent: id, draft: listingDraft }).parse(payload);
+    return checked(listingDetail, await gateway(owner + "/listings", "POST", input.draft, access_token, {
+      idempotencyKey: input.intent,
+    }));
+  }
+  if (action === "owner-listing" || action === "owner-edit-listing" || action.startsWith("listing-")) {
+    const input = z.object({ listingId: id }).parse(payload);
+    const path = owner + `/listings/${input.listingId}`;
+    if (action === "listing-pricing") {
+      return checked(pricingSchedule, await gateway(path + "/pricing", "GET", undefined, access_token));
+    }
+    if (action === "listing-set-price") {
+      const price = z.object({ version: z.number().int().nonnegative(), price: basePrice }).parse(payload);
+      return checked(pricingSchedule, await gateway(path + "/pricing", "PUT", price.price, access_token, { version: price.version }));
+    }
+    if (action === "listing-preview") {
+      return checked(listingPreview, await gateway(path + "/preview", "POST", {}, access_token));
+    }
+    if (action === "listing-transition") {
+      const change = z.object({ intent: id, transition: z.enum(["publish", "pause", "withdraw", "archive"]) }).parse(payload);
+      return checked(listingDetail, await gateway(path + "/" + change.transition, "POST", {}, access_token, { idempotencyKey: change.intent }));
+    }
+    if (action === "owner-edit-listing") {
+      const edit = z.object({ version: z.number().int().positive(), draft: listingCopy }).parse(payload);
+      return checked(listingDetail, await gateway(path, "PATCH", edit.draft, access_token, { version: edit.version }));
+    }
+    return checked(listingDetail, await gateway(path, "GET", undefined, access_token));
+  }
+  if (action === "owner-properties" || action === "owner-listings") {
+    const properties = action === "owner-properties";
+    const input = z.strictObject({
+      workspaceId: id, status: z.string().optional(), cursor,
+    }).parse(payload);
+    const query = new URLSearchParams({ limit: "20" });
+    if (input.status) query.set("status", (properties ? propertyStatus : listingStatus).parse(input.status));
+    if (input.cursor) query.set("cursor", input.cursor);
+    const path = owner + (properties ? "/properties" : "/listings") + `?${query}`;
+    const envelope = await gateway(path, "GET", undefined, access_token, { paginated: true });
+    const result = checked(z.object({
+      data: z.array(z.unknown()), page: z.object({ next_cursor: z.string().nullable(), has_more: z.boolean() }),
+    }), envelope);
+    return {
+      items: properties ? checked(z.array(personalProperty), result.data) : checked(z.array(listing), result.data),
+      next_cursor: result.page.has_more ? result.page.next_cursor : null,
+    };
+  }
+  throw new GatewayError(404, "NOT_FOUND");
+}

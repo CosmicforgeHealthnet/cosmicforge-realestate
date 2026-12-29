@@ -119,6 +119,11 @@ abstract interface class BusinessInventoryApi {
   });
 }
 
+class OwnerRecord {
+  const OwnerRecord(this.id, this.title, this.status, this.type, this.category);
+  final String id, title, status, type, category;
+}
+
 /// Bearers live in memory only. Do not retain response or request dumps.
 class Session {
   const Session({

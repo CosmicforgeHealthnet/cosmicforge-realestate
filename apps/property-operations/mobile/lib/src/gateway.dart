@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'canonical_models.dart';
 import 'models.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -98,6 +99,8 @@ class Gateway
     String? key,
     String? after,
     int? offset,
+    Map<String, Object?>? filters,
+    bool paginated = false,
     String? canonicalProperty,
     bool requireCanonicalHeader = false,
     int? requiredStatus,
@@ -109,7 +112,7 @@ class Gateway
       final response = await client.request<dynamic>(
         path,
         data: body,
-        queryParameters: {'after': ?after, 'offset': ?offset},
+        queryParameters: {'after': ?after, 'offset': ?offset, ...?filters},
         options: Options(
           method: method,
           headers: {
@@ -149,6 +152,8 @@ class Gateway
       if (requiredStatus != null && status != requiredStatus) {
         throw Problem.contract;
       }
+      if (status == 204) return {};
+      if (paginated) return _object(response.data);
       final data = _object(_object(response.data)['data']);
       if (canonicalProperty != null) {
         final values = response.headers['x-canonical-property-id'];
@@ -460,6 +465,138 @@ class Gateway
       authError: Problem.linking,
     );
     return _session(result);
+  }
+
+  Future<Map<String, dynamic>> canonicalAuth(
+    AccountAction action,
+    Map<String, Object?> data,
+  ) => _request(
+    '$_po/auth/${action.path}',
+    body: data,
+    authError: Problem.challenge,
+  );
+
+  String newIntent() => _idempotencyKey();
+
+  Future<String> _ownerBearer(Session scope) async {
+    if (scope.workspaceId == null) throw Problem.denied;
+    final grant = await _request(
+      '$_po/auth/origin-access',
+      bearer: scope.accessToken,
+      body: {'origin': 'OWNER'},
+    );
+    return _text(grant, 'access_token');
+  }
+
+  OwnerRecord _ownerRecord(_Json data) => OwnerRecord(
+    _id(data, 'id'),
+    _text(data, 'title'),
+    _text(data, 'status'),
+    _text(data, 'property_type'),
+    _text(data, 'category'),
+  );
+
+  Future<({List<OwnerRecord> items, String? cursor})> ownerProperties(
+    Session scope, {
+    String? cursor,
+  }) async {
+    final result = await _request(
+      '/api/v1/owner/properties',
+      method: 'GET',
+      bearer: await _ownerBearer(scope),
+      filters: {'cursor': ?cursor, 'limit': 20},
+      paginated: true,
+    );
+    final page = _object(result['page']);
+    final items = result['data'];
+    final next = page['next_cursor'];
+    if (items is! List ||
+        items.length > 20 ||
+        (next != null && next is! String)) {
+      throw Problem.contract;
+    }
+    return (
+      items: items.map((item) => _ownerRecord(_object(item))).toList(),
+      cursor: page['has_more'] == true ? next as String? : null,
+    );
+  }
+
+  Future<OwnerRecord> createOwnerProperty(
+    Session scope,
+    Map<String, Object?> draft,
+    String intent,
+  ) async => _ownerRecord(
+    await _request(
+      '/api/v1/owner/properties',
+      bearer: await _ownerBearer(scope),
+      body: draft,
+      key: intent,
+    ),
+  );
+
+  Session readCanonicalSession(Map<String, dynamic> result) => _session(result);
+
+  Future<Session> restoreCanonical(String refreshToken) async => _session(
+    await _request('$_po/auth/refresh', body: {'refresh_token': refreshToken}),
+  );
+
+  Future<List<WorkspaceSource>> workspaceSources(Session session) async {
+    final response = await _request(
+      '$_po/workspaces/origins',
+      method: 'GET',
+      bearer: session.accessToken,
+    );
+    final items = response['items'];
+    if (items is! List) throw Problem.contract;
+    return items.map((item) {
+      final row = _object(item);
+      final source = Origin.values
+          .where((value) => value.code == row['origin'])
+          .firstOrNull;
+      final verified = row['verified'];
+      if (source == null || verified is! bool) throw Problem.contract;
+      return WorkspaceSource(
+        origin: source,
+        name: _text(row, 'name'),
+        role: _text(row, 'role'),
+        verified: verified,
+        organisationId: row['organisation_id'] == null
+            ? null
+            : _id(row, 'organisation_id'),
+        workspaceId: row['workspace_id'] == null
+            ? null
+            : _id(row, 'workspace_id'),
+      );
+    }).toList();
+  }
+
+  Future<Workspace> adoptOrigin(Session session, WorkspaceSource source) async {
+    final result = await _request(
+      '$_po/workspaces/import-origin',
+      bearer: session.accessToken,
+      body: {
+        'origin': source.origin.code,
+        'organisation_id': ?source.organisationId,
+      },
+    );
+    return _workspace(result);
+  }
+
+  Future<void> acceptCanonicalInvitation(Session session, String token) async {
+    await _request(
+      '$_po/auth/invitations/accept',
+      bearer: session.accessToken,
+      body: {'invitation_token': token},
+    );
+  }
+
+  Future<void> createCanonicalCompany(Session session, String name) async {
+    final result = await _request(
+      '$_po/companies',
+      bearer: session.accessToken,
+      body: {'name': name},
+    );
+    _id(result, 'organisation_id');
   }
 
   Session _session(_Json result) {

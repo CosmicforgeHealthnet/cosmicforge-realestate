@@ -1,0 +1,9 @@
+# Security and privacy
+
+Browser account tokens live in server memory, behind a same-origin route and an HttpOnly, SameSite Strict cookie. HTTPS sets Secure. Coordinated refresh runs once per in-process session. The client invalidates scoped queries on switching or sign-out. Account references prevent an old tab from reading under a replacement cookie. Browser tests exercise same-origin rejection and workspace data isolation with a loopback fixture.
+
+Flutter uses platform secure storage for the refresh credential. Access credentials remain in memory. The controller invalidates the previous property state and ignores late replies. Device backgrounding hides the protected surface and rechecks membership on return.
+
+Media uploads use gateway-issued short-lived signed URLs with credential-free direct transfer. Verification files are domain-restricted. The user authorises listing publication through a separate confirmation and the backend rechecks eligibility. Payment operations have no implemented financial write surface.
+
+A deployment-grade coordinated browser session store, broader runtime tests, physical device privacy checks, and independent accessibility and security reviews are open.
