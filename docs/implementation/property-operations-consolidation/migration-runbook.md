@@ -1,5 +1,7 @@
 # Property Operations migration runbook
 
+> **Passwordless change.** The current procedure, with the backup that must exist before it and the latest results, is in [Moving the two old databases to one-time codes](passwordless-cutover.md). Dated results below come from before that change.
+
 ## Rehearse locally
 
 Use a fresh disposable PostgreSQL instance. The rehearsal scripts reject existing target databases and retain both pinned source histories. The offline checks compare all origin table signatures and command outcomes. The recovery drill tests both writer fences and broker replay. [Rehearsal commands](../../../scripts/operations/property_operations/README.md)

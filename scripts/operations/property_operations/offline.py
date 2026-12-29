@@ -6,6 +6,8 @@ import shutil
 
 from catalogue import HERE, ROOT, baseline, dumps, write_catalogue
 from fixtures import canonical
+import passwordless
+import people as sign_ins
 from paid_supply import seed, verify_paid
 from restore import TARGET, backup, load, prepare, verify
 from sandbox import isolated
@@ -82,7 +84,7 @@ def audit(db, database, populated):
     expected = {"sealed": 2, "pending": 0, "public_access": 0, "legacy_public": 0,
                 "mistaken_sessions": 0, "unexpected_effects": 0, "alias_mismatches": 0, "audit_receipts": 2}
     if populated:
-        expected.update(canonical_refs=5, accounts=5, account_reviews=4, properties=2, shared_property_refs=2,
+        expected.update(canonical_refs=9, accounts=9, account_reviews=2, properties=4, shared_property_refs=2,
                         qualified_conflict_fixture=True, link_errors=0,
                         failures=2, leased_events=2, published_events=2, processed_events=2, pending_commands=2)
     if any(summary[k] != v for k, v in expected.items()):
@@ -107,7 +109,8 @@ def interrupted(db, origin, entity, source, sections):
         raise ValueError("interrupted batch recorded a receipt or lost its predecessor")
 
 
-def rehearse(db, spec, args, *, before_capture=None):
+def rehearse(db, spec, args, *, before_capture=None, people=None):
+    """Import both sources, make the passwordless change and prove the result. Returns the start of the change."""
     source_dir = db.base / "input"
     populated = not args.empty and not args.snapshot
     imported = {}
@@ -118,6 +121,7 @@ def rehearse(db, spec, args, *, before_capture=None):
     if populated:
         for origin, entity in spec["origins"].items():
             fixture(db, origin, entity)
+        sign_ins.seed(db, people or sign_ins.People())
     paid = seed(db) if getattr(args, "paid_supply", False) else None
     if paid:
         verify_paid(db, spec["origins"]["OWNER"]["database"], "public", paid)
@@ -140,8 +144,16 @@ def rehearse(db, spec, args, *, before_capture=None):
         print(origin, "rows", sum(t["rows"] for t in source["tables"].values()),
               "finance groups", source["finance"]["groups"], "edges", source["inventory"]["edges"],
               "replayed batches 0", flush=True)
+    # The copy is the rollback point. It has to be the source, to the row, before anything is removed.
+    started = passwordless.snapshot(db)
+    for origin, entity in spec["origins"].items():
+        verify(db, passwordless.COPY, entity["schema"], origin, entity, imported[origin], "rollback_copy")
+    passwordless.interruption(db)
     # The unified migrator must preserve both imported Goose journals.
     print(TARGET, "canonical Goose", canonical(db, existing=True), flush=True)
+    canonical(db, existing=True)
+    kept = passwordless.compare(db, spec, started)
+    print("Passwordless change kept every imported record:", passwordless.summary(kept), flush=True)
     db.sql(TARGET, (HERE / "review.sql").read_text(encoding="utf-8"))
     receipt = (HERE / "publish_refs.sql").read_text(encoding="utf-8")
     db.sql(TARGET, receipt)
@@ -152,19 +164,24 @@ def rehearse(db, spec, args, *, before_capture=None):
     if paid:
         verify_paid(db, TARGET, "po_owner", paid)
     backup(db, TARGET, "recovery")
-    for origin, entity in spec["origins"].items():
-        verify(db, "recovery", entity["schema"], origin, entity, imported[origin], "recovery")
+    restored = passwordless.identical(db, TARGET, "recovery")
+    if passwordless.compare(db, spec, started, database="recovery", label="recovery") != kept:
+        raise ValueError("the restored records differ from the migrated ones")
+    print("Restored backup matches the migrated database,", restored, "rows", flush=True)
     if audit(db, "recovery", populated) != summary:
         raise ValueError("restored journal or reference counts differ")
     if paid:
         verify_paid(db, "recovery", "po_owner", paid)
         print("Verified paid Owner order, Provider invoice, 6 history versions, checkout receipt and",
               "one protected allocation through import, replay, canonical migration and restore.")
+    if populated:
+        passwordless.notices_change(db, spec, started, "recovery")
     if args.save:
         pin = save(source_dir, spec, imported)
         shutil.copytree(source_dir, args.save)
         print("snapshot.v1.json SHA-256", pin)
     print("verified backup, import, replay, recovery", dumps(summary))
+    return started
 
 
 def main():

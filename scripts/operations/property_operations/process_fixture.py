@@ -94,8 +94,9 @@ def binaries(db, nats):
     return paths
 
 
-def database(db, migrate):
-    db.create(TARGET)
+def database(db, migrate, imported=False):
+    if not imported:
+        db.create(TARGET)
     dsn = "postgres://{}@127.0.0.1:" + db.env["PGPORT"] + "/" + TARGET + "?sslmode=disable"
     env = {"DATABASE_URL": dsn.format("po_rehearsal"), "PGPASSWORD": db.env["PGPASSWORD"],
            "GOMAXPROCS": "1", **os_defaults()}
@@ -191,44 +192,25 @@ def streams(monitor):
 
 
 @contextlib.contextmanager
-def exercise(db, paths, *, owner_notification=None, business_admission=None, linked_verification=None):
+def exercise(db, paths, *, peers=None, carried=None):
+    """Run the real API and worker. With carried, use the imported target and the secrets that came with it.
+
+    peers(db, paths, signing) may run other local services and yields the settings that point to them.
+    """
     api, worker, broker, monitor, unused = ports(5)
     config, bootstrap, urls = configuration(db.base, broker, monitor)
     values, signing, tokens = settings(urls, f"http://127.0.0.1:{unused}")
+    values.update(carried or {})
     owner_kid = tokens[OWNER][1]["kid"]
-    env = os_defaults() | values | database(db, paths["migrate"]) | {"GOMAXPROCS": "1", "GOMEMLIMIT": "320MiB"}
+    env = (os_defaults() | values | database(db, paths["migrate"], imported=carried is not None)
+           | {"GOMAXPROCS": "1", "GOMEMLIMIT": "320MiB"})
     children = {}
     with contextlib.ExitStack() as stack:
         children["nats"] = stack.enter_context(process(db.base, paths["nats-server"], "-c", config, env=os_defaults()))
         wait_for(lambda: get(monitor, "/healthz")[0] == 200, children, "NATS JetStream")
         seed_upstreams(broker, bootstrap)
-        if owner_notification is not None:
-            # Optional real Notification capture for a disposable Owner login.
-            # The caller supplies only a port and cannot select a remote host.
-            notify_port = stack.enter_context(owner_notification(db, paths, signing[OWNER][1]))
-            if type(notify_port) is not int or not 1 <= notify_port <= 65535:
-                raise RuntimeError("expected a local Notification port")
-            env["PROPERTY_OPERATIONS_OWNER_NOTIFICATION_SERVICE_URL"] = f"http://127.0.0.1:{notify_port}"
-        if linked_verification is not None:
-            if business_admission is not None:
-                raise ValueError('Use one verification fixture only')
-            verification_port = stack.enter_context(linked_verification(
-                db, signing[BUSINESS][1], owner_public=signing[OWNER][1]))
-            if type(verification_port) is not int or not 1 <= verification_port <= 65535:
-                raise RuntimeError('expected a local Verification port')
-            for origin in ('OWNER', 'BUSINESS'):
-                env[f'PROPERTY_OPERATIONS_{origin}_VERIFICATION_SERVICE_URL'] = f'http://127.0.0.1:{verification_port}'
-        if business_admission is not None:
-            notify_port, verify_port = stack.enter_context(business_admission(db, paths, signing[BUSINESS][1]))
-            if not all(type(p) is int and 1 <= p <= 65535 for p in (notify_port, verify_port)):
-                raise RuntimeError("expected local Notification and Verification ports")
-            env.update({
-                "PROPERTY_OPERATIONS_BUSINESS_NOTIFICATION_SERVICE_URL": f"http://127.0.0.1:{notify_port}",
-                "PROPERTY_OPERATIONS_BUSINESS_VERIFICATION_SERVICE_URL": f"http://127.0.0.1:{verify_port}",
-                # A non-routable destination. The local mailbox extracts only
-                # the invitation fragment. The URL is never followed.
-                "PROPERTY_OPERATIONS_BUSINESS_BUSINESS_INVITATION_ACCEPT_URL": "https://staff.fixture.invalid/accept",
-            })
+        if peers is not None:
+            env.update(stack.enter_context(peers(db, paths, signing)))
         for name, port in (("api", api), ("worker", worker)):
             children[name] = stack.enter_context(process(db.base, paths[name],
                 env=env | {"HTTP_ADDR": f"127.0.0.1:{port}"}))
@@ -257,11 +239,10 @@ def exercise(db, paths, *, owner_notification=None, business_admission=None, lin
 
 
 @contextlib.contextmanager
-def running(pg_bin=None, port=0, nats_bin=None, *, owner_notification=None, business_admission=None, linked_verification=None):
+def running(pg_bin=None, port=0, nats_bin=None):
     """Provide private in-memory runtime keys only to trusted, same-process loopback tests."""
     with isolated(pg_bin, port) as db:
-        with exercise(db, binaries(db, nats_bin), owner_notification=owner_notification,
-                      business_admission=business_admission, linked_verification=linked_verification) as runtime:
+        with exercise(db, binaries(db, nats_bin)) as runtime:
             yield runtime
 
 

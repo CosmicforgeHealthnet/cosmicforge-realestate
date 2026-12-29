@@ -9,6 +9,8 @@ python -X utf8 scripts/operations/property_operations/offline.py rehearse --pg-b
 python -X utf8 scripts/operations/property_operations/process_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
 ```
 
+The whole move from the two old databases to one-time codes is described in [Moving the two old databases to one-time codes](../../../docs/implementation/property-operations-consolidation/passwordless-cutover.md). `sign_in_fixture.py` runs it to the end: import, change, then real sign-in with the second factors people already had.
+
 With the PostgreSQL 18 binaries already on PATH, the executable check is simply
 
 ```sh

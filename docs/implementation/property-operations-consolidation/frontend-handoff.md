@@ -4,7 +4,7 @@ For David and the design team · PO-12 · implementation review
 
 The [Flutter application](../../../apps/property-operations/mobile) provides one entry point for verified individual and business memberships. The working screens cover source sign-in and registration, secondary authentication, account linking, workspace selection, property search and details, the scoped Business inventory, verification information, the signed-in member’s role and appearance. Both origin apps keep their existing APIs. No real account data is bundled.
 
-**Start with [One sign-in for personal and company work](#one-sign-in-for-personal-and-company-work).** There are no passwords. Everything else on this page that mentions a password, a source chooser or a separate company sign-in describes the earlier app and is history.
+**Start with [One sign-in for personal and company work](#one-sign-in-for-personal-and-company-work).** There are no passwords. Everything else on this page that mentions a password, a source chooser or a separate company sign-in describes the earlier app and is history. The `*_mobile_fixture.py` runners named below were removed because they registered people with passwords; [sign_in_fixture.py](../../../scripts/operations/property_operations/sign_in_fixture.py) covers the backend journeys and `--hold` keeps a local gateway running for the app.
 
 ## Local client checks
 
@@ -33,7 +33,7 @@ The initial `disposable signed Gateway login, selection, rotation and revocation
 python -B -X utf8 scripts/operations/property_operations/mobile_gateway_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
 ```
 
-The [runner](../../../scripts/operations/property_operations/mobile_gateway_fixture.py) starts a disposable cluster, API, worker, broker, Redis and signed Gateway. It registers a temporary Business account in the local origin, enrolls a TOTP method and gives the [Flutter test](../../../apps/property-operations/mobile/tool/local_gateway_test.dart) one issued recovery code. The app client completed a fresh login challenge, selected an organisation, exchanged the origin proof, read the canonical account and workspace, switched scope, listed properties, rotated its refresh token, reselected the workspace and read the authorized property. Logout prevented the same bearer from reading workspaces again.
+The runner (`mobile_gateway_fixture.py`, removed) starts a disposable cluster, API, worker, broker, Redis and signed Gateway. It registers a temporary Business account in the local origin, enrolls a TOTP method and gives the [Flutter test](../../../apps/property-operations/mobile/tool/local_gateway_test.dart) one issued recovery code. The app client completed a fresh login challenge, selected an organisation, exchanged the origin proof, read the canonical account and workspace, switched scope, listed properties, rotated its refresh token, reselected the workspace and read the authorized property. Logout prevented the same bearer from reading workspaces again.
 
 The test seeds a synthetic account link, verified legal party, workspace, membership, property and grant directly in the disposable database. It creates no session, password, MFA method or token through SQL. This run proves the Business client contract for a previously authorized portfolio. Verification-provider adoption, Owner MFA delivery, actual customer grants, physical devices, release packaging and design signoff remain outside this check.
 
@@ -43,13 +43,13 @@ The test seeds a synthetic account link, verified legal party, workspace, member
 
 **Signed inventory graph check passed on 20 December 2026.** The Flutter client loaded the hierarchy using the selected canonical ID and checked the same ID in the response header. The root matched the different source property ID read from the exact property detail. Staff suspension denied the hierarchy request. Reinstatement returned the same authorized root after a fresh read. The fixture used the original seeded grant and signed Gateway. Raw log SHA-256 `a4d0d2b60e71ea6da848e6d76d28c0f38195189feca0d70d7e51c8651a021ca7`.
 
-**Owner check passed on 20 December 2026.** Run the separate [Owner rehearsal](../../../scripts/operations/property_operations/owner_mobile_fixture.py) with the same tools. The Notification API and worker use an independent temporary database and private broker. The SMTP recipient accepts only the generated test address on loopback. Setup confirmed the actual email challenge, completed password step-up and enrolled TOTP. The [Flutter Owner test](../../../apps/property-operations/mobile/tool/local_owner_test.dart) used an issued recovery code in a fresh sign-in and explicitly requested first-time canonical enrollment. The test read only the Owner origin, saw no workspace memberships before or after rotation and confirmed denied account access after logout. The fixture seeded no Owner accounts, permissions, tokens or MFA records through SQL. This rehearsal covers local SMTP capture only.
+**Owner check passed on 20 December 2026.** Run the separate Owner rehearsal (`owner_mobile_fixture.py`, removed) with the same tools. The Notification API and worker use an independent temporary database and private broker. The SMTP recipient accepts only the generated test address on loopback. Setup confirmed the actual email challenge, completed password step-up and enrolled TOTP. The [Flutter Owner test](../../../apps/property-operations/mobile/tool/local_owner_test.dart) used an issued recovery code in a fresh sign-in and explicitly requested first-time canonical enrollment. The test read only the Owner origin, saw no workspace memberships before or after rotation and confirmed denied account access after logout. The fixture seeded no Owner accounts, permissions, tokens or MFA records through SQL. This rehearsal covers local SMTP capture only.
 
 ```powershell
 python -B -X utf8 scripts/operations/property_operations/owner_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
 ```
 
-**Invited employee check passed on 20 December 2026.** Run the [signed staff rehearsal](../../../scripts/operations/property_operations/staff_mobile_fixture.py) separately with the same tools.
+**Invited employee check passed on 20 December 2026.** Run the signed staff rehearsal (`staff_mobile_fixture.py`, removed) separately with the same tools.
 
 ```powershell
 python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"
@@ -73,7 +73,7 @@ python -B -X utf8 scripts/operations/property_operations/staff_mobile_fixture.py
 - Each company had its own selected Business session and canonical exchange for the same account. Each listed only its own workspace. In both directions an attempt to switch using the other company’s workspace returned 404. Reading the other company’s property list returned 403. The account held only `STAFF` memberships.
 - The first representative’s suspension blocked that session immediately. The second remained usable until logout, then lost access to both properties and the workspace list.
 
-**One account with personal and business workspaces passed on 20 December 2026.** The [linked runner](../../../scripts/operations/property_operations/linked_mobile_fixture.py) reuses the same private Gateway, Notification and Verification services.
+**One account with personal and business workspaces passed on 20 December 2026.** The linked runner (`linked_mobile_fixture.py`, removed) reuses the same private Gateway, Notification and Verification services.
 
 ```powershell
 python -B -X utf8 scripts/operations/property_operations/linked_mobile_fixture.py --pg-bin "C:\Program Files\PostgreSQL\18\bin"

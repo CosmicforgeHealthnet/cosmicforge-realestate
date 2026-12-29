@@ -83,6 +83,42 @@ jobs:
             (cd "$module" && "$(go env GOPATH)/bin/sqlc" diff -f sql/sqlc.yaml)
           done
 
+  migration-rehearsal:
+    name: Property Operations migration rehearsal (PostgreSQL 18)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: services/property-operations-service/go.sum
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: PostgreSQL 18 and Redis for disposable local databases
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo mkdir -p /etc/postgresql-common
+          echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf
+          sudo apt-get install -y --no-install-recommends postgresql-18 redis-server
+          pip install --disable-pip-version-check cryptography==50.0.1
+      - name: Import, passwordless change, interruption, recovery, rollback and sign-in by code
+        env:
+          GOMAXPROCS: "4"
+          GOFLAGS: -p=4
+          GOMEMLIMIT: 2GiB
+        run: |
+          set -euo pipefail
+          cd scripts/operations/property_operations
+          bin=/usr/lib/postgresql/18/bin
+          python3 -B offline.py check --pg-bin "$bin"
+          python3 -B offline.py rehearse --paid-supply --pg-bin "$bin"
+          python3 -B offline.py rehearse --empty --pg-bin "$bin"
+          python3 -B recovery_fixture.py --pg-bin "$bin"
+          python3 -B privilege_fixture.py --pg-bin "$bin"
+          python3 -B sign_in_fixture.py --pg-bin "$bin"
+
   test:
     name: test (${{ matrix.module }})
     runs-on: ubuntu-latest
@@ -238,7 +274,7 @@ jobs:
   e2e:
     name: end-to-end (all foundation components as processes)
     runs-on: ubuntu-latest
-    needs: [lint, architecture, sqlc, test, processes]
+    needs: [lint, architecture, sqlc, migration-rehearsal, test, processes]
     if: always()
     steps:
       - name: Require all modules and every process suite
@@ -248,7 +284,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           results = json.loads(os.environ["RESULTS"])
-          expected = {"lint", "architecture", "sqlc", "test", "processes"}
+          expected = {"lint", "architecture", "sqlc", "migration-rehearsal", "test", "processes"}
           if set(results) != expected or any(job["result"] != "success" for job in results.values()):
               raise SystemExit("Required Backend checks failed, skipped or missing")
           PY

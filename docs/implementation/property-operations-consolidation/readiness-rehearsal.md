@@ -1,5 +1,7 @@
 # Property Operations process readiness evidence
 
+> **Passwordless change.** The current procedure, with the backup that must exist before it and the latest results, is in [Moving the two old databases to one-time codes](passwordless-cutover.md). Dated results below come from before that change.
+
 This report was captured at 2026-12-20T03:49:27.2654756Z after a successful Windows amd64 run. The working tree began at `12ede77a2df4c784309bd038a1b513e91fbe387f` and included uncommitted consolidation changes through canonical migration 00005. The timing identifies the evidence capture. A final release needs a fresh result bound to its exact candidate SHA.
 
 ## Local result

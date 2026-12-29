@@ -24,6 +24,7 @@ jobs:
           python scripts/ci/check-provider-staging.py --property-operations-source
           python scripts/operations/property_operations/topology.py
           python scripts/operations/property_operations/test_topology.py
+          python scripts/operations/property_operations/test_offline.py
       - name: Check release evidence rules
         run: python scripts/ci/test_provider_evidence.py
       - name: Provider migration, API and worker inventory matches staging sources

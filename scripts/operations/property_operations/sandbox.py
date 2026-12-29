@@ -9,23 +9,35 @@ import subprocess
 import tempfile
 
 
+def server_user():
+    """PostgreSQL refuses to run as root, as in a CI container. Give the server its packaged account."""
+    if not hasattr(os, "geteuid") or os.geteuid() != 0:
+        return ()
+    return ("runuser", "-u", "postgres", "--preserve-environment", "--")
+
+
+SERVER_USER = server_user()
+
+
 class Sandbox:
     def __init__(self, base, binaries, port):
         self.base = base
         self.bin = binaries
-        self.data = base / "data"
+        self.data = base / "server" / "data"
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("PG", "DATABASE_URL"))}
         self.env.update(PGHOST="127.0.0.1", PGPORT=str(port), PGUSER="po_rehearsal",
                         PGPASSWORD=secrets.token_hex(24), PGSSLMODE="disable", PGCLIENTENCODING="UTF8",
-                        PGCONNECT_TIMEOUT="5", PGDATABASE="postgres", GOWORK="off", GOMAXPROCS="1",
-                        GOFLAGS="-p=1", GOMEMLIMIT="320MiB", LC_ALL="C")
+                        PGCONNECT_TIMEOUT="5", PGDATABASE="postgres", GOWORK="off", LC_ALL="C")
+        for name, value in (("GOMAXPROCS", "1"), ("GOFLAGS", "-p=1"), ("GOMEMLIMIT", "320MiB")):
+            self.env.setdefault(name, value)
         self.env["PGOPTIONS"] = "-c timezone=UTC -c datestyle=ISO,YMD -c intervalstyle=postgres -c bytea_output=hex"
 
     def run(self, tool, *args, data=None, output=None, cwd=None, variables=None):
         command = str(self.bin / tool) if tool != "go" else tool
+        prefix = SERVER_USER if tool in ("initdb", "pg_ctl") and args != ("--version",) else ()
         # On Windows the postmaster would inherit a pg_ctl pipe and keep it open.
         stream = subprocess.DEVNULL if tool == "pg_ctl" else subprocess.PIPE
-        proc = subprocess.run([command, *args], input=data, stdout=output or stream,
+        proc = subprocess.run([*prefix, command, *args], input=data, stdout=output or stream,
                               stderr=stream, env=self.env | (variables or {}), cwd=cwd)
         if proc.returncode:
             # No archive contents, row values or temporary credentials in operator output.
@@ -68,15 +80,21 @@ def isolated(bindir=None, port=0):
             raise ValueError("The catalogue is pinned to PostgreSQL 18")
         password = base / "init.txt"
         password.write_text(db.env["PGPASSWORD"] + "\n", encoding="ascii")
+        server = base / "server"
+        server.mkdir(mode=0o700)
+        if SERVER_USER:
+            base.chmod(0o711)
+            for path in (password, server):
+                shutil.chown(path, "postgres")
         db.run("initdb", "-D", db.data, "-U", db.env["PGUSER"], "--pwfile", password,
                "--auth=scram-sha-256", "--no-locale", "-E", "UTF8", "--no-sync")
         password.unlink()
         config = db.data / "postgresql.conf"
         with config.open("a", encoding="ascii") as f:
             f.write("\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\n")
-            f.write(f"port = {port}\nmax_connections = 24\nshared_buffers = '24MB'\n")
+            f.write(f"port = {port}\nmax_connections = 24\nmax_locks_per_transaction = 512\nshared_buffers = '24MB'\n")
             f.write("max_parallel_workers_per_gather = 0\njit = off\nlog_min_error_statement = panic\n")
-        db.run("pg_ctl", "-D", db.data, "-l", base / "postgres.log", "-w", "start")
+        db.run("pg_ctl", "-D", db.data, "-l", server / "postgres.log", "-w", "start")
         try:
             yield db
         finally:

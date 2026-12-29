@@ -562,11 +562,11 @@
       "consumer_impact": [],
       "positive_tests": [
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
-        "linked_mobile_fixture.py --conflict"
+        "sign_in_fixture.py"
       ],
       "negative_tests": [
         "TestOriginSessionsRequireVerifiedProofAndPreserveWorkspaceSeparation",
-        "linked_mobile_fixture.py --conflict"
+        "sign_in_fixture.py"
       ],
       "evidence": [
         {

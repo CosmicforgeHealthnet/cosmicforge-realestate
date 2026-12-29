@@ -1,5 +1,7 @@
 # Data reconciliation results
 
+> **Passwordless change.** The current procedure, with the backup that must exist before it and the latest results, is in [Moving the two old databases to one-time codes](passwordless-cutover.md). Dated results below come from before that change.
+
 | Disposable run | Result |
 | --- | --- |
 | Empty independent source databases | Both originally pinned migration heads restored and compared. The importer recorded a repeatable empty result without creating canonical grants or duplicating effects. |

@@ -1,5 +1,7 @@
 # Property Operations handover and recovery
 
+> **Passwordless change.** The current procedure, with the backup that must exist before it and the latest results, is in [Moving the two old databases to one-time codes](passwordless-cutover.md). Dated results below come from before that change.
+
 The [recovery fixture](../../../scripts/operations/property_operations/recovery_fixture.py) is limited to disposable local databases, synthetic application roles and a temporary JetStream server. It cannot change a deployed route, stop an existing service or connect to staging. This document describes the controls a separately authorized release would need.
 
 ## Before opening a window
