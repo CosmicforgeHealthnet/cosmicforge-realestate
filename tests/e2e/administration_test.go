@@ -53,6 +53,8 @@ func (p *crossEnv) staffMember(name string) (token string, id ids.ID, factor *bi
 // action reaches an endpoint its owner really has, and suspending an owner, a
 // company, a customer and a member of staff takes effect where they work.
 func TestAdministrationAcrossServices(t *testing.T) {
+	// Exercise every service and worker inside the 100-connection test budget.
+	t.Setenv("CF_E2E_DB_MAX_CONNS", "3")
 	p := startCrossPlatformWithOwner(t, true)
 	var all administration
 	raw, err := os.ReadFile("../../contracts/registry/administration.json")
@@ -158,7 +160,9 @@ func TestAdministrationAcrossServices(t *testing.T) {
 
 	// onSale is a company with one listing that customers find on the
 	// Marketplace; shown tells whether they still do.
-	var fees ids.ID // both companies sell under one published policy
+	// Own the shared policy in the parent fixture. A later listing failure
+	// must never cause the next subtest to re-author an active version.
+	fees := p.paymentPolicy()
 	onSale := func(t *testing.T) (b *bizEnv, shown func() bool) {
 		previous := p.t
 		p.t = t
@@ -167,7 +171,6 @@ func TestAdministrationAcrossServices(t *testing.T) {
 		b.supplyBusiness()
 		b.paymentPolicy = fees
 		title := b.distribute()
-		fees = b.paymentPolicy
 		shown = func() bool {
 			r := mustStatus(t, send(t, "GET", p.gateway+"/api/v1/marketplace/listings?q="+strings.Fields(title)[2], "", "", nil, ""), 200)
 			return strings.Contains(string(r.body), title)

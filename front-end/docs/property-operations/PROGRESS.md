@@ -9,3 +9,9 @@ Verification includes the Next.js production build, 20 Chromium fixture cases, 6
 Next, complete identity evidence and review in Flutter, then verify registration through a selected personal workspace on native devices with controlled phone capture. Build company verification and invitation management, the remaining ownership-evidence and listing workflows, then the remaining Phase 2 lifecycles in both clients. Continue reviewing the 2,341 unclassified operations, assigning concrete actor and permission evidence for each route.
 
 [Remaining gaps](21-REMAINING-GAPS.md) · [Test evidence](19-TEST-EVIDENCE.md)
+
+## Resumed from 8c1c3859
+
+CI investigation linked Backend 52584304220 to the administration fixture exhausting PostgreSQL during the listing scenario. The next two scenarios attempted to recreate an already active HOTEL policy. The fixture now budgets three connections per pool and creates that policy once in the parent. All eight subtests passed on a fresh PostgreSQL 18 instance limited to 100 connections (323.23 seconds, local Windows service binaries without race instrumentation). No production policy or database limits changed.
+
+The platform log also contained two skipped frontend process tests. A required Ownesto process runner now provisions both clients and the emulator and checks those tests against the same full inventory. All four process logs are required for current evidence. Professional Services acceptance 52584303835 depended on the failed platform run. Flutter downloads now use bounded retries and cached dependencies after DNS resolution failed for the Flutter engine stamp on iOS. Hosted confirmation is pending. Local checks passed 18 CI evidence tests, five offline topology tests, staging catalogue and Professional Services document consistency.

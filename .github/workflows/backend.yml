@@ -212,7 +212,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [provider, professional, platform]
+        suite: [provider, professional, platform, ownesto]
     services:
       postgres:
         image: postgres:16-alpine
@@ -242,6 +242,40 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash "$GITHUB_WORKSPACE/scripts/ci/postgres-clients.sh"
+      - uses: actions/setup-node@v4
+        if: matrix.suite == 'ownesto'
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        if: matrix.suite == 'ownesto'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare the production browser client and disposable Android device
+        if: matrix.suite == 'ownesto'
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y acl
+          sudo setfacl -m u:"$USER":rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+          echo no | avdmanager create avd -n Ownesto -k 'system-images;android-35;default;x86_64' -d pixel_7
+          "$ANDROID_HOME/emulator/emulator" -avd Ownesto -port 5570 -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo "OWNESTO_ANDROID_TEST_SERIAL=emulator-5570" >> "$GITHUB_ENV"
+          echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
+          cd apps/property-operations/web
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          cd ../mobile
+          git clone --quiet --depth 1 --branch '3.44.2' https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
+          export PATH="$RUNNER_TEMP/ownesto-flutter/bin:$PATH"
+          bash ../../../scripts/ci/ownesto-dependencies.sh android
+          flutter build apk --debug --no-pub --target-platform android-x64 --dart-define=PO_GATEWAY_URL=http://127.0.0.1:38091
+          echo "OWNESTO_ANDROID_TEST_APK=$PWD/build/app/outputs/flutter-apk/app-debug.apk" >> "$GITHUB_ENV"
+          timeout 120 adb -s emulator-5570 wait-for-device
+          test "$(adb -s emulator-5570 shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb -s emulator-5570 shell wm dismiss-keyguard
       - name: go test (tests/e2e)
         working-directory: tests/e2e
         # The real-process suite boots the whole platform per test; it
@@ -256,7 +290,8 @@ jobs:
           case "$suite" in
             provider) pattern="^Test($provider)"; selector="-run=$pattern"; timeout=90m ;;
             professional) pattern='^TestProfessional'; selector="-run=$pattern" ;;
-            platform) pattern="^Test($provider|Professional)"; selector="-skip=$pattern" ;;
+            ownesto) pattern='^TestOwnesto'; selector="-run=$pattern" ;;
+            platform) pattern="^Test($provider|Professional|Ownesto)"; selector="-skip=$pattern" ;;
           esac
           go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl
           python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"

@@ -70,7 +70,13 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch "$FLUTTER_RELEASE" https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
           echo "$RUNNER_TEMP/ownesto-flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/ownesto-flutter/bin/cache
+            ~/.pub-cache
+          key: ownesto-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_RELEASE }}-${{ hashFiles('apps/*/mobile/pubspec.lock') }}
+      - run: bash ../../../scripts/ci/ownesto-dependencies.sh android
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
       - run: flutter build apk --debug --target-platform android-arm64 --no-pub
@@ -89,7 +95,13 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch "$FLUTTER_RELEASE" https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
           echo "$RUNNER_TEMP/ownesto-flutter/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/ownesto-flutter/bin/cache
+            ~/.pub-cache
+          key: ownesto-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_RELEASE }}-${{ hashFiles('apps/*/mobile/pubspec.lock') }}
+      - run: bash ../../../scripts/ci/ownesto-dependencies.sh ios
       - run: flutter test --no-pub
       - run: flutter build ios --simulator --debug --no-pub
       - name: Package the iOS simulator app

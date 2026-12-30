@@ -184,7 +184,7 @@ class CandidateEvidenceTest(unittest.TestCase):
                 records += results(profile.CARRIER_PACKAGE, {profile.CARRIER_TEST})
                 self.vendor = self.root / f"backend-tests-{i}" / "test-results.jsonl"
             write(f"backend-tests-{i}", "test-results.jsonl", records or results(module, {"TestFixture"}))
-        named["tests/e2e"].add("TestProfessionalRemoteOwnerRealProcess")
+        named["tests/e2e"].update({"TestProfessionalRemoteOwnerRealProcess", "TestOwnestoAndroidSignInRealProcess", "TestOwnestoBrowserRegistrationRealProcess"})
         for suite in profile.SUITES:
             log = "backend-tests-e2e-" + suite
             write(log, "test-inventory.jsonl", [{"Package":GO+"tests/e2e", "Output":name}

@@ -13,7 +13,7 @@ def records(path):
 
 
 def verify(suite, pattern, inventory, results):
-    if suite not in ("platform", "provider", "professional", "candidate"):
+    if suite not in ("platform", "provider", "professional", "ownesto", "candidate"):
         raise ValueError("Unknown process suite")
     names = set(pattern.split("|")) if suite == "candidate" else None
     selector = re.compile(pattern)

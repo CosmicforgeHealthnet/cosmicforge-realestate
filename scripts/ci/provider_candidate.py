@@ -24,7 +24,7 @@ GATEWAY = "api-gateway"
 IMAGES = {GATEWAY, *OWNERS}
 DIGESTS = {name.upper().replace("-", "_") + "_DIGEST" for name in IMAGES}
 MODULES = {"shared/go", "gateway/api-gateway", *("services/" + name for name in OWNERS)}
-SUITES = ("platform", "professional", "provider")
+SUITES = ("ownesto", "platform", "professional", "provider")
 CARRIER_PACKAGE = "services/vendor-artisan-service/internal/usecases"
 CARRIER_TEST = "TestCarrierFixtureIsolation"
 LOGS = {f"backend-tests-{index}" for index in range(12)} | {"backend-tests-e2e-" + s for s in SUITES}
@@ -38,6 +38,8 @@ def require(ok, message):
 
 
 def suite_of(test):
+    if test.startswith("TestOwnesto"):
+        return "ownesto"
     if re.match(r"^Test(Vendor|Provider|CombinedCheckout)", test):
         return "provider"
     return "professional" if test.startswith("TestProfessional") else "platform"
@@ -80,7 +82,7 @@ def layout(root):
     for wf, job in (("backend", "lint"), ("security", "govulncheck")):
         checks = matrix(wf, job, "module")
         require(len(checks) == 13 and set(checks) == MODULES | {"tests/e2e"}, "Incomplete module checks")
-    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected all three process suites")
+    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected all four process suites")
     processes = yaml.safe_load((root / ".github/workflows/backend.yml").read_text(encoding="utf-8"))["jobs"]["processes"]
     switch = "CF_E2E_PROPERTY_OPERATIONS"
     require(processes.get("env", {}).get(switch) == "1" and all(
@@ -289,7 +291,7 @@ def gaps(evidence):
             or set(evidence.get("backend_modules", [])) != MODULES or len(evidence.get("backend_modules", [])) != 12):
         problems.append("exact consolidated ownership, images and test module set")
     if set(evidence.get("passing_logs", [])) != LOGS:
-        problems.append("twelve module and three process logs")
+        problems.append("twelve module and four process logs")
     expected = {f"{name}/test-results.jsonl" for name in LOGS}
     inventories = {f"backend-tests-e2e-{suite}/test-inventory.jsonl" for suite in SUITES}
     for key, names in (("test_logs_sha256", expected), ("test_inventories_sha256", inventories)):

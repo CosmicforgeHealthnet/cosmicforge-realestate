@@ -127,7 +127,7 @@ def judge(sha, found, waiting):
         evidence["suites"][name] = {"tests": sum(len(p) for p in suite["tests"].values()), "with_subtests": suite["totals"], "packages": len(suite["packages"])}
         if not suite["totals"].get("pass") or suite["totals"].get("fail") or suite["totals"].get("skip") or "fail" in suite["packages"].values():
             problems.append(f"suite {name} has failed, skipped or no tests")
-    expected = {"shared/go", "gateway/api-gateway", "e2e-platform", "e2e-professional", "e2e-provider"} | {f"services/{s}" for s in SERVICES if s != "api-gateway"}
+    expected = {"shared/go", "gateway/api-gateway", "e2e-platform", "e2e-ownesto", "e2e-professional", "e2e-provider"} | {f"services/{s}" for s in SERVICES if s != "api-gateway"}
     problems += [f"suite {name} has no log" for name in sorted(expected - set(suites))]
     before, after = results.functions(results.BASE), results.functions(sha)
     evidence["inventory"] = {"reference": results.BASE, "before": len(before), "after": len(after), "removed": sorted(before - after)}
