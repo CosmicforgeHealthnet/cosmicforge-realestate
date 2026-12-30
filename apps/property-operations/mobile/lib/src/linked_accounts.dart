@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'gateway.dart';
+import 'security_proof.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'portfolio_home.dart' show displayWords;
@@ -23,16 +24,11 @@ class _LinkedAccountsState extends State<LinkedAccounts>
     with WidgetsBindingObserver {
   final address = TextEditingController(),
       otp = TextEditingController(),
-      purpose = TextEditingController(),
-      factor = TextEditingController();
+      purpose = TextEditingController();
   final pages = <String>[], rights = <String>{};
   Gateway get api => widget.api;
   String app = 'marketplace', via = 'ownesto_id';
-  bool busy = false,
-      ended = false,
-      creating = false,
-      recovery = false,
-      confirmed = false;
+  bool busy = false, ended = false, creating = false, confirmed = false;
   String? next, challenge, notice, previous, intent;
   Problem? issue;
   OwnestoIdentity? identity;
@@ -50,7 +46,7 @@ class _LinkedAccountsState extends State<LinkedAccounts>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    for (final c in [address, otp, purpose, factor]) {
+    for (final c in [address, otp, purpose]) {
       c.dispose();
     }
     super.dispose();
@@ -60,7 +56,6 @@ class _LinkedAccountsState extends State<LinkedAccounts>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       otp.clear();
-      factor.clear();
     }
   }
 
@@ -148,14 +143,13 @@ class _LinkedAccountsState extends State<LinkedAccounts>
     if (!creating) load();
   }
 
-  Future<void> stepUp() async {
-    final code = factor.text.trim();
-    factor.clear();
+  Future<void> stepUp(String method, String code, String? challenge) async {
     if (await run(
               (s) => api.confirmAccountProof(
                 s,
-                recovery ? 'RECOVERY_CODE' : 'TOTP',
+                method,
                 code,
+                challenge: challenge,
               ),
             ) ==
             true &&
@@ -488,24 +482,11 @@ class _LinkedAccountsState extends State<LinkedAccounts>
                     ExpansionTile(
                       title: const Text('Confirm recent sign-in'),
                       children: [
-                        SwitchListTile(
-                          value: recovery,
-                          title: const Text('Use recovery code'),
-                          onChanged: (v) => setState(() {
-                            recovery = v;
-                            factor.clear();
-                          }),
-                        ),
-                        TextField(
-                          controller: factor,
-                          obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Security code',
-                          ),
-                        ),
-                        FilledButton(
-                          onPressed: stepUp,
-                          child: const Text('Confirm security code'),
+                        SecurityProof(
+                          session: widget.controller,
+                          api: api,
+                          busy: busy,
+                          confirm: stepUp,
                         ),
                       ],
                     ),

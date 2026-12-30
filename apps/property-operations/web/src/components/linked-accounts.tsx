@@ -1,5 +1,7 @@
 "use client";
 
+import {ContactStepUp} from "./account-security";
+
 import {useRef,useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {call} from "@/lib/browser-api";
@@ -13,6 +15,7 @@ const date=(v:string)=>new Date(v).toLocaleString("en-NG",{dateStyle:"medium",ti
 
 export function LinkedAccounts({accountId}:{accountId:string}){
  const [open,setOpen]=useState(false);
+ const [checking,setChecking]=useState(false);
  const [tab,setTab]=useState<keyof typeof titles>("connected");
  const [pages,setPages]=useState<string[]>([]);
  const [ended,setEnded]=useState(false);
@@ -26,7 +29,7 @@ export function LinkedAccounts({accountId}:{accountId:string}){
    queryFn:({signal})=>call<{items:RecordRow[];before:string|null}>("links-"+tab,{before,ended},signal)});
  const intent=useRef<{input:string;value:string}|undefined>(undefined);
  function go(next:keyof typeof titles){
-   setTab(next);setPages([]);setNote("");setIssue(undefined);
+   setChecking(false);setTab(next);setPages([]);setNote("");setIssue(undefined);
  }
  async function run(task:()=>Promise<void>){
    if(busy)return;
@@ -61,17 +64,12 @@ export function LinkedAccounts({accountId}:{accountId:string}){
        {!id.data.can_link&&<p>Linking is currently unavailable.</p>}</>}
      <div><Button variant="ghost" disabled={busy} onClick={()=>{void id.refetch();if(tab!=="new"&&id.data?.can_link)void rows.refetch();}}>Refresh account links</Button></div>
      {id.data?.can_link&&!id.isError&&<>
-       <details><summary>Confirm recent sign-in</summary>
-         <form className="stack" onSubmit={e=>{
-           e.preventDefault();
-           const fields=new FormData(e.currentTarget);e.currentTarget.reset();
-           void run(async()=>{await call("step-up",{method:fields.get("method"),code:fields.get("code")});setNote("Security check confirmed. Review your action and try again.");});
-         }}>
-           <label className="field">Method<select name="method"><option value="TOTP">Authenticator</option><option value="RECOVERY_CODE">Recovery code</option></select></label>
-           <Field name="code" label="Security code" autoComplete="one-time-code" required/>
-           <Button type="submit" disabled={busy}>Confirm security code</Button>
-         </form>
-       </details>
+       <Button variant="secondary" disabled={busy} aria-expanded={checking} onClick={()=>setChecking(!checking)}>{checking?"Cancel security check":"Confirm recent sign-in"}</Button>
+       {checking&&
+         <ContactStepUp busy={busy} action="Confirm security code" onConfirm={(method,code,challenge_id)=>void run(async()=>{
+           await call("step-up",{method,code,challenge_id});
+           setChecking(false);setNote("Security check confirmed. Review your action and try again.");
+         })}/>}
        <div className="cluster">{(Object.keys(titles) as (keyof typeof titles)[]).map(t=>
          <Button key={t} variant={t===tab?"primary":"secondary"} disabled={busy} aria-pressed={t===tab} onClick={()=>go(t)}>{titles[t]}</Button>)}</div>
        {tab==="new"?<Ask busy={busy} run={run} command={command}/>:<>

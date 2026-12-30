@@ -100,3 +100,7 @@ Staff checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified operations. 1,949
 Account protection · INTERNAL_BLOCKER_REMAINS. All 4,960 operations classified. 1,949 required including 11 background operations. 409 web and 410 Flutter mappings, 282 with some gateway evidence. 1,539 remain unmapped. See 19 for actual test scope.
 
 INTERNAL_BLOCKER_REMAINS · After reconciliation with 78843191 the register contains 4,960 classified operations, 1,949 required including background work, 423 mapped to web, 424 mapped to Flutter and 1,525 without either mapping. 297 have some signed evidence. This includes partial responses and empty registers. Signed web and Android evidence, platform limitations and pending CI are recorded separately.
+
+### Security method reconciliation
+
+4,960 classified, 1,949 required including background. Web maps 424, Flutter maps 425, 1,524 have neither mapping and 299 rows carry some gateway evidence. These counts do not measure complete journeys. INTERNAL_BLOCKER_REMAINS.

@@ -10,6 +10,8 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="STEP_UP_METHOD_UNAVAILABLE")return "This method is unavailable for this sign-in. Choose another security method.";
+    if(this.code==="INVALID_VERIFICATION_CODE")return "Check the code or request a new one.";
     if(this.code==="SESSION_REVIEW_CHANGED")return "The session changed. Check the latest details and choose a different session if needed.";
     if(this.code==="DEVICE_CHANGED")return "The device changed or was removed. Check the latest registration before trying again.";
     if(this.code==="UPLOAD_CANCELLED")return "Upload interrupted. Resume to check which parts arrived.";

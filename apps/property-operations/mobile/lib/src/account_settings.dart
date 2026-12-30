@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'gateway.dart';
 import 'account_security.dart';
+import 'security_proof.dart';
 import 'push_devices.dart';
 import 'previous_identity.dart';
 import 'linked_accounts.dart';
@@ -231,7 +232,6 @@ class _ContactSheet extends StatefulWidget {
 class _ContactSheetState extends State<_ContactSheet> {
   final _form = GlobalKey<FormState>();
   final _value = TextEditingController(), _code = TextEditingController();
-  String _method = 'TOTP';
   String? _challenge;
   bool _busy = false, _stepUp = false;
   Problem? _problem;
@@ -265,7 +265,11 @@ class _ContactSheetState extends State<_ContactSheet> {
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit([
+    String? method,
+    String? proof,
+    String? challengeId,
+  ]) async {
     if (_busy || !_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
@@ -276,8 +280,9 @@ class _ContactSheetState extends State<_ContactSheet> {
         final valid = await widget.controller.canonicalRequest(
           (session) => widget.gateway.confirmAccountProof(
             session,
-            _method,
-            _code.text.trim(),
+            method!,
+            proof!,
+            challenge: challengeId,
           ),
         );
         if (!mounted) return;
@@ -312,7 +317,6 @@ class _ContactSheetState extends State<_ContactSheet> {
   @override
   Widget build(BuildContext context) {
     final input = _stepUp || _challenge != null;
-    final recovery = _stepUp && _method == 'RECOVERY_CODE';
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -342,52 +346,26 @@ class _ContactSheetState extends State<_ContactSheet> {
             if (_stepUp) ...[
               const Text('Confirm your identity to change this contact.'),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Security method'),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'TOTP',
-                    child: Text('Authenticator app'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'RECOVERY_CODE',
-                    child: Text('Recovery code'),
-                  ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _method = value!;
-                        _code.clear();
-                      }),
+              SecurityProof(
+                session: widget.controller,
+                api: widget.gateway,
+                busy: _busy,
+                confirm: _submit,
               ),
-            ],
-            if (input)
+            ] else if (input)
               TextFormField(
-                key: ValueKey(recovery),
                 controller: _code,
                 enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: recovery ? 'Recovery code' : 'One-time code',
-                ),
-                keyboardType: recovery
-                    ? TextInputType.text
-                    : TextInputType.number,
-                autofillHints: recovery
-                    ? null
-                    : const [AutofillHints.oneTimeCode],
-                inputFormatters: recovery
-                    ? null
-                    : [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                validator: (value) => recovery
-                    ? ((value ?? '').trim().isEmpty
-                          ? 'Enter a recovery code.'
-                          : null)
-                    : (value?.length != 6 ? 'Enter the six-digit code.' : null),
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'One-time code'),
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                validator: (value) =>
+                    value?.length != 6 ? 'Enter the six-digit code.' : null,
               )
             else
               TextFormField(
@@ -402,16 +380,17 @@ class _ContactSheetState extends State<_ContactSheet> {
                 validator: widget.kind.validate,
               ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: Text(
-                _busy
-                    ? 'Working…'
-                    : input
-                    ? 'Confirm code'
-                    : 'Send confirmation code',
+            if (!_stepUp)
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(
+                  _busy
+                      ? 'Working…'
+                      : input
+                      ? 'Confirm code'
+                      : 'Send confirmation code',
+                ),
               ),
-            ),
             if (_challenge != null && !_stepUp)
               TextButton(
                 onPressed: _busy

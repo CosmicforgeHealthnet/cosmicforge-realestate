@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'security_proof.dart';
 
 import 'gateway.dart';
 import 'models.dart';
@@ -19,8 +19,7 @@ class _SecuritySheetState extends State<SecuritySheet> {
   String? cursor, notice;
   SecurityPage? page;
   Problem? issue;
-  bool busy = true, recovery = false;
-  final code = TextEditingController();
+  bool busy = true;
   final scroll = ScrollController();
   @override
   void initState() {
@@ -33,7 +32,6 @@ class _SecuritySheetState extends State<SecuritySheet> {
 
   @override
   void dispose() {
-    code.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -50,7 +48,6 @@ class _SecuritySheetState extends State<SecuritySheet> {
   }) async {
     if (!mounted) return;
     top();
-    code.clear();
     setState(() {
       busy = true;
       page = null;
@@ -109,13 +106,7 @@ class _SecuritySheetState extends State<SecuritySheet> {
     );
   }
 
-  Future<void> verify() async {
-    final value = code.text.trim();
-    code.clear();
-    if (value.isEmpty || (!recovery && value.length != 6)) {
-      setState(() => notice = 'Enter a complete security code.');
-      return;
-    }
+  Future<void> verify(String method, String value, String? challenge) async {
     setState(() {
       busy = true;
       notice = null;
@@ -123,8 +114,9 @@ class _SecuritySheetState extends State<SecuritySheet> {
     final confirmed = await widget.session.canonicalRequest(
       (s) => widget.api.confirmAccountProof(
         s,
-        recovery ? 'RECOVERY_CODE' : 'TOTP',
+        method,
         value,
+        challenge: challenge,
       ),
     );
     if (!mounted) return;
@@ -210,41 +202,13 @@ class _SecuritySheetState extends State<SecuritySheet> {
                       ),
                     if (notice != null)
                       Semantics(liveRegion: true, child: Text(notice!)),
-                    if (issue == Problem.stepUp) ...[
-                      CheckboxListTile(
-                        value: recovery,
-                        title: const Text('Use a recovery code'),
-                        onChanged: busy
-                            ? null
-                            : (v) => setState(() {
-                                code.clear();
-                                recovery = v == true;
-                              }),
+                    if (issue == Problem.stepUp)
+                      SecurityProof(
+                        session: widget.session,
+                        api: widget.api,
+                        busy: busy,
+                        confirm: verify,
                       ),
-                      TextField(
-                        controller: code,
-                        enabled: !busy,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        obscureText: true,
-                        maxLength: recovery ? 100 : 6,
-                        keyboardType: recovery
-                            ? TextInputType.text
-                            : TextInputType.number,
-                        inputFormatters: recovery
-                            ? null
-                            : [FilteringTextInputFormatter.digitsOnly],
-                        decoration: InputDecoration(
-                          labelText: recovery
-                              ? 'Recovery code'
-                              : 'Authenticator code',
-                        ),
-                      ),
-                      FilledButton(
-                        onPressed: busy ? null : verify,
-                        child: const Text('Confirm security code'),
-                      ),
-                    ],
                     if (page case final result?) ...[
                       if (section == SecuritySection.methods) ...[
                         Text(

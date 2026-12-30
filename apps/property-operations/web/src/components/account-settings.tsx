@@ -114,9 +114,9 @@ function ContactChange({ kind, onConfirmed }: { kind: "email" | "phone"; onConfi
       {confirmed && <p role="status">Your {label} was confirmed.</p>}
       <Problem value={problem} />
       {open && (stepUp
-        ? <><p className="muted">Confirm with your authenticator or a recovery code before changing your contact information.</p>
-          <ContactStepUp busy={busy} onConfirm={(method, code) => run(async () => {
-            await call("step-up", { method, code });
+        ? <><p className="muted">Confirm your identity before changing your contact information.</p>
+          <ContactStepUp busy={busy} onConfirm={(method, code, challenge_id) => run(async () => {
+            await call("step-up", { method, code, challenge_id });
             setStepUp(false);
             await start(target);
           })} /></>

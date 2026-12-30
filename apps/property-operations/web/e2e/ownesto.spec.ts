@@ -1314,3 +1314,33 @@ test("tenant works evidence and explicit refusal with a reason",async({page},run
  await expect(page.getByText(/^Refused · /)).toBeVisible();
  await expect(button("Grant permission")).toHaveCount(0);
 });
+
+test("step-up binds the challenge to the selected channel and retains explicit consent",async({page})=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);await confirm(page);
+  await button("Settings").click();
+  await button("Link previous identity").click();
+  const method=page.getByRole("combobox",{name:"Security method"});
+  await method.selectOption("SMS");
+  await expect(button("Confirm current account")).toHaveCount(0);
+  await button("Send security code").click();
+  await expect(page.getByText(/This method is unavailable for this sign-in/)).toBeVisible();
+  await method.selectOption("EMAIL");
+  await button("Send security code").click();
+  await expect(page.getByText(/Enter the code for a\*\*\*/)).toBeVisible();
+  await page.getByLabel("One-time code").fill("111111");
+  await button("Confirm current account").click();
+  await expect(page.getByText(/Check the code or request a new one/)).toBeVisible();
+  await button("Send another security code").click();
+  await expect(page.getByLabel("One-time code")).toHaveValue("");
+  await method.selectOption("RECOVERY_CODE");
+  await expect(page.getByLabel("Recovery code",{exact:true})).toBeVisible();
+  await method.selectOption("EMAIL");
+  await expect(button("Confirm current account")).toHaveCount(0);
+  await button("Send security code").click();
+  await page.getByLabel("One-time code").fill("123456");
+  await button("Confirm current account").click();
+  await expect(page.getByLabel("Previous company email")).toBeVisible();
+  await button("Cancel linking").click();
+  await expect(button("Link previous identity")).toBeVisible();
+});

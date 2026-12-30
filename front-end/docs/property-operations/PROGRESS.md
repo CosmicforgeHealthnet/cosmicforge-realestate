@@ -251,3 +251,7 @@ App `0535383d3dde83e0161778ae588cf49c6e37240f`, parent `06c987188850b31cb0551b67
 ### Customer conversations, tenant works and quiet hours
 
 Parent `78843191bedc9a62845050c07ca6e033c298894e`. Resolve the delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/customer-data.ts`. Integrated 14 additional routes and corrected the Media actor handoff. Signed browser 175.94 s, four PostgreSQL regressions, Flutter 167 and focused web evidence in 19. Prior 9366724d backend jobs cancelled by newer staging updates. Next complete step-up challenges for verified email and SMS, then passport and project journeys. Preserve outstanding native inbox, company, accessibility, provider and API work from 21 and 12. INTERNAL_BLOCKER_REMAINS.
+
+### Step-up by verified email or phone
+
+Parent `beef53773e176349ce99ed7bee5e50f864b9ff61`. Resolve this revision with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/security_proof.dart`. Signed browser 165.42 s, 92 Playwright fixtures and 169 Flutter tests passed. 12, 19 and 22 record scope and limits. Staging 8e1059ce corrected the stale Professional Services traceability register after d36e650c. Rechecked documents.py --check and inventory and directory checks. Next implement personal and business property passports and verify the scoped routes through the signed gateway, then projects and the remaining work in 12 and 21. Native step-up delivery and final CI still pending. INTERNAL_BLOCKER_REMAINS.

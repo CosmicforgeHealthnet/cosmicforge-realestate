@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'security_proof.dart';
 
 import 'canonical_models.dart';
 import 'evidence_review.dart';
@@ -35,11 +35,10 @@ class CompanyReview extends StatefulWidget {
 class _CompanyReviewState extends State<CompanyReview> {
   final registered = TextEditingController(),
       number = TextEditingController(),
-      country = TextEditingController(),
-      code = TextEditingController();
+      country = TextEditingController();
   bool team = false;
   CompanyProfile? data;
-  bool busy = false, proof = false, recovery = false;
+  bool busy = false, proof = false;
   String? notice, attached;
   Scan? file;
   String? receipt;
@@ -61,7 +60,7 @@ class _CompanyReviewState extends State<CompanyReview> {
   @override
   void dispose() {
     transfer?.cancel();
-    for (final text in [registered, number, country, code]) {
+    for (final text in [registered, number, country]) {
       text.dispose();
     }
     super.dispose();
@@ -220,18 +219,10 @@ class _CompanyReviewState extends State<CompanyReview> {
     await confirmFile();
   }
 
-  Future<void> stepUp() async {
-    final value = code.text.trim();
-    if (value.isEmpty || (!recovery && value.length != 6)) {
-      throw Problem.invalid;
-    }
-    code.clear();
+  Future<void> stepUp(String method, String value, String? challenge) async {
     if (await request(
-          (s) => api.confirmAccountProof(
-            s,
-            recovery ? 'RECOVERY_CODE' : 'TOTP',
-            value,
-          ),
+          (s) =>
+              api.confirmAccountProof(s, method, value, challenge: challenge),
         ) ==
         true) {
       proof = false;
@@ -284,37 +275,18 @@ class _CompanyReviewState extends State<CompanyReview> {
         if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
         const SizedBox(height: 14),
         if (proof) ...[
-          CheckboxListTile(
-            value: recovery,
-            title: const Text('Use a recovery code'),
-            onChanged: busy
-                ? null
-                : (v) => setState(() {
-                    recovery = v!;
-                    code.clear();
-                  }),
+          SecurityProof(
+            session: widget.session,
+            api: api,
+            busy: busy,
+            otpLabel: "One-time code",
+            confirm: (method, code, id) => run(() => stepUp(method, code, id)),
           ),
-          TextField(
-            controller: code,
-            enabled: !busy,
-            maxLength: recovery ? 100 : 6,
-            autocorrect: false,
-            enableSuggestions: false,
-            keyboardType: recovery ? TextInputType.text : TextInputType.number,
-            inputFormatters: recovery
-                ? null
-                : [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: recovery ? 'Recovery code' : 'One-time code',
-            ),
-          ),
-          alternative('Confirm security code', stepUp),
           TextButton(
             onPressed: busy
                 ? null
                 : () => setState(() {
                     proof = false;
-                    code.clear();
                   }),
             child: const Text('Cancel security check'),
           ),

@@ -77,7 +77,19 @@ export const fixture=createServer(async (req, res) => {
       return output(200,{status:"EVIDENCE_NEEDED"});
     }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
-    if (path === root + "/auth/step-up") return output(200, { verified: input.code === "123456" });
+    if(path===root+"/auth/step-up/challenge"){
+      assert.equal(auth,"Bearer fixture-account-token");
+      if(input.method==="SMS")return output(422,"STEP_UP_METHOD_UNAVAILABLE");
+      assert.deepEqual(input,{method:"EMAIL"});
+      return output(202,{challenge_id:uuid(829),channel:"EMAIL",destination_hint:"a***@example.test",expires_at:"2035-01-01T00:00:00Z"});
+    }
+    if (path === root + "/auth/step-up"){
+      if(input.method==="EMAIL"){
+        assert.equal(input.challenge_id,uuid(829));
+        if(input.code!=="123456")return output(422,"INVALID_VERIFICATION_CODE");
+      }else assert.equal(input.challenge_id,undefined);
+      return output(200, { verified: input.code === "123456" });
+    }
     if (path === root + "/auth/identities/login") {
       return output(202, { challenge_id: challengeId, channel: "EMAIL", expires_at: "2035-01-01T00:00:00Z" });
     }

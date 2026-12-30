@@ -1257,6 +1257,12 @@ try {
   await button("Save company details").click();
   await wait(button("Open verification case"));
   await button("Confirm recent sign-in").click();
+  await page.getByLabel("Security method").selectOption("SMS");
+  const unavailableCode=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/step-up-challenge");
+  await button("Send security code").click();
+  assert.equal((await unavailableCode).status(),422,"Unverified SMS must be refused");
+  await wait(page.getByText(/This method is unavailable for this sign-in/));
+  await page.getByLabel("Security method").selectOption("TOTP");
   // Never reuse the authenticator time step consumed by enrollment.
   if (Math.floor(Date.now() / 30_000) === enrollmentWindow) await delay(30_500 - Date.now() % 30_000);
   if (Date.now() % 30_000 > 26_000) await delay(4300);
@@ -1432,9 +1438,18 @@ try {
     await freshFactor();
     await wait(page.getByText(/Enter the code sent to your new phone number/));
   }
-  const telephoneCode = await newCode("", "phone");
+  let telephoneCode = await newCode("", "phone");
   await enterCode(telephoneCode);
   await wait(page.getByText("Your phone number was confirmed."));
+  await button("Link previous identity").click();
+  await page.getByLabel("Security method").selectOption("SMS");
+  const stepUpTicket=(await throughGateway("Send security code","step-up-challenge")).data;
+  assert.equal(stepUpTicket.channel,"SMS");
+  telephoneCode=await newCode(telephoneCode,"phone");
+  await page.getByLabel("One-time code").fill(telephoneCode);
+  await throughGateway("Confirm current account","step-up");
+  await wait(page.getByLabel("Previous company email"));
+  await button("Cancel linking").click();
   const signOut = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/ownesto/logout");
   await button("Sign out").click();

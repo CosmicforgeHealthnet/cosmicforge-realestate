@@ -192,8 +192,17 @@ async function dispatch(request: NextRequest, action: string) {
     await accountCall(prefix + "/auth/invitations/accept", "POST", input);
     return reply({ data: null });
   }
+  if (action === "step-up-challenge") {
+    const input = z.strictObject({method:z.enum(["EMAIL","SMS"])}).parse(await body(request));
+    const ticket=checked(challenge.refine(v=>v.channel===input.method&&Date.parse(v.expires_at)>Date.now()),
+      await accountCall(prefix+"/auth/step-up/challenge","POST",input));
+    return reply({data:ticket});
+  }
   if (action === "step-up") {
-    const input = z.strictObject({ method: z.enum(["TOTP", "RECOVERY_CODE"]), code: factorCode }).parse(await body(request));
+    const input = z.union([
+      z.strictObject({method:z.enum(["TOTP","RECOVERY_CODE"]),code:factorCode}),
+      z.strictObject({method:z.enum(["EMAIL","SMS"]),code:otp,challenge_id:id}),
+    ]).parse(await body(request));
     checked(z.object({ verified: z.literal(true) }), await accountCall(prefix + "/auth/step-up", "POST", input));
     return reply({ data: null });
   }

@@ -226,6 +226,9 @@ class Gateway
         if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
         if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
+        if (code == 'STEP_UP_METHOD_UNAVAILABLE') {
+          throw Problem.methodUnavailable;
+        }
         if (code == 'STEP_UP_REQUIRED') throw Problem.stepUp;
         if (code == 'SESSION_REVOKED' ||
             code == 'ACCOUNT_SUSPENDED' ||
@@ -613,15 +616,47 @@ class Gateway
     return true;
   }
 
+  Future<({String id, String hint, DateTime expiry})> requestAccountCode(
+    Session s,
+    String method,
+  ) async {
+    if (s.workspaceId != null || !['EMAIL', 'SMS'].contains(method)) {
+      throw Problem.invalid;
+    }
+    final result = await _request(
+      '$_po/auth/step-up/challenge',
+      bearer: s.accessToken,
+      body: {'method': method},
+    );
+    if (result['channel'] != method) throw Problem.contract;
+    final expiry = DateTime.parse(_text(result, 'expires_at'));
+    if (!expiry.isAfter(DateTime.now())) throw Problem.invalid;
+    return (
+      id: _id(result, 'challenge_id'),
+      hint: _optional(result, 'destination_hint'),
+      expiry: expiry,
+    );
+  }
+
   Future<bool> confirmAccountProof(
     Session session,
     String method,
-    String code,
-  ) async {
+    String code, {
+    String? challenge,
+  }) async {
+    final remote = method == 'EMAIL' || method == 'SMS';
+    if (session.workspaceId != null) throw Problem.invalid;
+    if (remote
+        ? (challenge == null ||
+              !uuidV7.hasMatch(challenge) ||
+              !RegExp(r'^[0-9]{6}$').hasMatch(code))
+        : challenge != null || !['TOTP', 'RECOVERY_CODE'].contains(method)) {
+      throw Problem.invalid;
+    }
     final data = await _request(
       '$_po/auth/step-up',
       bearer: session.accessToken,
-      body: {'method': method, 'code': code},
+      body: {'method': method, 'code': code, 'challenge_id': ?challenge},
     );
     return data['verified'] == true;
   }

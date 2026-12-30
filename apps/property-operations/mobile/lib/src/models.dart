@@ -337,7 +337,12 @@ enum Problem implements Exception {
     'If this sign-in is new here, create an account or link it from your existing account.',
   ),
   conflict('The request conflicts with an existing or updated record.'),
-  stepUp('Additional authentication is required. Sign in again to continue.'),
+  methodUnavailable(
+    'This method is unavailable for this sign-in. Choose another security method.',
+  ),
+  stepUp(
+    'Additional authentication is required. Confirm your identity to continue.',
+  ),
   logout('Signed out on this device. The gateway did not confirm revocation.');
 
   const Problem(this.message);

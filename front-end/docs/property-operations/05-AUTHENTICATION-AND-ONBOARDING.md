@@ -19,3 +19,7 @@ Settings → Manage linked accounts uses the current canonical session. The publ
 Personal account settings now include a verification history with case type filters, status, timestamps and decision basis. Only checks for the authenticated OWNER subject are requested. These checks do not certify legal title. The certificate picker holds an interrupted selection in memory and separates transfer retry from completion retry. A clean scan is required to attach the document.
 
 Notification quiet hours now have an explicit enable switch, local time fields and an IANA zone. The account gateway validates the zone. Empty, local-only and equal boundaries are rejected. Saving triggers a fresh preferences read and compares the returned schedule and channels. SECURITY remains permanently enabled. This has no effect on a property or tenancy time zone.
+
+### Additional security checks
+
+Account settings, previous identity, account links, company verification, staff and device removal share ContactStepUp and SecurityProof. Only the canonical session requests and verifies a channel challenge. The server may reject a delivery method based on contact verification, policy or the sign-in channel. Requesting a replacement or switching methods discards the old code. TOTP and recovery proofs omit the challenge ID. Proof of recent authentication does not convey consent to link another identity.

@@ -1,6 +1,7 @@
 "use client";
 
-import {useRef,useState} from "react";
+import type {Challenge} from "@/lib/contracts";
+import {useEffect,useRef,useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {call,ApiProblem} from "@/lib/browser-api";
 import type {AccountSession,SecurityEvents,SignInDevice,Factors} from "@/lib/account-security";
@@ -36,7 +37,7 @@ export function AccountSecurity({accountId}:{accountId:string}){
  function review(decision:Decision){
    report("");fail(undefined);select(decision);
  }
- async function confirm(credentials?:{method:string;code:string}){
+ async function confirm(credentials?:{method:string;code:string;challenge_id?:string}){
    if(lock.current||!pending)return;
    lock.current=true;working(true);fail(undefined);report("");
    try{
@@ -71,7 +72,7 @@ export function AccountSecurity({accountId}:{accountId:string}){
      {current.isFetching&&<p role="status">Checking your account…</p>}
      {pending?<div className="proposal-brief stack">
        <strong>{pending.title}</strong><p>{pending.effect}</p>
-       {proof?<ContactStepUp busy={busy} onConfirm={(method,code)=>void confirm({method,code})}/>:
+       {proof?<ContactStepUp busy={busy} onConfirm={(method,code,challenge_id)=>void confirm({method,code,challenge_id})}/>:
          <Button disabled={busy} onClick={()=>void confirm()}>Confirm change</Button>}
        <Button variant="ghost" disabled={busy} onClick={()=>open(section)}>Cancel change</Button>
      </div>:!current.isError&&<>
@@ -128,14 +129,45 @@ export function AccountSecurity({accountId}:{accountId:string}){
  </section>;
 }
 
-export function ContactStepUp({ busy, onConfirm }: { busy: boolean; onConfirm: (method: string, code: string) => void }) {
-  const [method, setMethod] = useState("TOTP");
-  return <>
-    <label className="field">Security method
-      <select value={method} onChange={(event) => setMethod(event.currentTarget.value)}>
-        <option value="TOTP">Authenticator app</option><option value="RECOVERY_CODE">Recovery code</option>
-      </select>
-    </label>
-    <CodeForm key={method} busy={busy} recovery={method === "RECOVERY_CODE"} submit={(code) => onConfirm(method, code)} />
-  </>;
+export function ContactStepUp({busy,onConfirm,action}:{action?:string;busy:boolean;onConfirm:(method:string,code:string,challenge_id?:string)=>void}){
+ const [method,choose]=useState("TOTP");
+ const [ticket,accept]=useState<Challenge>();
+ const [sending,working]=useState(false);
+ const [error,fail]=useState<unknown>();
+ const [now,tick]=useState(()=>Date.now());
+ const pending=useRef<AbortController|null>(null);
+ useEffect(()=>()=>pending.current?.abort(),[]);
+ useEffect(()=>{
+   if(!ticket)return;
+   const timer=setInterval(()=>tick(Date.now()),1000);
+   return()=>clearInterval(timer);
+ },[ticket]);
+ const remote=method==="EMAIL"||method==="SMS";
+ const expired=ticket&&Date.parse(ticket.expires_at)<=now;
+ async function send(){
+  if(pending.current||busy)return;
+  const controller=new AbortController();pending.current=controller;
+  accept(undefined);fail(undefined);working(true);
+  try{
+   const result=await call<Challenge>("step-up-challenge",{method},controller.signal);
+   if(!controller.signal.aborted){tick(Date.now());accept(result);}
+  }catch(e){if(!controller.signal.aborted)fail(e);}
+  finally{pending.current=null;if(!controller.signal.aborted)working(false);}
+ }
+ return <div className="stack">
+  <label className="field">Security method
+   <select disabled={busy||sending} value={method} onChange={event=>{choose(event.target.value);accept(undefined);fail(undefined);}}>
+    <option value="TOTP">Authenticator app</option><option value="RECOVERY_CODE">Recovery code</option>
+    <option value="EMAIL">Verified email</option><option value="SMS">Verified phone</option>
+   </select>
+  </label>
+  {remote&&<>
+    <p className="muted">Your sign-in method and account policy determine whether you can receive a code here.</p>
+    <Button variant="secondary" disabled={busy||sending} onClick={send}>{sending?"Requesting…":ticket?"Send another security code":"Send security code"}</Button>
+    <Problem value={error}/>
+    {ticket&&<p role="status">{expired?"Code expired. Request another.":"Enter the code for "+(ticket.destination_hint||method)+" before "+time(ticket.expires_at)+"."}</p>}
+  </>}
+  {(!remote||ticket&&!expired)&&<CodeForm action={action} key={ticket?.challenge_id??method} busy={busy||sending} recovery={method==="RECOVERY_CODE"}
+    submit={code=>onConfirm(method,code,ticket?.challenge_id)}/>}
+ </div>;
 }
