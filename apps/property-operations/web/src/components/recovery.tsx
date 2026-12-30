@@ -23,6 +23,9 @@ const names: Record<Evidence, string> = {
   PHOTO_WITH_DOCUMENT: "Photo with your identity document",
 };
 const reviewLabels: Record<string, string> = {
+  EVIDENCE_NEEDED: "Evidence needed",
+  IN_REVIEW: "Under review",
+  REFUSED: "Recovery declined",
   PROVED: "Evidence can be submitted",
   SUBMITTED: "Submitted for review",
   UNDER_REVIEW: "Under review",
@@ -47,6 +50,7 @@ export function Recovery({ exit }: { exit: () => void }) {
   const [problem, setProblem] = useState<unknown>();
   const [progress, setProgress] = useState("");
   const [cancelMode, setCancelMode] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const upload = useRef<AbortController | null>(null);
   const engaged = useRef(false);
@@ -110,11 +114,15 @@ export function Recovery({ exit }: { exit: () => void }) {
             <Button variant="secondary" disabled={busy} onClick={() => perform(async () => {
               setReview(await call<Review>("recovery-status", { recovery_token: session.recovery_token }));
             })}>Check status</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => perform(async () => {
+            {["IN_REVIEW", "APPROVED"].includes(review.status) && (confirmCancel ? <div className="panel stack">
+              <p>Stop this request? You’ll need to start again to recover access.</p>
+              <Button variant="secondary" disabled={busy} onClick={() => setConfirmCancel(false)}>Keep request</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => perform(async () => {
               await call("recovery-cancel", { recovery_token: session.recovery_token });
               setCancelled(true);
               setSession(undefined);
-            })}>Cancel recovery request</Button>
+            })}>Confirm cancellation</Button>
+            </div> : <Button variant="ghost" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancel recovery request</Button>)}
           </> : session ?
             <>
               <p className="muted">Upload the requested evidence for a private identity review. Keep this page open while you submit it.</p>

@@ -218,7 +218,17 @@ extension EvidenceGateway on Gateway {
       },
     );
     final id = _id(_object(result['media']), 'media_id');
-    final target = _object(result['upload']);
+    await _transfer(_object(result['upload']), file, cancel, progress);
+    return id;
+  }
+
+  Future<void> _transfer(
+    _Json target,
+    ProofFile file,
+    CancelToken cancel,
+    ProgressCallback progress,
+  ) async {
+    if (cancel.isCancelled) throw Problem.network;
     final uri = Uri.tryParse(_text(target, 'url'));
     const local = {'127.0.0.1', 'localhost', '::1', '10.0.2.2'};
     if (target['method'] != 'PUT' ||
@@ -267,7 +277,6 @@ extension EvidenceGateway on Gateway {
         cancelToken: cancel,
         onSendProgress: progress,
       );
-      return id;
     } on DioException {
       throw Problem.network;
     } finally {

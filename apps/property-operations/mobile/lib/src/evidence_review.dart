@@ -9,6 +9,32 @@ import 'gateway.dart';
 import 'models.dart';
 import 'session_controller.dart';
 
+Future<ProofFile?> pickProof(
+  ValueChanged<bool> picking,
+  bool Function() active,
+) async {
+  picking(true);
+  PlatformFile? picked;
+  try {
+    picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    );
+  } finally {
+    picking(false);
+  }
+  if (!active() || picked == null) return null;
+  final size = await picked.length();
+  if (size != null && size > ProofFile.maxBytes) throw Problem.invalid;
+  final data = BytesBuilder(copy: false);
+  await for (final part in picked.readAsByteStream()) {
+    if (!active()) return null;
+    if (data.length + part.length > ProofFile.maxBytes) throw Problem.invalid;
+    data.add(part);
+  }
+  return ProofFile(picked.name, data.takeBytes());
+}
+
 class EvidenceReview extends StatefulWidget {
   const EvidenceReview({
     super.key,
@@ -145,27 +171,8 @@ class _EvidenceReviewState extends State<EvidenceReview> {
   }
 
   Future<void> upload(String kind) async {
-    widget.picking(true);
-    PlatformFile? picked;
-    try {
-      picked = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-      );
-    } finally {
-      widget.picking(false);
-    }
-    if (!mounted || picked == null) return;
-    final size = await picked.length();
-    if (size != null && size > ProofFile.maxBytes) throw Problem.invalid;
-    final data = BytesBuilder(copy: false);
-    await for (final part in picked.readAsByteStream()) {
-      if (!mounted) return;
-      if (data.length + part.length > ProofFile.maxBytes) throw Problem.invalid;
-      data.add(part);
-    }
-    final file = ProofFile(picked.name, data.takeBytes());
-    if (!mounted) return;
+    final file = await pickProof(widget.picking, () => mounted);
+    if (!mounted || file == null) return;
     final cancel = CancelToken();
     setState(() {
       transfer = cancel;

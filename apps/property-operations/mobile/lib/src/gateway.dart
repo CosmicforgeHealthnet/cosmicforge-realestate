@@ -10,6 +10,7 @@ import 'models.dart';
 
 part 'dashboard_data.dart';
 part 'identity_link.dart';
+part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -137,6 +138,8 @@ class Gateway
         final data = response.data;
         final err = data is _Json ? data['error'] : null;
         final code = err is _Json ? err['code'] : null;
+        if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
+        if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
         if (code == 'STEP_UP_REQUIRED') throw Problem.stepUp;
         if (code == 'SESSION_REVOKED' ||

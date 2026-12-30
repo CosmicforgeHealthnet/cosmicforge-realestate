@@ -14,6 +14,7 @@ import 'ownesto_theme.dart';
 import 'owner_portfolio.dart';
 import 'portfolio_home.dart';
 import 'passwordless_entry.dart';
+import 'account_recovery.dart';
 import 'session_controller.dart';
 import 'workspaces.dart';
 
@@ -43,6 +44,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
+  bool _recovering = false;
   bool _review = false, _picking = false, _pickerCovered = false;
   OwnerRecord? _property;
   String? _filter;
@@ -60,8 +62,9 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
-    if (_review || _settings) {
+    if (_review || _settings || _recovering) {
       setState(() {
+        _recovering = false;
         _review = false;
         _property = null;
         _settings = false;
@@ -285,6 +288,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _recovering ||
             _review ||
             _settings ||
             (current != null && _session.area != Area.dashboard);
@@ -310,7 +314,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_settings && !_review)
+                if (!_settings && !_review && !_recovering)
                   IconButton(
                     onPressed: () => setState(() => _settings = true),
                     icon: const Icon(Icons.settings_outlined),
@@ -348,8 +352,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                               )
                             : _settings
                             ? _deviceSettings(context)
+                            : !_session.signedIn && _recovering
+                            ? AccountRecovery(
+                                api: widget.gateway,
+                                storage: widget.secureStorage,
+                                picking: (v) => _picking = v,
+                                exit: _back,
+                              )
                             : !_session.signedIn
                             ? PasswordlessEntry(
+                                recover: () =>
+                                    setState(() => _recovering = true),
                                 request: widget.gateway.canonicalAuth,
                                 onAuthenticated: _authenticate,
                               )

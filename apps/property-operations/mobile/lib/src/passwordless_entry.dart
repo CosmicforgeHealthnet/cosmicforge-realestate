@@ -17,8 +17,10 @@ class PasswordlessEntry extends StatefulWidget {
     super.key,
     required this.request,
     required this.onAuthenticated,
+    this.recover,
   });
 
+  final VoidCallback? recover;
   final AuthRequest request;
   final Future<void> Function(Map<String, dynamic> tokens) onAuthenticated;
 
@@ -500,6 +502,11 @@ class _PasswordlessEntryState extends State<PasswordlessEntry> {
                 : 'Create an account',
           ),
         ),
+        if (!_register && widget.recover != null)
+          TextButton(
+            onPressed: _busy ? null : widget.recover,
+            child: const Text('I can’t access my email or phone'),
+          ),
       ],
       _Stage.otp => [
         Text(

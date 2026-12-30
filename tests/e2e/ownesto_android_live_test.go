@@ -131,7 +131,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 				if input {
 					index++
 				}
-				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5}[description]
+				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5, "recovery contact": 2}[description]
 				if edit && input && (field == 0 || index == field) ||
 					!edit && (strings.HasPrefix(candidate.Description, description+"\n") || candidate.Description == description || candidate.Text == description) {
 					result = candidate
@@ -274,4 +274,36 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Sign out", false))
 	find("Sign in to Ownesto", false)
 	t.Log("Android emulator passwordless sign-in, session restoration, company creation and sign-out passed through the signed gateway")
+	const recoveryLink = "I can’t access my email or phone"
+	tap(find(recoveryLink, false))
+	next := "new-" + email
+	fill("old contact", email)
+	fill("recovery contact", next)
+	tap(find("Send verification code", false))
+	find("Verify code", false)
+	tap(find("Save this request securely on this device", false))
+	fill("recovery OTP", p.freshCode(next, ""))
+	tap(find("Verify code", false))
+	find("Identity document", false)
+	adb("shell", "am", "force-stop", pkg)
+	adb("shell", "am", "start", "-W", "-n", activity)
+	tap(find(recoveryLink, false))
+	tap(find("Resume saved recovery", false))
+	tap(find("Identity document", false))
+	tap(find("ownesto-proof.pdf", false))
+	find("Identity document\nUploaded for scanning · Tap to replace", false)
+	tap(find("Photo with your identity document", false))
+	tap(find("ownesto-title.pdf", false))
+	find("Photo with your identity document\nUploaded for scanning · Tap to replace", false)
+	fill("recovery name", "Ownesto Android Test")
+	tap(find("Submit for review", false))
+	find("Under review", false)
+	tap(find("Check status", false))
+	tap(find("Cancel recovery request", false))
+	tap(find("Confirm cancellation", false))
+	find("Recovery cancelled", false)
+	capture("recovery-cancelled")
+	tap(find("Back to sign-in", false))
+	find("Sign in to Ownesto", false)
+	t.Log("Native recovery proof, secure resume, document submission, review and cancellation passed")
 }

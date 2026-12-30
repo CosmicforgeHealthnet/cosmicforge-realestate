@@ -281,6 +281,12 @@ abstract interface class EnrollmentApi {
 }
 
 enum Problem implements Exception {
+  scanning(
+    'Evidence is still being checked. Wait before submitting again, or replace the file.',
+  ),
+  recoveryEnded(
+    'This recovery is unavailable or has ended. Check your code or start again.',
+  ),
   configuration('No gateway is configured for this build.'),
   invalid('Check the details and try again.'),
   credentials('Sign-in was unsuccessful. Check your credentials.'),
