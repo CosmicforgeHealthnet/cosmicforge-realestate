@@ -78,3 +78,5 @@ P247 now separates the active offer list from property sales. C42–44 permit ex
 Signed browser run pm-controls-live passed against the local consolidated stack, with 42 successful distinct PM operations. Combined signed browser count is now 106 of 290. Web, Android and iOS are incomplete.
 
 Guidance now locates the active control from the current lesson and follows navigation. Local production web build and lint, nine browser fixture cases across three engines and 55 Flutter tests passed. Device testing of this revision and end-to-end completion checks for outstanding lessons remain open.
+
+650d2aa5 published guide controls. Follow-up Android API 35 real-process run pm-native2 passed after fixing an early lookup in pm-native. It exercises registration through logout with the current gateway, upstream services and synthetic delivery. See JOURNEY_CHECKPOINT.md for all 30 product rows. The macOS version of that journey requires CI evidence.

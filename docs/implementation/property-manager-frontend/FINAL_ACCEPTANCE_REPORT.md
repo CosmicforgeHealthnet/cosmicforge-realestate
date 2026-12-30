@@ -53,3 +53,5 @@ C57 brings the partial editor count to 58, plus two related workflows. The exact
 P056 and P074 now support historical task drill-down. The most recent full backend run preceding this chart passed 147 individual tests and subtests. The subsequent scoped history checks passed. The nine Playwright simulations and 55 Flutter checks passed. This is partial dashboard coverage.
 
 Signed Chromium coverage is 106 distinct successful PM references after TestPropertyManagerOwnerBrowserRealProcess. Android is seven. iOS signed process coverage remains zero. P247 and P290 were empty-state reads on a rental. P117/118 and P120/121/123 used actual local records.
+
+Android signed coverage increased to thirteen public operations following pm-native2. iOS signed coverage remains zero pending the macOS workflow.

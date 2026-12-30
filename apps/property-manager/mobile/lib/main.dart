@@ -536,7 +536,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || looking != step || !_list.hasClients) return;
       final target = _marker.currentContext;
-      if (target != null) {
+      if (target != null && target.mounted) {
         await Scrollable.ensureVisible(
           target,
           duration: duration,
