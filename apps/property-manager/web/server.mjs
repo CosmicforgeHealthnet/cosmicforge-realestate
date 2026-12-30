@@ -74,6 +74,7 @@ const mediaInput = z.strictObject({
     "CAC_CERTIFICATE",
     "PROFESSIONAL_CERTIFICATE",
     "INSURANCE_POLICY",
+    "WORK_EVIDENCE",
   ]),
 });
 const opts = { path: "/", secure, httpOnly: true, sameSite: "strict" };
@@ -147,11 +148,20 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     const parsed = mediaInput.safeParse(body);
     if (!parsed.success) return fail(400, "INVALID_DOCUMENT");
     if (secure && !storage) return fail(503, "MEDIA_ORIGIN_REQUIRED");
-    outgoing = {
-      ...parsed.data,
-      media_class: "VERIFICATION_DOCUMENT",
-      access_classification: "DOMAIN_RESTRICTED",
-    };
+    const { document_type, ...file } = parsed.data;
+    outgoing =
+      document_type === "WORK_EVIDENCE"
+        ? {
+            ...file,
+            media_class:
+              file.mime_type === "application/pdf" ? "DOCUMENT" : "IMAGE",
+            access_classification: "PRIVATE",
+          }
+        : {
+            ...parsed.data,
+            media_class: "VERIFICATION_DOCUMENT",
+            access_classification: "DOMAIN_RESTRICTED",
+          };
   }
   if (ref === "mediaFinish") outgoing = {};
   const handle = req.headers.cookie

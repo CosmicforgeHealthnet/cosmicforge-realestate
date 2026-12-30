@@ -58,6 +58,10 @@ func TestEvidenceIsCheckedWithMedia(t *testing.T) {
 		{"a file Media does not show to PM", func(domaintest.Call) (int, any) {
 			return 404, map[string]any{"code": "MEDIA_NOT_FOUND", "message": "not found"}
 		}, 422, "EVIDENCE_NOT_FOUND"},
+		{"READY without scan verdict", media("READY", self, "property-manager"), 409, "EVIDENCE_NOT_READY"},
+		{"wrong object", func(c domaintest.Call) (int, any) {
+			return 200, map[string]any{"media_id": ids.New(), "owner_domain": "property-manager", "owner_id": c.Actor, "status": "READY", "scan_status": "CLEAN"}
+		}, 422, "EVIDENCE_NOT_FOUND"},
 		{"a file still scanning", media("SCANNING", self, "property-manager"), 409, "EVIDENCE_NOT_READY"},
 		{"a rejected file", media("REJECTED", self, "property-manager"), 409, "EVIDENCE_NOT_READY"},
 		{"Media unavailable", func(domaintest.Call) (int, any) { return 503, nil }, 503, ""},

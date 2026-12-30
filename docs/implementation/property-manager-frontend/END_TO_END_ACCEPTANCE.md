@@ -32,3 +32,5 @@ pm-access failed because the new preference check waited for a Practice heading 
 The three browser fixtures verify the tenancy renewal target, exact minor-unit conversion, approval readback and cancelling the subsequent command. See evidence/chromium-renewal.png. No live lease changed. Flutter tests simulate an empty 503 response, restart, original-key readback, mismatched actor, property and source, and uncertain state. The live PG tests in pm-history also check paired selectors and actor history filtering. None of these substitutes for a signed source journey.
 
 Browser fixture in each engine now accepts an offered owner mandate using the displayed version and reopens it to verify the response and absence of an accept button. This does not certify owner activation through a live gateway.
+
+The custody fixture covers the current property only, returns a card at version 7, reads back RETURNED and verifies the repeated action is absent in all browser engines. PM integration tests with PostgreSQL reject invalid custody changes. Device capture and signed live key transfer are still outstanding.

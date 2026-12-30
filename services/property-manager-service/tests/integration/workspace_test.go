@@ -68,6 +68,14 @@ func TestHandoverKeysPrivacyClosurePreferencesAndIncidents(t *testing.T) {
 	if r := k.Actor(admin, "POST", "/keys/"+k1["id"].(string)+"/transfer", "k-t", map[string]any{"to_account_id": ids.New(), "version": k1["version"]}); r.Status != 422 {
 		t.Fatalf("transfer outside scope: %d", r.Status)
 	}
+	k.scalar(`UPDATE key_references SET custodian_id=$1 WHERE id=$2 RETURNING id::text`, mgr, k1["id"])
+	if r := k.Actor(admin, "POST", "/keys/"+k1["id"].(string)+"/return", "k-prev", map[string]any{"version": k1["version"]}); r.Status != 403 {
+		t.Fatalf("former custodian %s", r.Raw)
+	}
+	k.scalar(`UPDATE key_references SET custodian_id=$1 WHERE id=$2 RETURNING id::text`, admin, k1["id"])
+	if r := k.Actor(admin, "POST", "/keys/"+k1["id"].(string)+"/transfer", "k-self", map[string]any{"to_account_id": admin, "version": k1["version"]}); r.Status != 400 {
+		t.Fatalf("self transfer %s", r.Raw)
+	}
 	ret := k.Actor(admin, "POST", "/keys/"+k1["id"].(string)+"/return", "k-r", map[string]any{"version": k1["version"], "note": "Returned to the owner"})
 	if ret.Data()["state"] != "RETURNED" {
 		t.Fatalf("return %s", ret.Raw)

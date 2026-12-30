@@ -245,7 +245,7 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		if err = m.handoverItemReady(ctx, tx, h.AgreementID, in.Item); err != nil {
 			return domainkit.Change{}, err
 		}
-		if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+		if err = m.rt.VerifyScannedEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
 			return domainkit.Change{}, err
 		}
 		raw, _ := json.Marshal(items)
@@ -507,6 +507,9 @@ func (m *Module) keyCommand(w http.ResponseWriter, r *http.Request, scope string
 		case k.State != "IN_CUSTODY":
 			return domainkit.Change{}, apperrors.Conflict("KEY_NOT_IN_CUSTODY", "The key is "+k.State+".")
 		}
+		if k.CustodianID == nil || *k.CustodianID != domainkit.ActorID(ctx) {
+			return domainkit.Change{}, apperrors.PermissionDenied("Only the current custodian can change custody.")
+		}
 		action, evs, err := fn(ctx, tx, k, md)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -519,6 +522,12 @@ func (m *Module) keyCommand(w http.ResponseWriter, r *http.Request, scope string
 func (m *Module) transferKey(w http.ResponseWriter, r *http.Request) {
 	var in transferInput
 	m.keyCommand(w, r, "workspace.key.transfer", &in, func() int64 { return in.Version }, func(ctx context.Context, tx pgx.Tx, k Key, md commands.Mandate) (string, []events.Envelope, error) {
+		if !md.Live {
+			return "", nil, apperrors.PermissionDenied(md.NotLiveReason)
+		}
+		if in.ToAccountID == domainkit.ActorID(ctx) {
+			return "", nil, apperrors.InvalidRequest("Choose a different custodian.")
+		}
 		allowed := in.ToAccountID == md.ManagerAccountID
 		if !allowed && md.FirmID != nil {
 			d, err := firms.Authorize(ctx, tx, *md.FirmID, in.ToAccountID, firms.CapInspection, &firms.MandateRef{Source: md.Source, ID: md.ID}, m.rt.Now())
@@ -835,7 +844,7 @@ func (m *Module) createIncident(w http.ResponseWriter, r *http.Request) {
 		if in.OccurredAt.After(m.rt.Now().Add(5 * time.Minute)) {
 			return domainkit.Change{}, apperrors.InvalidRequest("occurred_at cannot be in the future.")
 		}
-		if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+		if err = m.rt.VerifyScannedEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
 			return domainkit.Change{}, err
 		}
 		media := in.EvidenceMedia
@@ -875,13 +884,13 @@ func (m *Module) addIncidentEvidence(w http.ResponseWriter, r *http.Request) {
 			}
 			return domainkit.Change{}, err
 		}
-		if _, err := commands.ResolveMandate(ctx, m.rt, tx, source, mandate, firms.CapInspection); err != nil {
+		if md, err := commands.ResolveMandate(ctx, m.rt, tx, source, mandate, firms.CapInspection); err != nil || !md.Live {
 			return domainkit.Change{}, apperrors.NotFound("INCIDENT_NOT_FOUND", "Incident not found.")
 		}
 		if len(in.EvidenceMedia) == 0 {
 			return domainkit.Change{}, apperrors.InvalidRequest("evidence_media is required.")
 		}
-		if err := m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
+		if err := m.rt.VerifyScannedEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
 			return domainkit.Change{}, err
 		}
 		state := "EVIDENCE_SUBMITTED"

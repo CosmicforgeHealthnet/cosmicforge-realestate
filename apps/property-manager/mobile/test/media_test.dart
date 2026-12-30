@@ -16,6 +16,7 @@ void main() {
     'header',
     'changed',
     'blocked',
+    'unclean',
     'redirect',
     'logout',
   ]) {
@@ -54,6 +55,7 @@ void main() {
           }
           return response({
             'media_id': mode == 'changed' ? 'other' : id,
+            'scan_status': mode == 'unclean' ? 'FAILED' : 'CLEAN',
             'status': mode == 'blocked' ? 'QUARANTINED' : 'READY',
           });
         }),
@@ -79,7 +81,10 @@ void main() {
         await expectLater(result, throwsA(isA<GatewayError>()));
       }
       expect(writes, ['host', 'header'].contains(mode) ? 0 : 1);
-      expect(completes, ['ready', 'changed', 'blocked'].contains(mode) ? 1 : 0);
+      expect(
+        completes,
+        ['ready', 'changed', 'blocked', 'unclean'].contains(mode) ? 1 : 0,
+      );
     });
   }
 }

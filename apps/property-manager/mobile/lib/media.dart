@@ -98,7 +98,12 @@ Future<String> uploadMedia(
   for (int i = 0; i < 30; i++) {
     final media = await g.send('mediaStatus', path: path);
     if (media['media_id'] != id) throw const GatewayError(502, 'INVALID_MEDIA');
-    if (media['status'] == 'READY') return id;
+    if (media['status'] == 'READY') {
+      if (media['scan_status'] != 'CLEAN') {
+        throw const GatewayError(422, 'SCAN_REJECTED');
+      }
+      return id;
+    }
     if ([
       'QUARANTINED',
       'REJECTED',
@@ -113,11 +118,24 @@ Future<String> uploadMedia(
 }
 
 class AttachProof extends StatefulWidget {
-  const AttachProof(this.g, {this.record, this.task, super.key})
-    : assert((record == null) != (task == null));
+  const AttachProof(
+    this.g, {
+    this.record,
+    this.task,
+    this.incident,
+    this.complete,
+    super.key,
+  }) : assert(
+         (record != null ? 1 : 0) +
+                 (task != null ? 1 : 0) +
+                 (incident != null ? 1 : 0) ==
+             1,
+       );
   final Gateway g;
   final P264Result? record;
   final P076Result? task;
+  final String? incident;
+  final VoidCallback? complete;
   @override
   State<AttachProof> createState() => _AttachState();
 }
@@ -134,7 +152,7 @@ class _AttachState extends State<AttachProof> {
 
   Future<void> attach() async {
     if (busy) return;
-    final camera = widget.task != null;
+    final camera = widget.task != null || widget.incident != null;
     final g = widget.g;
     final key = intent();
     Uint8List? bytes;
@@ -190,7 +208,15 @@ class _AttachState extends State<AttachProof> {
         progress,
       );
       if (!mounted) return;
-      if (camera) {
+      if (widget.incident != null) {
+        await g.sdk.p119(
+          path: P119Path({'incident_id': widget.incident}),
+          body: P119Body({
+            'evidence_media': [id],
+          }),
+          key: '${key}_attach',
+        );
+      } else if (camera) {
         await g.sdk.p080(
           path: P080Path({'task_id': widget.task!.id}),
           key: '${key}_attach',
@@ -208,6 +234,9 @@ class _AttachState extends State<AttachProof> {
         );
       }
       progress('Evidence attached.');
+      if (mounted) {
+        widget.complete?.call();
+      }
     } catch (e) {
       progress(
         e is GatewayError
@@ -248,7 +277,11 @@ class _AttachState extends State<AttachProof> {
       OutlinedButton(
         onPressed: busy ? null : attach,
         child: Text(
-          widget.task != null ? 'Take visit photo' : 'Choose PDF or image',
+          widget.incident != null
+              ? 'Take incident photo'
+              : widget.task != null
+              ? 'Take visit photo'
+              : 'Choose PDF or image',
         ),
       ),
     ],

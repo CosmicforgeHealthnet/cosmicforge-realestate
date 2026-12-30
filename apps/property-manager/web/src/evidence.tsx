@@ -31,14 +31,20 @@ const kinds: Record<string, string[]> = {
   PROFESSIONAL_CREDENTIAL: ["PROFESSIONAL_CERTIFICATE"],
   INSURANCE_COVER: ["INSURANCE_POLICY"],
 };
-export function Evidence({ record }: { record: Result<"P264"> }) {
+type Props =
+  | { record: Result<"P264">; task?: never; incident?: never; done?: never }
+  | { task: string; incident?: never; record?: never; done: () => void }
+  | { incident: string; task?: never; record?: never; done: () => void };
+export function Evidence({ record, task, incident, done }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, wait] = useState(false),
     [status, tell] = useState(""),
     [error, fail] = useState("");
   const [key, pick] = useState(() => crypto.randomUUID());
   const known = useRef<{ media: string; finished: boolean } | null>(null);
-  const options = kinds[record.verification_type] || [];
+  const options = record
+    ? kinds[record.verification_type] || []
+    : ["WORK_EVIDENCE"];
   function reset() {
     known.current = null;
     pick(crypto.randomUUID());
@@ -61,7 +67,17 @@ export function Evidence({ record }: { record: Result<"P264"> }) {
           fail("Select a PDF, PNG or JPEG up to 15 MB.");
           return;
         }
-        const kind = String(new FormData(e.currentTarget).get("kind"));
+        const values = new FormData(e.currentTarget);
+        const kind = record ? String(values.get("kind")) : "WORK_EVIDENCE";
+        const captured = String(values.get("captured"));
+        if (
+          task &&
+          (!Number.isFinite(Date.parse(captured)) ||
+            Date.parse(captured) > Date.now())
+        ) {
+          fail("Enter the actual capture date and time.");
+          return;
+        }
         wait(true);
         fail("");
         try {
@@ -120,6 +136,33 @@ export function Evidence({ record }: { record: Result<"P264"> }) {
             if (result.media_id !== id)
               throw new Problem(502, "WRONG_DOCUMENT");
             if (result.status === "READY") {
+              if (result.scan_status !== "CLEAN")
+                throw new Problem(409, "EVIDENCE_NOT_READY");
+              if (task || incident) {
+                const attach = key + "-attach";
+                if (task)
+                  await call("P080", {
+                    key: attach,
+                    path: { task_id: task },
+                    body: {
+                      media_id: id,
+                      kind:
+                        file.type === "application/pdf" ? "DOCUMENT" : "PHOTO",
+                      captured_at: new Date(captured).toISOString(),
+                    },
+                  });
+                if (incident)
+                  await call("P119", {
+                    key: attach,
+                    path: { incident_id: incident },
+                    body: { evidence_media: [id] },
+                  });
+                reset();
+                done?.();
+                return;
+              }
+              if (!record) throw new Problem(400, "INVALID_DOCUMENT");
+
               await call("P265", {
                 path: { id: record.id },
                 body: { media_id: id, evidence_type: kind },
@@ -152,18 +195,31 @@ export function Evidence({ record }: { record: Result<"P264"> }) {
         }
       }}
     >
+      {record && (
+        <label>
+          Evidence type
+          <select disabled={busy} name="kind" onChange={reset}>
+            {options.map((k) => (
+              <option key={k} value={k}>
+                {label(k)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {task && (
+        <label>
+          When was this captured? (local time)
+          <input
+            type="datetime-local"
+            name="captured"
+            disabled={busy}
+            required
+          />
+        </label>
+      )}
       <label>
-        Evidence type
-        <select disabled={busy} name="kind" onChange={reset}>
-          {options.map((k) => (
-            <option key={k} value={k}>
-              {label(k)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Verification document
+        {record ? "Verification document" : "Supporting file"}
         <input
           ref={ref}
           required
@@ -174,7 +230,10 @@ export function Evidence({ record }: { record: Result<"P264"> }) {
         />
       </label>
       <p>
-        PDF, JPEG or PNG up to 15 MB. This file is used for verification only.
+        PDF, JPEG or PNG up to 15 MB.{" "}
+        {record
+          ? "This file is used for verification only."
+          : "Only attach evidence you are authorised to share."}
       </p>
       {status && <p role="status">{status}</p>}
       {error && <p role="alert">{error}</p>}

@@ -50,6 +50,16 @@ func (rt *Runtime) MediaMetadata(ctx context.Context, id ids.ID) (MediaRef, erro
 // Anything else is refused: another party's file, an unknown id, or a file
 // still scanning or rejected.
 func (rt *Runtime) VerifyEvidence(ctx context.Context, actor ids.ID, media []ids.ID) error {
+	return rt.verifyEvidence(ctx, actor, media, false)
+}
+
+// VerifyScannedEvidence additionally requires the exact Media object and an
+// explicit clean verdict. Existing callers retain their previous validation.
+func (rt *Runtime) VerifyScannedEvidence(ctx context.Context, actor ids.ID, media []ids.ID) error {
+	return rt.verifyEvidence(ctx, actor, media, true)
+}
+
+func (rt *Runtime) verifyEvidence(ctx context.Context, actor ids.ID, media []ids.ID, strict bool) error {
 	seen := map[ids.ID]bool{}
 	for _, id := range media {
 		if seen[id] {
@@ -60,10 +70,10 @@ func (rt *Runtime) VerifyEvidence(ctx context.Context, actor ids.ID, media []ids
 		if err != nil {
 			return err
 		}
-		if m.OwnerDomain != string(rt.Cfg.Domain) || m.OwnerID != actor {
+		if m.OwnerDomain != string(rt.Cfg.Domain) || m.OwnerID != actor || strict && m.ID != id {
 			return apperrors.Unprocessable("EVIDENCE_NOT_FOUND", "Evidence "+id.String()+" is not a file of yours that this service may read.")
 		}
-		if m.Status != "READY" {
+		if m.Status != "READY" || strict && m.ScanStatus != "CLEAN" {
 			return apperrors.Conflict("EVIDENCE_NOT_READY", "Evidence "+id.String()+" is "+m.Status+"; wait until Media has scanned it.")
 		}
 	}
