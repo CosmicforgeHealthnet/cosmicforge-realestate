@@ -6601,6 +6601,7 @@ class P071Body {
   int get amount_minor => data['amount_minor'] as int;
   String get currency => data['currency'] as String;
   String get description => data['description'] as String;
+  String? get expected_version_id => data['expected_version_id'] == null ? null : data['expected_version_id'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
 }
 class P071ResultCollection {

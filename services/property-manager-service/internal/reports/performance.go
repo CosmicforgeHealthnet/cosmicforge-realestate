@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 
@@ -67,6 +66,10 @@ func (m *Module) performance(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		to = t
+	}
+	if !to.After(from) || to.Sub(from) > 400*24*time.Hour {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a performance interval of up to 400 days."))
+		return
 	}
 	ownerType, ownerID := "ACCOUNT", actor
 	if s := r.URL.Query().Get("firm_id"); s != "" {
@@ -154,7 +157,11 @@ func (m *Module) metrics(ctx context.Context, ownerType string, ownerID ids.ID, 
 	var rated int64
 	var avg *float64
 	if err := q.QueryRow(ctx, `SELECT count(*),avg(r.score)::float8 FROM manager_ratings r WHERE r.state='PUBLISHED' AND r.created_at BETWEEN $3 AND $4
-		AND (($1='ACCOUNT' AND r.manager_account_id=$2) OR ($1='FIRM' AND r.mandate_id IN (SELECT id FROM owner_mandates WHERE firm_id=$2 UNION ALL SELECT id FROM mandates WHERE firm_id=$2)))`,
+		AND EXISTS(SELECT 1 FROM (
+			SELECT firm_id,manager_account_id FROM owner_mandates WHERE r.mandate_source='OWNER' AND id=r.mandate_id
+			UNION ALL SELECT firm_id,manager_account_id FROM mandates WHERE r.mandate_source='BUSINESS' AND id=r.mandate_id
+		) scope WHERE scope.manager_account_id=r.manager_account_id AND
+		(($1='ACCOUNT' AND scope.firm_id IS NULL AND r.manager_account_id=$2) OR ($1='FIRM' AND scope.firm_id=$2)))`,
 		ownerType, ownerID, from, to).Scan(&rated, &avg); err != nil {
 		return nil, err
 	}
@@ -171,36 +178,43 @@ func (m *Module) metrics(ctx context.Context, ownerType string, ownerID ids.ID, 
 	// the source's accepted completion, by priority.
 	mr := Metric{Key: "maintenance_resolution", Definition: "Median hours from a maintenance request created through PM to its completion accepted by the source, by priority", Unit: "hours",
 		Source: "source-committed delegated commands (create and accepted completion)", Status: "UNKNOWN", Breakdown: map[string]any{}}
-	rows, err := q.Query(ctx, `SELECT coalesce(nullif(cr.payload->>'priority',''),nullif(cr.payload->>'kind',''),'UNSPECIFIED'),
-		percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM (co.settled_at-cr.settled_at))/3600),count(*)
-		FROM delegated_commands cr JOIN delegated_commands co ON co.action='MAINTENANCE_COMPLETE' AND co.state='COMMITTED' AND co.mandate_id=cr.mandate_id
-		 AND co.payload->>'request_id'=coalesce(cr.result->>'id',cr.result->'record'->>'id')
-		WHERE cr.action='MAINTENANCE_CREATE' AND cr.state='COMMITTED' AND co.settled_at BETWEEN $3 AND $4 AND `+strings.ReplaceAll(mine, "c.", "cr.")+` GROUP BY 1`, ownerType, ownerID, from, to)
+	// Compute the population median in SQL. Weighting individual group
+	// medians cannot recover the distribution of underlying durations.
+	rows, err := q.Query(ctx, `WITH resolutions AS (
+	SELECT coalesce(nullif(cr.payload->>'priority',''),nullif(cr.payload->>'kind',''),'UNSPECIFIED') AS priority,
+		extract(epoch FROM (co.settled_at-cr.settled_at))/3600 AS hours
+	FROM delegated_commands cr JOIN delegated_commands co ON co.action='MAINTENANCE_COMPLETE' AND co.state='COMMITTED'
+	AND co.mandate_source=cr.mandate_source AND co.mandate_id=cr.mandate_id AND co.property_id=cr.property_id
+	AND co.firm_id IS NOT DISTINCT FROM cr.firm_id AND co.manager_account_id=cr.manager_account_id
+	AND co.payload->>'request_id'=coalesce(cr.result->>'id',cr.result->'record'->>'id')
+	WHERE cr.action='MAINTENANCE_CREATE' AND cr.state='COMMITTED' AND co.settled_at>=cr.settled_at
+	AND co.settled_at BETWEEN $3 AND $4 AND `+strings.ReplaceAll(mine, "c.", "cr.")+`
+	) SELECT priority,percentile_cont(0.5) WITHIN GROUP (ORDER BY hours),count(*)
+	FROM resolutions GROUP BY GROUPING SETS ((priority),()) HAVING count(*)>0`, ownerType, ownerID, from, to)
 	if err != nil {
 		return nil, err
 	}
-	var all []float64
 	for rows.Next() {
-		var sev string
+		var priority *string
 		var med float64
-		var cnt int64
-		if err = rows.Scan(&sev, &med, &cnt); err != nil {
+		var count int64
+		if err = rows.Scan(&priority, &med, &count); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		mr.Breakdown[sev] = map[string]any{"median_hours": med, "count": cnt}
-		mr.SampleSize += cnt
-		for i := int64(0); i < cnt; i++ {
-			all = append(all, med)
+		if priority == nil {
+			mr.SampleSize = count
+			mr.Value, mr.Status = &med, "MEASURED"
+		} else {
+			mr.Breakdown[*priority] = map[string]any{"median_hours": med, "count": count}
 		}
 	}
 	rows.Close()
-	if mr.SampleSize > 0 {
-		sort.Float64s(all)
-		v := all[len(all)/2]
-		mr.Value, mr.Status = &v, "MEASURED"
-		mr.Note = "Overall value is the median of the per-priority medians weighted by count; requests handled directly in the source are not included."
-	} else {
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	mr.Note = "Includes only confirmed completions matched to their original request."
+	if mr.SampleSize == 0 {
 		mr.Note = "No maintenance request completed through PM in the period."
 	}
 	// Budget compliance: spend decisions inside the source-enforced cap.
@@ -217,12 +231,14 @@ func (m *Module) metrics(ctx context.Context, ownerType string, ownerID ids.ID, 
 	// Listing accuracy: listings the source confirmed valid ÷ listings the
 	// manager reviewed (availability confirmations; every one, not sampled).
 	var valid, reviewed int64
-	if err = q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE coalesce(c.result->>'content_ready','true')='true'),count(*) FROM delegated_commands c
-		WHERE c.action='LISTING_AVAILABILITY_CONFIRM' AND c.state='COMMITTED' AND c.created_at BETWEEN $3 AND $4 AND `+mine, ownerType, ownerID, from, to).Scan(&valid, &reviewed); err != nil {
+	if err = q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE coalesce(c.result->>'content_ready',c.result->'record'->>'content_ready',CASE WHEN coalesce(c.result->>'status',c.result->'record'->>'status')='PUBLISHED' THEN 'true' END)='true'),count(*) FROM delegated_commands c
+		WHERE c.action='LISTING_AVAILABILITY_CONFIRM' AND c.state='COMMITTED'
+		AND (coalesce(c.result->>'content_ready',c.result->'record'->>'content_ready') IN ('true','false')
+		OR coalesce(c.result->>'status',c.result->'record'->>'status')='PUBLISHED') AND c.created_at BETWEEN $3 AND $4 AND `+mine, ownerType, ownerID, from, to).Scan(&valid, &reviewed); err != nil {
 		return nil, err
 	}
 	la := ratio("listing_accuracy", "Listings the source confirmed valid (content ready) ÷ listings the manager reviewed in the period", valid, reviewed, "source-committed availability confirmations")
-	la.Note = "Sample: every availability confirmation in the period (no sampling)."
+	la.Note = "Only confirmations with an explicit readiness result or published status are counted."
 	out = append(out, mr, bc, la)
 	return out, nil
 }

@@ -741837,7 +741837,7 @@
                 "description": "Request an additional service fee under an active agreement; it becomes payable only when the payer approves.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"agreement_id\": \"{{agreement_id}}\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"description\": \"\",\n  \"firm_id\": \"{{firm_id}}\"\n}",
+                  "raw": "{\n  \"agreement_id\": \"{{agreement_id}}\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"description\": \"\",\n  \"expected_version_id\": \"{{expected_version_id}}\",\n  \"firm_id\": \"{{firm_id}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

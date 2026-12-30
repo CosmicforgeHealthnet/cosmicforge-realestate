@@ -62,6 +62,7 @@ class _PracticeState extends State<PracticePanel> {
     return ExpansionTile(
       title: const Text('Public profile'),
       children: [
+        DirectoryCheck(sdk, id),
         Load(
           () => sdk.p065(path: P065Path(path)),
           (p) => ListTile(title: Text(p.display_name), subtitle: Text(p.bio)),

@@ -17,7 +17,9 @@ part 'custody.dart';
 part 'practice.dart';
 part 'coordination.dart';
 part 'company.dart';
+part 'staff.dart';
 part 'finance.dart';
+part 'performance.dart';
 part 'security.dart';
 part 'reports.dart';
 part 'professionals.dart';
@@ -148,7 +150,7 @@ class _ManagerState extends State<ManagerApp> {
         ? Scaffold(body: SafeArea(child: Retry(error!, restore)))
         : me == null
         ? Entry(g, restore)
-        : Workspace(g, me!),
+        : Workspace(g, me!, (v) => setState(() => me = v)),
   );
 }
 
@@ -466,7 +468,8 @@ class _EntryState extends State<Entry> {
 }
 
 class Workspace extends StatefulWidget {
-  const Workspace(this.g, this.me, {super.key});
+  const Workspace(this.g, this.me, this.updated, {super.key});
+  final ValueChanged<P142Result> updated;
   final Gateway g;
   final P142Result me;
   @override
@@ -775,6 +778,15 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                    if (tab == 0 &&
+                        (scope?.can('finance.view') ??
+                            widget.me.account_type != 'STAFF'))
+                      PerformanceCard(
+                        sdk,
+                        firm ?? widget.me.id,
+                        firm,
+                        key: ValueKey('metrics.$firm.$epoch'),
+                      ),
                     if (tab == 1 &&
                         (scope?.can('mandate.respond') ??
                             widget.me.account_type != 'STAFF'))
@@ -1061,11 +1073,24 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         title: Text(widget.me.display_name),
                         subtitle: Text(widget.me.email),
                       ),
+                      PersonalSettings(
+                        sdk,
+                        widget.me,
+                        widget.updated,
+                        key: ValueKey(widget.me.version),
+                      ),
                       if (scope == null &&
                           widget.me.account_type == 'COMPANY_REPRESENTATIVE')
                         NewFirm(g, switchFirm),
                       if (scope == null) JoinCompany(g, switchFirm),
-                      if (scope != null) CompanyView(g, scope, reload),
+                      if (scope != null)
+                        CompanyView(
+                          g,
+                          scope,
+                          widget.me.id,
+                          reload,
+                          key: ValueKey("company.$firm.$epoch"),
+                        ),
                       if (scope?.can('finance.view') ??
                           widget.me.account_type != 'STAFF')
                         FinancePanel(g, widget.me.id, firm, canVerify, reload),

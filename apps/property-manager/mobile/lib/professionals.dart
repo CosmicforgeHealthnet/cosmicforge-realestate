@@ -106,6 +106,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
           for (final option in [
             'Requests',
             'Find a service',
+            'Professionals',
             'Visits',
             'Engagements',
             'Reports',
@@ -115,7 +116,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
         ],
         onChanged: reset,
       ),
-      if (view == 'Find a service') ...[
+      if (view == 'Find a service' || view == 'Professionals') ...[
         TextFormField(
           initialValue: region,
           decoration: const InputDecoration(
@@ -134,12 +135,43 @@ class _ProfessionalState extends State<ProfessionalPanel> {
         ),
         OutlinedButton(
           onPressed: () => reset(),
-          child: const Text('Search services'),
+          child: Text(
+            view == 'Professionals'
+                ? 'Search professionals'
+                : 'Search services',
+          ),
         ),
       ],
       KeyedSubtree(
         key: ValueKey('$view-$version-${trail.length}'),
         child: switch (view) {
+          'Professionals' => Load(
+            () => sdk.p227(
+              query: P227Query({
+                ...path,
+                if (region.isNotEmpty) 'region': region,
+                if (language.isNotEmpty) 'language': language,
+              }),
+            ),
+            (d) => d.mandate_id != widget.mandate.mandate_id
+                ? const Text('Check the assignment.')
+                : records(
+                    d.items
+                        .where((x) => x['display_name'] is String)
+                        .map(
+                          (x) => ListTile(
+                            title: Text(x['display_name']),
+                            subtitle: Text(
+                              [
+                                if (x['profession'] is String)
+                                  title(x['profession']),
+                                if (x['verified'] == true) 'Verified',
+                              ].join(' · '),
+                            ),
+                          ),
+                        ),
+                  ),
+          ),
           'Find a service' => Load(
             () => sdk.p286(
               path: P286Path(path),

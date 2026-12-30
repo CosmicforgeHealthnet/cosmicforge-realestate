@@ -1195,12 +1195,41 @@ function Home({
     epoch,
   );
   const portfolio = useRead("P167", { query: { limit: 1 } }, epoch);
-  const performance = useRead(
+  const [days, range] = useState(30),
+    [compare, comparison] = useState(false);
+  const [windowEnd, stamp] = useState(Date.now);
+  const span = days * 86400000;
+  const periodQuery = (end: number) => ({
+    query: {
+      firm_id: workspace || undefined,
+      from: new Date(end - span + 1).toISOString(),
+      to: new Date(end).toISOString(),
+    },
+  });
+  const performance = useRead("P166", periodQuery(windowEnd), epoch, finance);
+  const previous = useRead(
     "P166",
-    { query: { firm_id: workspace || undefined } },
+    periodQuery(windowEnd - span),
     epoch,
-    finance,
+    finance && compare,
   );
+  const display = (m: {
+    unit: string;
+    value: number | null;
+    status: string;
+  }) =>
+    m.status !== "MEASURED" || m.value == null
+      ? "Unavailable"
+      : m.unit === "ratio"
+        ? new Intl.NumberFormat(undefined, {
+            style: "percent",
+            maximumFractionDigits: 2,
+          }).format(m.value)
+        : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(
+            m.value,
+          ) +
+          " " +
+          m.unit;
   const earnings = useRead(
     "P068",
     { query: { firm_id: workspace || undefined } },
@@ -1383,33 +1412,102 @@ function Home({
           <h2 className="sub">{workspace ? "Firm" : "Personal"} performance</h2>
           <div className="grid">
             <section>
+              <div className="actions">
+                <label>
+                  Performance period
+                  <select
+                    value={days}
+                    onChange={(e) => {
+                      range(Number(e.target.value));
+                      stamp(Date.now());
+                    }}
+                  >
+                    {[7, 30, 90, 365].map((n) => (
+                      <option key={n} value={n}>
+                        Last {n} days
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={compare}
+                    onChange={(e) => comparison(e.target.checked)}
+                  />
+                  Compare previous period
+                </label>
+              </div>
               {performance.data ? (
                 <>
                   <small>
                     {date(performance.data.period.from)} –{" "}
                     {date(performance.data.period.to)}
                   </small>
-                  {performance.data.metrics.map((m) => (
-                    <details key={m.key}>
-                      <summary>
-                        {label(m.key)}{" "}
-                        <b>
-                          {m.value == null || m.status !== "MEASURED"
-                            ? "—"
-                            : m.unit.toLowerCase() === "ratio"
-                              ? new Intl.NumberFormat(undefined, {
-                                  style: "percent",
-                                  maximumFractionDigits: 2,
-                                }).format(m.value)
-                              : m.value + " " + m.unit}
-                        </b>
-                      </summary>
+                  {compare &&
+                    (previous.data ? (
                       <p>
-                        {m.definition} · {m.source} · {m.sample_size}{" "}
-                        observations. {m.note}
+                        Previous · {date(previous.data.period.from)} –{" "}
+                        {date(previous.data.period.to)}
                       </p>
-                    </details>
-                  ))}
+                    ) : (
+                      <Loading {...previous} />
+                    ))}
+                  {performance.data.metrics.map((m) => {
+                    const current = m.key === "capacity";
+                    const prior =
+                      !current && compare
+                        ? previous.data?.metrics.find(
+                            (v) => v.key === m.key && v.unit === m.unit,
+                          )
+                        : undefined;
+                    return (
+                      <details key={m.key}>
+                        <summary>
+                          {label(m.key)}
+                          {current ? " · Now" : ""} <b>{display(m)}</b>
+                          {m.unit === "ratio" &&
+                            m.status === "MEASURED" &&
+                            m.value != null &&
+                            m.value >= 0 &&
+                            m.value <= 1 && (
+                              <meter
+                                aria-label={label(m.key)}
+                                value={m.value}
+                                min={0}
+                                max={1}
+                              />
+                            )}
+                          {prior && <small>Previous · {display(prior)}</small>}
+                        </summary>
+                        <p>
+                          {m.definition} · {m.source} · {m.sample_size}{" "}
+                          observations. {m.note}
+                        </p>
+                        {m.numerator != null && m.denominator != null && (
+                          <p>
+                            {m.numerator} of {m.denominator}
+                          </p>
+                        )}
+                        {prior && <p>Previous sample · {prior.sample_size}</p>}
+                        {m.key === "maintenance_resolution" &&
+                          Object.entries(m.breakdown || {}).map(([k, v]) => {
+                            const entry = v as {
+                              median_hours: number;
+                              count: number;
+                            };
+                            return entry &&
+                              Number.isFinite(entry.median_hours) &&
+                              Number.isSafeInteger(entry.count) ? (
+                              <p key={k}>
+                                {label(k)} · {entry.median_hours.toFixed(1)}{" "}
+                                hours · {entry.count} completed
+                              </p>
+                            ) : null;
+                          })}
+                      </details>
+                    );
+                  })}
                 </>
               ) : (
                 <Loading {...performance} />

@@ -105,10 +105,21 @@ void main() {
           },
           'me' => {
             'id': 'one',
+            'version': 1,
+            'timezone': 'Africa/Lagos',
+            'locale': 'en-NG',
             'account_type': 'INDEPENDENT_MANAGER',
             'status': 'ACTIVE',
             'display_name': 'Ada Okafor',
             'email': 'ada@example.test',
+          },
+          'performance' => {
+            'subject': {'type': 'ACCOUNT', 'id': 'one'},
+            'metrics': [],
+            'period': {
+              'from': now.subtract(const Duration(days: 30)).toIso8601String(),
+              'to': now.toIso8601String(),
+            },
           },
           'guide-progress' => {'status': 'ACTIVE'},
           'dashboard' => {

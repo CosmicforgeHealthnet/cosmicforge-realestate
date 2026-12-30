@@ -5,3 +5,5 @@ Playwright runs a local production build with an HTTP gateway fixture. Each brow
 This does not establish coverage for every module, landscape, zoom, foldable hinges, real Safari or visual regression thresholds.
 
 The expanded 25-width fixture passed Chromium, Firefox and WebKit. It checks server-backed registration guide progress with a simulated account and a lost payout response with version-bound request data. The test only measures layout overflow on Home. Firefox timed out with Android and backend builds active, then passed after inline missing-consent feedback and a separate run.
+
+The three browser engines checked current and prior inspection ratios, denominator drill-down, unknown ratings and exclusion of capacity from period comparison with fixtures. The screenshot evidence/chromium-comparison.png uses fixture data.

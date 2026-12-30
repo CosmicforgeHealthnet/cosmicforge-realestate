@@ -455,6 +455,44 @@ test.beforeAll(async () => {
       }
       return send(payout, 201);
     }
+    if (path === "performance") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      const past = Date.parse(q.get("to")!) < Date.now() - 86400000;
+      return send({
+        period: { from: q.get("from"), to: q.get("to") },
+        metrics: [
+          {
+            key: "inspection_completion",
+            status: "MEASURED",
+            unit: "ratio",
+            value: past ? 0.25 : 0.75,
+            numerator: past ? 1 : 3,
+            denominator: 4,
+            sample_size: 4,
+            definition: "Accepted inspections due in the period",
+            source: "Field tasks",
+          },
+          {
+            key: "capacity",
+            status: "MEASURED",
+            unit: "ratio",
+            value: 0.5,
+            sample_size: 6,
+            definition: "Reserved units",
+            source: "Capacity rules",
+          },
+          {
+            key: "satisfaction",
+            status: "UNKNOWN",
+            unit: "score",
+            value: null,
+            sample_size: 0,
+            definition: "Verified ratings",
+            source: "Published reviews",
+          },
+        ],
+      });
+    }
     if (path === "offline-sync") {
       const [item] = JSON.parse(body).operations;
       offlineKeys.push(item.client_op_id);
@@ -668,7 +706,7 @@ test.beforeAll(async () => {
       earnings: {
         fees: [{ currency: "NGN", state: "SETTLED", net_minor: 3000500 }],
       },
-      performance: { metrics: [], period: { from: now, to: now } },
+
       "auth/logout": { revoked: true },
     };
     send(replies[path] || { items: [] });
@@ -787,6 +825,23 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
       result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
     ).toEqual([]);
   }
+  await page.getByLabel("Performance period").selectOption("7");
+  await page.getByLabel("Compare previous period").check();
+  const metrics = page
+    .locator("summary")
+    .filter({ hasText: "Inspection completion" });
+  await expect(metrics).toContainText("75%");
+  await expect(metrics).toContainText("Previous · 25%");
+  await metrics.click();
+  await expect(page.getByText("3 of 4", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Capacity · Now" }),
+  ).not.toContainText("Previous");
+  await expect(
+    page.locator("summary").filter({ hasText: "Satisfaction" }),
+  ).toContainText("Unavailable");
+  await page.evaluate(() => window.scrollTo(0,0));
+  await shot("comparison");
   await page.getByText(tasks[0].title).click();
   await expect(page.getByText("Start work")).toBeVisible();
   await shot("task");

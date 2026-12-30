@@ -197,7 +197,8 @@ class _NewFirmState extends State<NewFirm> {
 }
 
 class CompanyView extends StatefulWidget {
-  const CompanyView(this.g, this.scope, this.reload, {super.key});
+  const CompanyView(this.g, this.scope, this.actor, this.reload, {super.key});
+  final String actor;
   final Gateway g;
   final FirmScope scope;
   final VoidCallback reload;
@@ -224,8 +225,12 @@ class _CompanyState extends State<CompanyView> {
                 title: Text(f.legal_name),
                 subtitle: Text(title(f.state)),
               ),
+              if (f.state == 'ACTIVE') ...[
+                if (canManage || scope.can('roles.manage'))
+                  _ConfirmIdentity(sdk),
+                FirmSettings(sdk, scope, f, widget.reload),
+              ],
               if (canManage && f.state == 'ACTIVE') ...[
-                _ConfirmIdentity(sdk),
                 ExpansionTile(
                   title: const Text('Invite a colleague'),
                   children: [
@@ -360,11 +365,14 @@ class _CompanyState extends State<CompanyView> {
                 title: Text('Members · ${m.items.length}'),
                 children: [
                   for (final person in m.items)
-                    ListTile(
-                      title: Text(person.display_name),
-                      subtitle: Text(
-                        '${title(person.role_key)} · ${title(person.state)}',
-                      ),
+                    StaffDetail(
+                      sdk,
+                      scope,
+                      person,
+                      m.items,
+                      widget.actor,
+                      widget.reload,
+                      key: ValueKey(person.id),
                     ),
                 ],
               ),

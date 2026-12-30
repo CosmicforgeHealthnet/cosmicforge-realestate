@@ -265,6 +265,13 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 
 	// An additional service: payable only once the payer approves; a failed
 	// collection makes it payable again; admin may waive it.
+	if wrong := k.Actor(mgr, "POST", "/fees/additional-services", "wrong-version", map[string]any{"agreement_id": agID, "expected_version_id": ids.New(), "description": "Stale review", "amount_minor": 1000, "currency": "NGN"}); wrong.Status != 409 {
+		t.Fatalf("stale service fee %d", wrong.Status)
+	}
+	current := k.scalar(`SELECT current_version_id::text FROM management_agreements WHERE id=$1`, agID)
+	if wrong := k.Actor(mgr, "POST", "/fees/additional-services", "wrong-currency", map[string]any{"agreement_id": agID, "expected_version_id": current, "description": "Wrong currency", "amount_minor": 1000, "currency": "EUR"}); wrong.Status != 409 {
+		t.Fatalf("mismatched service fee %d", wrong.Status)
+	}
 	svc := k.Actor(mgr, "POST", "/fees/additional-services", "svc-1", map[string]any{"agreement_id": agID, "description": "Emergency site visit", "amount_minor": 2_500_000, "currency": "NGN"})
 	if svc.Status != 201 || svc.Data()["state"] != "AWAITING_APPROVAL" {
 		t.Fatalf("service %d %s", svc.Status, svc.Raw)

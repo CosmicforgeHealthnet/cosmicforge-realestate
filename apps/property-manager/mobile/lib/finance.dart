@@ -69,6 +69,116 @@ class _FinanceState extends State<FinancePanel> {
       ).toUtc().toIso8601String(),
     },
   };
+  Future<void> financial(
+    String name,
+    String key,
+    Future<void> Function(String) submit,
+  ) async {
+    final storage = widget.gateway.storage;
+    final slot =
+        '${widget.gateway.storageKey}.money.${widget.user}.${widget.firm}.$name';
+    if (!_sending.add(slot)) throw const GatewayError(409, 'IN_PROGRESS');
+    try {
+      final existing = await storage.read(key: slot);
+      if (existing == null) await storage.write(key: slot, value: key);
+      if (!mounted) return;
+      await submit(existing ?? key);
+      await storage.delete(key: slot);
+    } finally {
+      _sending.remove(slot);
+    }
+  }
+
+  Widget extras() => ExpansionTile(
+    title: const Text('Request an additional service fee'),
+    children: [
+      const Text(
+        'A new fee becomes payable only after the payer approves. Check existing fees before trying again.',
+      ),
+      Load(
+        () => sdk.p002(),
+        (p) => records(
+          p.items
+              .where((a) => a.state == 'ACTIVE' && a.firm_id == widget.firm)
+              .map((a) {
+                final c = a.terms.price.currency;
+                return _CommandForm(
+                  '${a.terms.service.name} · ${a.starts_on} · $c',
+                  ['description', 'amount'],
+                  const {},
+                  (v, key) async {
+                    final amount = inputMinor(v['amount'], c);
+                    if (v['description'].toString().length > 300) {
+                      throw const GatewayError(422, 'DESCRIPTION_TOO_LONG');
+                    }
+                    await financial('extra.${a.id}', key, (stable) async {
+                      final response = await sdk.p071(
+                        key: stable,
+                        body: P071Body({
+                          ...scope,
+                          'agreement_id': a.id,
+                          'expected_version_id': a.current_version_id,
+                          'currency': c,
+                          'amount_minor': amount,
+                          'description': v['description'],
+                        }),
+                      );
+                      if (response.agreement_id != a.id ||
+                          response.agreement_version_id !=
+                              a.current_version_id ||
+                          response.amount_minor != amount ||
+                          response.currency != c) {
+                        throw const GatewayError(409, 'CHECK_FEE');
+                      }
+                    });
+                  },
+                  widget.reload,
+                  key: ValueKey(a.id),
+                );
+              }),
+        ),
+      ),
+    ],
+  );
+  Widget destination() => ExpansionTile(
+    title: const Text('Register a payout destination'),
+    children: [
+      const Text(
+        'Use the recipient reference already verified with CosmicForge Pay. Never enter a bank account number.',
+      ),
+      _CommandForm(
+        'Register destination',
+        const ['currency', 'country_code', 'recipient_reference'],
+        const {},
+        (v, key) async {
+          final c = v['currency'].toString().toUpperCase(),
+              country = v['country_code'].toString().toUpperCase(),
+              recipient = v['recipient_reference'].toString();
+          if (!RegExp(r'^[A-Z]{3}$').hasMatch(c) ||
+              !RegExp(r'^[A-Z]{2}$').hasMatch(country) ||
+              recipient.length > 128) {
+            throw const GatewayError(422, 'INVALID_RECIPIENT');
+          }
+          await financial('beneficiary.$c', key, (stable) async {
+            final read = await sdk.p163(
+              key: stable,
+              body: P163Body({
+                ...scope,
+                'currency': c,
+                'jurisdiction': country,
+                'beneficiary_ref': recipient,
+              }),
+            );
+            if (read.owner_id != (widget.firm ?? widget.user) ||
+                read.currency != c) {
+              throw const GatewayError(409, 'CHECK_DESTINATION');
+            }
+          });
+        },
+        widget.reload,
+      ),
+    ],
+  );
   Future<void> choose() async {
     final now = DateTime.now();
     final r = await showDateRangePicker(
@@ -87,6 +197,8 @@ class _FinanceState extends State<FinancePanel> {
       title: const Text('Fees & earnings'),
       children: [
         if (widget.manage) _ConfirmIdentity(sdk),
+        if (widget.manage) destination(),
+        extras(),
         ExpansionTile(
           title: const Text('Earnings by currency'),
           children: [

@@ -323,11 +323,12 @@ func (m *Module) earnings(w http.ResponseWriter, r *http.Request) {
 // ---- additional services (approved by the payer) ----
 
 type serviceInput struct {
-	AgreementID ids.ID  `json:"agreement_id" schema:"required"`
-	Description string  `json:"description" schema:"required,min=3,max=300"`
-	AmountMinor int64   `json:"amount_minor" schema:"required,min=1"`
-	Currency    string  `json:"currency" schema:"required,pattern=^[A-Z]{3}$"`
-	FirmID      *ids.ID `json:"firm_id,omitempty"`
+	ExpectedVersionID *ids.ID `json:"expected_version_id,omitempty" doc:"Active agreement version reviewed when requesting the service fee."`
+	AgreementID       ids.ID  `json:"agreement_id" schema:"required"`
+	Description       string  `json:"description" schema:"required,min=3,max=300"`
+	AmountMinor       int64   `json:"amount_minor" schema:"required,min=1"`
+	Currency          string  `json:"currency" schema:"required,pattern=^[A-Z]{3}$"`
+	FirmID            *ids.ID `json:"firm_id,omitempty"`
 }
 
 func (m *Module) requestService(w http.ResponseWriter, r *http.Request) {
@@ -337,14 +338,18 @@ func (m *Module) requestService(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		var source, version string
+		var source, version, currency string
 		var party ids.ID
-		if err = tx.QueryRow(ctx, `SELECT a.source,a.source_party_id,v.id::text FROM management_agreements a JOIN agreement_versions v ON v.agreement_id=a.id
-			WHERE a.id=$1 AND a.manager_owner_type=$2 AND a.manager_owner_id=$3 AND a.state='ACTIVE' ORDER BY v.number DESC LIMIT 1`, in.AgreementID, h.Type, h.ID).Scan(&source, &party, &version); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT a.source,a.source_party_id,v.id::text,q.currency FROM management_agreements a JOIN agreement_versions v ON v.id=a.current_version_id AND v.agreement_id=a.id
+			JOIN fee_quotes q ON q.id=v.quote_id
+			WHERE a.id=$1 AND a.manager_owner_type=$2 AND a.manager_owner_id=$3 AND a.state='ACTIVE' FOR SHARE OF a`, in.AgreementID, h.Type, h.ID).Scan(&source, &party, &version, &currency); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return domainkit.Change{}, apperrors.NotFound("AGREEMENT_NOT_FOUND", "No active agreement of yours.")
 			}
 			return domainkit.Change{}, err
+		}
+		if in.ExpectedVersionID != nil && (in.ExpectedVersionID.String() != version || in.Currency != currency) {
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The active agreement or quoted currency changed. Review the current terms.")
 		}
 		if in.AmountMinor <= 0 || !validCurrency(in.Currency) || len(strings.TrimSpace(in.Description)) < 3 {
 			return domainkit.Change{}, apperrors.InvalidRequest("A description, a positive amount and a currency are required.")

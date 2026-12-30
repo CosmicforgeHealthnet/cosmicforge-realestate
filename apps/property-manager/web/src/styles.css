@@ -858,3 +858,16 @@ input[type="checkbox"] {
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+
+summary meter {
+  display: block;
+  width: 100%;
+  height: 0.85rem;
+  margin: 0.4rem 0;
+  accent-color: var(--brand);
+}
+summary small {
+  display: block;
+  font-weight: 500;
+  margin: 0.25rem 0;
+}

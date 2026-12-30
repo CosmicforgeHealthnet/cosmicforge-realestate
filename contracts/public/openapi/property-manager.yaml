@@ -21598,6 +21598,10 @@
                     "minLength": 3,
                     "type": "string"
                   },
+                  "expected_version_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
                   "firm_id": {
                     "format": "uuid",
                     "type": "string"

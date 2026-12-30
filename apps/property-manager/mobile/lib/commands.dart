@@ -484,9 +484,9 @@ class _CommandFormState extends State<_CommandForm> {
         if (widget.fields.any(
               (k) =>
                   (values[k]?.length ?? 0) <
-                  (k == 'maximum_units' || k == 'total_months'
+                  (['maximum_units', 'total_months', 'amount'].contains(k)
                       ? 1
-                      : k == 'region_code'
+                      : ['region_code', 'country_code'].contains(k)
                       ? 2
                       : 3),
             ) ||

@@ -4032,6 +4032,7 @@ function Finance({
                                 currency,
                                 amount_minor,
                                 agreement_id: a.id,
+                                expected_version_id: a.current_version_id,
                                 description: v.description.trim(),
                               },
                             });

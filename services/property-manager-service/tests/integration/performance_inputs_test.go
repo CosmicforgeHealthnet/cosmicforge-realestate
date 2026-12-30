@@ -40,6 +40,12 @@ func TestPerformanceFromSourceDecidedCommands(t *testing.T) {
 	insert("LISTING_AVAILABILITY_CONFIRM", "COMMITTED", "", `{}`, `{"content_ready":false}`, now.Add(-time.Hour))
 	insert("LISTING_AVAILABILITY_CONFIRM", "COMMITTED", "", `{}`, `{"status":"PUBLISHED"}`, now.Add(-time.Hour))
 
+	insert("LISTING_AVAILABILITY_CONFIRM", "COMMITTED", "", `{}`, `{}`, now.Add(-time.Hour))
+	for _, from := range []string{"2000-01-01T00:00:00Z", "2200-01-01T00:00:00Z"} {
+		if bad := k.Actor(mgr, "GET", "/performance?from="+from, "", nil); bad.Status != 400 {
+			t.Fatalf("unbounded period returned %d", bad.Status)
+		}
+	}
 	r := k.Actor(mgr, "GET", "/performance", "", nil)
 	if r.Status != 200 {
 		t.Fatalf("performance %d %s", r.Status, r.Raw)
@@ -50,7 +56,7 @@ func TestPerformanceFromSourceDecidedCommands(t *testing.T) {
 		byKey[m["key"].(string)] = m
 	}
 	mr := byKey["maintenance_resolution"]
-	if mr["status"] != "MEASURED" || mr["sample_size"].(float64) != 2 || mr["breakdown"].(map[string]any)["HIGH"].(map[string]any)["median_hours"].(float64) != 24 {
+	if mr["status"] != "MEASURED" || mr["value"].(float64) != 36 || mr["sample_size"].(float64) != 2 || mr["breakdown"].(map[string]any)["HIGH"].(map[string]any)["median_hours"].(float64) != 24 {
 		t.Fatalf("maintenance resolution %v", mr)
 	}
 	if bc := byKey["budget_compliance"]; bc["numerator"].(float64) != 2 || bc["denominator"].(float64) != 4 {
