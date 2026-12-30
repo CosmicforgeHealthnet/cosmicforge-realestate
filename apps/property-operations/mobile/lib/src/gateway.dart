@@ -1,10 +1,14 @@
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'canonical_models.dart';
 import 'models.dart';
+
+part 'evidence_gateway.dart';
 
 typedef _Json = Map<String, dynamic>;
 

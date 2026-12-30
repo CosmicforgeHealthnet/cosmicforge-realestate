@@ -9,6 +9,7 @@ import {
 } from "@/lib/portfolio-contracts";
 import type { Workspace } from "@/lib/contracts";
 import { words } from "./dashboard";
+import { IdentityVerification } from "./identity-verification";
 import { ListingEditor } from "./listing-editor";
 import { Button, Field, Problem } from "./ui";
 
@@ -18,6 +19,7 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
   const queryClient = useQueryClient();
   const [status, setStatus] = useState(initialStatus ?? "");
   const [pages, setPages] = useState<(string | undefined)[]>([undefined]);
+  const [review, setReview] = useState(false);
   const [propertyId, setPropertyId] = useState<string>();
   const [create, setCreate] = useState(false);
   const [editing, setEditing] = useState<string | "new">();
@@ -56,6 +58,14 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
       }} />
     </section>;
   }
+  if (propertyId && review) {
+    return <div className="stack">
+      <div className="split"><strong>{detail.data?.title}</strong>
+        <Button variant="ghost" onClick={() => { setReview(false); void detail.refetch(); }}>Back to property</Button>
+      </div>
+      <IdentityVerification accountId={accountId} property={{ workspaceId: workspace.id, propertyId }} />
+    </div>;
+  }
   if (propertyId) {
     return <section className="panel stack">
       <div className="split"><h2>{detail.data?.title ?? "Property details"}</h2><Button variant="ghost" onClick={() => setPropertyId(undefined)}>Back to portfolio</Button></div>
@@ -70,6 +80,7 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
         </dd></div>}
         {detail.data.description && <div><dt className="caption muted">Description</dt><dd>{detail.data.description}</dd></div>}
       </dl>}
+      {detail.data && <div><Button onClick={() => setReview(true)}>Ownership evidence</Button></div>}
     </section>;
   }
   return <section className="panel stack">

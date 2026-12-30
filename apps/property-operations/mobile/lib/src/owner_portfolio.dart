@@ -7,10 +7,12 @@ import 'session_controller.dart';
 class OwnerPortfolio extends StatefulWidget {
   const OwnerPortfolio({
     super.key,
+    this.onReview,
     required this.session,
     required this.gateway,
   });
 
+  final ValueChanged<OwnerRecord>? onReview;
   final SessionController session;
   final Gateway gateway;
 
@@ -121,6 +123,13 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
                   title: const Text('Property ID'),
                   subtitle: SelectableText(record.id),
                 ),
+                if (widget.onReview != null)
+                  ListTile(
+                    leading: const Icon(Icons.verified_user_outlined),
+                    title: const Text('Ownership evidence'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => widget.onReview!(record),
+                  ),
                 ListTile(
                   title: const Text('Category'),
                   subtitle: Text(_words(record.category)),

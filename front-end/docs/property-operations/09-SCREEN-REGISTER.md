@@ -19,3 +19,7 @@
 | Workspace tour and replay | Overview and Help | Open |
 
 Web currently uses a single route with in-page navigation. Full deep-link and screen-state restoration are remaining work.
+
+## Evidence review
+
+The workspace chooser and settings open identity review on Flutter. Personal property details on both clients open ownership evidence and case history. File transfer and media completion are separate actions from identity submission or attachment. An attached property document needs a separate claim submission. The service supplies status and correction reasons.

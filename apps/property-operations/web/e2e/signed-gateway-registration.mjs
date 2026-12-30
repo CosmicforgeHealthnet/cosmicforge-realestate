@@ -134,6 +134,26 @@ try {
   await page.getByLabel("State or region").fill("Lagos");
   await button("Save property draft").click();
   await wait(heading("Ownesto Browser Test Apartment"));
+  await button("Ownership evidence").click();
+  await wait(heading("Ownership evidence"));
+  await page.getByLabel("Certificate of occupancy").setInputFiles({
+    name: "test-authority.pdf", mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n" + "Synthetic authority evidence ".repeat(120)),
+  });
+  const attach = button("Attach ownership documents");
+  await wait(checkFile);
+  for (let attempt = 0; attempt < 20 && await attach.isDisabled(); attempt++) {
+    await checkFile.click();
+    await delay(800);
+  }
+  await attach.click();
+  const submitClaim = button("Submit ownership claim");
+  await wait(submitClaim);
+  await submitClaim.click();
+  await wait(page.getByText("Claim submitted for review.", { exact: true }));
+  await wait(checkCase);
+  await checkCase.click();
+  await wait(page.getByText("Verified", { exact: true }));
   await button("Switch workspace").click();
   await wait(heading("Your workspaces"));
   await button("Create a company").click();

@@ -13,3 +13,10 @@
 | Accessibility | No axe-core violations were found in 12 automated scans of public screens. Authenticated coverage and manual assistive-technology testing are open. |
 
 Test fixtures remain isolated from the normal application. The signed gateway exercise used development services and sandbox providers.
+
+## Signed gateway extension on 30 December 2026
+
+* TestOwnestoAndroidSignInRealProcess passed on a dedicated Android 15 emulator. Registration, email OTP, authenticator enrolment, recovery-code acknowledgement, logout, fresh OTP and MFA sign-in, secure process restart, Android document selection, signed PUT, identity review, verified personal workspace import and selection, switch, company creation and logout took 170.37 seconds.
+* TestOwnestoBrowserRegistrationRealProcess passed in 44.19 seconds. The production web test now also attaches a synthetic certificate to the new property, submits its claim explicitly and checks the verification decision.
+* TestAdministrationAcrossServices passed all eight scenarios with 100 PostgreSQL connections and three per pool. Local service binaries ran without race instrumentation on Windows. The hosted race job is separate.
+* The 64 Flutter tests include two new file and credential isolation tests. No authenticated iOS journey or live identity provider has been tested.

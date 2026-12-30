@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'account_settings.dart';
 import 'canonical_models.dart';
 import 'gateway.dart';
+import 'evidence_review.dart';
 import 'models.dart';
 import 'ownesto_theme.dart';
 import 'owner_portfolio.dart';
@@ -41,6 +42,27 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
+  bool _review = false, _picking = false, _pickerCovered = false;
+  OwnerRecord? _property;
+
+  void _startReview([OwnerRecord? record]) => setState(() {
+    _review = true;
+    _property = record;
+    _settings = false;
+  });
+
+  void _back() {
+    if (_review || _settings) {
+      setState(() {
+        _review = false;
+        _property = null;
+        _settings = false;
+      });
+    } else {
+      unawaited(_session.open(Area.dashboard));
+    }
+  }
+
   bool _covered = false, _restoring = true, _settings = false;
   bool _hadSession = false, _signingOut = false;
   String? _notice;
@@ -88,6 +110,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_hadSession && !_session.signedIn) {
       _hadSession = false;
+      _review = false;
+      _property = null;
       _settings = false;
       unawaited(
         _saveSession(null).catchError((Object _) {
@@ -192,6 +216,12 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_picking || _pickerCovered) {
+      // The OS file sheet temporarily covers the activity. Keep only the
+      // active review mounted and obtain a fresh grant before sending bytes.
+      setState(() => _pickerCovered = state != AppLifecycleState.resumed);
+      return;
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -200,6 +230,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
         _navigatorKey.currentState?.popUntil((route) => route.isFirst);
         setState(() {
           _covered = true;
+          _review = false;
+          _property = null;
           _settings = false;
         });
       }
@@ -232,7 +264,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
         data: media.copyWith(
           disableAnimations: media.disableAnimations || _reducedMotion,
         ),
-        child: child!,
+        child: Offstage(offstage: _pickerCovered, child: child!),
       );
     },
     home: ListenableBuilder(
@@ -241,33 +273,21 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
         if (_covered || _signingOut) return const Scaffold();
         final current = _session.current;
         final inner =
-            _settings || (current != null && _session.area != Area.dashboard);
+            _review ||
+            _settings ||
+            (current != null && _session.area != Area.dashboard);
         return PopScope(
           canPop: !inner,
           onPopInvokedWithResult: (popped, _) {
             if (popped || !inner) return;
-            if (_settings) {
-              setState(() => _settings = false);
-            } else {
-              unawaited(_session.open(Area.dashboard));
-            }
+            _back();
           },
           child: Scaffold(
             appBar: AppBar(
-              leading: inner
-                  ? BackButton(
-                      onPressed: () {
-                        if (_settings) {
-                          setState(() => _settings = false);
-                        } else {
-                          unawaited(_session.open(Area.dashboard));
-                        }
-                      },
-                    )
-                  : null,
+              leading: inner ? BackButton(onPressed: _back) : null,
               title: const OwnestoLogo(),
               actions: [
-                if (current != null)
+                if (current != null && !_review)
                   IconButton(
                     onPressed: _session.busy
                         ? null
@@ -278,7 +298,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_settings)
+                if (!_settings && !_review)
                   IconButton(
                     onPressed: () => setState(() => _settings = true),
                     icon: const Icon(Icons.settings_outlined),
@@ -321,9 +341,27 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 request: widget.gateway.canonicalAuth,
                                 onAuthenticated: _authenticate,
                               )
+                            : _review
+                            ? EvidenceReview(
+                                gateway: widget.gateway,
+                                session: _session,
+                                picking: (v) => _picking = v,
+                                property: _property,
+                                done: _back,
+                              )
+                            : current?.kind == WorkspaceKind.individual &&
+                                  _session.area == Area.verification
+                            ? EvidenceReview(
+                                gateway: widget.gateway,
+                                session: _session,
+                                picking: (v) => _picking = v,
+                                done: () =>
+                                    unawaited(_session.chooseWorkspace()),
+                              )
                             : current?.kind == WorkspaceKind.individual &&
                                   _session.area == Area.properties
                             ? OwnerPortfolio(
+                                onReview: _startReview,
                                 key: ValueKey(_session.scope),
                                 session: _session,
                                 gateway: widget.gateway,
@@ -336,6 +374,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 onTheme: _appearanceChanged,
                               )
                             : _CanonicalWorkspaces(
+                                verify: _startReview,
                                 controller: _session,
                                 gateway: widget.gateway,
                               ),
@@ -378,13 +417,24 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       const SizedBox(height: 12),
       const Text('English (Nigeria) · Metric units'),
       if (_session.signedIn)
+        ListTile(
+          leading: const Icon(Icons.verified_user_outlined),
+          title: const Text('Identity verification'),
+          onTap: _session.busy ? null : _startReview,
+        ),
+      if (_session.signedIn)
         MobileAccountSettings(controller: _session, gateway: widget.gateway),
     ],
   );
 }
 
 class _CanonicalWorkspaces extends StatefulWidget {
-  const _CanonicalWorkspaces({required this.controller, required this.gateway});
+  const _CanonicalWorkspaces({
+    required this.controller,
+    required this.gateway,
+    required this.verify,
+  });
+  final VoidCallback verify;
   final SessionController controller;
   final Gateway gateway;
 
@@ -490,6 +540,15 @@ class _CanonicalWorkspacesState extends State<_CanonicalWorkspaces> {
             const Text('Checking your workspaces…'),
           if (snapshot.data?.isEmpty == true)
             const Text('No workspaces are available for this account yet.'),
+          if (snapshot.data?.any(
+                (s) => s.origin == Origin.owner && !s.verified,
+              ) ==
+              true)
+            FilledButton.icon(
+              onPressed: disabled ? null : widget.verify,
+              icon: const Icon(Icons.verified_user_outlined),
+              label: const Text('Verify my identity'),
+            ),
           for (final source in snapshot.data ?? const <WorkspaceSource>[])
             Card(
               child: ListTile(

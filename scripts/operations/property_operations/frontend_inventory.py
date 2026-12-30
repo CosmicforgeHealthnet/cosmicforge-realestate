@@ -10,6 +10,8 @@ from pathlib import Path
 
 import yaml
 
+from frontend_dispositions import classify
+
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "front-end/docs"
@@ -39,6 +41,7 @@ def schema_summary(content):
 # These prefixes are admitted for a single actor in gateway routing/routes.go.
 # Public discovery is deliberately left for operation-by-operation review.
 DOMAIN_SURFACES = {
+    "marketplace": ("Marketplace customer", ("/api/v1/marketplace/",)),
     "admin": ("Administrator", ("/api/v1/admin/",)),
     "artisan": ("Vendor or artisan", ("/api/v1/artisan/", "/api/v1/vendor-artisan/")),
     "professional-services": ("Professional", ("/api/v1/professional-services/",)),
@@ -110,8 +113,9 @@ def inventory():
                     raise SystemExit(f"Duplicate evidence row: {key}")
                 reviewed[key] = {k: v for k, v in row.items() if v}
     rows = []
+    operations = {}
     for path in sorted((ROOT / "contracts/public/openapi").glob("*.yaml")):
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        document = yaml.load(path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
         # Including components makes changes to referenced local schemas visible.
         schema_revision = hashlib.sha256(json_value(document.get("components", {})).encode()).hexdigest()
         for route, item in sorted(document["paths"].items()):
@@ -139,8 +143,14 @@ def inventory():
                     ).hexdigest(),
                 }
                 row.update(edge_exclusion(path.stem, route, security))
+                operations[method.upper(),route] = operation
                 row.update(reviewed.pop((path.stem, method.upper(), route), {}))
                 rows.append(row)
+    for row in rows:
+        if row["disposition"] != "unclassified":
+            continue
+        key = row["method"], row["path"]
+        row.update(classify(row["contract"], *key, operations[key], operations))
     if reviewed:
         raise SystemExit(f"Evidence refers to missing operations: {sorted(reviewed)}")
     return rows
@@ -171,8 +181,15 @@ def main():
     print(f"{len(rows)} declarations, {len(pairs(rows))} distinct method/path pairs.")
     print(f"Original contract set: {len(current)} pairs, {len(current - previous)} added, {len(previous - current)} removed.")
     print(dict(Counter(row["disposition"] for row in rows)))
-    if args.acceptance and any(row["disposition"] == "unclassified" for row in rows):
-        raise SystemExit("API acceptance is incomplete. Review unclassified operations.")
+    if args.acceptance:
+        pending = [row for row in rows if row["disposition"] == "unclassified" or
+                   (row["disposition"].startswith("required ") and
+                    (not all(row[field] for field in ("web_screen", "mobile_screen", "web_test",
+                                                       "android_test", "ios_test", "gateway_evidence"))
+                     or row["integration_status"] != "verified")) or
+                   (not row["disposition"].startswith("required ") and not row["exclusion_reason"])]
+        if pending:
+            raise SystemExit(f"API acceptance is incomplete. {len(pending)} operations lack classification or evidence.")
 
 
 if __name__ == "__main__":

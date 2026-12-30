@@ -6,18 +6,33 @@ import { z } from "zod";
 import { call } from "@/lib/browser-api";
 import { inspectEvidence, sendEvidence, signedUpload } from "@/lib/media-upload";
 import type { EvidenceFile, IdentityCase } from "@/lib/verification-data";
+import type { AuthorityCase, OwnershipRecord } from "@/lib/ownership-data";
 import { words } from "./dashboard";
 import { Button, Problem } from "./ui";
 
-const types = ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "PHOTO_WITH_DOCUMENT"] as const;
-const labels = ["Front of identity document", "Back of identity document", "Photo with your document"];
-type Evidence = typeof types[number];
+const identityTypes = ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "PHOTO_WITH_DOCUMENT"] as const;
+const identityLabels = ["Front of identity document", "Back of identity document", "Photo with your document"];
+const propertyTypes = ["CERTIFICATE_OF_OCCUPANCY", "DEED_OF_ASSIGNMENT", "SURVEY_PLAN", "POWER_OF_ATTORNEY"] as const;
+type Evidence = typeof identityTypes[number] | typeof propertyTypes[number];
 
-export function IdentityVerification({ accountId }: { accountId: string }) {
+export function IdentityVerification({ accountId, property }: {
+  accountId: string; property?: { workspaceId: string; propertyId: string };
+}) {
+  const types = property ? propertyTypes : identityTypes;
+  const labels = property ? ["Certificate of occupancy", "Deed of assignment", "Survey plan", "Power of attorney"] : identityLabels;
+  const request = <T,>(action: string, data: object, signal?: AbortSignal) =>
+    call<T>(property ? "ownership-" + action : "identity-" + action, { ...property, ...data }, signal);
+  const claim = useQuery({
+    queryKey: ["ownership-record", accountId, property],
+    queryFn: ({ signal }) => request<OwnershipRecord>("record", {}, signal),
+    enabled: Boolean(property),
+  });
+  const primary = claim.data?.primary;
+  const claimIntent = useRef("");
   const [cursor, setCursor] = useState<string>();
   const cases = useQuery({
-    queryKey: ["identity-cases", accountId, cursor],
-    queryFn: ({ signal }) => call<{ items: IdentityCase[]; cursor: string | null }>("identity-cases", { cursor }, signal),
+    queryKey: ["review-history", accountId, property, cursor],
+    queryFn: ({ signal }) => request<{ items: (IdentityCase | AuthorityCase)[]; cursor: string | null }>(property ? "history" : "cases", { cursor }, signal),
   });
   const [files, setFiles] = useState<Partial<Record<Evidence, EvidenceFile>>>({});
   const [busy, setBusy] = useState(false);
@@ -29,7 +44,7 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
   const fileIntents = useRef(new Map<string, string>());
   const [uploadReceipts, setUploadReceipts] = useState<Partial<Record<Evidence, { mediaId: string; key: string }>>>({});
   const latest = cases.data?.items[0];
-  const pending = Boolean(!cursor && latest && ["SUBMITTED", "PROCESSING", "MANUAL_REVIEW", "VERIFIED"].includes(latest.status));
+  const pending = property ? !primary || !["DRAFT", "EVIDENCE_PENDING", "REVERIFICATION_REQUIRED", "CONFLICT"].includes(primary.status) : Boolean(!cursor && latest && ["SUBMITTED", "PROCESSING", "MANUAL_REVIEW", "VERIFIED"].includes(latest.status));
 
   useEffect(() => () => active.current?.abort(), []);
 
@@ -51,9 +66,27 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
 
   return (
     <section className="panel stack">
-      <h2>Identity verification</h2>
-      <p className="muted">Confirm your identity to open your eligible personal workspace.</p>
-      <Problem value={problem ?? cases.error} />
+      <h2>{property ? "Ownership evidence" : "Identity verification"}</h2>
+      <p className="muted">{property ? "Review the documents supporting this claim. Verification does not guarantee legal ownership." : "Confirm your identity to open your eligible personal workspace."}</p>
+      <Problem value={problem ?? cases.error ?? claim.error} />
+      {property && claim.isLoading && <p role="status">Loading ownership record…</p>}
+      {(cases.error || claim.error) && <Button variant="secondary" onClick={() => { void cases.refetch(); if (property) void claim.refetch(); }}>Reload review</Button>}
+      {primary && <div className="stack">
+        <h3>{words(primary.claim_type)} · {words(primary.status)}</h3>
+        {primary.reason_code && <p>{words(primary.reason_code)}</p>}
+        {claim.data?.parties.map((person) => <p key={person.id}>{person.display_name} · {words(person.party_role)} · {words(person.status)}</p>)}
+        <ul className="section-list">{primary.documents.map((doc) => <li className="split" key={doc.id}>
+          <strong>{words(doc.document_type)}</strong><span>{words(doc.media_status)}{doc.submitted_to_verification && " · Submitted"}</span>
+        </li>)}</ul>
+        {["EVIDENCE_PENDING", "REVERIFICATION_REQUIRED"].includes(primary.status) && primary.documents.some((doc) => doc.media_status === "READY") &&
+          <Button disabled={busy || Boolean(Object.keys(files).length) || Object.values(uploadReceipts).some(Boolean)} onClick={() => perform(async (signal) => {
+            claimIntent.current ||= crypto.randomUUID();
+            await request("submit", { intent: claimIntent.current }, signal);
+            claimIntent.current = "";
+            setNotice("Claim submitted for review.");
+            await Promise.all([claim.refetch(), cases.refetch()]);
+          })}>Submit ownership claim</Button>}
+      </div>}
       {notice && <p role="status">{notice}</p>}
       {cases.isLoading ? <p role="status">Loading verification cases…</p> : null}
       {cases.data && <ul className="section-list">
@@ -63,7 +96,8 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
             {row.reason_code && <div className="caption muted">{words(row.reason_code)}</div>}
           </div>
           <Button variant="secondary" disabled={busy} onClick={() => perform(async (signal) => {
-            await call("identity-sync", { caseId: row.verification_id, intent: crypto.randomUUID() }, signal);
+            await request("sync", { caseId: row.verification_id, intent: crypto.randomUUID() }, signal);
+            if (property) await claim.refetch();
             await cases.refetch();
           })}>Check status</Button>
         </li>)}
@@ -87,14 +121,14 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
                 const reference = `${type}:${metadata.checksum_sha256}:${metadata.filename}`;
                 const intent = fileIntents.current.get(reference) ?? crypto.randomUUID();
                 fileIntents.current.set(reference, intent);
-                const result = await call<{ media: EvidenceFile; upload: z.infer<typeof signedUpload> }>(
-                  "identity-upload", { ...metadata, intent, evidence_type: type }, signal,
+                const result = await request<{ media: EvidenceFile; upload: z.infer<typeof signedUpload> }>(
+                  "upload", { ...metadata, intent, evidence_type: type }, signal,
                 );
                 setProgress("Uploading evidence…");
                 await sendEvidence(signedUpload.parse(result.upload), bytes, signal);
                 const key = crypto.randomUUID();
                 setUploadReceipts((previous) => ({ ...previous, [type]: { mediaId: result.media.media_id, key } }));
-                const completed = await call<EvidenceFile>("identity-upload-complete", {
+                const completed = await request<EvidenceFile>("upload-complete", {
                   mediaId: result.media.media_id, intent: key,
                 }, signal);
                 setUploadReceipts((previous) => ({ ...previous, [type]: undefined }));
@@ -106,7 +140,7 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
           {uploadReceipts[type] && !busy && <Button variant="ghost" onClick={() => perform(async (signal) => {
             const receipt = uploadReceipts[type];
             if (!receipt) return;
-            const completed = await call<EvidenceFile>("identity-upload-complete", {
+            const completed = await request<EvidenceFile>("upload-complete", {
               mediaId: receipt.mediaId, intent: receipt.key,
             }, signal);
             setUploadReceipts((previous) => ({ ...previous, [type]: undefined }));
@@ -120,21 +154,22 @@ export function IdentityVerification({ accountId }: { accountId: string }) {
           {progress && <Button variant="ghost" onClick={() => active.current?.abort()}>Cancel upload</Button>}
           {Object.keys(files).length > 0 && <Button variant="secondary" disabled={busy} onClick={() => perform(async (signal) => {
             const updated = await Promise.all(Object.entries(files).map(async ([type, item]) =>
-              [type, await call<EvidenceFile>("identity-file", { mediaId: item.media_id }, signal)]));
+              [type, await request<EvidenceFile>("file", { mediaId: item.media_id }, signal)]));
             setFiles(Object.fromEntries(updated));
           })}>Check file status</Button>}
-          <Button disabled={busy || !files.ID_DOCUMENT_FRONT || Object.values(files).some((item) => item.status !== "READY")} onClick={() => perform(async (signal) => {
+          <Button disabled={busy || (property ? !Object.keys(files).length : !files.ID_DOCUMENT_FRONT) || Object.values(uploadReceipts).some(Boolean) || Object.values(files).some((item) => item.status !== "READY")} onClick={() => perform(async (signal) => {
             submitIntent.current ||= crypto.randomUUID();
-            await call("identity-submit", {
+            await request(property ? "add" : "submit", {
               intent: submitIntent.current,
               evidence: Object.entries(files).map(([evidence_type, item]) => ({ evidence_type, media_id: item.media_id })),
             }, signal);
             setFiles({});
             setUploadReceipts({});
             submitIntent.current = "";
-            setNotice("Evidence submitted for identity review.");
+            setNotice(property ? "Evidence attached. Review the documents before submitting the claim." : "Evidence submitted for identity review.");
+            if (property) await claim.refetch();
             await cases.refetch();
-          })}>Submit evidence for review</Button>
+          })}>{property ? "Attach ownership documents" : "Submit evidence for review"}</Button>
         </div>
       </>}
     </section>

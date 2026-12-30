@@ -260,7 +260,6 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
           echo no | avdmanager create avd -n Ownesto -k 'system-images;android-35;default;x86_64' -d pixel_7
-          "$ANDROID_HOME/emulator/emulator" -avd Ownesto -port 5570 -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
           echo "OWNESTO_ANDROID_TEST_SERIAL=emulator-5570" >> "$GITHUB_ENV"
           echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
           cd apps/property-operations/web
@@ -273,9 +272,22 @@ jobs:
           bash ../../../scripts/ci/ownesto-dependencies.sh android
           flutter build apk --debug --no-pub --target-platform android-x64 --dart-define=PO_GATEWAY_URL=http://127.0.0.1:38091
           echo "OWNESTO_ANDROID_TEST_APK=$PWD/build/app/outputs/flutter-apk/app-debug.apk" >> "$GITHUB_ENV"
-          timeout 120 adb -s emulator-5570 wait-for-device
-          test "$(adb -s emulator-5570 shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb -s emulator-5570 shell wm dismiss-keyguard
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd Ownesto -port 5570 -no-window -no-snapshot -no-audio -gpu swiftshader -no-boot-anim -no-metrics -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          device_pid=$!
+          for attempt in {1..120}; do
+            if ! kill -0 "$device_pid" 2>/dev/null; then
+              tail -100 "$RUNNER_TEMP/emulator.log"
+              exit 1
+            fi
+            if [[ "$(adb -s emulator-5570 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
+              adb -s emulator-5570 shell wm dismiss-keyguard
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -100 "$RUNNER_TEMP/emulator.log"
+          exit 1
       - name: go test (tests/e2e)
         working-directory: tests/e2e
         # The real-process suite boots the whole platform per test; it

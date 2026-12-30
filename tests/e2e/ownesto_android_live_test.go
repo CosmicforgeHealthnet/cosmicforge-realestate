@@ -2,10 +2,12 @@ package e2e
 
 import (
 	"bytes"
+	"encoding/base32"
 	"encoding/xml"
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
 func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
@@ -35,23 +38,27 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	}
 	p := startCrossPlatform(t)
 	email := "ownesto-android-" + ids.New().String() + "@browser.cross"
-	user := p.personAt(email, "Ownesto Android Test")
-	previous := p.lastCode(email)
+	user := &bizUser{email: email}
+	storage, err := url.Parse(p.apiEnv[platform.MediaDocumentService]["STORAGE_ENDPOINT"])
+	if err != nil || storage.Hostname() != "127.0.0.1" || storage.Port() == "" {
+		t.Fatal("missing loopback object storage")
+	}
+	port := "tcp:" + storage.Port()
+	adb("reverse", port, port)
+	t.Cleanup(func() { adb("reverse", "--remove", port) })
 	gateway, err := url.Parse(p.gateway)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const clientPort = "tcp:38091"
-	const uiDump = "/sdcard/ownesto-acceptance-ui.xml"
 	adb("reverse", clientPort, "tcp:"+gateway.Port())
 	t.Cleanup(func() {
 		adb("reverse", "--remove", clientPort)
-		adb("shell", "rm", "-f", uiDump)
 	})
 	adb("install", "-r", apk)
 	const pkg = "com.cosmicforge.property_operations"
 	const activity = pkg + "/.MainActivity"
-	adb("shell", "am", "force-stop", pkg)
+	adb("shell", "pm", "clear", pkg)
 	adb("shell", "am", "start", "-W", "-n", activity)
 
 	type node struct {
@@ -64,9 +71,19 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	find := func(description string, edit bool) node {
 		t.Helper()
 		var result node
-		eventually(t, 22*time.Second, "Android Ownesto control "+description, func() bool {
-			adb("shell", "uiautomator", "dump", uiDump)
-			decoder := xml.NewDecoder(bytes.NewReader(adb("shell", "cat", uiDump)))
+		attempts := 0
+		eventually(t, 35*time.Second, "Android Ownesto control "+description, func() bool {
+			attempts++
+			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "I’ve saved my codes") {
+				adb("shell", "input", "swipe", "500", "1450", "500", "500", "350")
+			}
+			// Stream directly into this process. Never put recovery material on shared storage.
+			raw, err := exec.Command("adb", "-s", serial, "exec-out", "uiautomator", "dump", "/dev/tty").Output()
+			if err != nil {
+				return false
+			}
+			index := 0
+			decoder := xml.NewDecoder(bytes.NewReader(raw))
 			for {
 				token, err := decoder.Token()
 				if err != nil {
@@ -91,8 +108,32 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 						candidate.Bounds = attr.Value
 					}
 				}
-				if candidate.Package == pkg && (edit && candidate.Class == "android.widget.EditText" ||
-					!edit && (candidate.Description == description || candidate.Text == description)) {
+				if description == "ownesto-proof.pdf" && strings.HasSuffix(candidate.Package, "documentsui") && candidate.Text == description {
+					result = candidate
+					return true
+				}
+				if candidate.Package != pkg {
+					continue
+				}
+				if description == "setup key" {
+					if regexp.MustCompile(`^[A-Z2-7]{20,128}$`).MatchString(candidate.Text) {
+						result = candidate
+						return true
+					}
+					if regexp.MustCompile(`^[A-Z2-7]{20,128}$`).MatchString(candidate.Description) {
+						candidate.Text = candidate.Description
+						result = candidate
+						return true
+					}
+				}
+
+				input := candidate.Class == "android.widget.EditText"
+				if input {
+					index++
+				}
+				field := map[string]int{"field:Email address": 2, "field:Phone number": 3}[description]
+				if edit && input && (field == 0 || index == field) ||
+					!edit && (strings.HasPrefix(candidate.Description, description+"\n") || candidate.Description == description || candidate.Text == description) {
 					result = candidate
 					return true
 				}
@@ -120,6 +161,31 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		adb("shell", "input", "keyevent", "KEYCODE_BACK")
 	}
 	find("Sign in to Ownesto", false)
+	tap(find("Create an account", false))
+	fill("field:Display name", "Ownesto Android Test")
+	fill("field:Email address", email)
+	fill("field:Phone number", testPhone(email))
+	tap(find("Continue with verification", false))
+	find("Verify code", false)
+	previous := p.freshCode(email, "")
+	fill("email OTP", previous)
+	tap(find("Verify code", false))
+	tap(find("Get setup key", false))
+	secret := find("setup key", false).Text
+	user.totpSecret, err = base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
+	if err != nil {
+		t.Fatal("invalid authenticator setup key")
+	}
+	if time.Now().Unix()%30 > 18 {
+		time.Sleep(12 * time.Second)
+	}
+	fill("authenticator code", user.code(t))
+	tap(find("Confirm authenticator", false))
+	tap(find("I’ve saved my codes", false))
+	find("Your workspaces", false)
+	t.Log("Native registration and authenticator enrolment passed")
+	tap(find("Sign out", false))
+	find("Sign in to Ownesto", false)
 	fill("account identifier", email)
 	tap(find("Send sign-in code", false))
 	find("Verify code", false)
@@ -133,6 +199,25 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	adb("shell", "am", "force-stop", pkg)
 	adb("shell", "am", "start", "-W", "-n", activity)
 	find("Your workspaces", false)
+	tap(find("Verify my identity", false))
+	proof := filepath.Join(t.TempDir(), "ownesto-proof.pdf")
+	if err := os.WriteFile(proof, []byte("%PDF-1.7\n"+strings.Repeat("Synthetic identity evidence ", 120)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	const remote = "/sdcard/Download/ownesto-proof.pdf"
+	adb("push", proof, remote)
+	t.Cleanup(func() { adb("shell", "rm", "-f", remote) })
+	adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://"+remote)
+	tap(find("Front of identity document", false))
+	tap(find("ownesto-proof.pdf", false))
+	tap(find("Check file status", false))
+	tap(find("Submit evidence for review", false))
+	tap(find("Check status", false))
+	tap(find("Return to workspaces", false))
+	tap(find("Ownesto Android Test", false))
+	find("My portfolio", false)
+	t.Log("Native document picker, signed upload, review and personal workspace entry passed")
+	tap(find("Switch workspace", false))
 	tap(find("Create a company", false))
 	fill("company name", "Ownesto Android Test Company")
 	tap(find("Create company", false))
