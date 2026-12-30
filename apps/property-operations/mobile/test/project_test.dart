@@ -74,6 +74,218 @@ final bill = <String, dynamic>{
 };
 void main() {
   test(
+    'Project payment choices require funding, settlement and the exact unreleased beneficiary',
+    () {
+      final b = ProjectBilling(site, approved);
+      final charge = {
+        'mode': 'IN_APP',
+        'phase': 'INSTALLMENT',
+        'expires_at': '2035-09-10T08:30:00Z',
+      };
+      final r = {
+        'intent_id': id,
+        'collection_state': 'VERIFIED_SUCCESS',
+        'settlement_state': 'SETTLED',
+        'funding_confirmed': true,
+        'remedy_review_required': false,
+        'refunded_minor': 0,
+        'reversed_minor': 0,
+        'refund_pending_minor': 0,
+      };
+      final allocation = {
+        'lines': [
+          {
+            'kind': 'BENEFICIARY',
+            'component_ref': 'payee',
+            'released_minor': 0,
+          },
+        ],
+      };
+      Set<PaymentStep> choices(InboxRow payment) =>
+          b.choices({'charge': charge, 'payment': payment});
+      expect(b.choices({'charge': charge}), {PaymentStep.checkout});
+      expect(choices(r), {PaymentStep.allocate});
+      expect(choices({...r, 'allocation': allocation}), {PaymentStep.release});
+      for (final field in [
+        'refunded_minor',
+        'reversed_minor',
+        'refund_pending_minor',
+      ]) {
+        expect(choices({...r, field: 1, 'allocation': allocation}), isEmpty);
+      }
+      expect(choices({...r, 'remedy_review_required': true}), isEmpty);
+      expect(
+        choices({
+          ...r,
+          'settlement_state': 'PENDING',
+          'allocation': allocation,
+        }),
+        isEmpty,
+      );
+      expect(choices({...r, 'funding_confirmed': false}), isEmpty);
+      expect(
+        choices({
+          ...r,
+          'allocation': {
+            'lines': [
+              {
+                'kind': 'BENEFICIARY',
+                'component_ref': 'payee',
+                'released_minor': 100,
+              },
+            ],
+          },
+        }),
+        isEmpty,
+      );
+      expect(
+        b.choices({
+          'charge': {...charge, 'mode': 'EXTERNAL'},
+        }),
+        {PaymentStep.external},
+      );
+    },
+  );
+  test(
+    'Payment preview requires separate consent and refuses stale approvals and unsafe links',
+    () async {
+      final b = ProjectBilling(site, approved);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final payee = {
+        'kind': 'TRADE',
+        'line_id': id,
+        'request_id': source,
+        'reference_id': mapped,
+        'payee_workspace_id': id,
+        'payee_account_id': record,
+        'category_key': 'PLUMBING',
+        'amount_minor': 124500,
+        'currency': 'NGN',
+        'evidence_digest': 'e' * 64,
+      };
+      final p = {
+        'charge_id': id,
+        'payer_wallet_id': source,
+        'policy_id': mapped,
+        'policy_version': '4',
+        'reference_id': mapped,
+        'phase': 'INSTALLMENT',
+        'mode': 'IN_APP',
+        'amount_minor': 12400,
+        'tax_minor': 400,
+        'fee_minor': 500,
+        'requires_custody': true,
+        'expires_at': DateTime.now()
+            .toUtc()
+            .add(const Duration(hours: 2))
+            .toIso8601String(),
+      };
+      final c = {
+        ...p,
+        'source_domain': approved['source_domain'],
+        'project_id': approved['project_id'],
+        'contract_id': approved['contract_id'],
+        'grant_id': record,
+        'property_id': source,
+        'sponsor_id': id,
+        'approved_payer_account_id': id,
+        'approval_id': '00000000-0000-0000-0000-000000000000',
+        'payable': payee,
+        'schedule_digest': 'b' * 64,
+        'digest': '',
+      };
+      final authorized = {...c, 'approval_id': id, 'digest': 'f' * 64};
+      final paths = <String>[];
+      server.listen((req) async {
+        final suffix = req.uri.path.split('/payments').last;
+        paths.add(suffix);
+        req.response.headers.contentType = ContentType.json;
+        req.response.headers.set('X-Canonical-Property-ID', mapped);
+        dynamic data = {'charge': authorized, 'state': 'AUTHORIZED'};
+        if (suffix == '/payables') {
+          data = {
+            'items': [payee],
+          };
+        }
+        if (req.method == 'POST') {
+          expect(req.headers.value('Idempotency-Key'), isNotNull);
+          final input = jsonDecode(await utf8.decoder.bind(req).join());
+          if (suffix == '/preview') {
+            expect(input['amount_minor'], 12400);
+            data = {'charge': c, 'approval_digest': 'c' * 64};
+          }
+          if (suffix == '/authorize') {
+            expect(input['approval_digest'], 'c' * 64);
+            data = authorized;
+          }
+          if (suffix.endsWith('/checkout')) {
+            data = {
+              'intent_id': record,
+              'wallet_id': source,
+              'state': 'PENDING',
+              'amount_minor': 12400,
+              'currency': 'NGN',
+              'checkout_url': 'http://unsafe.example.test/pay',
+            };
+          }
+        }
+        req.response.write(jsonEncode({'data': data}));
+        await req.response.close();
+      });
+      await client.projectBilling(session, b, PaymentStep.payables);
+      final preview = await client.projectBilling(
+        session,
+        b,
+        PaymentStep.preview,
+        proposal: p,
+        intent: record,
+      );
+      expect(paths, ['/payables', '/preview']);
+      await expectLater(
+        client.projectBilling(
+          session,
+          b,
+          PaymentStep.authorize,
+          proposal: {...p, 'tax_minor': 600},
+          prior: preview,
+          intent: source,
+        ),
+        throwsA(Problem.conflict),
+      );
+      final status = await client.projectBilling(
+        session,
+        b,
+        PaymentStep.authorize,
+        proposal: p,
+        prior: preview,
+        intent: source,
+      );
+      expect(paths.last, '/authorize');
+      await expectLater(
+        client.projectBilling(
+          session,
+          b,
+          PaymentStep.checkout,
+          prior: status,
+          chargeId: id,
+          intent: mapped,
+        ),
+        throwsA(Problem.contract),
+      );
+      expect(paths, [
+        '/payables',
+        '/preview',
+        '/authorize',
+        '/$id',
+        '/$id/checkout',
+      ]);
+    },
+  );
+
+  test(
     'Site receipts require matching totals and cannot grant photo access after acceptance',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

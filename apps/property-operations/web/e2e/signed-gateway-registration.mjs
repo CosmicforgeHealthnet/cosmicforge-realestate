@@ -455,6 +455,14 @@ try {
     const approved=(await throughGateway("Approve ceiling","project-approve")).data;
     assert.equal(approved.id,proposal.id);
     assert.equal(approved.state,"APPROVED");
+    await button("Project payments").click();
+    const noPayables=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/project-payables");
+    await button("View approved payables").click();
+    const unpaid=await noPayables;
+    assert.equal(unpaid.status(),409);
+    assert.equal((await unpaid.json()).error.code,"PROJECT_CHARGE_CHANGED");
+    assert.equal(await button("Prepare charge").count(),0);
+    await button("Back to project").click();
     const noReceipt=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/project-handover");
     await button("Review handover").click();
     const missing=await noReceipt;

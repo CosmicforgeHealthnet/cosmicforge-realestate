@@ -69,3 +69,5 @@ Passport dispatch allows exact registered methods and paths only. Validate the c
 Project proposals require a verified source property, distinct principals, idempotency and separate versioned decisions. Validate the response’s canonical property, source, grant, version and state. Accept only bills for the displayed grant digest with distinct lines within budget. No automatic charge or checkout.
 
 The handover receipt must match the requested project and reconcile each supply line. Only request a photo for a booking before acceptance. The web link expires after at most five minutes or earlier on service expiry, change of action or navigation. Mobile uses a private, bounded download and an in-memory preview. Acceptance never starts payment.
+
+Project collection requires a deliberate launch of the checkout URL returned by the payment flow. Display its host and reject insecure URLs, credentials and fragments. Re-read the service receipt before allocation and before release. Never infer payment success from opening a link or receiving a callback.

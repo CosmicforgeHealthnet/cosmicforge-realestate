@@ -125,3 +125,5 @@ Property passports on web and Flutter offers a scoped property list, records, re
 Construction projects on Home and All tools supports scoped site selection, direct authority lookup, project proposal, optional design references, spending ceiling approval and revocation, inspector-reviewed schedule with variations, rental deposits, taxes and invoice requirements. Web and Flutter retain the decision key for an unchanged retry.
 
 Construction projects → Review handover, or Find handover by reference for history. Inspect the independent finding, supply reconciliation, material consumption, workmanship coverage and equipment returns. Request a before or after photograph for a trade line. Confirm acceptance separately. Open defects, report a defect, or link separate cleaning and preventive maintenance records.
+
+Construction projects → Open project → Project payments. Personal and company users can inspect payable references, preview a charge, separately authorise it and follow checkout or an external receipt through allocation, release and refund lookup. Retain the charge reference to resume.

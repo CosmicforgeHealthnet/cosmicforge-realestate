@@ -201,3 +201,7 @@ code { overflow-wrap: anywhere; }
 .customer .bubble.sent { justify-self: end; background: color-mix(in srgb, var(--oe-accent) 9%, var(--oe-surface)); }
 .customer .bubble strong { display: block; padding-block-start: .5rem; }
 .customer textarea { min-height: 7rem; resize: vertical; }
+
+.charge-breakdown { background:var(--oe-raised); padding:clamp(16px,3vw,28px); border-inline-start:3px solid var(--oe-accent); font-variant-numeric:tabular-nums; }
+.charge-breakdown strong { display:block; font-size:clamp(1.05rem,2.1vw,1.45rem); }
+.charge-breakdown div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:10px; padding-top:14px; margin-top:14px; border-top:1px solid var(--line); }

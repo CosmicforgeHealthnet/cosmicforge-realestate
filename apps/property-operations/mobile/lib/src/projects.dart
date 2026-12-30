@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'session_controller.dart';
 import 'security_proof.dart';
 
 part 'site_handover.dart';
+part 'project_payments.dart';
 
 class Projects extends StatefulWidget {
   const Projects({
@@ -40,6 +42,14 @@ class _ProjectsState extends State<Projects> {
   final history = <String>[];
   CancelToken? transfer;
   void update(VoidCallback fn) => setState(fn);
+  bool paying = false, custody = false;
+  List<InboxRow>? payables;
+  InboxRow? payable, previewCharge, payment, proposalData, checkout, refund;
+  PaymentStep? paymentStep;
+  String phaseName = 'INSTALLMENT',
+      mode = 'IN_APP',
+      chargeReference = '',
+      uncertain = '';
   InboxAccess? access;
   InboxPage? page;
   InboxProperty? selected;
@@ -126,11 +136,14 @@ class _ProjectsState extends State<Projects> {
         edit();
         selected = null;
         page = null;
+        clearBilling();
         clearReceipt();
         grant = schedule = null;
         access = null;
       }
-      if (e == Problem.stepUp && (task != null || step != null)) proof = true;
+      if (e == Problem.stepUp && (task != null || step != null || paying)) {
+        proof = true;
+      }
       error = e is Problem
           ? e.message
           : 'Unable to check this project. Refresh before trying again.';
@@ -178,14 +191,20 @@ class _ProjectsState extends State<Projects> {
     final now = DateTime.now();
     final d = await showDatePicker(
       context: context,
-      initialDate: expiry ?? now.add(const Duration(days: 30)),
+      initialDate:
+          expiry ??
+          (paying
+              ? now.add(const Duration(hours: 1))
+              : now.add(const Duration(days: 30))),
       firstDate: now,
       lastDate: DateTime(now.year + 100),
     );
     if (!mounted || !active || d == null) return;
     final t = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(expiry ?? now),
+      initialTime: TimeOfDay.fromDateTime(
+        expiry ?? (paying ? now.add(const Duration(hours: 1)) : now),
+      ),
     );
     if (active && t != null) {
       setState(
@@ -430,6 +449,14 @@ class _ProjectsState extends State<Projects> {
           ),
         if (g['state'] == 'APPROVED')
           button('Review handover', () => handover(g['id'])),
+        if (g['state'] == 'APPROVED')
+          button(
+            'Project payments',
+            () => update(() {
+              clearBilling();
+              paying = true;
+            }),
+          ),
         button('Refresh project', () => submit(ProjectAction.read)),
         button(
           'Other project',
@@ -478,7 +505,7 @@ class _ProjectsState extends State<Projects> {
     final list = page, place = selected;
     return RefreshIndicator(
       onRefresh: () async {
-        if (busy || task != null || reference != null) return;
+        if (busy || task != null || reference != null || paying) return;
         if (grant != null) {
           await submit(ProjectAction.read);
         } else {
@@ -546,7 +573,9 @@ class _ProjectsState extends State<Projects> {
                           load(list.next);
                         }),
                     ],
-                  ] else if (reference != null)
+                  ] else if (paying)
+                    ...billingView()
+                  else if (reference != null)
                     ...handoverDetails()
                   else ...[
                     button('Change site', () => load(after)),

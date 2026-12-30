@@ -1544,3 +1544,70 @@ test("handover closes private photo review and binds defects and aftercare to th
  await expect(page.getByText(/Next due 2026-04-04/)).toBeVisible();
  await capture(page,run.project.name+"-handover");
 });
+
+for(const variant of ["approved","uncertain","external"]){
+ test("project payment isolates "+variant+" collection and authorisation",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const id=(n:number)=>"0193bc5e-f780-7000-8000-000000000"+n;
+  const consent=page.getByLabel(/I confirm this payment action/);
+  const calls:string[]=[];
+  page.on("request",r=>{if(/project-(checkout|release|external|allocate|authorize)$/.test(r.url()))calls.push(r.url().split("-").at(-1)!);});
+  await enter(page);await confirm(page);
+  await page.getByRole("button",{name:/^Personal Personal/}).click();
+  await button("Construction projects").click();await button("Projects at Acacia Court").click();
+  await page.getByLabel("Project authority reference").fill(id(910));await button("Open project").click();
+  await button("Review ceiling").click();
+  await page.getByLabel("Decision reason").fill("Approved authority only");
+  await page.getByLabel(/I have checked the project/).check();await button("Approve ceiling").click();
+  await button("Project payments").click();await button("View approved payables").click();
+  await button("Prepare charge").click();
+  await page.getByLabel("Payer wallet").fill(id(960));
+  await page.getByLabel("Payment policy").fill(id(961));
+  await page.getByLabel("Policy version").fill(variant);
+  if(variant==="external")await page.getByRole("combobox",{name:"Method",exact:true}).selectOption("EXTERNAL");
+  await page.getByLabel("Total payable (NGN)").fill("12345.50");
+  await page.getByLabel("Included tax (NGN)").fill("345.50");
+  if(variant!=="external")await page.getByLabel("Deducted fee (NGN)").fill("125");
+  const expiry=await page.evaluate(()=>new Date(Date.now()+3600000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));
+  await page.getByLabel(/Charge expires/).fill(expiry);
+  await button("Preview charge").click();
+  await expect(page.getByText("Total payable · NGN 12,345.50")).toBeVisible();
+  if(variant!=="external")await expect(page.getByText(/Net beneficiary amount · NGN 11,875.00/)).toBeVisible();
+  expect(calls).toEqual([]);
+  await button("Authorise charge").click();
+  await button("Confirm authorise charge").click();
+  await expect(consent).not.toBeChecked();
+  if(variant==="approved")await capture(page,run.project.name+"-payment-preview");
+  await consent.check();await button("Confirm authorise charge").click();
+  await expect(page.getByText(/Authorised · collection unconfirmed/)).toBeVisible();
+  expect(calls).toEqual(["authorize"]);
+  if(variant==="external"){
+   await expect(button("Start or resume checkout")).toHaveCount(0);
+   await button("Record external payment").click();
+   await page.getByLabel("Provider account").fill(id(962));await page.getByLabel("External payment reference").fill("EXTERNAL-77");
+   await consent.check();await button("Confirm record external payment").click();
+   await expect(page.getByText("Funding unconfirmed")).toBeVisible();await expect(button("Allocate verified funds")).toHaveCount(0);
+   expect(calls).toEqual(["authorize","external"]);return;
+  }
+  await button("Start or resume checkout").click();
+  await expect(consent).not.toBeChecked();await consent.check();await button("Confirm start or resume checkout").click();
+  if(variant==="uncertain"){
+   await expect(page.getByText(/Outcome unconfirmed/)).toBeVisible();
+   await expect(button("Start or resume checkout")).toHaveCount(0);
+  }else{
+   await expect(page.getByRole("link",{name:"Continue on pay.example.test"})).toHaveAttribute("referrerpolicy","no-referrer");
+   await expect(button("Allocate verified funds")).toHaveCount(0);
+  }
+  await button("Refresh charge").click();
+  await expect(page.getByText("Funding confirmed")).toBeVisible();
+  expect(calls).toEqual(["authorize","checkout"]);
+  await expect(button("Start or resume checkout")).toHaveCount(0);
+  await button("Allocate verified funds").click();await consent.check();await button("Confirm allocate verified funds").click();
+  await button("Release earnings").click();await consent.check();await button("Confirm release earnings").click();
+  await expect(page.getByText(/Released · NGN 11,875.00/)).toBeVisible();
+  await expect(button("Release earnings")).toHaveCount(0);
+  await page.getByLabel("Refund reference").fill(id(956));await button("Check refund").click();
+  await expect(page.getByText(/Refund · Pending · NGN 500.00/)).toBeVisible();
+  expect(calls).toEqual(["authorize","checkout","allocate","release"]);
+ });
+}

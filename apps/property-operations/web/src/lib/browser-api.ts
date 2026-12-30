@@ -10,6 +10,7 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="PROJECT_CHARGE_CHANGED")return "Check the latest approved schedule, payable and charge details before continuing.";
     if(this.code==="PROJECT_AUTHORITY_CHANGED")return "Check the latest property authority, grant version and budget approvals before trying again.";
     if(this.code==="PROJECT_NOT_FOUND")return "Check the project authority reference and active workspace.";
     if(this.code==="PROJECT_PHOTO_NOT_FOUND")return "No matching photo is available. Check the phase and photo number before acceptance.";

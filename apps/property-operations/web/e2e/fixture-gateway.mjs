@@ -265,6 +265,55 @@ export const fixture=createServer(async (req, res) => {
       const g=chatState.project||base;
       const schedule={grant:g,boq_version:2,variation:{reason:"Replace copper with PVC",previous_digest:"c".repeat(64)},digest:"b".repeat(64),
        lines:[{id:uuid(921),kind:"MATERIAL",type_id:uuid(922),specification:"PVC drainage pipes",quantity:"6",unit:"PIECE",ceiling_minor:18200000,invoice_required:true}]};
+      const charges=reference+"/payments";
+      if(path.startsWith(charges+"/")){
+       const entry={kind:"TRADE",line_id:uuid(941),request_id:uuid(942),reference_id:uuid(943),payee_workspace_id:uuid(944),
+        payee_account_id:uuid(945),category_key:"PLUMBING",amount_minor:22460050,currency:"NGN",evidence_digest:"e".repeat(64),receipt_digest:"b".repeat(64)};
+       const zero="00000000-0000-0000-0000-000000000000";
+       if(path===charges+"/payables")return output(200,{items:[entry]});
+       if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+       if(path===charges+"/preview"){
+        const {reference_id,...terms}=input;
+        assert.equal(reference_id,entry.reference_id);assert.equal(input.amount_minor,1234550);
+        chatState.preview={...terms,source_domain:g.source_domain,project_id:g.project_id,property_id:g.property_id,grant_id:g.id,contract_id:g.contract_id,
+         sponsor_id:uuid(948),approved_payer_account_id:uuid(948),approval_id:zero,payable:entry,digest:"",schedule_digest:"b".repeat(64)};
+        return output(200,{charge:chatState.preview,approval_digest:"c".repeat(64)});
+       }
+       if(path===charges+"/authorize"){
+        assert.equal(input.charge_id,chatState.preview.charge_id);
+        assert.equal(input.approval_digest,"c".repeat(64));
+        assert.equal(input.amount_minor,1234550);
+        chatState.charge={...chatState.preview,digest:"f".repeat(64),approval_id:input.charge_id};
+        chatState.receiptPayment=undefined;
+        return output(201,chatState.charge);
+       }
+       const charge=chatState.charge,basePath=charges+"/"+charge.charge_id;
+       const receipt={intent_id:uuid(951),collection_state:"VERIFIED_SUCCESS",settlement_state:"SETTLED",funding_confirmed:true,remedy_review_required:false,
+         refunded_minor:0,reversed_minor:0,refund_pending_minor:0};
+       if(path===basePath)return output(200,{charge,...(chatState.receiptPayment?{payment:chatState.receiptPayment}:{state:"AUTHORIZED"})});
+       if(path===basePath+"/checkout"){
+        assert.equal(charge.mode,"IN_APP");assert.equal(chatState.receiptPayment,undefined);
+        chatState.receiptPayment=receipt;
+        if(charge.policy_version==="uncertain")return output(503,"SERVICE_UNAVAILABLE");
+        return output(201,{intent_id:receipt.intent_id,wallet_id:charge.payer_wallet_id,amount_minor:charge.amount_minor,currency:"NGN",state:"PENDING",checkout_url:"https://pay.example.test/checkout"});
+       }
+       if(path===basePath+"/external"){
+         assert.equal(charge.mode,"EXTERNAL");assert.equal(input.reference,"EXTERNAL-77");
+         chatState.receiptPayment={...receipt,collection_state:"PENDING",settlement_state:"PENDING",funding_confirmed:false};
+         return output(200,{state:"PENDING"});
+       }
+       if(path===basePath+"/allocate"){
+         chatState.receiptPayment={...receipt,allocation:{allocation_id:uuid(954),quote_id:charge.charge_id,intent_id:receipt.intent_id,policy_id:charge.policy_id,
+          version:1,lines:[{line_id:uuid(955),authority_id:charge.charge_id,component_ref:"payee",kind:"BENEFICIARY",amount_minor:charge.amount_minor-charge.tax_minor-charge.fee_minor,released_minor:0}]}};
+         return output(200,chatState.receiptPayment);
+       }
+       if(path===basePath+"/release"){
+         const l=chatState.receiptPayment.allocation.lines[0];assert.equal(l.released_minor,0);l.released_minor=l.amount_minor;
+         return output(200,chatState.receiptPayment);
+       }
+       if(path===basePath+"/refunds/"+uuid(956))return output(200,{refund_id:uuid(956),case_id:uuid(957),amount_minor:50000,currency:"NGN",state:"PENDING",receipt:{...receipt,refund_pending_minor:50000}});
+       return output(404,"NOT_FOUND");
+      }
       if(path.startsWith(reference+"/handover")){
         const route=reference+"/handover",stamp="2026-03-05T13:30:00Z";
         const handover={id:uuid(928),contractor_account_id:g.contractor_account_id,inspector_account_id:g.inspector_account_id,

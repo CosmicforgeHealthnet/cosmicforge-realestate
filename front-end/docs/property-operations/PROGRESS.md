@@ -267,3 +267,7 @@ Parent 26ecb5935492cc89985468b8df0dda8b0f8ba96d. Resolve delivery with `git log 
 ### Construction handover and aftercare
 
 Parent 30487dafd3acd744e6acab40bfd59e5a0909ad84. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/site-handover.ts`. Fourteen new mappings. Signed browser 174.80 s including handover refusal, four web fixtures, four Flutter tests and analysis passed. 12, 19, 21 and 22 record remaining gaps. Next J17 scoped payables, preview, separate authorisation, status, checkout, external references, allocations, release and refunds, then remaining company and personal workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Project payment review and reconciliation
+
+Parent 04578c3bd23c9cd8fc0b9e1d0f43eceb63421ff6. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-payments.ts`. Added 18 project payment mappings including explicit authority, collection, status, allocation, release and refund lookup. Signed browser 153.64 s with schedule refusal, 108 Chromium fixtures and 180 Flutter tests. Verify new iOS sign-in check in Actions. Next implement signed supplier catalogue, requests and orders for J13–J15, then outstanding rows in 12. See 19, 21 and 22 for evidence and blockers. INTERNAL_BLOCKER_REMAINS.

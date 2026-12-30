@@ -2,6 +2,7 @@
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
+import {ProjectPayments} from "./project-payments";
 import {SiteHandover} from "./site-handover";
 import {HardHat} from "lucide-react";
 import {v7} from "uuid";
@@ -42,6 +43,7 @@ export function Projects({workspace:w}:{workspace:Workspace}){
  </section>;
 }
 function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>void}){
+ const [pay,payments]=useState(false);
  const [site,open]=useState<{workspaceId:string;propertyId:string;sourceId:string;reference:string}>();
  const [g,show]=useState<ProjectGrant>(),[s,review]=useState<Schedule>(),[task,choose]=useState<Task>();
  const [error,fail]=useState<unknown>(),[note,tell]=useState(""),[busy,work]=useState(false),[accepted,record]=useState("");
@@ -92,6 +94,7 @@ function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>v
  useEffect(()=>{const timer=setInterval(()=>tick(Date.now()),15000);return ()=>clearInterval(timer);},[]);
  const active=g&&Date.parse(g.expires_at)>now;
  const handover=(reference:string)=>{start();show(undefined);review(undefined);record("");open({workspaceId:w.id,propertyId:p.property_id!,sourceId:p.source_property_id,reference});};
+ if(g&&pay)return <section className="panel stack customer"><ProjectPayments workspace={w} place={p} grant={g} back={()=>payments(false)}/></section>;
  if(site)return <section className="panel stack customer"><p className="caption muted">{w.name} · {label(p)}</p><SiteHandover target={site} company={company} place={p} back={()=>open(undefined)}/></section>;
  return <section className="panel stack customer">
   <p className="caption muted">{w.name} · Construction projects</p>
@@ -117,6 +120,7 @@ function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>v
    {!task&&<div className="cluster">
     {p.decide&&g.state==="PENDING"&&active&&<Button disabled={busy} onClick={()=>start("approve")}>Review ceiling</Button>}
     {g.state==="APPROVED"&&active&&<Button disabled={busy} onClick={()=>run("schedule",{reference:g.id})}>Review bill of quantities</Button>}
+    {g.state==="APPROVED"&&<Button disabled={busy} variant="secondary" onClick={()=>payments(true)}>Project payments</Button>}
     {g.state==="APPROVED"&&<Button disabled={busy} variant="secondary" onClick={()=>handover(g.id)}>Review handover</Button>}
     {p.decide&&g.state!=="REVOKED"&&<Button disabled={busy} variant="secondary" onClick={()=>start("revoke")}>Revoke authority</Button>}
     <Button variant="ghost" disabled={busy} onClick={()=>run("read",{reference:g.id})}>Refresh project</Button>

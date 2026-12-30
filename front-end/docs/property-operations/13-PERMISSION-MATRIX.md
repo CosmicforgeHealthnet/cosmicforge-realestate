@@ -71,3 +71,5 @@ Passport actions use live property scope and retained owner authority. Business 
 Projects require the canonical site and retained owner checks. Business requires finance:read at company and projects:read on site. Creating adds finance:write and projects:write. Approval, schedule and revocation require finance:approve and projects:write. Commercial approval must be supplied for company ceiling and schedule approvals. The origin enforces budget and identity, current authority, company and consent rules.
 
 Site review uses scoped project authority. Business acceptance requires finance:approve, projects:write and commercial approval, plus development scope when attaching a milestone. Defects require project read or write as applicable. Business aftercare requires finance:read plus projects, housekeeping and maintenance rights on the property. Authority and version checks remain with the origin.
+
+Project payments require the scoped property authority and grant. Company controls additionally check projects:write and finance:write and retain commercial expense approval. A grant or handover decision alone never initiates a payment.
