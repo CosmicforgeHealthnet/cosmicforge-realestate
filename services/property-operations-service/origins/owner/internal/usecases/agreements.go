@@ -222,6 +222,17 @@ func (s *Service) agreementView(ctx context.Context, a db.Agreement) (AgreementV
 
 // agreementFor authorizes and (for mutations) locks an agreement.
 func (s *Service) agreementFor(ctx context.Context, subj authz.Subject, id ids.ID, action authz.Action) (db.Agreement, authz.Decision, error) {
+	a, d, err := s.authorizedAgreement(ctx, subj, id, action)
+	if err == nil && action != authz.Read(authz.CapAgreementsManage) {
+		a, err = s.q.GetAgreementForUpdate(ctx, mustTx(ctx), id)
+	}
+	return a, d, err
+}
+
+// authorizedAgreement checks the requested capability without acquiring a write
+// lock. Provider preflight runs outside a transaction. The command repeats the
+// authorization and locks the current row through agreementFor before writing.
+func (s *Service) authorizedAgreement(ctx context.Context, subj authz.Subject, id ids.ID, action authz.Action) (db.Agreement, authz.Decision, error) {
 	a, err := s.q.GetAgreement(ctx, s.dbq(ctx), id)
 	if isNoRows(err) {
 		return a, authz.Decision{}, notFound(AggAgreement)
@@ -232,9 +243,6 @@ func (s *Service) agreementFor(ctx context.Context, subj authz.Subject, id ids.I
 	d, err := s.authorize(ctx, subj, action, a.PropertyID)
 	if apperrors.CodeOf(err) == "PROPERTY_NOT_FOUND" {
 		err = notFound(AggAgreement)
-	}
-	if err == nil && action != authz.Read(authz.CapAgreementsManage) {
-		a, err = s.q.GetAgreementForUpdate(ctx, mustTx(ctx), id)
 	}
 	return a, d, err
 }
@@ -1045,7 +1053,7 @@ func (s *Service) CancelAgreement(ctx context.Context, subj authz.Subject, id id
 // VoidEnvelopeBeforeCancel voids an outstanding e-sign envelope (pre phase,
 // outside the transaction). A failure leaves the agreement unchanged.
 func (s *Service) VoidEnvelopeBeforeCancel(ctx context.Context, subj authz.Subject, id ids.ID) (struct{}, error) {
-	a, _, err := s.agreementFor(ctx, subj, id, authz.Do(authz.CapAgreementsManage))
+	a, _, err := s.authorizedAgreement(ctx, subj, id, authz.Do(authz.CapAgreementsManage))
 	if err != nil || a.Status != "SIGNING" || a.EsignEnvelopeRef == nil || s.ESign == nil {
 		return struct{}{}, err
 	}
