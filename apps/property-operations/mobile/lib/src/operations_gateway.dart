@@ -9,6 +9,17 @@ enum OwnerTool {
     'WITHDRAWN',
     'ARCHIVED',
   ]),
+  inquiries('Enquiries', 'inquiries', [
+    'NEW',
+    'ACKNOWLEDGED',
+    'QUALIFIED',
+    'VIEWING',
+    'APPLICATION',
+    'OFFER',
+    'BOOKING',
+    'CLOSED_WON',
+    'CLOSED_LOST',
+  ]),
   leases('Tenancies', 'tenancies', [
     'PENDING_MOVE_IN',
     'ACTIVE',
@@ -89,6 +100,7 @@ sealed class OperationRecord {
     Map<String, dynamic> raw, {
     bool detail = false,
   }) => switch (section) {
+    OwnerTool.inquiries => Inquiry(raw),
     OwnerTool.listings => OwnerListing(raw, detail: detail),
     OwnerTool.leases => OwnerTenancy(raw),
     OwnerTool.stays => Stay(raw),
@@ -319,7 +331,11 @@ extension OperationsGateway on Gateway {
     return _records(
       account,
       tool.path,
-      (raw) => OperationRecord.from(tool, raw),
+      (raw) {
+        final row = OperationRecord.from(tool, raw);
+        if (status != null && row.status != status) throw Problem.contract;
+        return row;
+      },
       cursor,
       status: status,
     );
@@ -350,7 +366,12 @@ extension OperationsGateway on Gateway {
       bearer: await _ownerBearer(account),
     );
     final result = OperationRecord.from(tool, raw, detail: true);
-    if (result.id != row.id || result.propertyId != row.propertyId) {
+    if (result.id != row.id ||
+        result.propertyId != row.propertyId ||
+        (row is Inquiry &&
+            (result is! Inquiry ||
+                row.listing != result.listing ||
+                row.customer != result.customer))) {
       throw Problem.contract;
     }
     return result;

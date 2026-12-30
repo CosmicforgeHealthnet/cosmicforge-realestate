@@ -13,3 +13,5 @@ Both clients use the typed entries generated from apps/property-operations/featu
 | Company representative | Company destinations plus Team and access |
 
 On web use All tools in the account header, Ctrl K or Command K. Enter opens a single match. Escape closes the dialog. On Flutter use the grid at the top of Home. Selecting a result in the sheet returns to the current session to check the destination before navigation. Help opens the workspace guide. Pins and the four recent tools are stored by account and workspace. Stored identifiers are filtered against live destinations before display. No access grants are derived from preferences. Individual role assignments, property filtering and operations remain server-authorised. A permission-aware cross-service record search remains a gap.
+
+Enquiries is available in personal navigation and in both searchable tool directories. It opens a server-filtered queue. Customers remain in their own authentication domain and business members cannot use the personal route from a company workspace.

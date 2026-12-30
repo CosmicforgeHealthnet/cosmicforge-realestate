@@ -319,6 +319,7 @@ class _ListingState extends State<_ListingControls> {
               icon: const Icon(Icons.collections_outlined),
               label: Text('Manage media · ${row.media.length}'),
             ),
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: dirty
                   ? null
@@ -329,7 +330,9 @@ class _ListingState extends State<_ListingControls> {
               icon: const Icon(Icons.calendar_month_outlined),
               label: const Text('Availability, cost and history'),
             ),
+            const SizedBox(height: 24),
             Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 14),
             if (price case final schedule?) ...[
               if (schedule.amount case final minor?)
                 Text(

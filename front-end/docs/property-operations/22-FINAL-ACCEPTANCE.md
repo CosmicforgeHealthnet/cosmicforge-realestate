@@ -28,3 +28,5 @@ At c3280257 the inventory increased to 4,615. Both new operations are limited to
 Browser phone verification and trusted-device recovery passed in isolated services. INTERNAL_BLOCKER_REMAINS. See PROGRESS.md for per-platform evidence and remaining workflow counts.
 
 Directory checkpoint after 9e19ef42. INTERNAL_BLOCKER_REMAINS. No deployment or external activation. The matrix lists 4,615 distinct operations with 1,883 provisionally required and 121 mapped. The remaining requirements and the latest verified journeys are tracked in PROGRESS.md.
+
+Personal enquiry checkpoint on 97503397. INTERNAL_BLOCKER_REMAINS. There are 127 client mappings and 1,756 outstanding provisional requirements. Both hosted build and gateway evidence are revision-specific. See the latest sections of 19-TEST-EVIDENCE.md and PROGRESS.md.

@@ -18,6 +18,116 @@ void main() {
     expiresAt: DateTime.now().add(const Duration(minutes: 10)),
   );
   const common = {'id': id, 'property_id': property, 'status': 'DRAFT'};
+  const enquiry = {
+    'id': id,
+    'property_id': property,
+    'status': 'NEW',
+    'listing_id': other,
+    'customer_ref_id': other,
+    'customer_display_name': 'Test Tenant',
+    'version': 4,
+    'priority': 'NORMAL',
+    'channel': 'MARKETPLACE',
+    'created_at': '2026-04-04T10:00:00Z',
+    'allowed_next_statuses': ['ACKNOWLEDGED', 'CLOSED_LOST'],
+  };
+  test(
+    'lead actions require a known transition and a configured loss reason',
+    () {
+      final lead = Inquiry(enquiry);
+      expect(lead.allows(LeadAction.acknowledge, {}), isTrue);
+      expect(
+        lead.allows(LeadAction.qualify, {'outcome': 'QUALIFIED'}),
+        isFalse,
+      );
+      expect(
+        lead.allows(LeadAction.close, {
+          'outcome': 'CLOSED_LOST',
+          'reason_code': 'FREE_TEXT',
+        }),
+        isFalse,
+      );
+      expect(
+        lead.allows(LeadAction.close, {
+          'outcome': 'CLOSED_LOST',
+          'reason_code': 'DATES_MISMATCH',
+        }),
+        isTrue,
+      );
+      expect(
+        lead.allows(LeadAction.close, {
+          'outcome': 'CLOSED_WON',
+          'reason_code': 'SIGNED',
+        }),
+        isFalse,
+      );
+      expect(
+        () => Inquiry({...enquiry, 'status': 'UNRECOGNISED'}),
+        throwsA(Problem.contract),
+      );
+      expect(
+        () => Inquiry({
+          ...enquiry,
+          'allowed_next_statuses': ['UNKNOWN'],
+        }),
+        throwsA(Problem.contract),
+      );
+    },
+  );
+  test(
+    'private follow-up applies the revision and rejects a different customer on receipt',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() => server.close(force: true));
+      addTearDown(api.close);
+      var writes = 0;
+      const change = {'priority': 'HIGH', 'note': 'Follow up tomorrow'};
+      server.listen((r) async {
+        final res = r.response;
+        res.headers.contentType = ContentType.json;
+        final body = await utf8.decoder.bind(r).join();
+        if (r.uri.path.endsWith('/auth/origin-access')) {
+          res.write(
+            jsonEncode({
+              'data': {'origin': 'OWNER', 'access_token': 'fixture-owner'},
+            }),
+          );
+        } else {
+          expect(r.uri.path, '/api/v1/owner/inquiries/$id');
+          expect(r.method, 'PATCH');
+          expect(r.headers.value('Authorization'), 'Bearer fixture-owner');
+          expect(r.headers.value('If-Match'), '"4"');
+          expect(jsonDecode(body), change);
+          writes++;
+          res.write(
+            jsonEncode({
+              'data': {
+                ...enquiry,
+                'version': 5,
+                'priority': 'HIGH',
+                if (writes > 1) 'customer_ref_id': id,
+              },
+            }),
+          );
+        }
+        await res.close();
+      });
+      final lead = Inquiry(enquiry);
+      Future<Inquiry> save() =>
+          api.updateInquiry(session, lead, LeadAction.note, change, other);
+      expect((await save()).priority, 'HIGH');
+      await expectLater(save(), throwsA(Problem.contract));
+      await expectLater(
+        api.updateInquiry(session, lead, LeadAction.note, {
+          ...change,
+          'customer_ref_id': id,
+        }, other),
+        throwsA(Problem.invalid),
+      );
+      expect(writes, 2);
+    },
+  );
   const listing = {
     ...common,
     'title': 'Garden flat',

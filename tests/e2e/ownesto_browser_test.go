@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -14,7 +15,9 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
@@ -44,6 +47,22 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	secret := hex.EncodeToString(security.RandomBytes(32))
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Only the inbound customer action is simulated by the signed
+		// Marketplace fixture. The browser has no service credentials.
+		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-inquiry" {
+			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
+			listing, invalid := ids.Parse(string(body))
+			if err != nil || invalid != nil || len(body) != 36 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			customer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+			created := p.actor(platform.MarketplaceService, customer, "POST", "/inquiries", map[string]any{
+				"listing_id": listing, "customer_display_name": "Test Tenant", "external_ref": ids.New().String(), "occupants": 1,
+			})
+			w.WriteHeader(created.status)
+			return
+		}
 		if r.Method == http.MethodPost && r.URL.Path == "/rotate" {
 			affected, err := sessions.Pool.Exec(r.Context(), "UPDATE ownesto_browser_sessions SET refresh_after = now() WHERE version=0 AND refreshing_at IS NULL")
 			if err != nil || affected.RowsAffected() != 1 {

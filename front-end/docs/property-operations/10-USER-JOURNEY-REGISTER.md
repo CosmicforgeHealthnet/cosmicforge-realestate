@@ -28,3 +28,5 @@ J07 additional signed browser coverage includes changing and confirming an avail
 J02 includes sign-in with a confirmed phone number and explicit MFA after ending the email session. Recovery tests distinguish opting in, resuming after one file, resuming a submitted review, stale references, cancellation and forgetting access.
 
 J05 navigation coverage includes pinning in Personal, switching to a representative workspace, pinning Team and access, then confirming that no employee tool is offered to the restricted staff fixture. Flutter tests use stale entries in local preferences. Neither test changes a real membership.
+
+J08 personal enquiry segment. Marketplace creates a signed test enquiry for a published listing. An owner opens the enquiry, acknowledges it, saves a private note, qualifies the requirements and closes with a reason. The owner does not create Marketplace identities. Screening, viewing appointments, rental offers and agreement execution need their own evidence.

@@ -144,6 +144,20 @@ createServer(async (req, res) => {
       return res.end(JSON.stringify({ data: [draft], page: { has_more: false, next_cursor: null } }));
     }
     if (path === "/api/v1/owner/properties/" + draft.id) return output(200, draft);
+    if (path.startsWith("/api/v1/owner/inquiries")) {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      const lead = {
+        id:uuid(63), property_id:draft.id, listing_id:uuid(30), customer_ref_id:uuid(64),
+        customer_display_name:"Enquiry fixture", channel:"MARKETPLACE", priority:"NORMAL",
+        status:"NEW", version:1, allowed_next_statuses:["ACKNOWLEDGED","CLOSED_LOST"],
+        created_at:"2026-04-04T10:00:00Z",updated_at:"2026-04-04T10:00:00Z",
+      };
+      if (path.endsWith("/"+lead.id)) return output(200,lead);
+      assert.equal(req.method,"GET");
+      const status = url.searchParams.get("status");
+      res.writeHead(200, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:status && status!=="NEW"?[]:[lead],page:{has_more:false,next_cursor:null}}));
+    }
     if (path === "/api/v1/owner/listings") {
       assert.equal(auth, "Bearer fixture-owner-token");
       if (req.method === "POST") {

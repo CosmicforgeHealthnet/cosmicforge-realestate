@@ -43,3 +43,7 @@ Personal listing tools include availability dates and notes, freshness confirmat
 The recovery proof page offers an opt-in to resume. Sign-in → lost contact → Resume recovery rechecks the server status and restores acknowledged evidence types. Forget on this browser discards saved access without submitting or cancelling the case.
 
 All tools is a web dialog or Flutter sheet on Home. Search by task or module, open one of the eligible destinations, pin or unpin it and revisit recent tools. See 11-NAVIGATION-AND-FEATURE-DIRECTORY.md for visibility rules.
+
+### Personal workspace · Enquiries
+
+From Home or All tools, filter customer enquiries by stage, paginate, open a lead, review listing and property references and read the activity trail. Follow-up editing takes a private note, priority and a local date and time. Acknowledgement, qualification and closure are available for the transitions returned by the service. Close explicitly with a reason. Refresh an outdated record before trying again. The browser implementation is in components/enquiries.tsx and the Flutter screen is in owner_operations.dart and inquiry_controls.dart.

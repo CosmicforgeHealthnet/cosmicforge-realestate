@@ -19,3 +19,5 @@ Next implementation steps are to extend the verified Android email journey to iO
 After listing photography, 1,769 of 1,883 provisionally applicable operations still lack a client mapping. Native photo and publication evidence, other transaction types and end-to-end business journeys remain required.
 
 After availability and history, 1,762 operations remain unmapped. Availability dates on native devices, stay calculations, pricing rule management and business listing workflows still require verification or implementation.
+
+J08 enquiries added six personal operations. The 1,756 unmapped provisional requirements include appointments, applications, tenancy decisions and most commercial and financial workflows. Device execution and the other gaps above remain open.

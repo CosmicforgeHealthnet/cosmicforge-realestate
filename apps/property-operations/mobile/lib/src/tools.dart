@@ -12,6 +12,12 @@ enum WorkspaceTool {
     "sale lease rental history availability market media cost",
     "personal",
   ),
+  inquiries(
+    "Enquiries",
+    "Qualify leads, record notes and plan follow-ups",
+    "inquiries customers leads interest reminders",
+    "personal",
+  ),
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",

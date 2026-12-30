@@ -19,6 +19,7 @@ part 'staff_gateway.dart';
 part 'professional_gateway.dart';
 part 'reports_gateway.dart';
 part 'operations_gateway.dart';
+part 'inquiries_gateway.dart';
 part 'identity_link.dart';
 part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';

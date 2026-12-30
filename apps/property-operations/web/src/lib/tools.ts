@@ -15,6 +15,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "inquiries",
+    "title": "Enquiries",
+    "detail": "Qualify leads, record notes and plan follow-ups",
+    "keywords": "inquiries customers leads interest reminders",
+    "scope": "personal"
+  },
+  {
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",

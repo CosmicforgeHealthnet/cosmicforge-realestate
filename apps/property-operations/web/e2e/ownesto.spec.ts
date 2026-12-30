@@ -102,6 +102,25 @@ test("rejects cross-origin calls", async ({ request }) => {
   expect(response.status()).toBe(403);
 });
 
+test("enquiries respect current stages and only offer allowed decisions", async ({page})=>{
+  await enter(page);
+  await confirm(page);
+  const button = (name:string)=>page.getByRole("button",{name,exact:true});
+  await page.getByRole("button", { name: "Personal Personal" }).click();
+  await button("Enquiries").click();
+  await page.getByLabel("Stage").selectOption("QUALIFIED");
+  await expect(page.getByText(/^No enquiries match/)).toBeVisible();
+  await page.getByLabel("Stage").selectOption("NEW");
+  await page.getByRole("button",{name:/Enquiry fixture/}).click();
+  await expect(button("Acknowledge enquiry")).toBeVisible();
+  await expect(button("Mark as qualified")).toHaveCount(0);
+  await page.getByText("Close enquiry",{exact:true}).click();
+  await expect(button("Confirm closure")).toBeDisabled();
+  await expect(page.getByLabel("Outcome").locator("option[value=CLOSED_WON]")).toHaveCount(0);
+  await page.getByLabel("Outcome").selectOption("CLOSED_LOST");
+  await expect(page.getByLabel("Reason")).toHaveAttribute("required","");
+});
+
 test("creates a listing draft and shows a blocked publication checklist", async ({ page }) => {
   await enter(page);
   await confirm(page);

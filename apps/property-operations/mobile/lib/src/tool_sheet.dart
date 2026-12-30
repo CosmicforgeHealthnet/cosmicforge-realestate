@@ -56,6 +56,7 @@ class _ToolSheetState extends State<ToolSheet> {
   IconData icon(WorkspaceTool tool) => switch (tool) {
     WorkspaceTool.portfolio => Icons.apartment_outlined,
     WorkspaceTool.listings => Icons.campaign_outlined,
+    WorkspaceTool.inquiries => Icons.question_answer_outlined,
     WorkspaceTool.tenancies => Icons.description_outlined,
     WorkspaceTool.maintenance => Icons.home_repair_service_outlined,
     WorkspaceTool.stays => Icons.bed_outlined,

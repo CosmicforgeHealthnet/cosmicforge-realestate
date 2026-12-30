@@ -9,6 +9,7 @@ import 'session_controller.dart';
 
 part 'listing_market.dart';
 part 'listing_controls.dart';
+part 'inquiry_controls.dart';
 part 'listing_photos.dart';
 
 class OwnerOperations extends StatefulWidget {
@@ -279,6 +280,7 @@ class _OwnerOperationsState extends State<OwnerOperations> {
               switch (row) {
                 OwnerTenancy t =>
                   '${t.start} · ${formatAmount(t.currency, t.rent)}',
+                Inquiry i => displayWords(i.priority),
                 OwnerListing l => displayWords(l.type),
                 Stay b => '${b.guests} guests',
                 MaintenanceTicket m => displayWords(m.priority),
@@ -379,6 +381,31 @@ class _OwnerOperationsState extends State<OwnerOperations> {
           });
         },
         refresh: () => open(record),
+      ),
+    if (record case final Inquiry lead)
+      _InquiryControls(
+        key: ValueKey('${lead.id}/${lead.version}'),
+        lead: lead,
+        send: (action, input) async {
+          final changed = await run(
+            (s) => api.updateInquiry(
+              s,
+              lead,
+              action,
+              input,
+              keyFor([lead.id, lead.version, action.name, input]),
+            ),
+          );
+          if (!mounted || changed == null) return;
+          setState(() {
+            notice = action == LeadAction.note
+                ? 'Follow-up saved.'
+                : 'Enquiry updated · ${displayWords(changed.status)}';
+            detail = changed;
+          });
+          await open(changed);
+        },
+        reload: () => open(lead),
       ),
     if (record case final OwnerTenancy lease) ...[
       metadata('Term', '${lease.start} – ${lease.end ?? "Open"}'),
