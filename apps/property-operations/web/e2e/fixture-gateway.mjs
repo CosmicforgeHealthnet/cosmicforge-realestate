@@ -558,7 +558,20 @@ export const fixture=createServer(async (req, res) => {
       const route=root+"/"+pending.id;
       const change={id:uuid(237),mandate_id:pending.id,state:"PROPOSED",version:1,digest:"c".repeat(64),kind:"EXPENSE_CAP",
         description:"Include travel for a second site visit",amount_minor:150000,ends_on:null,answered_at:null};
-      if(path===root)return output(200,{items:[pending],next_cursor:null});
+      const ended={...pending,id:uuid(416),state:"COMPLETED",title:"Original valuation"};
+      pending.lead_id=uuid(239);
+      if(path===root)return output(200,{items:[pending,ended],next_cursor:null});
+      if(path===root+"/"+ended.id)return output(200,{...ended,members:[],changes:[]});
+      if(path===root+"/"+ended.id+"/evidence"){
+        const shared={id:uuid(417),mandate_id:ended.id,label:"Client instructions",category:"LETTER",state:"ACCEPTED",version:2,revision:1,client_visible:true,
+          confidentiality:"STANDARD",required:false,requested_from:"CLIENT",media_id:uuid(418),mime_type:"application/pdf",size_bytes:150,sha256:"c".repeat(64),due_on:null,reason:"",provenance:"Client"};
+        return output(200,{items:[shared,{...shared,id:uuid(419),label:"Restricted file",state:"QUARANTINED"}]});
+      }
+      if(path===root+"/"+ended.id+"/handover"){
+        assert.deepEqual(input,{to_mandate:pending.id,evidence_ids:[uuid(417)],report_ids:[],reason:"Continue the appraisal"});
+        assert(req.headers["idempotency-key"]);
+        return output(201,{...input,id:uuid(420),from_mandate:ended.id,created_at:"2026-03-01T10:00:00Z"});
+      }
       if(path===route)return output(200,{...pending,members:[{mandate_id:pending.id,account_id:uuid(239),role:"LEAD",discipline:"VALUATION",active:true}],changes:[change]});
       if(path===route+"/changes/"+change.id+"/answer"){
         assert.equal(input.accept,true);assert.equal(input.digest,change.digest);assert.ok(req.headers["idempotency-key"]);

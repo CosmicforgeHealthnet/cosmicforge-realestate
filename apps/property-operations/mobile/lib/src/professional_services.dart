@@ -15,6 +15,7 @@ part 'professional_invoices.dart';
 part 'company_charge.dart';
 part 'delivered_reports.dart';
 part 'room_documents.dart';
+part 'file_handover.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {

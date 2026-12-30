@@ -47,3 +47,5 @@ My authority is available to active business members from Home and All tools. Pe
 Delivered reports is in the Professionals directory in both workspaces. Property performance reports remain in Reports.
 
 Select Documents on a mandate to open the client-visible document register. Only active and paused mandates allow delivery against client requests.
+
+Professionals → Mandates → ended mandate → File handover on web and Flutter.

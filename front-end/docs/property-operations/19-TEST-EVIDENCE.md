@@ -220,3 +220,5 @@ TestOwnestoBrowserRegistrationRealProcess passed on isolated PostgreSQL with the
 ### Professional document exchange
 
 Next production build, lint, Flutter analysis, 143 tests and regenerated contract and directory checks passed. TestOwnestoBrowserRegistrationRealProcess passed in 185.66 s via the signed local gateway with isolated PostgreSQL. A separate professional requested a survey, the owner supplied a synthetic PDF through multipart storage, waited for the scan, shared it and requested a download grant. The test matched the returned checksum and link. Actual file save remains unverified. Two browser fixtures passed in 30.9 s. They simulate missing parts, an interrupted PUT, resumption, no bearer at storage, quarantine and explicit sharing only after scan. Flutter tests cover expiry, mixed mandates, duplicate and missing parts and visibility.
+
+J12 handover · Web lint and build, 12 desktop/mobile Chromium professional checks (39.7s), Flutter analysis and 145 tests passed. Signed handover scenario added. No signed pass claimed pending a captured run.

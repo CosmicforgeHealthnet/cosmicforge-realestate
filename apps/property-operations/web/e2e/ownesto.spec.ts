@@ -945,3 +945,29 @@ test("mandate evidence resumes the missing part and waits for scan and consent",
  await button("Share document").click();
  await expect(page.getByText("Survey drawing · Provided · Revision 1")).toBeVisible();
 });
+
+test("hand over only selected documents to an active mandate after confirmation",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await button("Personal Personal · owner").click();
+ await button("Maybe later").click();
+ await button("Professionals").click();
+ await button("Mandates").click();
+ await button("Open mandate Original valuation").click();
+ await button("Hand over files").click();
+ await button("Choose appointment").click();
+ await page.getByLabel(/Client instructions/).check();
+ await expect(page.getByText("Restricted file")).toHaveCount(0);
+ await button("Choose reports").click();
+ await expect(page.getByText("No matching reports on this page.")).toBeVisible();
+ await expect(page.getByText("Condition survey")).toHaveCount(0);
+ await button("Review handover").click();
+ await page.getByLabel("Reason for handover").fill("Continue the appraisal");
+ await button("Confirm file handover").click();
+ await expect(page.getByLabel(/I checked the receiving/)).not.toBeChecked();
+ await page.getByLabel(/I checked the receiving/).check();
+ await capture(page,run.project.name+"-handover");
+ await button("Confirm file handover").click();
+ await expect(page.getByText(/Handover recorded/)).toBeVisible();
+ await expect(button("Confirm file handover")).toHaveCount(0);
+});

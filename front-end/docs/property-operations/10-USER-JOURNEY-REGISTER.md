@@ -80,3 +80,5 @@ J20/J21 · Select a business → My authority → expand direct grants or inspec
 J12/J23 · Choose the exact delivered revision, review findings and signature status, request clarification and confirm receipt separately. Neither a charge nor a work approval is initiated.
 
 J12/J23/J29 · Review the request and its source mandate, select a file and upload missing parts. Resume from the open screen after interruption. Check scan status and confirm the source and authority before sharing. Obtain a fresh grant with a purpose to open a shared file.
+
+J12 · Start from an ended appointment. A successful handover requires an explicit selection, reason, consent and a validated service receipt.

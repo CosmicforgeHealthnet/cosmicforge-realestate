@@ -215,3 +215,7 @@ Parent `cf49fed83cf7cb6a07ba92fa6dd1150ebd4352cd`. Resolve via `git log -1 --dif
 ### Milestone 7 · Professional document exchange
 
 Parent `e3a8a99eea29d4f3d2cab9662a7bbf1c7840fed4`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/room_gateway.dart`. Fourteen mappings added including seven signed personal operations. See 19 for evidence. 1,594 required operations unmapped. Next add selective file handover to a successor appointment and professional review and complaints, then continue remaining business and personal workflows. Device and CI checks outstanding. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional handover
+
+Parent `2b3aad909f6f66c84fbf20d73ee31d87aeb2582c`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/handover_gateway.dart`. See 19 for handover checks. 1,592 required operations unmapped. Next verify signed handover together with professional reviews and complaints, then continue customer relations, business and personal workflows, device and CI checks. INTERNAL_BLOCKER_REMAINS.

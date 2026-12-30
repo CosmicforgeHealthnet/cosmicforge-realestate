@@ -67,3 +67,5 @@ Company approval verification still needs populated gateway cases, native checks
 Professional report attachment delivery still needs a successful signed file test and native device validation. The company-side report screens have browser fixture coverage. Large and unsupported private files, handover, aftercare, evidence correction and additional disciplines need further integration.
 
 Professional evidence still needs native signed exchange, successful downloads, other supported formats, larger file handling and cross-session resume. Pending approvals, payments and provider activations remain separate.
+
+Handover still needs signed evidence, company coverage and native runs.

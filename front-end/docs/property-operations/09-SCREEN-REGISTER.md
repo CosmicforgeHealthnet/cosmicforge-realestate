@@ -105,3 +105,5 @@ My authority · Company role, active direct grants and limits, filtered queue, o
 Professionals → Delivered reports · list by revision, signed content, methodology, assumptions, findings, reliance limits, signatures, validity, questions, restricted attachments and receipt.
 
 Professionals → Mandates → Documents · requested evidence, shared versions, correction reasons, restricted download, multipart upload, scan confirmation and separate sharing.
+
+J12 · File handover. Choose an active successor, select documents and delivered reports, review and submit the transfer.

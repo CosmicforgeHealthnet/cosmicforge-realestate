@@ -86,3 +86,5 @@ My authority checkpoint · INTERNAL_BLOCKER_REMAINS. 330 web mappings, 331 Flutt
 Professional report checkpoint · INTERNAL_BLOCKER_REMAINS. 340 web mappings, 341 Flutter mappings, 241 rows with some gateway evidence, 1,608 required operations unmapped.
 
 Professional document checkpoint · INTERNAL_BLOCKER_REMAINS. 354 web mappings, 355 Flutter mappings, 248 rows with some gateway evidence and 1,594 required operations unmapped.
+
+Handover maps two more operations. 1,592 required operations still lack mappings. INTERNAL_BLOCKER_REMAINS.

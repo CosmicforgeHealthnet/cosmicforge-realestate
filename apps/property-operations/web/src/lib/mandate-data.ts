@@ -5,7 +5,7 @@ import {checked,gateway,GatewayError} from "./gateway";
 const instant=z.iso.datetime({offset:true}).nullable();
 const amount=z.number().int().nonnegative();
 const record={id,state:z.string(),version:z.number().int().positive()};
-const base=z.object({...record,request_id:id.nullable(),title:z.string(),service:z.string(),jurisdiction:z.string(),
+const base=z.object({...record,lead_id:id.optional(),request_id:id.nullable(),title:z.string(),service:z.string(),jurisdiction:z.string(),
  property_ref:id.nullable(),property_label:z.string(),currency:z.string().regex(/^[A-Z]{3}$/),
  fee_minor:amount,expense_cap_minor:amount,source_fee:z.boolean(),client_accepted_by:z.string(),
  client_accepted_at:instant,provider_accepted_at:instant,starts_on:instant,ends_on:instant,

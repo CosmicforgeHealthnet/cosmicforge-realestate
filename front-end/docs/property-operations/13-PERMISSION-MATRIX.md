@@ -51,3 +51,5 @@ My authority resolves the current verified business source and reads /api/v1/bus
 Report access is bound to the current professional client and workspace. The service records reads and checks each file request. A mismatch in mandate, report, revision or manifest blocks acknowledgement.
 
 Document lists require the current client identity, STANDARD confidentiality and client visibility. Quarantine blocks downloads. Re-check the target document and mandate before a new revision. The source service controls scanning and final authority.
+
+Handover requires a scoped client, a previously accepted ended mandate and a different eligible active successor. The service enforces client and origin restrictions.

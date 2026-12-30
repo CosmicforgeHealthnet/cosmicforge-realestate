@@ -60,6 +60,10 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	law.qualify("LAWYER")
 	offering := law.draft("TITLE_SEARCH")
 	law.ok("POST", "/offerings/"+offering+"/publish", nil)
+	successor := p.expert("successor-" + email)
+	successor.qualify("LAWYER")
+	nextOffering := idIn(successor.ok("POST", "/offerings", fields{"service": "TITLE_SEARCH", "title": "Independent successor review", "description": "An independent second review of the property title.", "jurisdictions": []string{"NG"}, "languages": []string{"en"}, "fee_basis": "FIXED", "fee_from_minor": 5000000, "currency": "NGN", "turnaround_days": 10}))
+	successor.ok("POST", "/offerings/"+nextOffering+"/publish", nil)
 	type professionalStep struct {
 		path string
 		id   string
@@ -67,7 +71,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	proposal := make(chan professionalStep)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin") {
 			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, parseErr := ids.ParseV7(string(raw))
 			if err != nil || parseErr != nil {
@@ -262,6 +266,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}()
 	// Keep test assertions on the test goroutine and issue exactly one quote.
 	didQuote, didChange := false, false
+	var successorRequest, successorMandate string
 	for browser != nil {
 		select {
 		case result := <-finished:
@@ -270,7 +275,22 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			}
 			browser = nil
 		case step := <-proposal:
-			if step.path == "/professional-offer" {
+			if step.path == "/successor-offer" {
+				if !didChange || successorRequest != "" {
+					t.Fatal("unexpected successor request")
+				}
+				successor.quote(step.id, 5000000)
+				successorRequest = step.id
+			} else if step.path == "/successor-begin" {
+				if successorRequest == "" || successorMandate != "" {
+					t.Fatal("unexpected successor mandate")
+				}
+				record := successor.ok("GET", "/mandates/"+step.id, nil)
+				if record["request_id"] != successorRequest {
+					t.Fatal("wrong successor request")
+				}
+				successorMandate = successor.begins(record)
+			} else if step.path == "/professional-offer" {
 				if didQuote {
 					t.Fatal("duplicate professional quote request")
 				}
@@ -292,7 +312,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			close(step.done)
 		}
 	}
-	if !didQuote || !didChange {
+	if !didQuote || !didChange || successorMandate == "" {
 		t.Fatal("professional appointment and change path was not exercised")
 	}
 	var count int
