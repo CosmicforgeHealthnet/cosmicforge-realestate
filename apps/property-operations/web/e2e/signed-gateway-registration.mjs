@@ -431,6 +431,37 @@ try {
     assert.equal(ended.end_reason,"REVOKED");
     await wait(page.getByText(/Revoked · /i));
   }
+  {
+    const sites=(await throughGateway("Construction projects","project-places")).data.items;
+    const site=sites.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(site?.create&&site.decide);
+    await button("Projects at Ownesto Browser Test Apartment").click();
+    await button("New project").click();
+    await page.getByLabel("Scope of work").fill("Rebuild the courtyard steps");
+    await page.getByLabel("Contractor account").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Independent inspector account").fill(process.env.OWNESTO_TEST_INSPECTOR);
+    await page.getByLabel("Spending ceiling (NGN)").fill("41230.17");
+    await page.getByLabel(/Authority ends/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    const check=page.getByLabel(/I have checked the project/);
+    await check.check();
+    const proposal=(await throughGateway("Propose project","project-propose")).data;
+    assert.equal(proposal.property_id,site.source_property_id);
+    assert.equal(proposal.budget_minor,4123017);
+    assert.equal(proposal.state,"PENDING");
+    assert.equal((await throughGateway("Refresh project","project-read")).data.digest,proposal.digest);
+    await button("Review ceiling").click();
+    await page.getByLabel("Decision reason").fill("Reviewed the site scope");
+    await check.check();
+    const approved=(await throughGateway("Approve ceiling","project-approve")).data;
+    assert.equal(approved.id,proposal.id);
+    assert.equal(approved.state,"APPROVED");
+    await button("Revoke authority").click();
+    await page.getByLabel("Decision reason").fill("Project cancelled before procurement");
+    await check.check();
+    const revoked=(await throughGateway("Revoke authority","project-revoke")).data;
+    assert.equal(revoked.id,proposal.id);
+    assert.equal(revoked.state,"REVOKED");
+  }
   const places=(await throughGateway("Customer inbox","customer-properties")).data;
   assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
   const conversations=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;

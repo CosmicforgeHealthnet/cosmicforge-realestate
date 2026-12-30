@@ -32,3 +32,5 @@ The pre-calendar 70-case fixture run recorded desktop launch 731 ms, sign-in 292
 The 74-case hierarchy fixture run measured desktop launch 740 ms, sign-in 274 ms, personal 195 ms, tools 71 ms and switch 190 ms. Pixel 7 Chromium measured 978, 293, 262, 99 and 202 ms respectively. Single local observations under concurrent load. These are fixture measurements only.
 
 Local Chromium sample with the isolated fixture and browser development server, one worker. Desktop launch 847 ms, sign-in 289 ms, personal 184 ms, tools 138 ms and switch 236 ms. Pixel 7 emulation 942, 385, 245, 152 and 395 ms respectively. These are single samples under concurrent host activity. See quality.spec.ts for start and end events. Production latency and native performance are still open.
+
+Two-worker Playwright development fixture sample for the project milestone in milliseconds. Desktop Chromium launch 3201, sign-in 462, personal workspace 425, tools 140, switch 389. Pixel 7 emulation 823, 578, 288, 106 and 213 respectively. Single local observations, no production or device inference.

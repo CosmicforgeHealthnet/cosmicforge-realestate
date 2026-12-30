@@ -72,6 +72,12 @@ enum WorkspaceTool {
     "occupancy summary downloads",
     "personal",
   ),
+  projects(
+    "Construction projects",
+    "Spending ceilings and bills of quantities",
+    "projects construction contractor inspector project authorizations authority variations bill of quantities schedule budget",
+    "workspace",
+  ),
   passports(
     "Property passports",
     "Records, access and legal review",

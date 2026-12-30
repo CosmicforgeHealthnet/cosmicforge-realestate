@@ -22,6 +22,7 @@ part 'push_gateway.dart';
 part 'security_gateway.dart';
 part 'staff_gateway.dart';
 part 'customer_gateway.dart';
+part 'project_gateway.dart';
 part 'passport_gateway.dart';
 part 'authority_gateway.dart';
 part 'hierarchy_gateway.dart';

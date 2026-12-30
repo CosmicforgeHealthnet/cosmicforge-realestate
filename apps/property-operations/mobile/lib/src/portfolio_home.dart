@@ -81,6 +81,7 @@ class PortfolioHome extends StatefulWidget {
     this.claims,
     this.reports,
     this.authority,
+    this.projects,
     this.passports,
     this.inbox,
     this.professionals,
@@ -95,6 +96,7 @@ class PortfolioHome extends StatefulWidget {
       claims,
       authority,
       inbox,
+      projects,
       passports;
   final void Function(OwnerTool, String?)? operations;
   @override
@@ -189,6 +191,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.claims: widget.claims!,
     if (personal && widget.reports != null)
       WorkspaceTool.reports: widget.reports!,
+    if (widget.projects != null) WorkspaceTool.projects: widget.projects!,
     if (widget.passports != null) WorkspaceTool.passports: widget.passports!,
     if (widget.inbox != null) WorkspaceTool.inbox: widget.inbox!,
     if (!personal && widget.authority != null)
@@ -735,6 +738,16 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               api: widget.api,
               session: widget.session,
               workspace: w,
+            ),
+          if (widget.projects != null)
+            ListTile(
+              leading: const Icon(Icons.engineering_outlined),
+              title: const Text('Construction projects'),
+              subtitle: const Text('Spending ceilings and bills of quantities'),
+              onTap: () {
+                recent(WorkspaceTool.projects);
+                widget.projects!();
+              },
             ),
           if (widget.passports != null)
             ListTile(

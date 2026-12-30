@@ -6,11 +6,16 @@ import assert from "node:assert/strict";
 const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
-let repairState;
-let preferences;
-let chatState={};
-let pushRemoved=false;
-let authDevice={};
+// Every browser login owns a separate fixture state. A concurrent mobile
+// sign-in cannot erase the state between a desktop save and reload.
+const sessions=new Map();
+let sequence=0;
+function login(){
+  const key=String(++sequence);
+  sessions.set(key,{chatState:{},authDevice:{},fixtureCompanyRequests:new Map()});
+  if(sessions.size>512)sessions.delete(sessions.keys().next().value);
+  return {...tokens,access_token:tokens.access_token+"."+key};
+}
 const account = uuid(1);
 const home = uuid(2);
 const companyA = uuid(3);
@@ -33,7 +38,7 @@ const tokens = {
 };
 
 const draft = { id: uuid(20), title: "Test apartment", status: "DRAFT", category: "RESIDENTIAL", property_type: "APARTMENT", version: 1, timezone: "Africa/Lagos" };
-const fixtureCompanyRequests = new Map();
+
 
 export const fixture=createServer(async (req, res) => {
   function output(status, data) {
@@ -49,19 +54,19 @@ export const fixture=createServer(async (req, res) => {
     for await (const chunk of req) body += chunk;
     const input = body ? JSON.parse(body) : {};
     assert.equal(Object.keys(input).some((key) => /password/i.test(key)), false);
-    const auth = req.headers.authorization;
+    const [auth,key]=req.headers.authorization?.split(".")??[];
+    const state=sessions.get(key);
+    if(auth&&!state)return output(401,"SESSION_EXPIRED");
+    const {authDevice,chatState,fixtureCompanyRequests}=state??{};
+    const scoped=(token)=>token+"."+key;
     if (path === root + "/auth/login" || path === root + "/auth/register") {
-      preferences=undefined;
-      chatState={};
-      pushRemoved=false;
-      authDevice={};
       assert.ok(input.email || input.phone);
       return output(202, { challenge_id: challengeId, channel: "EMAIL", destination_hint: "a***@example.test", expires_at: "2035-01-01T00:00:00Z" });
     }
     if (path === root + "/auth/otp/verify") {
       assert.equal(input.challenge_id, challengeId);
       if (input.code !== "123456") return output(422, "INVALID_CODE");
-      return output(200, { status: "AUTHENTICATED", tokens });
+      return output(200, { status: "AUTHENTICATED", tokens:login() });
     }
     const recovery=root+"/auth/identity-recovery";
     if(path===recovery) return output(202,{challenge_id:challengeId,channel:"EMAIL",expires_at:"2035-01-01T00:00:00Z"});
@@ -160,7 +165,7 @@ export const fixture=createServer(async (req, res) => {
     if (selection) {
       assert.equal(auth, "Bearer fixture-account-token");
       const workspace = workspaces.find((item) => item.id === selection);
-      return workspace ? output(200, { workspace, session_id: sessionId, access_token_expires_at: tokens.access_token_expires_at, access_token: `scope-${selection}` }) : output(404, "NOT_FOUND");
+      return workspace ? output(200, { workspace, session_id: sessionId, access_token_expires_at: tokens.access_token_expires_at, access_token: scoped(`scope-${selection}`) }) : output(404, "NOT_FOUND");
     }
     const selected = /\/workspaces\/([^/]+)\/properties$/.exec(path)?.[1];
     if (selected) {
@@ -177,9 +182,9 @@ export const fixture=createServer(async (req, res) => {
         ["PUSH","EMAIL","SMS"].map(channel=>({category,channel,enabled:true})));
       if(req.method==="PUT"){
         assert.ok(input.preferences.every(p=>p.category!=="SECURITY"&&p.channel!=="WHATSAPP"));
-        preferences=input;
+        state.preferences=input;
       }
-      return output(200,{...(preferences??{preferences:defaults,quiet_hours:null}),always_on_categories:["SECURITY"]});
+      return output(200,{...(state.preferences??{preferences:defaults,quiet_hours:null}),always_on_categories:["SECURITY"]});
     }
     if(path.startsWith("/api/v1/owner/me/")){
       assert.equal(auth,"Bearer fixture-owner-token");
@@ -210,11 +215,11 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method==="DELETE"){
         assert.equal(path,"/api/v1/notifications/push-endpoints/"+uuid(995));
-        pushRemoved=true;
+        state.pushRemoved=true;
         return output(204);
       }
       assert.equal(req.method,"GET");
-      return output(200,pushRemoved?[]:[{endpoint_id:uuid(995),provider:"FCM",status:"ACTIVE",platform:"ANDROID",
+      return output(200,state.pushRemoved?[]:[{endpoint_id:uuid(995),provider:"FCM",status:"ACTIVE",platform:"ANDROID",
         token_suffix:"secret",device_id:"private-device",app_version:"1.3.2",
         created_at:"2026-03-16T08:00:00Z",last_seen_at:"2026-03-16T08:30:00Z"}]);
     }
@@ -248,6 +253,42 @@ export const fixture=createServer(async (req, res) => {
       chatState.works={...entry,state:{GRANT:"GRANTED",REFUSE:"REFUSED",REVOKE:"REVOKED"}[input.decision],version:entry.version+1,
         conditions:input.conditions,until:input.until?input.until+"T00:00:00Z":entry.until,answered_at:"2026-03-06T13:30:00Z"};
       return output(200,chatState.works);
+    }
+    const projects=root+"/personal/project-authorizations";
+    if(path===projects||path.startsWith(projects+"/")){
+      assert.equal(auth,"Bearer scope-"+home);
+      res.setHeader("X-Canonical-Property-ID",uuid(813));
+      const reference=projects+"/"+uuid(910);
+      const base={id:uuid(910),project_id:uuid(911),contract_id:uuid(912),approval_id:uuid(913),source_domain:"individual-owner",
+        contractor_account_id:uuid(914),inspector_account_id:uuid(915),currency:"NGN",scope:"Install courtyard drainage",property_id:uuid(811),budget_minor:22460050,
+        expires_at:"2035-09-10T08:30:00Z",version:1,digest:"a".repeat(64),state:"PENDING"};
+      const g=chatState.project||base;
+      const schedule={grant:g,boq_version:2,variation:{reason:"Replace copper with PVC",previous_digest:"c".repeat(64)},digest:"b".repeat(64),
+       lines:[{id:uuid(921),kind:"MATERIAL",type_id:uuid(922),specification:"PVC drainage pipes",quantity:"6",unit:"PIECE",ceiling_minor:18200000,invoice_required:true}]};
+      if(req.method==="GET"){
+        if(path===reference)return output(200,g);
+        if(path===reference+"/schedule")return output(200,schedule);
+      }
+      assert.equal(req.method,"POST");
+      assert.ok(req.headers["idempotency-key"]);
+      if(path===projects){
+       assert.equal(input.property_id,uuid(813));
+       assert.equal(input.budget_minor,22460050);
+       assert.equal(input.currency,"NGN");
+       assert.equal(input.contractor_account_id,uuid(914));
+       assert.equal(input.inspector_account_id,uuid(915));
+       chatState.project={...base,expires_at:input.expires_at};
+       return output(201,chatState.project);
+      }
+      assert.ok(input.reason.length>=3);
+      if(path===reference+"/schedule"){
+       assert.equal(input.digest,schedule.digest);assert.equal(input.version,schedule.boq_version);
+       return output(200,schedule);
+      }
+      assert.ok([reference+"/approve",reference+"/revoke"].includes(path));
+      assert.equal(input.digest,g.digest);assert.equal(input.version,g.version);
+      chatState.project={...g,version:g.version+1,digest:"d".repeat(64),state:path.endsWith("/approve")?"APPROVED":"REVOKED"};
+      return output(200,chatState.project);
     }
     const pass=root+"/personal/properties/"+uuid(813)+"/passport";
     if(path===root+"/personal/properties/"+uuid(814)+"/passport"){
@@ -348,12 +389,12 @@ export const fixture=createServer(async (req, res) => {
     if (path === root + "/auth/origin-access") {
       assert.equal(auth, "Bearer fixture-account-token");
       if (input.origin === "BUSINESS" && input.organisation_id === uuid(101)) {
-        return output(200, { access_token: "fixture-company-token", origin: "BUSINESS", organisation_id: uuid(101) });
+        return output(200, { access_token: scoped("fixture-company-token"), origin: "BUSINESS", organisation_id: uuid(101) });
       }
       if(input.origin==="BUSINESS"&&input.organisation_id===uuid(102))
-        return output(200,{access_token:"fixture-lagoon",origin:"BUSINESS",organisation_id:uuid(102)});
+        return output(200,{access_token:scoped("fixture-lagoon"),origin:"BUSINESS",organisation_id:uuid(102)});
       assert.equal(input.origin, "OWNER");
-      return output(200, { origin:"OWNER", access_token: "fixture-owner-token" });
+      return output(200, { origin:"OWNER", access_token: scoped("fixture-owner-token") });
     }
     const structure="/api/v1/business/regions",branch="/api/v1/business/branches";
     if(path===structure||path.startsWith(structure+"/")||path===branch||path.startsWith(branch+"/")){
@@ -918,24 +959,24 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth, "Bearer fixture-owner-token");
       assert.equal(input.property_id, draft.id);
       assert.equal(input.priority, issue.priority);
-      repairState=issue;
+      state.repairState=issue;
       return output(201, issue);
     }
     const requestPath="/api/v1/owner/maintenance/"+issue.id;
     if(path===requestPath||path.startsWith(requestPath+"/")){
       assert.equal(auth,"Bearer fixture-owner-token");
-      if(req.method==="GET")return output(200,repairState??issue);
+      if(req.method==="GET")return output(200,state.repairState??issue);
       assert.ok(req.headers["idempotency-key"]);
       if(req.method==="PATCH"){
         assert.equal(req.headers["if-match"],'"1"');
         assert.equal(input.budget_minor,1500000);
         assert.equal(input.responsibility,"OWNER");
-        repairState={...issue,...input,version:2,status:"TRIAGED"};
+        state.repairState={...issue,...input,version:2,status:"TRIAGED"};
       }else if(path===requestPath+"/request-quotes"){
         assert.equal(input.sourcing,"SELF_SOURCED");
-        repairState={...repairState,sourcing:input.sourcing,version:3,status:"QUOTING"};
+        state.repairState={...state.repairState,sourcing:input.sourcing,version:3,status:"QUOTING"};
       }else return output(409,"VERSION_CONFLICT");
-      return output(200,repairState);
+      return output(200,state.repairState);
     }
     const stay={id:uuid(52),property_id:draft.id,listing_id:uuid(30),status:"CONFIRMED",
       check_in:"2026-12-30",check_out:"2027-01-02",guests:2,version:4,total_minor:9000000,extensions_total_minor:1500000,currency:"NGN",

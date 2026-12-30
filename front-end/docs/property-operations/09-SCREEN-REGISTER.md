@@ -121,3 +121,5 @@ Settings → Account verification history → Review check. Settings → Account
 Customer inbox in web and Flutter contains a paged property selector, conversation register, thread with older messages, attachments, contact exchange and call requests, customer reviews and a workspace-wide tenant works register. Review and permission decisions require explicit confirmation. The service caps each register at 200. Neither client derives portfolio totals from these pages.
 
 Property passports on web and Flutter offers a scoped property list, records, report offers and signed content, timed access and revocation, legal review with scanned evidence, and risk cases with responses and appeals. Professionals → Report consent covers the commissioning party’s separate decisions and withdrawal.
+
+Construction projects on Home and All tools supports scoped site selection, direct authority lookup, project proposal, optional design references, spending ceiling approval and revocation, inspector-reviewed schedule with variations, rental deposits, taxes and invoice requirements. Web and Flutter retain the decision key for an unchanged retry.

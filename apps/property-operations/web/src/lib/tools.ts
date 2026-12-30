@@ -85,6 +85,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "projects",
+    "title": "Construction projects",
+    "detail": "Spending ceilings and bills of quantities",
+    "keywords": "projects construction contractor inspector project authorizations authority variations bill of quantities schedule budget",
+    "scope": "workspace"
+  },
+  {
     "key": "passports",
     "title": "Property passports",
     "detail": "Records, access and legal review",

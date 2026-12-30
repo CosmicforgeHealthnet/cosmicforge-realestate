@@ -259,3 +259,7 @@ Parent `beef53773e176349ce99ed7bee5e50f864b9ff61`. Resolve this revision with `g
 ### Property passports and report consent
 
 Parent afe5ce0c49a0380f0597619d4b40c4abffa36ce5 on staging after 67d92f5a. Find delivery using `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/passport-data.ts`. Fixed exact passport dispatch on both origins, connected 26 operations, signed personal evidence in 19. Flutter 174, Playwright 98, signed browser 145.36 s. 972f099a frontend CI green, backend required checks cancelled during concurrent updates. 67ebdeac historical scan issue corrected as described in 19. Next wire scoped construction proposals and budget decisions, schedules, handover, aftercare and separate charge review on both platforms. Outstanding cases and required operation gaps remain in 21 and 12. INTERNAL_BLOCKER_REMAINS.
+
+### Construction projects and isolated browser sessions
+
+Parent 26ecb5935492cc89985468b8df0dda8b0f8ba96d. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-data.ts`. Reconciled manager contract and 12 new J16 integrations. Signed personal browser 163.10 s, six Go integration tests, 100 browser fixtures and 177 Flutter tests passed. Fixed the concurrent quiet-hours reset from staging run 52841122358 in the fixture, preserving CI concurrency. Next implement J16 handover review, private evidence, defects and aftercare, then J17 payment review. Continue outstanding rows in 12 and blockers in 21. INTERNAL_BLOCKER_REMAINS.

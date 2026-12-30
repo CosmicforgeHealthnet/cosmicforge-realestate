@@ -1198,7 +1198,7 @@ test("account security protects the current session, confirms device changes and
   await expect(page.getByText("Unused recovery codes · 7")).toBeVisible();
 });
 
-test("notification quiet hours persist, validate and clear without disabling security",async({page})=>{
+test("notification quiet hours persist, validate and clear without disabling security",async({page,browser})=>{
   await enter(page);
   await confirm(page);
   await page.getByRole("button",{name:"Settings"}).click();
@@ -1214,6 +1214,15 @@ test("notification quiet hours persist, validate and clear without disabling sec
   await page.getByLabel("End",{exact:true}).fill("06:30");
   await save.click();
   await expect(page.getByText("Preferences saved.")).toBeVisible();
+  const concurrent=await browser.newPage({baseURL:new URL(page.url()).origin});
+  try {
+    await enter(concurrent);
+    await confirm(concurrent);
+    await concurrent.getByRole("button",{name:"Settings"}).click();
+    const other=concurrent.getByRole("checkbox",{name:"Quiet hours"});
+    await expect(other).toBeVisible();
+    await expect(other).not.toBeChecked();
+  } finally { await concurrent.close(); }
   await page.reload();
   await page.getByRole("button",{name:"Settings"}).click();
   await expect(quiet).toBeChecked();
@@ -1444,4 +1453,51 @@ test("report consent separates commissioning, refusal, withdrawal and company re
  await expect(page.getByText("Company file 865 · Proposed")).toBeVisible();
  await expect(button("Refuse proposal")).toHaveCount(0);
  await expect(button("Allow proposal")).toHaveCount(0);
+});
+
+test("construction commitments require independent approval, schedule review and revocation",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ const consent=page.getByLabel(/I have checked the project/);
+ const id=(n:number)=>"0193bc5e-f780-7000-8000-000000000"+n;
+ const charges:string[]=[];
+ page.on("request",r=>{if(/payments|checkout|authorize-charge/.test(r.url()))charges.push(r.url());});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Construction projects").click();
+ await button("Projects at Acacia Court").click();
+ await button("New project").click();
+ await page.getByLabel("Scope of work").fill("Install courtyard drainage");
+ await page.getByLabel("Contractor account").fill(id(914));
+ await page.getByLabel("Independent inspector account").fill(id(914));
+ await page.getByLabel("Spending ceiling (NGN)").fill("224600.50");
+ await page.getByLabel(/Authority ends/).fill("2035-09-10T08:30");
+ await consent.check();
+ await button("Propose project").click();
+ await expect(page.getByText(/Use different references/)).toBeVisible();
+ await page.getByLabel("Independent inspector account").fill(id(915));
+ await button("Propose project").click();
+ await expect(page.getByText("NGN 224,600.50")).toBeVisible();
+ await button("Other project").click();
+ await page.getByLabel("Project authority reference").fill(id(910));
+ await button("Open project").click();
+ await button("Review ceiling").click();
+ await page.getByLabel("Decision reason").fill("Scope and costs agreed");
+ await button("Approve ceiling").click();
+ await expect(consent).not.toBeChecked();
+ await consent.check();
+ await button("Approve ceiling").click();
+ await button("Review bill of quantities").click();
+ await expect(page.getByText(/Replace copper with PVC/)).toBeVisible();
+ await expect(page.getByText(/Scheduled ceiling · NGN 182,000.00/)).toBeVisible();
+ await capture(page,run.project.name+"-projects");
+ await button("Review schedule approval").click();
+ await page.getByLabel("Decision reason").fill("Reviewed pipe specification and schedule");
+ await consent.check();await button("Approve schedule").click();
+ await expect(page.getByText(/Schedule approved. Payments/)).toBeVisible();
+ await button("Revoke authority").click();
+ await page.getByLabel("Decision reason").fill("Scope no longer required");
+ await consent.check();await button("Revoke authority").click();
+ await expect(page.getByText(/Revoked · version 3/)).toBeVisible();
+ await expect(button("Review ceiling")).toHaveCount(0);
+ expect(charges).toEqual([]);
 });

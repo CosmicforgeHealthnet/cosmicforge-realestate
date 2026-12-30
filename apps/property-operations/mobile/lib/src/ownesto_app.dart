@@ -11,6 +11,7 @@ import 'company_review.dart';
 import 'team.dart';
 import 'my_authority.dart';
 import 'customer_inbox.dart';
+import 'projects.dart';
 import 'passports.dart';
 import 'gateway.dart';
 import 'evidence_review.dart';
@@ -53,6 +54,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late ThemeMode _appearance;
   late bool _reducedMotion;
   bool _team = false, _claims = false;
+  bool _projects = false;
   bool _passports = false;
   bool _inbox = false;
   bool _authority = false;
@@ -79,6 +81,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
+    if (_projects) {
+      setState(() => _projects = false);
+      return;
+    }
     if (_passports) {
       setState(() => _passports = false);
       return;
@@ -171,6 +177,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_session.current == null) {
       _filter = null;
+      _projects = false;
       _passports = false;
       _inbox = false;
       _authority = false;
@@ -351,6 +358,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _projects ||
             _passports ||
             _inbox ||
             _authority ||
@@ -386,7 +394,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_passports &&
+                if (!_projects &&
+                    !_passports &&
                     !_inbox &&
                     !_authority &&
                     !_professionals &&
@@ -505,6 +514,13 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       workspace: current,
                                       picking: (v) => _picking = v,
                                     )
+                                  : _projects
+                                  ? Projects(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
                                   : _passports
                                   ? Passports(
                                       picking: (v) => _picking = v,
@@ -547,6 +563,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       picking: (v) => _picking = v,
                                     )
                                   : PortfolioHome(
+                                      projects: () =>
+                                          setState(() => _projects = true),
                                       passports: () =>
                                           setState(() => _passports = true),
                                       inbox: () =>
