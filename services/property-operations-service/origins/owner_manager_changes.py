@@ -16,6 +16,7 @@ REPAIR_REVIEW = "62c695af7794c1be5cdb7ba90e17c70d41af33ec"
 STAY_REVIEW = "d9f04be74db8ec23c3d46c6eb2e34286faf318f7"
 PAGED_RECORDS = "48649827e753c7b8c4a903cb00cd4a347dfae11b"
 HOTEL_SERVICE = "230a7fe28036f266de63063862c43b94586d268b"
+SURVEY_ACCESS = "63acf086ac33edc1cd7b0084c41c0ed24510184c"
 DEPARTURE = "7489b5646e4da5fe502ab5e2bd4d718a525b5f2c"
 SCREENING = "46dd56fc4f010e31b48be8a08e5a576e09f9b145"
 PUBLISH = "9d2ed3662ea663e849942240a8c4f74b2b604a87"
@@ -25,7 +26,7 @@ BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 CHANGES = {
     # CapShortletBookings, seven projected fields and a 100-row maximum.
     "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE, PAGED_RECORDS),
-    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE, REPAIR_REVIEW, PAGED_RECORDS),
+    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE, REPAIR_REVIEW, PAGED_RECORDS, SURVEY_ACCESS),
     # Manager-only access and policy projections, stale versions and redacted receipts.
     "tests/integration/shortlet_test.go": (CONTROLS,),
     "tests/integration/maintenance_payers_test.go": (CONTROLS,),
