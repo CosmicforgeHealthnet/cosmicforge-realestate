@@ -16,7 +16,8 @@ def references(files):
 
 web_refs, native_refs = references(web), references(native)
 signed = set("P035 P039 P043 P142 P156 P159 P172 P175 P229 P230 P231 P251 P263 P264 P265 P266 P269 P270 P271 P272 P273 P277 P278 P282 P285".split())
-fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P057 P058 P059 P060 P074 P076 P081 P082 P083 P086 P089 P142 P144 P167 P269 P270".split())
+android_signed = set("P035 P039 P056 P142".split())
+fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P057 P058 P059 P060 P070 P072 P073 P162 P164 P165 P074 P076 P081 P082 P083 P086 P089 P142 P144 P167 P269 P270".split())
 records = list(csv.DictReader((here / "routes.csv").open()))
 for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal/openapi/property-manager-service-domain")]:
     paths = json.loads(Path("contracts/" + spec + ".yaml").read_text(encoding="utf-8"))["paths"]
@@ -44,7 +45,7 @@ for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal
                    android="referenced" if ref in native_refs else state,
                    ios="referenced" if ref in native_refs else state,
                    automated="signed registration, publication and links" if ref in signed else "browser fixture" if ref in fixture else "unverified",
-                   e2e="web: TestPropertyManagerBrowserRealProcess" if ref in signed else "unverified",
+                   e2e=" | ".join(e for ok,e in [(ref in signed,"web: TestPropertyManagerBrowserRealProcess"),(ref in android_signed,"android: TestPropertyManagerAndroidRealProcess")] if ok) or "unverified",
                    dependency="service caller" if internal else "handler contract, UI and gateway proof")
     assert not index, list(index)
 
@@ -60,5 +61,5 @@ for platform in ("web", "android", "ios"):
     with (here / (platform.upper()+"_COVERAGE.csv")).open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["ref", "method", "route", "consumer", platform, "e2e", "dependency"], extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
-        writer.writerows(dict(r, e2e=r["e2e"] if platform == "web" else "unverified") for r in records if r["ref"].startswith("P"))
+        writer.writerows(dict(r, e2e=next((v for v in r["e2e"].split(" | ") if v.startswith(platform+":")), "unverified")) for r in records if r["ref"].startswith("P"))
     print(platform, sum(r[platform] == "referenced" for r in records), "references, not verified coverage")

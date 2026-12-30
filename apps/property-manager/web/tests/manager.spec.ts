@@ -14,6 +14,7 @@ const account = {
   status: "ACTIVE",
   account_type: "INDEPENDENT_MANAGER",
   email: "ada@example.test",
+  email_verified_at: now,
   timezone: "Africa/Lagos",
   locale: "en-NG",
 };
@@ -66,6 +67,30 @@ const tasks = [
   version: 1,
   due_at: now,
 }));
+const fee = {
+  id: randomUUID(),
+  amount_minor: 110000,
+  charge_type: "MANAGEMENT",
+  due_on: "2027-01-01",
+  state: "SETTLED",
+  period_start: "2027-01-01",
+  period_end: "2027-02-01",
+  currency: "NGN",
+  collection: {
+    allocation_id: randomUUID(),
+    line_id: randomUUID(),
+    line_state: "WITHDRAWAL_RESERVED",
+    paid_minor: 1400,
+    released_minor: 90000,
+    reserved_minor: 25000,
+    net_minor: 100000,
+    commission_minor: 10000,
+    read_at: now,
+  },
+};
+const destination = randomUUID(),
+  keys: string[] = [];
+let payoutBody: Record<string, unknown> = {};
 let commands = 0;
 const receipt = {
   id: randomUUID(),
@@ -129,6 +154,39 @@ test.beforeAll(async () => {
       });
     if (req.headers.authorization !== "Bearer fixture-access")
       return send({}, 401);
+    if (path === "fees") return send({ items: [fee] });
+    if (path === "fees/" + fee.id)
+      return send({ obligation: fee, history: [] });
+    if (path === "fees/" + fee.id + "/readback") return send(fee);
+    if (path === "payout-beneficiary")
+      return send({
+        items: [
+          {
+            state: "PAYOUT_READY",
+            currency: "NGN",
+            payout_account_id: destination,
+          },
+        ],
+      });
+    if (path === "payouts") {
+      const payout = {
+        id: randomUUID(),
+        obligation_id: fee.id,
+        amount_minor: 65000,
+        currency: "NGN",
+        state: "PENDING_APPROVAL",
+        created_at: now,
+      };
+      if (req.method === "GET")
+        return send({ items: keys.length >= 2 ? [payout] : [] });
+      keys.push(String(req.headers["idempotency-key"]));
+      payoutBody = JSON.parse(body);
+      if (keys.length === 1) {
+        res.destroy();
+        return;
+      }
+      return send(payout, 201);
+    }
     const route = "field-tasks/" + task;
     const t = tasks[0];
     if (path === route + "/start") {
@@ -191,6 +249,12 @@ test.beforeAll(async () => {
     }
     const replies = {
       me: account,
+      "me/ownesto-id": {
+        ownesto_id: "A2B3C4D5E6",
+        status: "ASSIGNED",
+        can_link: true,
+      },
+      "link-requests": [],
       memberships: { items: [] },
       firms: { items: [] },
       dashboard,
@@ -256,6 +320,14 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
       fullPage: page.viewportSize()!.width >= 1024,
     });
   await shot("guide");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Check my progress" }).click();
+  await expect(page.getByText("Guide checklist · 1 verified")).toBeVisible();
+  expect(guide.completed).toEqual(["registration"]);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Ada" }),
+  ).toBeVisible();
   await page.getByText("Skip tour").click();
   await expect(page.getByText("Skip tour")).toHaveCount(0);
   for (const width of [
@@ -318,10 +390,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   const accept = page.getByRole("button", { name: "Accept agreement" });
   await shot("agreement");
   await accept.click();
+  await expect(page.getByRole("alert")).toContainText("confirmation box");
   expect(signed).toBe("");
   await page.getByRole("checkbox").check();
   await accept.click();
   await page.getByRole("dialog").getByText("Go back").click();
+  await expect(page.getByRole("alert")).toContainText("confirmation box");
   expect(signed).toBe("");
   await accept.click();
   await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
@@ -360,6 +434,34 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Check progress").click();
   await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   await page.getByText("Return to inbox").click();
+  await page.getByRole("button", { name: "Finance", exact: true }).click();
+  await page.getByText(/Management · Due/).click();
+  const requestPayout = async () => {
+    await page
+      .getByRole("button", { name: /Request payout of .*650[.]00/ })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText("Confirm", { exact: true })
+      .click();
+  };
+  await requestPayout();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(keys.length).toBe(1);
+  await requestPayout();
+  await expect(
+    page.getByText("Pending approval", { exact: true }),
+  ).toBeVisible();
+  expect(keys.length).toBe(2);
+  expect(keys[0]).toBe(keys[1]);
+  expect(keys[0]).not.toBe("undefined");
+  expect(payoutBody).toMatchObject({
+    expected_line_id: fee.collection.line_id,
+    expected_currency: "NGN",
+    expected_amount_minor: 65000,
+    expected_payout_account_id: destination,
+  });
+  await shot("finance");
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);

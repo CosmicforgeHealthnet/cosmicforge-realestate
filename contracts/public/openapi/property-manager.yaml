@@ -20935,7 +20935,58 @@
                               "charge_type": {
                                 "type": "string"
                               },
-                              "collection": {},
+                              "collection": {
+                                "properties": {
+                                  "allocation_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "commission_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "intent_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "line_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "line_state": {
+                                    "type": "string"
+                                  },
+                                  "net_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "paid_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "quote_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "read_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "refunded_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "released_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "reserved_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
                               "created_at": {
                                 "format": "date-time",
                                 "type": "string"
@@ -21148,7 +21199,58 @@
                         "charge_type": {
                           "type": "string"
                         },
-                        "collection": {},
+                        "collection": {
+                          "properties": {
+                            "allocation_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "commission_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "intent_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "line_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "line_state": {
+                              "type": "string"
+                            },
+                            "net_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "paid_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "quote_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "read_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "refunded_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "released_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "reserved_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
@@ -21284,6 +21386,15 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -21296,6 +21407,45 @@
                       "properties": {
                         "history": {
                           "items": {
+                            "properties": {
+                              "actor": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "from_state": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "reason_code": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "to_state": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "actor",
+                              "created_at",
+                              "from_state",
+                              "reason_code",
+                              "to_state"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -21322,7 +21472,58 @@
                             "charge_type": {
                               "type": "string"
                             },
-                            "collection": {},
+                            "collection": {
+                              "properties": {
+                                "allocation_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "commission_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                "intent_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "line_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "line_state": {
+                                  "type": "string"
+                                },
+                                "net_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                "paid_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                "quote_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "read_at": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "refunded_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                "released_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                "reserved_minor": {
+                                  "format": "int64",
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
                             "created_at": {
                               "format": "date-time",
                               "type": "string"
@@ -21467,6 +21668,15 @@
             }
           },
           {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "in": "header",
             "name": "Idempotency-Key",
             "required": true,
@@ -21503,7 +21713,58 @@
                         "charge_type": {
                           "type": "string"
                         },
-                        "collection": {},
+                        "collection": {
+                          "properties": {
+                            "allocation_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "commission_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "intent_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "line_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "line_state": {
+                              "type": "string"
+                            },
+                            "net_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "paid_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "quote_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "read_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "refunded_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "released_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "reserved_minor": {
+                              "format": "int64",
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
@@ -44747,6 +45008,22 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "expected_amount_minor": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "expected_currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
+                  },
+                  "expected_line_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "expected_payout_account_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
                   "firm_id": {
                     "format": "uuid",
                     "type": "string"

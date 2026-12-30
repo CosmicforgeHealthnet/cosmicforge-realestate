@@ -561,14 +561,18 @@ const routes = {
     "path": "/api/v1/property-manager/fees/{obligation_id}",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "firm_id"
+    ]
   },
   "P073": {
     "method": "POST",
     "path": "/api/v1/property-manager/fees/{obligation_id}/readback",
     "auth": true,
     "keyed": true,
-    "query": []
+    "query": [
+      "firm_id"
+    ]
   },
   "P074": {
     "method": "GET",
@@ -6432,6 +6436,22 @@ class P070Query {
   String? get state => data['state'] == null ? null : data['state'] as String;
   String? get agreement_id => data['agreement_id'] == null ? null : data['agreement_id'] as String;
 }
+class P070ResultItemsItemCollection {
+  final Json data;
+  const P070ResultItemsItemCollection(this.data);
+  String? get allocation_id => data['allocation_id'] == null ? null : data['allocation_id'] as String;
+  int? get commission_minor => data['commission_minor'] == null ? null : data['commission_minor'] as int;
+  String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
+  String? get line_id => data['line_id'] == null ? null : data['line_id'] as String;
+  String? get line_state => data['line_state'] == null ? null : data['line_state'] as String;
+  int? get net_minor => data['net_minor'] == null ? null : data['net_minor'] as int;
+  int? get paid_minor => data['paid_minor'] == null ? null : data['paid_minor'] as int;
+  String? get quote_id => data['quote_id'] == null ? null : data['quote_id'] as String;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  int? get refunded_minor => data['refunded_minor'] == null ? null : data['refunded_minor'] as int;
+  int? get released_minor => data['released_minor'] == null ? null : data['released_minor'] as int;
+  int? get reserved_minor => data['reserved_minor'] == null ? null : data['reserved_minor'] as int;
+}
 class P070ResultItemsItem {
   final Json data;
   const P070ResultItemsItem(this.data);
@@ -6441,7 +6461,7 @@ class P070ResultItemsItem {
   Object? get basis => data['basis'];
   String get charge_instance => data['charge_instance'] as String;
   String get charge_type => data['charge_type'] as String;
-  Object? get collection => data['collection'];
+  P070ResultItemsItemCollection get collection => P070ResultItemsItemCollection(data['collection'] as Json);
   String get created_at => data['created_at'] as String;
   String get currency => data['currency'] as String;
   String? get description => data['description'] == null ? null : data['description'] as String;
@@ -6471,6 +6491,22 @@ class P071Body {
   String get description => data['description'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
 }
+class P071ResultCollection {
+  final Json data;
+  const P071ResultCollection(this.data);
+  String? get allocation_id => data['allocation_id'] == null ? null : data['allocation_id'] as String;
+  int? get commission_minor => data['commission_minor'] == null ? null : data['commission_minor'] as int;
+  String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
+  String? get line_id => data['line_id'] == null ? null : data['line_id'] as String;
+  String? get line_state => data['line_state'] == null ? null : data['line_state'] as String;
+  int? get net_minor => data['net_minor'] == null ? null : data['net_minor'] as int;
+  int? get paid_minor => data['paid_minor'] == null ? null : data['paid_minor'] as int;
+  String? get quote_id => data['quote_id'] == null ? null : data['quote_id'] as String;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  int? get refunded_minor => data['refunded_minor'] == null ? null : data['refunded_minor'] as int;
+  int? get released_minor => data['released_minor'] == null ? null : data['released_minor'] as int;
+  int? get reserved_minor => data['reserved_minor'] == null ? null : data['reserved_minor'] as int;
+}
 class P071Result {
   final Json data;
   const P071Result(this.data);
@@ -6480,7 +6516,7 @@ class P071Result {
   Object? get basis => data['basis'];
   String get charge_instance => data['charge_instance'] as String;
   String get charge_type => data['charge_type'] as String;
-  Object? get collection => data['collection'];
+  P071ResultCollection get collection => P071ResultCollection(data['collection'] as Json);
   String get created_at => data['created_at'] as String;
   String get currency => data['currency'] as String;
   String? get description => data['description'] == null ? null : data['description'] as String;
@@ -6501,6 +6537,36 @@ class P072Path {
   const P072Path(this.data);
   String get obligation_id => data['obligation_id'] as String;
 }
+class P072Query {
+  final Json data;
+  const P072Query(this.data);
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+}
+class P072ResultHistoryItem {
+  final Json data;
+  const P072ResultHistoryItem(this.data);
+  String get actor => data['actor'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get from_state => data['from_state'] == null ? null : data['from_state'] as String;
+  String? get reason_code => data['reason_code'] == null ? null : data['reason_code'] as String;
+  String get to_state => data['to_state'] as String;
+}
+class P072ResultObligationCollection {
+  final Json data;
+  const P072ResultObligationCollection(this.data);
+  String? get allocation_id => data['allocation_id'] == null ? null : data['allocation_id'] as String;
+  int? get commission_minor => data['commission_minor'] == null ? null : data['commission_minor'] as int;
+  String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
+  String? get line_id => data['line_id'] == null ? null : data['line_id'] as String;
+  String? get line_state => data['line_state'] == null ? null : data['line_state'] as String;
+  int? get net_minor => data['net_minor'] == null ? null : data['net_minor'] as int;
+  int? get paid_minor => data['paid_minor'] == null ? null : data['paid_minor'] as int;
+  String? get quote_id => data['quote_id'] == null ? null : data['quote_id'] as String;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  int? get refunded_minor => data['refunded_minor'] == null ? null : data['refunded_minor'] as int;
+  int? get released_minor => data['released_minor'] == null ? null : data['released_minor'] as int;
+  int? get reserved_minor => data['reserved_minor'] == null ? null : data['reserved_minor'] as int;
+}
 class P072ResultObligation {
   final Json data;
   const P072ResultObligation(this.data);
@@ -6510,7 +6576,7 @@ class P072ResultObligation {
   Object? get basis => data['basis'];
   String get charge_instance => data['charge_instance'] as String;
   String get charge_type => data['charge_type'] as String;
-  Object? get collection => data['collection'];
+  P072ResultObligationCollection get collection => P072ResultObligationCollection(data['collection'] as Json);
   String get created_at => data['created_at'] as String;
   String get currency => data['currency'] as String;
   String? get description => data['description'] == null ? null : data['description'] as String;
@@ -6529,13 +6595,34 @@ class P072ResultObligation {
 class P072Result {
   final Json data;
   const P072Result(this.data);
-  List<Json> get history => (data['history'] as List).map<Json>((item) => item as Json).toList();
+  List<P072ResultHistoryItem> get history => (data['history'] as List).map<P072ResultHistoryItem>((item) => P072ResultHistoryItem(item as Json)).toList();
   P072ResultObligation get obligation => P072ResultObligation(data['obligation'] as Json);
 }
 class P073Path {
   final Json data;
   const P073Path(this.data);
   String get obligation_id => data['obligation_id'] as String;
+}
+class P073Query {
+  final Json data;
+  const P073Query(this.data);
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+}
+class P073ResultCollection {
+  final Json data;
+  const P073ResultCollection(this.data);
+  String? get allocation_id => data['allocation_id'] == null ? null : data['allocation_id'] as String;
+  int? get commission_minor => data['commission_minor'] == null ? null : data['commission_minor'] as int;
+  String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
+  String? get line_id => data['line_id'] == null ? null : data['line_id'] as String;
+  String? get line_state => data['line_state'] == null ? null : data['line_state'] as String;
+  int? get net_minor => data['net_minor'] == null ? null : data['net_minor'] as int;
+  int? get paid_minor => data['paid_minor'] == null ? null : data['paid_minor'] as int;
+  String? get quote_id => data['quote_id'] == null ? null : data['quote_id'] as String;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  int? get refunded_minor => data['refunded_minor'] == null ? null : data['refunded_minor'] as int;
+  int? get released_minor => data['released_minor'] == null ? null : data['released_minor'] as int;
+  int? get reserved_minor => data['reserved_minor'] == null ? null : data['reserved_minor'] as int;
 }
 class P073Result {
   final Json data;
@@ -6546,7 +6633,7 @@ class P073Result {
   Object? get basis => data['basis'];
   String get charge_instance => data['charge_instance'] as String;
   String get charge_type => data['charge_type'] as String;
-  Object? get collection => data['collection'];
+  P073ResultCollection get collection => P073ResultCollection(data['collection'] as Json);
   String get created_at => data['created_at'] as String;
   String get currency => data['currency'] as String;
   String? get description => data['description'] == null ? null : data['description'] as String;
@@ -10245,6 +10332,10 @@ class P164Result {
 class P165Body {
   final Json data;
   const P165Body(this.data);
+  int? get expected_amount_minor => data['expected_amount_minor'] == null ? null : data['expected_amount_minor'] as int;
+  String? get expected_currency => data['expected_currency'] == null ? null : data['expected_currency'] as String;
+  String? get expected_line_id => data['expected_line_id'] == null ? null : data['expected_line_id'] as String;
+  String? get expected_payout_account_id => data['expected_payout_account_id'] == null ? null : data['expected_payout_account_id'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get obligation_id => data['obligation_id'] as String;
 }
@@ -15314,8 +15405,8 @@ class ManagerClient {
   Future<P069Result> p069({P069Query? query}) async => P069Result(await send('P069', query: query?.data));
   Future<P070Result> p070({P070Query? query}) async => P070Result(await send('P070', query: query?.data));
   Future<P071Result> p071({P071Body? body, required String key}) async => P071Result(await send('P071', body: body?.data, key: key));
-  Future<P072Result> p072({P072Path? path}) async => P072Result(await send('P072', path: path?.data));
-  Future<P073Result> p073({P073Path? path, required String key}) async => P073Result(await send('P073', path: path?.data, key: key));
+  Future<P072Result> p072({P072Path? path, P072Query? query}) async => P072Result(await send('P072', path: path?.data, query: query?.data));
+  Future<P073Result> p073({P073Path? path, P073Query? query, required String key}) async => P073Result(await send('P073', path: path?.data, query: query?.data, key: key));
   Future<P074Result> p074({P074Query? query}) async => P074Result(await send('P074', query: query?.data));
   Future<P075Result> p075({P075Body? body, required String key}) async => P075Result(await send('P075', body: body?.data, key: key));
   Future<P076Result> p076({P076Path? path}) async => P076Result(await send('P076', path: path?.data));

@@ -395,10 +395,18 @@ func success(rt api.Route) schema {
 			"freshness_rules": obj(schema{"fresh_for_seconds": n, "stale_blocks_mutations": boolean})})
 	case "/earnings":
 		return obj(schema{"holder": subject, "fees": array(obj(schema{"currency": str, "state": str, "count": n, "gross_minor": n, "net_minor": n, "commission_minor": n})), "balances": schema{"type": "object"}, "balances_status": str})
-	case "/fees", "/fees/additional-services", "/fees/{obligation_id}/readback":
-		return record("/fees", fees.Obligation{})
-	case "/fees/{obligation_id}":
-		return obj(schema{"obligation": model(fees.Obligation{}), "history": array(schema{"type": "object"})})
+	case "/fees", "/fees/additional-services", "/fees/{obligation_id}/readback", "/fees/{obligation_id}":
+		obligation := model(fees.Obligation{})
+		minor := schema{"type": "integer", "format": "int64"}
+		obligation["properties"].(schema)["collection"] = schema{"type": "object", "properties": schema{
+			"intent_id": id, "quote_id": id, "allocation_id": id, "line_id": id, "net_minor": minor, "commission_minor": minor, "line_state": str, "released_minor": minor, "reserved_minor": minor, "paid_minor": minor, "refunded_minor": minor, "read_at": timestamp}}
+		if path == "/fees" {
+			return obj(schema{"items": array(obligation)})
+		}
+		if path == "/fees/{obligation_id}" {
+			return obj(schema{"obligation": obligation, "history": array(obj(schema{"from_state": nullable(str), "to_state": str, "reason_code": nullable(str), "actor": str, "created_at": timestamp}))})
+		}
+		return obligation
 	case "/payout-beneficiary":
 		return record(path, fees.Beneficiary{})
 	case "/payouts":

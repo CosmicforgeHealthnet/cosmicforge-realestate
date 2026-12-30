@@ -221,6 +221,26 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 
 	// Payout: requested by the manager, decided by admin-service only, then
 	// executed by payment-service.
+	if bad := k.Actor(mgr, "GET", "/fee-statements?from=2099-01-01T00:00:00Z", "", nil); bad.Status != 400 {
+		t.Fatalf("future start with default end: %d", bad.Status)
+	}
+	pay.setLine(alloc, "AVAILABLE", 0)
+	if r := k.Actor(mgr, "POST", "/fees/"+fid+"/readback", "rb-empty", nil); r.Status != 200 {
+		t.Fatalf("readback: %d", r.Status)
+	}
+	if r := k.Actor(mgr, "POST", "/payouts", "po-unreleased", map[string]any{"obligation_id": fid}); r.Status != 409 || errCode(r) != "NOTHING_TO_PAY_OUT" {
+		t.Fatalf("unreleased fee accepted: %d %s", r.Status, errCode(r))
+	}
+	pay.setLine(alloc, "AVAILABLE", net)
+	if r := k.Actor(mgr, "POST", "/fees/"+fid+"/readback", "rb-released", nil); r.Status != 200 {
+		t.Fatalf("refresh: %d", r.Status)
+	}
+	for name, value := range map[string]any{"expected_currency": "USD", "expected_amount_minor": net + 1, "expected_payout_account_id": ids.New(), "expected_line_id": ids.New()} {
+		r := k.Actor(mgr, "POST", "/payouts", "po-changed-"+name, map[string]any{"obligation_id": fid, name: value})
+		if r.Status != 409 || errCode(r) != "PAYOUT_CHANGED" {
+			t.Fatalf("expected %s check, got %d %s", name, r.Status, errCode(r))
+		}
+	}
 	p := k.Actor(mgr, "POST", "/payouts", "po-1", map[string]any{"obligation_id": fid})
 	if p.Status != 201 || p.Data()["state"] != "PENDING_APPROVAL" || p.Data()["amount_minor"].(float64) != float64(net) {
 		t.Fatalf("payout request %d %s", p.Status, p.Raw)
