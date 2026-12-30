@@ -662,7 +662,16 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
         : scope!.can('firm.manage');
     return Scaffold(
       appBar: AppBar(
-        title: Text(names[tab]),
+        backgroundColor: forest,
+        foregroundColor: ivory,
+        surfaceTintColor: Colors.transparent,
+        title: tab == 0
+            ? Image.asset(
+                'assets/wordmark.png',
+                width: 116,
+                semanticLabel: 'Ownesto Manager',
+              )
+            : Text(names[tab], maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             onPressed: reload,
@@ -780,29 +789,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                   onTap: () => go(3, 'pending'),
                                 ),
                               ),
-                            for (final metric in [
-                              ('Mandates', a.mandates.total, 1, ''),
-                              ('Overdue', a.tasks.overdue, 2, 'overdue'),
-                              (
-                                'Approvals',
-                                a.approvals.pending,
-                                3,
-                                'approvals',
-                              ),
-                              ('Sync issues', a.reconciliation.open, 3, 'sync'),
-                            ])
-                              Card(
-                                child: ListTile(
-                                  title: Text(metric.$1),
-                                  trailing: Text(
-                                    '${metric.$2}',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall,
-                                  ),
-                                  onTap: () => go(metric.$3, metric.$4),
-                                ),
-                              ),
+                            ManagerTotals(a, go),
                             _DashboardSections(
                               sdk,
                               firm,
@@ -844,30 +831,61 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                       ],
                                     ),
                                   ),
-                                'SCHEDULE': Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      'Schedule',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleLarge,
+                                'SCHEDULE': Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      16,
                                     ),
-                                    if (a.calendar.isEmpty)
-                                      const Text(
-                                        'No visits in the current window.',
-                                      ),
-                                    for (final t in a.calendar)
-                                      ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(t.title),
-                                        subtitle: Text(
-                                          '${when(t.scheduled_start)} · ${title(t.state)}',
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.event_outlined,
+                                              size: 22,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                'Schedule',
+                                                style: Theme.of(
+                                                  context,
+                                                ).textTheme.titleLarge,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              onPressed: () => go(2),
+                                              tooltip: 'Open work',
+                                              icon: const Icon(
+                                                Icons.arrow_forward,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        onTap: () => task(t.task_id, scope),
-                                      ),
-                                  ],
+                                        if (a.calendar.isEmpty)
+                                          const Text(
+                                            'No visits in the current window.',
+                                          ),
+                                        for (final t in a.calendar)
+                                          ListTile(
+                                            contentPadding: EdgeInsets.zero,
+                                            title: Text(t.title),
+                                            subtitle: Text(
+                                              '${when(t.scheduled_start)} · ${title(t.state)}',
+                                            ),
+                                            onTap: () => task(t.task_id, scope),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                                 'TASKS': Column(
                                   children: [

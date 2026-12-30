@@ -17,3 +17,5 @@ The access increment passed nine Playwright fixture tests across Chromium, Firef
 The task activity chart passed all 25 Home widths in the three Playwright engines. The fixture changed the period to seven days, selected the previous date by keyboard, opened the counts table and checked that a completion drill-down preserved the matching UTC date in the P074 request. See evidence/chromium-activity.png and evidence/chromium-activity-dark.png. Data in these screenshots is simulated.
 
 The latest guide fixture is in evidence/chromium-guided.png. The focused workspace selector has a visible outline. Guide actions passed in Chromium, Firefox and WebKit.
+
+The nine fixture tests passed after route splitting, including guide focus after loading the destination, saved layout, offline sign-out across two tabs and location consent (simulated Chromium position, no position submitted on Firefox and WebKit).

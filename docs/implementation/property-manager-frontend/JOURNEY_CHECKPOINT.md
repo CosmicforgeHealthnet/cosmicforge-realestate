@@ -11,7 +11,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |5|Business mandate|pm-bizorders, acceptance and property work|Rejection, stale authority and refreshed capabilities|
 |6|Repricing|Publication browser and agreement fixtures|Move an existing agreement between live price versions|
 |7|Inspection|pm-controls-live, checklist through evidence submission|Separate authorised reviewer, rework and completion|
-|8|Disconnected inspection|Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
+|8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
 |9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
 |10|Listing|pm-controls-live pauses a seeded published listing|Create and publish through the approved path|
 |11|Viewing and application|Source and form coverage only|Complete viewing, decision and applicant readback|

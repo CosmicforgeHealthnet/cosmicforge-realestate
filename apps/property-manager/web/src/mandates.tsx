@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { call, label, date, money } from "./api";
-import { Action, Panel, Rows, Row, type Context } from "./desk";
+import { Action, Panel, Rows, Row, type Context } from "./ui";
 import type { Result } from "./models";
 type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
 

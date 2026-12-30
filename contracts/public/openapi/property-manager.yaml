@@ -26418,16 +26418,53 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
+                "description": "A one-time location is optional. Only send a complete pair when the inspector has consented.",
+                "else": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "latitude"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "longitude"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "location_consented": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "location_consented"
+                  ]
+                },
                 "properties": {
                   "latitude": {
+                    "maximum": 90,
+                    "minimum": -90,
                     "type": "number"
                   },
                   "location_consented": {
                     "type": "boolean"
                   },
                   "longitude": {
+                    "maximum": 180,
+                    "minimum": -180,
                     "type": "number"
                   }
+                },
+                "then": {
+                  "required": [
+                    "latitude",
+                    "longitude"
+                  ]
                 },
                 "type": "object"
               }

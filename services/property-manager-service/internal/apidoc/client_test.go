@@ -78,3 +78,19 @@ func TestAgreementClientTerms(t *testing.T) {
 		}
 	}
 }
+
+func TestInspectionPositionContract(t *testing.T) {
+	paths := PublicOpenAPI()["paths"].(schema)
+	op := paths["/api/v1/property-manager/field-tasks/{task_id}/inspection"].(schema)["post"].(schema)
+	input := op["requestBody"].(schema)["content"].(schema)["application/json"].(schema)["schema"].(schema)
+	props := input["properties"].(schema)
+	for name, bound := range map[string]int{"latitude": 90, "longitude": 180} {
+		field := props[name].(schema)
+		if field["type"] != "number" || field["minimum"] != -bound || field["maximum"] != bound {
+			t.Fatal("coordinate bounds", name, field)
+		}
+	}
+	if input["if"] == nil || input["then"] == nil || input["else"] == nil {
+		t.Fatal("missing location consent constraints")
+	}
+}

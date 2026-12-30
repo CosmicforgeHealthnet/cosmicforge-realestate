@@ -192,15 +192,89 @@ try {
   await page.getByText("Inspect the entry", { exact: true }).first().click();
   await submit("P086", "Start work");
   await submit("P081", "Open inspection");
-  await page
-    .locator("summary")
-    .filter({ hasText: "Check entry lighting" })
-    .click();
-  await page.getByRole("combobox", { name: "Result" }).selectOption("PASS");
-  await page
-    .getByLabel("Notes", { exact: true })
-    .fill("Entry light and timer working");
-  await submit("P083", "Save observation");
+  if (business) {
+    step = "download the live inspection";
+    const item = page
+      .locator("summary")
+      .filter({ hasText: "Check entry lighting" });
+    await expect(item).toContainText("Pending");
+    await click("Save for offline use");
+    const local = page.getByRole("region", { name: "Offline visits" });
+    await local.getByText(/Saved locally/).click();
+    step = "queue the offline observation";
+    await page.context().setOffline(true);
+    await local.getByLabel("Offline finding").selectOption("PASS");
+    await local
+      .getByLabel("Field notes")
+      .fill("Confirmed offline that the timer works");
+    await local.getByText("Queue observation").click();
+    await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+    expect(seen.filter(([id]) => id === "P147")).toHaveLength(0);
+    if (process.env.PM_REVIEW_DIR)
+      await page.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-business-offline.png",
+        fullPage: true,
+      });
+    step = "reconnect and confirm the same observation";
+    const uploaded = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P147"),
+    );
+    await page.context().setOffline(false);
+    expect((await uploaded).ok()).toBe(true);
+    await expect(local.getByText(/· Confirmed/)).toBeVisible();
+    await local.getByText("Remove local copy").click();
+    await expect(local).toHaveCount(0);
+    const synced = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P076"),
+    );
+    await page.reload();
+    step = "authoritative note";
+    const current = (await (await synced).json()).data;
+    expect(current.inspection.responses[0].note).toBe(
+      "Confirmed offline that the timer works",
+    );
+    step = "saved observation editor";
+    await expect(item).toContainText("Pass");
+    await item.click();
+    await expect(item.locator("..").locator("textarea[name=note]")).toHaveValue(
+      "Confirmed offline that the timer works",
+    );
+    expect(seen.filter(([id]) => id === "P147")).toHaveLength(1);
+  } else {
+    await page
+      .locator("summary")
+      .filter({ hasText: "Check entry lighting" })
+      .click();
+    await page.getByRole("combobox", { name: "Result" }).selectOption("PASS");
+    await page
+      .getByLabel("Notes", { exact: true })
+      .fill("Entry light and timer working");
+    await submit("P083", "Save observation");
+  }
+  if (business) {
+    step = "task evidence";
+    await page
+      .locator("summary")
+      .filter({ hasText: "Add task evidence" })
+      .click();
+    const captured = new Date(Date.now() - 120000);
+    await page
+      .getByLabel("When was this captured?")
+      .fill(
+        new Date(+captured - captured.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16),
+      );
+    const fixture = await (await page.request.get(origin + "/mark.png")).body();
+    await page.getByLabel("Supporting file", { exact: true }).setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: fixture,
+    });
+    await submit("P080", "Attach evidence");
+    step = "attached photo readback";
+    await expect(page.getByText("Photo", { exact: true })).toHaveCount(1);
+  }
   await submit("P082", "Finish inspection", true);
   await submit("P087", "Submit for review", true);
   await expect(

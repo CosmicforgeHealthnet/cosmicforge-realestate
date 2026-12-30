@@ -1,18 +1,23 @@
-# Current client surfaces
+# Manager surfaces
 
-| Area | Web | Flutter |
-| --- | --- | --- |
-| Access | Register, staff token, OTP, restore, sign out | Register, staff token, OTP, restore, sign out |
-| Home | Schedule, workload, states, alerts, financial and performance summaries | Operational counts, shortcuts |
-| Practice and team | Profile draft, verification cases, company creation, members and shifts | Verification status |
-| Appointments | Requests, responses, version review, agreement consent, amendments, termination and handover | Open |
-| Portfolio | Filter, detail, source refresh, property tasks, scheduling | List, expand, refresh |
-| Work | Task transitions, inspection answers and review | Download, start, inspection observations and sync |
-| Inbox | Commands, approval and reconciliation records, notifications | Selected inbox feeds |
-| Finance and reports | Record lists | Open |
-| Account | Sessions, preferences and security controls | Session list |
+Each row names controls available in the responsive React or native Flutter client. The rows do not certify every role, state or permission. Use [the journey checkpoint](JOURNEY_CHECKPOINT.md) for missing end-to-end proofs and the platform CSV files to look up individual operations.
 
-Each entry describes a surface. Full lifecycle tests remain required. See the platform CSV files for missing calls and the delegated registry for missing editors.
+|Area|Web|Flutter|
+|---|---|---|
+|Access|Register, invitation URL, OTP, recovery, restore, sign out|Registration, invitation link, OTP, recovery and secure session|
+|Home|Role-based guide, calendar, task trends, period comparison, layout, performance and earnings|Guided navigation, task history, shortcuts, performance comparison and layout|
+|Practice|Verification, scanned files, profile, publication, service area, package and pricing|Profile, case files, capacity, catalogue and publication|
+|Company|Branches, teams, roles, invitations, shifts, access grants and succession|Company and branch setup, team, members, shifts, permissions and grants|
+|Appointments|Incoming requests, quotes, version review, agreement and amendments|Offers, agreement details, signing, amendments and handover|
+|Portfolio|Source selection, search, paged assignments, scope, capabilities, listings, tenancies, offers, land, stays and commercial records|Source offers, authority, property records, management actions and approval proposals|
+|Work|Assignment, pinned checklists, optional location, evidence, encrypted offline queue, sync and review|Scheduling, task execution, optional location, camera, encrypted offline visits, review and sync|
+|Inbox|Uncertain command receipts, approvals, reconciliation and notifications|Status feeds, approvals, command journal and reconciliation|
+|Property services|Maintenance, artisans, suppliers, professional work, evidence, reports and communications|Maintenance, procurement, professional engagement, files and communication participants|
+|Custody|Key register, transfer, return, insurance, access and handover|Keys, incidents, access, residual obligations and handover|
+|Finance and reports|Fee details, releases, payout readback, statements, reports and supporting files|Obligations, payout requests, beneficiaries, drafts, submission and comments|
+|Account|Ownesto ID, links, devices, contact change, privacy, preferences and account closure|Linked accounts, sessions, events, consent, recovery and account lifecycle|
+
+## Delivery notes by increment
 
 The property detail workflow now includes mandate-filtered source records, step-up, selected delegated actions, maintenance quote comparison, approval readback and withdrawal. DELEGATED_ACTION_COVERAGE.csv distinguishes partial editors from open work. Source-specific payloads and approval paths require further testing.
 

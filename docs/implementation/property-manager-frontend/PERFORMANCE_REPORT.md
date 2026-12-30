@@ -16,3 +16,5 @@ On Windows, Intel Core i7-11370H, Chromium 156.0.8078.4 via Playwright at 1366 Ã
 To repeat after the production build set PM_MEASURE=1 and run `npx playwright test --project chromium -g "searches all visible"` in the web project. The samples meet the numeric targets for this lab run only. Cold devices, production traffic, slow networks and other modules remain unmeasured.
 
 Separately, TestLargeMandatePortfolio in pm-pages2 used PostgreSQL 18 and real service handlers, one run per size with synthetic mandates. Traversing 50-record pages plus an empty page took 22.50 ms for 100 and 112.45 ms for 1,000. Dashboard responses took 19.80 ms and 11.01 ms. No gateway or browser was in that measurement. No inference about scaling from two samples.
+
+Vite production build after route splitting measured 314.32 KB entry JavaScript, 102.35 KB gzip, plus lazy modules for business workflows and security. This is emitted size. The earlier web-vitals samples predate this change. A Playwright assertion verifies that reordering sections does not request P056 or P068 again.

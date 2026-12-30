@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fieldBook, localPhoto, type Visit } from "./fieldStore";
 import { date, label, message, Problem } from "./api";
-import type { Context } from "./desk";
+import type { Context } from "./ui";
 import type { Result } from "./models";
 const change = "pm-field-saved";
 export function DownloadVisit({ ctx, t }: { ctx: Context; t: Result<"P076"> }) {

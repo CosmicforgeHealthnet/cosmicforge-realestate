@@ -1,5 +1,9 @@
 # Delivery checkpoint
 
+Read [the current verdict](FINAL_ACCEPTANCE_REPORT.md) and [the 30 product journeys](JOURNEY_CHECKPOINT.md) first. Entries below are chronological. Older counts and gaps describe those earlier revisions only.
+
+## Increment history
+
 Worktree pm-delivery tracks staging. Starting revision ed700c3d193c36700dd87d6d9a4df7debf3a7102. Historical increments 77d5a8a9, 81ad0507, c3280257, e4c7c7ec, ee94a5d3 and 9e19ef42 cover audit, API and service corrections, guide persistence, catalogue regeneration, web and Flutter, agreement and handover. Use git log -1 -- apps/property-manager to resolve the current client revision without including subsequent unrelated staging changes.
 
 The inspection increment includes pinned templates, native downloads and queued start, submission and observations, confirmation dialogs and regenerated clients. Offline downloads are limited to 20 assigned visits for 12 hours. Checklists need an online start first. Native evidence upload, recovery when a conflict has trailing observations, cold offline launch, browser offline work and background OS scheduling remain open. Local build paths are under apps/property-manager/mobile/build/app/outputs/flutter-apk. app-debug.apk uses emulator loopback. ownesto-pm-release-test.apk is a separate apksigner-verified debug-key build against gateway.invalid for compilation checks only. The unsigned app-release.apk is not distributable.
@@ -80,3 +84,9 @@ Signed browser run pm-controls-live passed against the local consolidated stack,
 Guidance now locates the active control from the current lesson and follows navigation. Local production web build and lint, nine browser fixture cases across three engines and 55 Flutter tests passed. Device testing of this revision and end-to-end completion checks for outstanding lessons remain open.
 
 650d2aa5 published guide controls. Follow-up Android API 35 real-process run pm-native2 passed after fixing an early lookup in pm-native. It exercises registration through logout with the current gateway, upstream services and synthetic delivery. See JOURNEY_CHECKPOINT.md for all 30 product rows. The macOS version of that journey requires CI evidence.
+
+Signed Business inspection pm-offline-confirm added P147 and P080. One reconnection, one applied observation and one photo upload passed through review submission. The latest web count is 108/290. Earlier retries in this group stopped on a locator matching multiple controls. Native run pm-native3 missed the Send code button, leaving the updated layout awaiting a successful rerun.
+
+P081 optional one-time position. Service, gateway and PostgreSQL passed 107 individual test records without skips or failures. Flutter 57 passing tests and clean analysis. All nine browser fixture cases passed including location choice and offline sign-out. The subsequent duplicate attachment removal passed build and lint and awaits a new signed run.
+
+pm-offline-final passed signed Chromium Owner and Business visits on the production bundle, including exactly one rendered photo after P080. pm-native4 passed all required P032 P035 P039 P056 P074 P142 P269 P270 operations plus four additional reads. The test removes keyboard focus, scrolls and checks hit testing before each tap. The latest form still needs native location permission and camera runtime coverage. Earlier pm-native3 failed before OTP submission.

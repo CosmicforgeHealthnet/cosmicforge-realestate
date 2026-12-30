@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'gateway.dart';
+import 'inspection_location.dart';
 import 'generated.dart';
 import 'field_queue.dart';
 import 'media.dart';
@@ -358,17 +359,12 @@ class _LiveInspectionState extends State<LiveInspection> {
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
         if (check == null)
-          FilledButton(
-            onPressed: busy
-                ? null
-                : () => perform('open', (key) async {
-                    await sdk.p081(
-                      key: key,
-                      path: P081Path(path),
-                      body: const P081Body({'location_consented': false}),
-                    );
-                  }),
-            child: const Text('Open checklist without location'),
+          InspectionConsent(
+            key: ValueKey(t.id),
+            busy: busy,
+            start: (request, body) => perform(request, (key) async {
+              await sdk.p081(key: key, path: P081Path(path), body: body);
+            }),
           )
         else if (check.finished_at == null) ...[
           for (final item in check.items)

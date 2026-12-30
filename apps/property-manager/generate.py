@@ -83,6 +83,7 @@ for row in rows:
             s = dict(type="object", required=["items"], properties={"items": s})
         dtype(s, ref + k.title(), "value")
 ts.append("}")
+ts.append("export const anonymous: readonly (keyof Operations)[] = " + json.dumps([k for k, v in routes.items() if not v["auth"]]))
 ts.append("export type Result<K extends keyof Operations> = Operations[K]['result']")
 (here / "web/src").mkdir(exist_ok=True)
 (here / "web/src/models.ts").write_text("\n".join(ts) + "\n", encoding="utf8")

@@ -1,5 +1,140 @@
 part of 'main.dart';
 
+class ManagerTotals extends StatelessWidget {
+  const ManagerTotals(this.data, this.open, {super.key});
+  final P056Result data;
+  final void Function(int, String) open;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final metrics = [
+      ('Mandates', data.mandates.total, Icons.apartment_outlined, 1, ''),
+      ('Overdue', data.tasks.overdue, Icons.schedule_outlined, 2, 'overdue'),
+      (
+        'Approvals',
+        data.approvals.pending,
+        Icons.fact_check_outlined,
+        3,
+        'approvals',
+      ),
+      (
+        'Sync issues',
+        data.reconciliation.open,
+        Icons.sync_problem_outlined,
+        3,
+        'sync',
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth >= 680 * scale
+            ? 4
+            : box.maxWidth >= 260 * scale
+            ? 2
+            : 1;
+        final width = (box.maxWidth - (columns - 1) * 10) / columns;
+        return Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final (label, value, icon, tab, filter) in metrics)
+                SizedBox(
+                  width: width,
+                  child: Builder(
+                    builder: (context) {
+                      final primary = tab == 1;
+                      final alert =
+                          value > 0 &&
+                          (filter == 'overdue' || filter == 'sync');
+                      final accent = primary
+                          ? gold
+                          : alert
+                          ? (dark
+                                ? const Color(0xffffb882)
+                                : const Color(0xff9a430e))
+                          : theme.colorScheme.primary;
+                      final ink = primary ? ivory : theme.colorScheme.onSurface;
+                      final amount = Text(
+                        NumberFormat.decimalPattern().format(value),
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                          height: 1.08,
+                        ),
+                      );
+                      final text = Text(
+                        label,
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      );
+                      return Semantics(
+                        button: true,
+                        label: '$label, $value',
+                        onTap: () => open(tab, filter),
+                        excludeSemantics: true,
+                        child: Card(
+                          color: primary ? forest : theme.colorScheme.surface,
+                          margin: EdgeInsets.zero,
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => open(tab, filter),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              child: columns == 1
+                                  ? Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 10,
+                                      children: [text, amount],
+                                    )
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(icon, size: 22, color: accent),
+                                            const Spacer(),
+                                            Icon(
+                                              Icons.north_east,
+                                              size: 16,
+                                              color: accent,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        amount,
+                                        const SizedBox(height: 2),
+                                        text,
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 const _homeLabels = {
   'MANDATES': 'Mandate health',
   'SCHEDULE': 'Schedule',

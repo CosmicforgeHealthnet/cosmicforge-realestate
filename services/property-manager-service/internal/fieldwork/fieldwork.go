@@ -1003,8 +1003,8 @@ func (m *Module) cancel(w http.ResponseWriter, r *http.Request) {
 
 type inspectionInput struct {
 	LocationConsented bool     `json:"location_consented"`
-	Latitude          *float64 `json:"latitude,omitempty"`
-	Longitude         *float64 `json:"longitude,omitempty"`
+	Latitude          *float64 `json:"latitude,omitempty" schema:"min=-90,max=90"`
+	Longitude         *float64 `json:"longitude,omitempty" schema:"min=-180,max=180"`
 }
 
 type responseInput struct {
@@ -1050,6 +1050,9 @@ func (m *Module) startInspection(w http.ResponseWriter, r *http.Request) {
 		}
 		if (in.Latitude != nil || in.Longitude != nil) && !in.LocationConsented {
 			return domainkit.Change{}, apperrors.InvalidRequest("Location is recorded only with explicit consent.")
+		}
+		if in.LocationConsented && (in.Latitude == nil || in.Longitude == nil || *in.Latitude < -90 || *in.Latitude > 90 || *in.Longitude < -180 || *in.Longitude > 180) {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply a valid latitude and longitude together or start without location.")
 		}
 		if _, err = tx.Exec(ctx, `INSERT INTO inspections(id,task_id,checklist_version_id,inspector_id,started_at,location_consented,latitude,longitude) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
 			ON CONFLICT (task_id) DO NOTHING`, ids.New(), t.ID, t.TemplateVersionID, domainkit.ActorID(ctx), m.rt.Now(), in.LocationConsented, in.Latitude, in.Longitude); err != nil {

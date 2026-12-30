@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { call, date, label, money, useRead, Problem } from "./api";
-import { Action, Rows, Row, type Context } from "./desk";
+import { Action, Rows, Row, type Context } from "./ui";
 import type { Operations, Result } from "./models";
-import { Loading } from "./main";
+import { Loading } from "./ui";
 import { saveDocument } from "./security";
 const kinds = [
   "DAILY",

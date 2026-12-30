@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Action, Panel, Row, Rows, type Context } from "./desk";
+import { Action, Panel, Row, Rows, type Context } from "./ui";
 import { call, label, Problem, money, date } from "./api";
 import type { Result } from "./models";
 type Data = Record<string, unknown>;

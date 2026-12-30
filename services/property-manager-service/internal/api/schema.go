@@ -78,7 +78,7 @@ func Schema(t reflect.Type) map[string]any {
 				case "min", "max":
 					n, _ := strconv.Atoi(v)
 					key := map[string]string{"min": "minLength", "max": "maxLength"}[k]
-					if s["type"] == "integer" {
+					if s["type"] == "integer" || s["type"] == "number" {
 						key = map[string]string{"min": "minimum", "max": "maximum"}[k]
 					}
 					s[key] = n

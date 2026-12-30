@@ -48,8 +48,15 @@ void main() {
       Future<void> tap(String label) async {
         await waitFor(find.text(label));
         final f = find.text(label).first;
-        await tester.ensureVisible(f);
+        FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
+        for (int attempt = 0; attempt < 10; attempt++) {
+          await Scrollable.ensureVisible(tester.element(f), alignment: 0.5);
+          await tester.pumpAndSettle();
+          if (f.hitTestable().tryEvaluate()) break;
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(f.hitTestable(), findsOneWidget);
         await tester.tap(f);
         await tester.pumpAndSettle();
       }

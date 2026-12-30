@@ -109,10 +109,22 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := k.Actor(ada, "POST", path+"/inspection", "i-nocons", map[string]any{"latitude": 6.45, "longitude": 3.39}); r.Status != 400 {
 		t.Fatalf("location needs consent: %d", r.Status)
 	}
+	for key, sample := range map[string]map[string]any{
+		"i-nopair": {"location_consented": true, "longitude": 3.39},
+		"i-lat":    {"location_consented": true, "latitude": 91, "longitude": 3.39},
+		"i-lng":    {"location_consented": true, "latitude": 6.45, "longitude": -181},
+	} {
+		if r := k.Actor(ada, "POST", path+"/inspection", key, sample); r.Status != 400 {
+			t.Fatalf("invalid coordinates %s returned %d", key, r.Status)
+		}
+	}
 	if r := k.Actor(ada, "POST", path+"/inspection", "i-1", map[string]any{"location_consented": true, "latitude": 6.45, "longitude": 3.39}); r.Status != 201 {
 		t.Fatalf("inspection %d %s", r.Status, r.Raw)
 	}
 	inspection := k.Actor(ada, "GET", path, "", nil).Data()["inspection"].(map[string]any)
+	if inspection["location_consented"] != true || inspection["latitude"] != nil || inspection["longitude"] != nil {
+		t.Fatal("task should expose only the consent flag")
+	}
 	checks := inspection["items"].([]any)
 	if len(checks) != 3 || checks[0].(map[string]any)["label"] != "Roof and gutters" || inspection["checklist_version_id"] != tpl.Data()["version_id"] {
 		t.Fatal("assigned staff must receive the inspection's exact pinned checklist")

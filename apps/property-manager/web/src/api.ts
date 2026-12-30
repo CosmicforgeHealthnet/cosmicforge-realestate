@@ -1,5 +1,5 @@
 import type { Operations, Result } from "./models";
-import routes from "../routes.json";
+import { anonymous } from "./models";
 import { useEffect, useState } from "react";
 export type Ref = keyof Operations;
 export type Args<K extends Ref> = {
@@ -59,6 +59,13 @@ export class Problem extends Error {
     );
   }
 }
+// Bind authenticated actions to the account that opened this tab. The
+// server still derives the account and all permissions from its session.
+let actor: string | undefined;
+export const boundAccount = () => actor;
+export function bindAccount(id?: string) {
+  actor = id;
+}
 export async function call<K extends Ref>(
   ref: K,
   args: Args<K> = {},
@@ -74,12 +81,16 @@ export async function call<K extends Ref>(
     signal,
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Ownesto": "manager" },
-    body: JSON.stringify(args),
+    body: JSON.stringify(
+      !anonymous.includes(ref) && actor
+        ? { ...args, actor: args.actor ?? actor }
+        : args,
+    ),
   });
   if (r.status === 204) return {} as never;
   const v = await r.json();
   if (!r.ok) {
-    if (r.status === 401 && routes[ref].auth)
+    if (r.status === 401 && !anonymous.includes(ref))
       window.dispatchEvent(new Event("expired"));
     throw new Problem(r.status, v.error?.code);
   }

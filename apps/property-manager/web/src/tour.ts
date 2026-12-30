@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { call } from "./api";
 
 const sections: Record<string, string[]> = {
@@ -50,6 +50,7 @@ export function focusLesson(step: string) {
   return true;
 }
 export function useSpotlight(step: string) {
+  const [available, setAvailable] = useState("");
   useEffect(() => {
     if (!step) return;
     let target: HTMLElement | undefined,
@@ -65,6 +66,7 @@ export function useSpotlight(step: string) {
       if (el === target) return;
       clean();
       target = el;
+      setAvailable(el ? step : "");
       if (!target) return;
       previous = target.getAttribute("aria-describedby");
       target.classList.add("lesson-target");
@@ -82,10 +84,12 @@ export function useSpotlight(step: string) {
     });
     bind();
     return () => {
+      setAvailable("");
       changes.disconnect();
       clean();
     };
   }, [step]);
+  return !!step && available === step;
 }
 export async function verifyVisit(
   firm: string,

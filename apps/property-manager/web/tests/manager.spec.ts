@@ -551,6 +551,7 @@ test.beforeAll(async () => {
           },
         ],
         responses: [],
+        location_consented: JSON.parse(body).location_consented,
         started_at: now,
       };
       return send(t, 201);
@@ -1102,7 +1103,16 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
 }) => {
   page.setDefaultTimeout(45000);
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) =>
+    errors.push(
+      [
+        e.name,
+        e.message,
+        e.stack?.slice(0, 320),
+        page.url().split("?")[0],
+      ].join(" "),
+    ),
+  );
   await page.goto("/manager/home");
   await page.getByText("Lost access to your contact details?").click();
   await page
@@ -1265,7 +1275,25 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(page.getByText("Start work")).toBeVisible();
   await shot("task");
   await page.getByText("Start work").click();
-  await page.getByText("Open inspection").click();
+  if (browserName === "chromium") {
+    await page.context().grantPermissions(["geolocation"]);
+    await page
+      .context()
+      .setGeolocation({ latitude: 6.45, longitude: 3.39, accuracy: 50 });
+    await page.getByText("Use my location once").click();
+    await expect(page.getByText(/Location ready/)).toBeVisible();
+    await page.getByText("Remove location").click();
+    await expect(page.getByText(/Location ready/)).toHaveCount(0);
+    await page.getByText("Use my location once").click();
+    await expect(page.getByText(/Location ready/)).toBeVisible();
+  }
+  const opened = page.waitForRequest((r) => r.url().endsWith("/session/P081"));
+  await page.getByRole("button", { name: /^Open inspection/ }).click();
+  expect((await opened).postDataJSON().body).toEqual(
+    browserName === "chromium"
+      ? { location_consented: true, latitude: 6.45, longitude: 3.39 }
+      : { location_consented: false },
+  );
   await expect(page.getByText(/Roof condition/)).toBeVisible();
   await page.getByText("Save for offline use").click();
   const local = page.getByRole("region", { name: "Offline visits" });
@@ -1432,11 +1460,15 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByLabel("Where did the document come from?")
     .fill("Owner's surveyor");
+  const attachedDocument = page.waitForResponse((r) =>
+    r.url().endsWith("/session/P197"),
+  );
   await professional.getByRole("button", { name: "Attach document" }).click();
   await professional
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm", exact: true })
     .click();
+  expect((await attachedDocument).ok()).toBe(true);
   await expect(
     professional.getByText("Provided", { exact: true }),
   ).toBeVisible();
@@ -1770,10 +1802,20 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByLabel("Move Mandate health up").click();
   await page.getByLabel("Display density").selectOption("COMPACT");
   await page.getByLabel("Open work by assignee", { exact: true }).uncheck();
+  const unchanged: string[] = [];
+  const onDashboardRead = (r: { url(): string }) => {
+    if (/\/session\/P0(56|68)$/.test(r.url())) unchanged.push(r.url());
+  };
+  page.on("request", onDashboardRead);
   await page.getByText("Save dashboard", { exact: true }).click();
   await expect(
     page.getByText("Dashboard saved for this workspace."),
   ).toBeVisible();
+  await expect(page.locator(".grid.dense section h2").first()).toHaveText(
+    "Mandate health",
+  );
+  page.off("request", onDashboardRead);
+  expect(unchanged).toEqual([]);
   await page.reload();
   await expect(page.locator(".grid.dense section h2").first()).toHaveText(
     "Mandate health",
@@ -1782,7 +1824,34 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.getByRole("heading", { name: "Open work by assignee" }),
   ).toHaveCount(0);
   await shot("custom-dashboard");
+  const sibling = await page.context().newPage();
+  await sibling.goto("/manager/home");
+  await expect(
+    sibling.getByText("Customise dashboard", { exact: true }),
+  ).toBeVisible();
+  await page.bringToFront();
+  await expect(
+    page.getByText("Customise dashboard", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Net earnings" }),
+  ).toBeVisible();
+  await page.context().setOffline(true);
   await page.getByText("Sign out", { exact: true }).click();
+  for (const tab of [page, sibling]) {
+    await expect(tab.getByText(/Workspace locked/)).toBeVisible();
+    await expect(
+      tab.getByText("Customise dashboard", { exact: true }),
+    ).toHaveCount(0);
+  }
+  const ended = page
+    .context()
+    .waitForEvent("response", (r) => r.url().endsWith("/session/P032"));
+  await page.context().setOffline(false);
+  expect((await ended).ok()).toBe(true);
+  await expect(sibling.getByText("Welcome back")).toBeVisible();
+  await sibling.close();
+  await page.reload();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);
 });

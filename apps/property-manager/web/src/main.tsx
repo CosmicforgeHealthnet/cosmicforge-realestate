@@ -9,7 +9,7 @@ import {
 import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
-import { Recovery } from "./security";
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   useEffect,
@@ -43,9 +43,18 @@ import {
   BriefcaseBusiness,
   PanelLeft,
 } from "lucide-react";
-import { call, useRead, label, message, date, money, Problem } from "./api";
+import {
+  call,
+  useRead,
+  label,
+  message,
+  date,
+  money,
+  Problem,
+  bindAccount,
+} from "./api";
 import type { Operations, Result } from "./models";
-import { Desk, Action } from "./desk";
+import { Action, Loading } from "./ui";
 import "./styles.css";
 function readInvitation() {
   const params = new URLSearchParams(location.search);
@@ -63,6 +72,17 @@ function readInvitation() {
 }
 let invitation = readInvitation();
 const root = createRoot(document.getElementById("root")!);
+const Desk = lazy(() =>
+  import("./desk").then(({ Desk }) => ({ default: Desk })),
+);
+const Recovery = lazy(() =>
+  import("./security").then(({ Recovery }) => ({ default: Recovery })),
+);
+const pending = (
+  <div role="status" className="skeleton">
+    Loading…
+  </div>
+);
 export type Me = Result<"P142">;
 const nav = {
   home: ["Home", House],
@@ -96,6 +116,25 @@ class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
     );
   }
 }
+const signOutKey = "pm.pending-sign-out";
+const pendingSignOut = "Workspace locked. Reconnect to finish signing out.";
+async function endSession() {
+  const close = async () => {
+    const marker = localStorage.getItem(signOutKey);
+    if (!marker) return true;
+    if (!navigator.onLine) return false;
+    try {
+      await call("P032");
+    } catch (e) {
+      if (!(e instanceof Problem && e.status === 401)) return false;
+    }
+    if (localStorage.getItem(signOutKey) === marker)
+      localStorage.removeItem(signOutKey);
+    return !localStorage.getItem(signOutKey);
+  };
+  if (!navigator.onLine) return false;
+  return navigator.locks ? navigator.locks.request(signOutKey, close) : close();
+}
 function App() {
   const [theme, change] = useState(
     localStorage.getItem("theme") ||
@@ -107,11 +146,24 @@ function App() {
   const counter = useRef(0);
   const restore = async () => {
     const id = ++counter.current;
+    if (localStorage.getItem(signOutKey)) {
+      save(null);
+      fail(pendingSignOut);
+      try {
+        if (!(await endSession())) return;
+        window.dispatchEvent(new Event("expired"));
+        fail("");
+      } catch {
+        fail(pendingSignOut);
+      }
+      return;
+    }
     fail("");
     try {
       const user = await call("P142");
       if (id === counter.current) {
         if (user.status !== "ACTIVE") throw new Error();
+        bindAccount(user.id);
         save(user);
       }
     } catch (e) {
@@ -124,15 +176,26 @@ function App() {
   useEffect(() => {
     const expired = () => {
       counter.current++;
+      bindAccount();
       save(null);
       history.replaceState(null, "", "/manager/home");
     };
-    const sync = () => off(!navigator.onLine);
+    const sync = () => {
+      off(!navigator.onLine);
+      if (navigator.onLine && localStorage.getItem(signOutKey)) void restore();
+    };
+    const storage = (e: StorageEvent) => {
+      if (e.key !== signOutKey) return;
+      expired();
+      fail(e.newValue ? pendingSignOut : "");
+    };
+    window.addEventListener("storage", storage);
     window.addEventListener("expired", expired);
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
     void restore();
     return () => {
+      window.removeEventListener("storage", storage);
       window.removeEventListener("expired", expired);
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
@@ -153,15 +216,19 @@ function App() {
   );
   const logout = async (all = false) => {
     invitation = undefined;
-    try {
-      await call(all ? "P033" : "P032");
-    } catch (e) {
-      if (all) {
-        fail(message(e));
-        return;
-      }
+    if (!all) {
+      localStorage.setItem(signOutKey, crypto.randomUUID());
+      await restore();
+      return;
     }
-    window.dispatchEvent(new Event("expired"));
+    try {
+      await call("P033");
+      localStorage.setItem(signOutKey, crypto.randomUUID());
+      localStorage.removeItem(signOutKey);
+      window.dispatchEvent(new Event("expired"));
+    } catch (e) {
+      fail(message(e));
+    }
   };
   return (
     <>
@@ -269,7 +336,11 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
           <h1>Recover your account</h1>
         </div>
         <section className="login">
-          <Recovery close={() => openRecovery(false)} />
+          <Boundary>
+            <Suspense fallback={pending}>
+              <Recovery close={() => openRecovery(false)} />
+            </Suspense>
+          </Boundary>
         </section>
       </main>
     );
@@ -675,6 +746,7 @@ function Workspace({
                   </section>
                 ) : area === "home" ? (
                   <Home
+                    key={workspace}
                     {...{ epoch, go, me, workspace }}
                     finance={can("finance.view")}
                   />
@@ -690,20 +762,22 @@ function Workspace({
                     </nav>
                   </section>
                 ) : (
-                  <Desk
-                    manageFirm={can("firm.manage")}
-                    capabilities={caps}
-                    {...{
-                      me,
-                      epoch,
-                      route,
-                      area,
-                      go,
-                      workspace,
-                      refresh,
-                      logout,
-                    }}
-                  />
+                  <Suspense fallback={pending}>
+                    <Desk
+                      manageFirm={can("firm.manage")}
+                      capabilities={caps}
+                      {...{
+                        me,
+                        epoch,
+                        route,
+                        area,
+                        go,
+                        workspace,
+                        refresh,
+                        logout,
+                      }}
+                    />
+                  </Suspense>
                 )}
               </Boundary>
             </>
@@ -714,25 +788,6 @@ function Workspace({
         {(["home", "portfolio", "work", "inbox", "more"] as Area[]).map(link)}
       </nav>
     </div>
-  );
-}
-export function Loading({
-  error,
-  retry,
-}: {
-  error?: string;
-  retry: () => void;
-}) {
-  return (
-    <section role="status">
-      {error ? (
-        <>
-          {error} <button onClick={retry}>Retry</button>
-        </>
-      ) : (
-        <div className="skeleton">Loading…</div>
-      )}
-    </section>
   );
 }
 function Guide({
@@ -1014,7 +1069,7 @@ function Guide({
     return () => elements.forEach((el) => el.classList.remove("hint-target"));
   }, [highlight, area]);
   const currentLesson = steps.find((s) => s[0] === g?.position) || steps[0];
-  useSpotlight(
+  const canFocus = useSpotlight(
     visible && g?.hints && currentLesson[1] === area ? currentLesson[0] : "",
   );
   if (!visible) return null;
@@ -1096,7 +1151,7 @@ function Guide({
       <h2>{step[2]}</h2>
       <p id="guide-instruction">{step[3]}</p>
       <div className="actions">
-        {step[1] === area && g.hints && (
+        {step[1] === area && g.hints && canFocus && (
           <button
             type="button"
             className="secondary"
@@ -1244,6 +1299,7 @@ function Home(props: HomeProps) {
     props.epoch,
   );
   const [saved, set] = useState<typeof defaults>();
+  if (!pref.data && !pref.error) return <Loading {...pref} />;
   const layout = saved ?? normalize(pref.data);
   return (
     <>
@@ -1255,7 +1311,7 @@ function Home(props: HomeProps) {
       )}
       {saved && <p role="status">Dashboard saved for this workspace.</p>}
       <Dashboard
-        key={props.workspace + ":" + layout.revision}
+        key={props.workspace}
         {...props}
         layout={layout}
         change={pref.data ? set : undefined}
@@ -1631,10 +1687,15 @@ function Dashboard({
       )}
       {change && (
         <Preferences
+          key={layout.revision}
           initial={layout}
           firm={workspace}
           finance={finance}
-          saved={change}
+          saved={(next) => {
+            range(next.days);
+            comparison(!!next.compare);
+            change(next);
+          }}
         />
       )}
       <div className="kpis">

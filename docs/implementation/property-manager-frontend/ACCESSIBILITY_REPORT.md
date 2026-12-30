@@ -7,3 +7,5 @@ Pending coverage includes keyboard-only traversal of all modules, 200 and 400 pe
 A Flutter widget test uncovered a progress semantics failure on the mandate chart. Counts are now in the accessible label, while the value retains Flutter's numeric progress semantics. Verified opening the chart with three series. Physical screen-reader testing is pending.
 
 The activity panel provides keyboard day selection, a solid and a dashed series, accessible counts, period and date labels, and a table with per-day task links. The Chromium dark Home fixture passed the automated axe checks. Other modules and native assistive technology still need separate verification.
+
+The dashboard widget test checks semantic labels, 48 logical pixel targets, enlarged text, adaptive layout, light and dark colour schemes and the four navigation destinations. The web guide waits for a mounted visible target before offering focus transfer. Full assistive technology testing remains outstanding.

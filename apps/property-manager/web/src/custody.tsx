@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { call, label, date } from "./api";
-import { Panel, Action, Row, Rows, type Context } from "./desk";
+import { Panel, Action, Row, Rows, type Context } from "./ui";
 import type { Operations, Result } from "./models";
 import { Evidence } from "./evidence";
 type Args = { ctx: Context };

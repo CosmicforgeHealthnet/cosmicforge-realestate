@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Action, Row, Rows, Panel, StepUp, type Context } from "./desk";
-import { Loading } from "./main";
+import { Action, Row, Rows, Panel, StepUp, type Context } from "./ui";
+import { Loading } from "./ui";
 import { call, useRead, label, date, money, Problem, type Args } from "./api";
 import type { Operations, Result } from "./models";
 type Path = Operations["P286"]["path"];
