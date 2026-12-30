@@ -20,6 +20,7 @@ part 'practice.dart';
 part 'coordination.dart';
 part 'company.dart';
 part 'staff.dart';
+part 'dashboard.dart';
 part 'finance.dart';
 part 'performance.dart';
 part 'security.dart';
@@ -716,70 +717,126 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                   onTap: () => go(metric.$3, metric.$4),
                                 ),
                               ),
-                            if (a.mandates.total > 0)
-                              Card(
-                                child: ExpansionTile(
-                                  title: const Text('Mandate health'),
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ),
-                                      child: Text(
-                                        'Freshness reflects the last source check. Opening a record checks your current authority.',
-                                      ),
-                                    ),
-                                    for (final item in [
-                                      ('Fresh', a.mandates.fresh, 'FRESH'),
-                                      ('Stale', a.mandates.stale, 'STALE'),
-                                      (
-                                        'Not live',
-                                        a.mandates.not_live,
-                                        'NOT_LIVE',
-                                      ),
-                                    ])
-                                      ListTile(
-                                        title: Text(item.$1),
-                                        subtitle: LinearProgressIndicator(
-                                          value: item.$2 / a.mandates.total,
-                                          semanticsLabel:
-                                              '${item.$1}, ${item.$2} of ${a.mandates.total}',
+                            _DashboardSections(
+                              sdk,
+                              firm,
+                              scope?.can('finance.view') ??
+                                  widget.me.account_type != 'STAFF',
+                              (prefs) => {
+                                if (a.mandates.total > 0)
+                                  "MANDATES": Card(
+                                    child: ExpansionTile(
+                                      title: const Text('Mandate health'),
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                          ),
+                                          child: Text(
+                                            'Freshness reflects the last source check. Opening a record checks your current authority.',
+                                          ),
                                         ),
-                                        trailing: Text('${item.$2}'),
-                                        onTap: () => go(1, item.$3),
+                                        for (final item in [
+                                          ('Fresh', a.mandates.fresh, 'FRESH'),
+                                          ('Stale', a.mandates.stale, 'STALE'),
+                                          (
+                                            'Not live',
+                                            a.mandates.not_live,
+                                            'NOT_LIVE',
+                                          ),
+                                        ])
+                                          ListTile(
+                                            title: Text(item.$1),
+                                            subtitle: LinearProgressIndicator(
+                                              value: item.$2 / a.mandates.total,
+                                              semanticsLabel:
+                                                  '${item.$1}, ${item.$2} of ${a.mandates.total}',
+                                            ),
+                                            trailing: Text('${item.$2}'),
+                                            onTap: () => go(1, item.$3),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                'SCHEDULE': Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      'Schedule',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge,
+                                    ),
+                                    if (a.calendar.isEmpty)
+                                      const Text(
+                                        'No visits in the current window.',
+                                      ),
+                                    for (final t in a.calendar)
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text(t.title),
+                                        subtitle: Text(
+                                          '${when(t.scheduled_start)} · ${title(t.state)}',
+                                        ),
+                                        onTap: () => task(t.task_id, scope),
                                       ),
                                   ],
                                 ),
-                              ),
-                            Text(
-                              'Schedule',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            if (a.calendar.isEmpty)
-                              const Text('No visits in the current window.'),
-                            for (final t in a.calendar)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(t.title),
-                                subtitle: Text(
-                                  '${when(t.scheduled_start)} · ${title(t.state)}',
+                                'TASKS': _workCounts(
+                                  'Tasks by state',
+                                  a.tasks.by_state,
+                                  (v) => go(2, v),
                                 ),
-                                onTap: () => task(t.task_id, scope),
-                              ),
+                                'WORKLOAD': _workCounts(
+                                  'Open work by assignee',
+                                  a.workload,
+                                  (v) => go(2, 'member:$v'),
+                                  user: widget.me.id,
+                                ),
+                                'PERFORMANCE': PerformanceCard(
+                                  sdk,
+                                  firm ?? widget.me.id,
+                                  firm,
+                                  initialDays: prefs.days,
+                                  initialCompare: prefs.compare,
+                                  key: ValueKey(
+                                    'metrics.$firm.$epoch.${prefs.revision}',
+                                  ),
+                                ),
+                                'EARNINGS': Card(
+                                  child: ExpansionTile(
+                                    title: const Text('Net earnings'),
+                                    children: [
+                                      Load(
+                                        () => sdk.p068(
+                                          query: P068Query({'firm_id': ?firm}),
+                                        ),
+                                        (data) => records(
+                                          data.fees.map(
+                                            (fee) => ListTile(
+                                              title: Text(title(fee.state)),
+                                              subtitle: Text(
+                                                minorAmount(
+                                                  fee.net_minor,
+                                                  fee.currency,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              },
+                              key: ValueKey('layout.$firm.$epoch'),
+                            ),
                             Text('Updated ${when(a.generated_at)}'),
                           ],
                         ),
                       ),
                     ],
-                    if (tab == 0 &&
-                        (scope?.can('finance.view') ??
-                            widget.me.account_type != 'STAFF'))
-                      PerformanceCard(
-                        sdk,
-                        firm ?? widget.me.id,
-                        firm,
-                        key: ValueKey('metrics.$firm.$epoch'),
-                      ),
                     if (tab == 1 &&
                         (scope?.can('mandate.respond') ??
                             widget.me.account_type != 'STAFF'))

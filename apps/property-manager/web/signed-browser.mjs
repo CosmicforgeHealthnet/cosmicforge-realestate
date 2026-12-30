@@ -77,6 +77,27 @@ try {
       )
         await page.getByRole("heading", { name: "Your practice" }).waitFor();
     };
+    await page.getByText("Customise dashboard", { exact: true }).click();
+    await page.getByLabel("Move Mandate health up").click();
+    await page.getByLabel("Display density").selectOption("COMPACT");
+    await page.getByLabel("Open work by assignee", { exact: true }).uncheck();
+    await saved("P289", () => click("Save dashboard"));
+    await expect(
+      page.getByText("Dashboard saved for this workspace."),
+    ).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".grid.dense section h2").first()).toHaveText(
+      "Mandate health",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Open work by assignee" }),
+    ).toHaveCount(0);
+    await page.getByText("Customise dashboard", { exact: true }).click();
+    await click("Restore defaults");
+    await saved("P289", () => click("Save dashboard"));
+    await expect(
+      page.getByRole("heading", { name: "Open work by assignee" }),
+    ).toBeVisible();
     await click("Practice");
     await saved("P263", () => confirm("Open verification case"));
     await page.getByLabel("Verification document").setInputFiles({

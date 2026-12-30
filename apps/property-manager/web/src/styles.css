@@ -871,3 +871,59 @@ summary small {
   font-weight: 500;
   margin: 0.25rem 0;
 }
+
+.layout-picker {
+  max-width: 38rem;
+  margin-block: 0.6rem;
+}
+.layout-picker summary,
+.layout-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.layout-picker summary {
+  font-weight: 600;
+}
+.layout-picker fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+.layout-picker legend {
+  padding-inline: 0.4rem;
+  font-weight: 600;
+}
+.layout-picker label.layout-toggle {
+  flex-direction: row;
+  margin: 0;
+}
+.layout-picker label.layout-toggle input {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 1.2rem;
+  flex-shrink: 0;
+}
+.layout-picker .row {
+  flex-wrap: wrap;
+}
+.layout-picker .actions {
+  margin-block: 0.35rem;
+}
+.grid.dense {
+  gap: 0.65rem;
+}
+.grid.dense > section {
+  padding: 0.85rem;
+}
+.grid.dense h2 {
+  margin-block: 0.25rem 0.7rem;
+}
+.grid.dense button.line {
+  padding-block: 0.35rem;
+  min-height: 44px;
+}

@@ -28,3 +28,5 @@ Worktree pm-delivery is isolated. Do not edit apps/property-operations, Marketpl
 992f5819 adds 15 public account link and permanent ID routes, P271 to P285, bringing the totals to 285 public, 43 internal and 30 PM migrations. The shared domainkit routes use the central verification registry. Do not fork identity.
 
 Post-audit additions through the Professional Services increment include P269–P270 for education, P271–P285 from shared identity and P286–P287 for mandate-scoped offering selection. Current public total 287, service-only 43. There are now 46 mandate source paths and 45 scoped professional proxies. Existing references in the original audit retain their numbers.
+
+The preference addition brings Property Manager to 289 public operations, 43 internal operations, 31 migrations and 61 delegated catalogue entries. The owner reservation read also adds a separate service-only route to Property Operations. It is not a public PM operation.

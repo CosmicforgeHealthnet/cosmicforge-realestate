@@ -385,6 +385,8 @@ func success(rt api.Route) schema {
 		return obj(schema{"id": id, "state": str})
 	case "/performance":
 		return obj(schema{"subject": subject, "period": period, "computed_at": timestamp, "freshness": str, "metrics": array(model(reports.Metric{}))})
+	case "/dashboard-preferences":
+		return model(workspace.DashboardPreferences{})
 	case "/guide-progress":
 		return model(workspace.GuideProgress{})
 	case "/dashboard":

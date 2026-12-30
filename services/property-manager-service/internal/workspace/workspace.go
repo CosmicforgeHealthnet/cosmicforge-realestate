@@ -49,6 +49,8 @@ func (m *Module) Routes() []api.Route {
 	}
 	g, p, put := http.MethodGet, http.MethodPost, http.MethodPut
 	return append(m.guideRoutes(), []api.Route{
+		{Audience: api.Actor, Tag: tag, Method: g, Path: "/dashboard-preferences", Status: 200, Handler: m.readDashboardPreferences, Query: []api.Param{{Name: "firm_id"}}, Summary: "Read this account and role’s dashboard layout for this workspace. The default has revision zero."},
+		{Audience: api.Actor, Tag: tag, Method: put, Path: "/dashboard-preferences", Status: 200, Handler: m.saveDashboardPreferences, Req: DashboardPreferences{}, Query: []api.Param{{Name: "firm_id"}}, Summary: "Save an ordered subset of SCHEDULE, MANDATES, TASKS, WORKLOAD, PERFORMANCE and EARNINGS with the last revision. Choose 7, 30, 90 or 365 days. Does not grant access."},
 		in("/legal-holds", 201, legalHoldInput{}, m.placeHold, "Place a legal hold on a manager account (admin-service only): erasure and closure are blocked while it is active."),
 		in("/legal-holds/{hold_id}/release", 200, releaseInput{}, m.releaseHold, "Release a legal hold (admin-service only)."),
 		in("/admin/privacy-requests/{request_id}/decision", 200, privacyDecisionInput{}, m.decidePrivacy, "Apply Admin's decision on a reviewed privacy request (admin-service only): restriction withdraws the public profile; erasure anonymises the account and profile, ends sessions and closes the account unless a legal hold or open obligation blocks it."),

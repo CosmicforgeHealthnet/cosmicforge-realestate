@@ -3,6 +3,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+let prefs = {
+  revision: 0,
+  days: 30,
+  density: "COMFORTABLE",
+  compare: false,
+  sections: [
+    "SCHEDULE",
+    "MANDATES",
+    "TASKS",
+    "WORKLOAD",
+    "PERFORMANCE",
+    "EARNINGS",
+  ],
+};
 let volume = 0;
 let server: Server;
 const user = randomUUID(),
@@ -733,6 +747,11 @@ test.beforeAll(async () => {
         total: all.length,
       });
     }
+    if (path === "dashboard-preferences") {
+      if (req.method === "PUT")
+        prefs = { ...JSON.parse(body), revision: prefs.revision + 1 };
+      return send(prefs);
+    }
     const replies = {
       me: account,
       "me/ownesto-id": {
@@ -1264,6 +1283,23 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     expected_payout_account_id: destination,
   });
   await shot("finance");
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByText("Customise dashboard", { exact: true }).click();
+  await page.getByLabel("Move Mandate health up").click();
+  await page.getByLabel("Display density").selectOption("COMPACT");
+  await page.getByLabel("Open work by assignee", { exact: true }).uncheck();
+  await page.getByText("Save dashboard", { exact: true }).click();
+  await expect(
+    page.getByText("Dashboard saved for this workspace."),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".grid.dense section h2").first()).toHaveText(
+    "Mandate health",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Open work by assignee" }),
+  ).toHaveCount(0);
+  await shot("custom-dashboard");
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);

@@ -2266,6 +2266,24 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": []
+  },
+  "P288": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/dashboard-preferences",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "firm_id"
+    ]
+  },
+  "P289": {
+    "method": "PUT",
+    "path": "/api/v1/property-manager/dashboard-preferences",
+    "auth": true,
+    "keyed": true,
+    "query": [
+      "firm_id"
+    ]
   }
 };
 class P001Body {
@@ -16134,6 +16152,43 @@ class P287Result {
   bool? get verified_firm => data['verified_firm'] == null ? null : data['verified_firm'] as bool;
   String? get workspace_id => data['workspace_id'] == null ? null : data['workspace_id'] as String;
 }
+class P288Query {
+  final Json data;
+  const P288Query(this.data);
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+}
+class P288Result {
+  final Json data;
+  const P288Result(this.data);
+  bool get compare => data['compare'] as bool;
+  int get days => data['days'] as int;
+  String get density => data['density'] as String;
+  int get revision => data['revision'] as int;
+  List<String>? get sections => data['sections'] == null ? null : (data['sections'] as List).map<String>((item) => item as String).toList();
+}
+class P289Query {
+  final Json data;
+  const P289Query(this.data);
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+}
+class P289Body {
+  final Json data;
+  const P289Body(this.data);
+  bool? get compare => data['compare'] == null ? null : data['compare'] as bool;
+  int get days => data['days'] as int;
+  String get density => data['density'] as String;
+  int get revision => data['revision'] as int;
+  List<String> get sections => (data['sections'] as List).map<String>((item) => item as String).toList();
+}
+class P289Result {
+  final Json data;
+  const P289Result(this.data);
+  bool get compare => data['compare'] as bool;
+  int get days => data['days'] as int;
+  String get density => data['density'] as String;
+  int get revision => data['revision'] as int;
+  List<String>? get sections => data['sections'] == null ? null : (data['sections'] as List).map<String>((item) => item as String).toList();
+}
 class ManagerClient {
   final Send send;
   const ManagerClient(this.send);
@@ -16424,4 +16479,6 @@ class ManagerClient {
   Future<P285Result> p285() async => P285Result(await send('P285'));
   Future<P286Result> p286({P286Path? path, P286Query? query}) async => P286Result(await send('P286', path: path?.data, query: query?.data));
   Future<P287Result> p287({P287Path? path}) async => P287Result(await send('P287', path: path?.data));
+  Future<P288Result> p288({P288Query? query}) async => P288Result(await send('P288', query: query?.data));
+  Future<P289Result> p289({P289Query? query, P289Body? body, required String key}) async => P289Result(await send('P289', query: query?.data, body: body?.data, key: key));
 }
