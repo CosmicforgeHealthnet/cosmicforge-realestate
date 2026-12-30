@@ -104,3 +104,5 @@ INTERNAL_BLOCKER_REMAINS · After reconciliation with 78843191 the register cont
 ### Security method reconciliation
 
 4,960 classified, 1,949 required including background. Web maps 424, Flutter maps 425, 1,524 have neither mapping and 299 rows carry some gateway evidence. These counts do not measure complete journeys. INTERNAL_BLOCKER_REMAINS.
+
+Property passports and professional report consent add 26 web and Flutter mappings. Of 4,960 classified operations, 1,949 require integration. 450 have web mappings, 451 have Flutter mappings, 308 have some gateway evidence and 1,498 have neither client mapped. See 19 for exact signed coverage. INTERNAL_BLOCKER_REMAINS.

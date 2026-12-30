@@ -119,3 +119,5 @@ J20/J21 · My authority → Staff handovers. Filter employees by state, inspect 
 Settings → Account verification history → Review check. Settings → Account security → Active sessions, Sign-in devices, Security activity or Sign-in methods. Notification preferences → Manage push devices on web, or Settings → Push devices on mobile. Separate confirmation is required for each access change.
 
 Customer inbox in web and Flutter contains a paged property selector, conversation register, thread with older messages, attachments, contact exchange and call requests, customer reviews and a workspace-wide tenant works register. Review and permission decisions require explicit confirmation. The service caps each register at 200. Neither client derives portfolio totals from these pages.
+
+Property passports on web and Flutter offers a scoped property list, records, report offers and signed content, timed access and revocation, legal review with scanned evidence, and risk cases with responses and appeals. Professionals → Report consent covers the commissioning party’s separate decisions and withdrawal.

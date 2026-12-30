@@ -72,6 +72,12 @@ enum WorkspaceTool {
     "occupancy summary downloads",
     "personal",
   ),
+  passports(
+    "Property passports",
+    "Records, access and legal review",
+    "property title passport ownership grants share professional report risk cases appeals",
+    "workspace",
+  ),
   inbox(
     "Customer inbox",
     "Property conversations and reviews",

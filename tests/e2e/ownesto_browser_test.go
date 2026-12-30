@@ -284,7 +284,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	browser := exec.CommandContext(ctx, "node", filepath.Join("e2e", "signed-gateway-registration.mjs"))
 	browser.Dir = web
-	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email))
+	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email), "OWNESTO_TEST_VISITOR="+visitor.ActorID.String())
 	type outcome struct {
 		output []byte
 		err    error

@@ -19,7 +19,7 @@ export function checked<T>(schema: z.ZodType<T>, value: unknown): T {
 
 export async function gateway(
   path: string, method: string, body?: unknown, bearer?: string,
-  options: { idempotencyKey?: string; paginated?: boolean; version?: number } = {},
+  options: { canonicalProperty?: string; idempotencyKey?: string; paginated?: boolean; version?: number } = {},
 ): Promise<unknown> {
   const configuration = process.env.PO_GATEWAY_URL;
   let url: URL;
@@ -64,6 +64,9 @@ export async function gateway(
       typeof requestId === "string" && /^[A-Za-z0-9:_-]{1,100}$/.test(requestId) ? requestId : undefined,
       retryAfter && /^\d{1,8}$/.test(retryAfter) ? retryAfter : undefined,
     );
+  }
+  if (options.canonicalProperty && response.headers.get("x-canonical-property-id") !== options.canonicalProperty) {
+    throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
   }
   if (!envelope || !Object.hasOwn(envelope, "data")) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
   return options.paginated ? envelope : envelope.data;

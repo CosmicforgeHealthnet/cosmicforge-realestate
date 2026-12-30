@@ -249,6 +249,56 @@ export const fixture=createServer(async (req, res) => {
         conditions:input.conditions,until:input.until?input.until+"T00:00:00Z":entry.until,answered_at:"2026-03-06T13:30:00Z"};
       return output(200,chatState.works);
     }
+    const pass=root+"/personal/properties/"+uuid(813)+"/passport";
+    if(path===root+"/personal/properties/"+uuid(814)+"/passport"){
+      res.setHeader("X-Canonical-Property-ID",uuid(813));
+      return output(200,{source:"individual-owner",property_id:uuid(812),audience:"OWNER",notice:"mismatched property",synced_at:null,
+        sections:{known:true,ownership_verified:true,completed_maintenance:1},components:[]});
+    }
+    if(path.startsWith(pass)){
+      assert.equal(auth,"Bearer scope-"+home);
+      res.setHeader("X-Canonical-Property-ID",uuid(813));
+      const stamp="2026-03-05T13:30:00Z";
+      const mapped={source:"individual-owner",property_id:uuid(811)};
+      const offer={id:uuid(851),version:1,source:mapped.source,property_ref:mapped.property_id,report_id:uuid(852),revision:1,visibility:"BUYER",
+        manifest_digest:"a".repeat(64),standing:"CURRENT",kind:"TITLE_REPORT",title:"Title search",public_summary:"Lagos registry search",
+        issuer:"Ikeja Survey",state:"PROPOSED",verified:false,consented:true,valid_until:null,signed_at:stamp};
+      const risk={id:uuid(853),category:"DOCUMENT",version:1,held:true,state:"HELD",notice:"Explain the name on the deed.",answer:"",can_answer:true,can_appeal:false,updated_at:stamp};
+      if(req.method==="GET"){
+        if(path===pass)return output(200,{...mapped,audience:"OWNER",synced_at:stamp,notice:"Verification is limited to the evidence reviewed.",
+          sections:{known:true,ownership_verified:true,completed_maintenance:2,ownership:[{id:uuid(854),status:"VERIFIED",verified_at:stamp}]},
+          components:chatState.accepted?[chatState.accepted]:[]});
+        if(path===pass+"/cases")return output(200,{items:[chatState.risk||risk]});
+        if(path===pass+"/offers")return output(200,{items:chatState.accepted?[]:[offer]});
+        if(path===pass+"/grants")return output(200,{items:chatState.share?[chatState.share]:[]});
+        if(path===pass+"/legal-reviews")return output(200,{items:chatState.review?[chatState.review]:[]});
+      }
+      assert.equal(req.method,"POST");
+      assert.ok(req.headers["idempotency-key"]);
+      if(path===pass+"/components/"+offer.id+"/decide"){
+        assert.equal(input.action,"ACCEPT");assert.equal(input.visibility,"OWNER");assert.equal(input.version,1);
+        chatState.accepted={...offer,visibility:input.visibility,state:"ACCEPTED",version:2};
+        return output(200,chatState.accepted);
+      }
+      if(path===pass+"/cases/"+risk.id+"/answer"){
+        assert.equal(input.version,1);
+        chatState.risk={...risk,answer:input.answer,version:2,can_answer:false,state:"ANSWERED"};
+        return output(200,chatState.risk);
+      }
+      if(path===pass+"/grants"){
+        chatState.share={...mapped,...input,id:uuid(855),created_at:stamp,end_reason:"",ended_at:null};
+        return output(201,chatState.share);
+      }
+      if(path===pass+"/grants/"+uuid(855)+"/revoke"){
+        chatState.share={...chatState.share,ended_at:stamp,end_reason:"REVOKED"};
+        return output(200,chatState.share);
+      }
+      if(path===pass+"/legal-reviews"){
+        chatState.review={...input,source_domain:mapped.source,property_id:mapped.property_id,id:uuid(856),state:"REQUESTED",created_at:stamp,limitations:"",reason:""};
+        return output(201,chatState.review);
+      }
+      return output(404,"UNKNOWN_PASSPORT_REQUEST");
+    }
     if(path===mailbox+"/properties/origins"){
       assert.equal(auth,"Bearer scope-"+home);
       const older=url.searchParams.get("after");
@@ -332,7 +382,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["professional:read","approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
@@ -587,6 +637,24 @@ export const fixture=createServer(async (req, res) => {
     const companyCharge=path.startsWith(root+"/business/");
     const holder=companyCharge?companyA:home;
     const professional=root+(companyCharge?"/business":"/personal")+"/professional-services";
+    if(path.startsWith(professional+"/passport-consents")){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const item=(n,state)=>({id:uuid(companyCharge?n+500:n),version:1,state,source:companyCharge?"business-operations":"individual-owner",property_ref:uuid(811),mandate_id:uuid(235),
+        report_id:uuid(868),visibility:"OWNER",kind:"TITLE_REPORT",title:(companyCharge?"Company file ":"Report ")+n,public_summary:"Private title check",standing:"CURRENT",
+        manifest_digest:"a".repeat(64),consented_at:null,end_reason:""});
+      const proposals=chatState["proposals-"+holder]??=[item(865,"PROPOSED"),item(866,"ACCEPTED"),item(867,"PROPOSED")];
+      if(req.method==="GET"){
+        assert.equal(url.searchParams.get("limit"),"20");
+        return output(200,{items:proposals,next_cursor:null});
+      }
+      assert.ok(req.headers["idempotency-key"]);
+      const proposal=proposals.find(r=>path.endsWith("/"+r.id));
+      assert.equal(input.version,proposal.version);
+      if(input.allow)proposal.consented_at="2026-03-05T13:30:00Z";
+      else proposal.state=proposal.state==="ACCEPTED"?"WITHDRAWN":"REJECTED";
+      proposal.version++;
+      return output(200,proposal);
+    }
     const grantRoot=root+"/business/approvals";
     const proposal={professional_charge_id:uuid(341),decision:"APPROVE_PROFESSIONAL_CHARGE",digest:"c".repeat(64)};
     const action="COMMERCIAL_EXPENSE_APPROVAL";

@@ -28,7 +28,7 @@ export function RoomDocuments({workspace,mandate,back}:{workspace:Workspace;mand
     {query.data.items.map(v=><div key={v.id} className="split">
      <div><strong>{v.label}</strong><p>{words(v.category)} · {words(v.state)} {v.required&&"· Required"}</p>
      {v.due_on&&<p>Due {v.due_on.slice(0,10)}</p>}</div>
-     <Button variant="secondary" aria-label={"Review document "+v.label} onClick={()=>open(v)}>Review document</Button>
+     <Button variant="secondary" disabled={query.isFetching} aria-label={"Review document "+v.label} onClick={()=>open(v)}>Review document</Button>
     </div>)}
    </>}
  </section>;

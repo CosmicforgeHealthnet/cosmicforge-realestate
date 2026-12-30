@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileSignature, FileUser, CalendarCheck, MessageSquareText, Building2, ClipboardList, CalendarDays, FileChartColumn, KeyRound, BriefcaseBusiness,
+import { BookOpenCheck, FileSignature, FileUser, CalendarCheck, MessageSquareText, Building2, ClipboardList, CalendarDays, FileChartColumn, KeyRound, BriefcaseBusiness,
   Wrench, Settings, Users, CircleHelp, LayoutGrid, Pin, X } from "lucide-react";
 import { tools, type ToolKey } from "@/lib/tools";
 import { Button } from "./ui";
 
 const icons = { claims:FileUser, agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
   maintenance: Wrench, reports: FileChartColumn, professionals: BriefcaseBusiness, settings: Settings,
-  inbox: MessageSquareText, authority: FileSignature, team: Users, help: CircleHelp };
+  passports:BookOpenCheck, inbox: MessageSquareText, authority: FileSignature, team: Users, help: CircleHelp };
 const key = (scope: string, field: string) => "ownesto:tools:v1:" + scope + ":" + field;
 function read(scope: string, field: string): string[] {
   try {

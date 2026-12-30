@@ -40,22 +40,17 @@ export async function deliveredData(action:string,value:unknown,path:string,bear
  }
  const input=read.strip().parse(value);
  const route=root+"/"+input.reportId;
- const {content,manifest:raw,...r}=checked(record,await gateway(route,"GET",undefined,bearer));
- if(r.id!==input.reportId||r.mandate_id!==input.mandateId||r.manifest_digest!==input.digest)throw new GatewayError(409,"REPORT_CHANGED");
- const data=checked(signed,JSON.parse(content)),m=checked(manifest,JSON.parse(raw));
- if(m.report_id!==r.id||m.mandate_id!==r.mandate_id||data.mandate.id!==r.mandate_id||m.revision!==r.revision||
-    r.reviews?.some(v=>v.report_id!==r.id)||r.signatures?.some(v=>v.report_id!==r.id))throw new GatewayError(502,"INVALID_GATEWAY_RESPONSE");
- const intact=!!(r.integrity?.content_intact&&r.integrity.manifest_intact&&r.integrity.signatures_valid&&
-   hash(raw)===r.manifest_digest&&hash(content)===m.content_sha256&&r.signatures?.length&&r.signatures.every(s=>s.manifest_digest===r.manifest_digest));
+ const report=readSignedReport(await gateway(route,"GET",undefined,bearer),input);
+ const {intact,...r}=report;
  if(action==="delivered-report"){
   read.parse(value);
-  return {...r,content:data,files:m.attachments??[],intact} satisfies Delivered;
+  return report;
  }
  const current=intact&&r.integrity?.current&&r.state==="SIGNED";
  if(action!=="report-question"&&!current)throw new GatewayError(409,"REPORT_CHANGED");
  if(action==="report-attachment"){
   const {fileId,purpose,intent}=command.extend({fileId:id,purpose:z.string().trim().min(3).max(100)}).parse(value);
-  const file=m.attachments?.find(f=>f.evidence_id===fileId);
+  const file=r.files.find(f=>f.evidence_id===fileId);
   if(!file)throw new GatewayError(403,"PERMISSION_DENIED");
   const result=checked(link,await gateway(route+"/files/"+fileId+"/download","POST",{purpose},bearer,{idempotencyKey:intent}));
   const url=new URL(result.url);
@@ -69,4 +64,15 @@ export async function deliveredData(action:string,value:unknown,path:string,bear
  if(!query&&r.acknowledged_at)throw new GatewayError(409,"REPORT_CHANGED");
  return checked(ref.refine(x=>x.id===r.id),await gateway(route+(query?"/query":"/acknowledge"),"POST",
    "notes" in cmd?{notes:cmd.notes}:{manifest_digest:r.manifest_digest},bearer,{idempotencyKey:cmd.intent}));
+}
+
+export function readSignedReport(response:unknown,input:{reportId:string;mandateId?:string;digest:string}):Delivered{
+ const {content,manifest:raw,...r}=checked(record,response);
+ if(r.id!==input.reportId||(input.mandateId!==undefined&&r.mandate_id!==input.mandateId)||r.manifest_digest!==input.digest)throw new GatewayError(409,"REPORT_CHANGED");
+ const data=checked(signed,JSON.parse(content)),m=checked(manifest,JSON.parse(raw));
+ if(m.report_id!==r.id||m.mandate_id!==r.mandate_id||data.mandate.id!==r.mandate_id||m.revision!==r.revision||
+    r.reviews?.some(v=>v.report_id!==r.id)||r.signatures?.some(v=>v.report_id!==r.id))throw new GatewayError(502,"INVALID_GATEWAY_RESPONSE");
+ const intact=!!(r.integrity?.content_intact&&r.integrity.manifest_intact&&r.integrity.signatures_valid&&
+   hash(raw)===r.manifest_digest&&hash(content)===m.content_sha256&&r.signatures?.length&&r.signatures.every(s=>s.manifest_digest===r.manifest_digest));
+ return {...r,content:data,files:m.attachments??[],intact};
 }

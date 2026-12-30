@@ -61,3 +61,5 @@ My authority → Staff handovers is visible with current staff read grants. The 
 Account settings use the personal account even when the last workspace was a business. Security activity and verification history page through 20 results. Sessions and sign-in devices use the service cap of 100. Push delivery registration is distinct from sign-in device trust.
 
 Home → Customer inbox → open a property by original reference for Conversations or Customer reviews. Home → Customer inbox → Tenant works requests is independent of property import. The shared tool directory also matches messages, contacts, calls and reviews.
+
+Property passports is a workspace tool on Home and in All tools. Professionals → Report consent has its own cursor and returns to Professionals.

@@ -85,6 +85,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "passports",
+    "title": "Property passports",
+    "detail": "Records, access and legal review",
+    "keywords": "property title passport ownership grants share professional report risk cases appeals",
+    "scope": "workspace"
+  },
+  {
     "key": "inbox",
     "title": "Customer inbox",
     "detail": "Property conversations and reviews",

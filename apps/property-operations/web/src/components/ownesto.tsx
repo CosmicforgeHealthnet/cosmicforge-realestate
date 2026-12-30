@@ -6,7 +6,7 @@ import { Enquiries } from "./enquiries";
 import { Viewings } from "./viewings";
 import { Applications } from "./rental-applications";
 import { Agreements } from "./agreements";
-import { FileSignature, FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
+import { BookOpenCheck, FileSignature, FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
 import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
 import type { Workspace } from "@/lib/contracts";
 import { AccountEntry } from "./account-entry";
@@ -20,6 +20,7 @@ import { Professionals } from "./professionals";
 import { PropertyClaims } from "./property-claims";
 import { Tenancies } from "./tenancies";
 import { ToolDirectory, recordTool } from "./tool-directory";
+import { Passports } from "./passports";
 import { CustomerInbox } from "./customer-inbox";
 import { MyAuthority } from "./my-authority";
 import { Team } from "./team";
@@ -27,7 +28,7 @@ import {ProfessionalGuide} from "./professional-guide";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "passports" | "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -213,6 +214,7 @@ function Application() {
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
           {workspace.kind === "BUSINESS" && <Button aria-current={!settings && section === "authority" ? "page" : undefined} variant="ghost" onClick={()=>navigate("authority")}><FileSignature size={18} aria-hidden /> My authority</Button>}
+          <Button aria-current={!settings && section === "passports" ? "page" : undefined} variant="ghost" onClick={()=>navigate("passports")}><BookOpenCheck size={18} aria-hidden /> Property passports</Button>
           <Button aria-current={!settings && section === "inbox" ? "page" : undefined} variant="ghost" onClick={()=>navigate("inbox")}><MessageSquareText size={18} aria-hidden /> Customer inbox</Button>
           <Button aria-current={!settings && section === "professionals" ? "page" : undefined} variant="ghost" onClick={() => navigate("professionals")}><BriefcaseBusiness size={18} aria-hidden /> Professionals</Button>
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "reports" ? "page" : undefined} variant="ghost" onClick={() => navigate("reports")}><FileChartColumn size={18} aria-hidden /> Reports</Button>}
@@ -220,7 +222,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            passports:"Property passports",inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -233,6 +235,7 @@ function Application() {
             : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />
             : section === "portfolio" && workspace.kind === "BUSINESS" ?
               <Portfolio key={`${account.id}:${workspace.id}`} workspace={workspace} accountId={account.id} />
+            : section === "passports" ? <Passports key={workspace.id} workspace={workspace} />
             : section === "inbox" ? <CustomerInbox key={workspace.id} workspace={workspace} />
             : section === "authority" ? workspace.kind==="BUSINESS" && <MyAuthority key={workspace.id} workspace={workspace} />
             : section === "team" ? workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE" &&

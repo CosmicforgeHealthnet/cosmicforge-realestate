@@ -37,7 +37,7 @@ const change=z.discriminatedUnion("step",[
  z.strictObject({step:z.literal("calls"),mode,topic:text(3,300),starts_at:time}),
  z.strictObject({step:z.literal("answer"),call_id:id,version:rev,decision:z.enum(["AGREE","DECLINE","CANCEL"])}),
 ]);
-function permits(me:Authority|null,code:string,place?:string){
+export function permits(me:Authority|null,code:string,place?:string){
  if(!me)return true;
  const allowed=me.grants.filter(g=>g.capability===code&&(!place||g.scope_kind==="PROPERTY"&&g.scope_id===place||
   g.scope_kind==="COMPANY"&&g.scope_id===me.org&&g.inherit));

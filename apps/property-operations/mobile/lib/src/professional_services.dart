@@ -14,6 +14,7 @@ part 'mandate_register.dart';
 part 'professional_invoices.dart';
 part 'company_charge.dart';
 part 'delivered_reports.dart';
+part 'report_consents.dart';
 part 'room_documents.dart';
 part 'file_handover.dart';
 part 'service_feedback.dart';
@@ -52,7 +53,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
   bool? showTimeline;
-  bool cases = false, reports = false, mandates = false;
+  bool consents = false, cases = false, reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
@@ -267,6 +268,10 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       child: const Text('My complaints'),
     ),
     OutlinedButton(
+      onPressed: () => setState(() => consents = true),
+      child: const Text('Report consent'),
+    ),
+    OutlinedButton(
       onPressed: () => setState(() => reports = true),
       child: const Text('Delivered reports'),
     ),
@@ -454,6 +459,11 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       ? _ServiceFeedback(
           area: widget,
           back: () => setState(() => cases = false),
+        )
+      : consents
+      ? _ReportConsents(
+          area: widget,
+          back: () => setState(() => consents = false),
         )
       : reports
       ? _DeliveredReports(

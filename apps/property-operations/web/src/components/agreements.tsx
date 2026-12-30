@@ -95,8 +95,9 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation}:{conversation?:{propertyId:string;threadId:string};kind?:"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
- const group=conversation?"customer":kind==="PROPERTY_CLAIM"?"claim":"agreement";
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation,passport}:{passport?:{propertyId:string;sourceId:string};conversation?:{propertyId:string;threadId:string};kind?:"PASSPORT_EVIDENCE"|"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
+ const group=passport?"passport":conversation?"customer":kind==="PROPERTY_CLAIM"?"claim":"agreement";
+ const scope=passport??conversation;
  const active=useRef<AbortController|null>(null);
  const [file,setFile]=useState<EvidenceFile>();
  const [progress,setProgress]=useState("");
@@ -118,17 +119,17 @@ export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",convers
     const {bytes,...meta}=await inspectEvidence(f);
     const key=meta.filename+meta.checksum_sha256;
     if(intent.current.key!==key)intent.current={key,id:crypto.randomUUID()};
-    const result=await call<{media:EvidenceFile;upload:unknown}>(group+"-upload",{workspaceId,...conversation,...meta,evidence_type:kind,intent:intent.current.id},signal);
+    const result=await call<{media:EvidenceFile;upload:unknown}>(group+"-upload",{workspaceId,...scope,...meta,evidence_type:kind,intent:intent.current.id},signal);
     setProgress("Uploading document…");
     await sendEvidence(signedUpload.parse(result.upload),bytes,signal);
     pending={mediaId:result.media.media_id,intent:crypto.randomUUID()};setReceipt(pending);
    }
    setProgress("Checking document…");
    const id=pending?.mediaId??file?.media_id;
-   const result=pending?await call<EvidenceFile>(group+"-upload-complete",{workspaceId,...conversation,...pending},signal)
-     :await call<EvidenceFile>(group+"-file",{workspaceId,...conversation,mediaId:id},signal);
+   const result=pending?await call<EvidenceFile>(group+"-upload-complete",{workspaceId,...scope,...pending},signal)
+     :await call<EvidenceFile>(group+"-file",{workspaceId,...scope,mediaId:id},signal);
    if(result.media_id!==id)throw Error();
-   setReceipt(null);setFile(result);onFile(result.status==="READY"?result.media_id:undefined);
+   setReceipt(null);setFile(result);onFile(result.status==="READY"&&(!passport||result.scan_status==="CLEAN")?result.media_id:undefined);
   }catch(e){if(!signal.aborted)setError(e);}
   finally{setProgress("");active.current=null;}
  }

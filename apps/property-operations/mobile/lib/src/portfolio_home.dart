@@ -81,6 +81,7 @@ class PortfolioHome extends StatefulWidget {
     this.claims,
     this.reports,
     this.authority,
+    this.passports,
     this.inbox,
     this.professionals,
   });
@@ -89,7 +90,12 @@ class PortfolioHome extends StatefulWidget {
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
   final VoidCallback settings, team;
-  final VoidCallback? reports, professionals, claims, authority, inbox;
+  final VoidCallback? reports,
+      professionals,
+      claims,
+      authority,
+      inbox,
+      passports;
   final void Function(OwnerTool, String?)? operations;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
@@ -183,6 +189,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.claims: widget.claims!,
     if (personal && widget.reports != null)
       WorkspaceTool.reports: widget.reports!,
+    if (widget.passports != null) WorkspaceTool.passports: widget.passports!,
     if (widget.inbox != null) WorkspaceTool.inbox: widget.inbox!,
     if (!personal && widget.authority != null)
       WorkspaceTool.authority: widget.authority!,
@@ -728,6 +735,16 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               api: widget.api,
               session: widget.session,
               workspace: w,
+            ),
+          if (widget.passports != null)
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Property passports'),
+              subtitle: const Text('Records, access and legal review'),
+              onTap: () {
+                recent(WorkspaceTool.passports);
+                widget.passports!();
+              },
             ),
           if (widget.inbox != null)
             ListTile(

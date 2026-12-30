@@ -341,10 +341,12 @@ try {
   await throughGateway("Property history", "property-history");
   await button("Ownership evidence").click();
   await wait(heading("Ownership evidence"));
+  const certificateUpload=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/ownership-upload");
   await page.getByLabel("Certificate of occupancy").setInputFiles({
     name: "test-authority.pdf", mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.7\n" + "Synthetic authority evidence ".repeat(120)),
   });
+  const certificateReference=(await (await certificateUpload).json()).data.media.media_id;
   const attach = button("Attach ownership documents");
   await wait(checkFile);
   for (let attempt = 0; attempt < 20 && await attach.isDisabled(); attempt++) {
@@ -363,6 +365,72 @@ try {
   await page.getByText("Use this property for professional services", { exact: true }).click();
   await throughGateway("Register verified property", "property-register");
   await wait(page.getByText(/Workspace reference/));
+  {
+    const places=(await throughGateway("Property passports","passport-places")).data.items;
+    const source=places.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(source.property_id&&source.property&&source.content);
+    const passport=(await throughGateway("Passport for Ownesto Browser Test Apartment","passport-read")).data.view;
+    assert.equal(passport.property_id,source.source_property_id);
+    assert.equal(passport.audience,"OWNER");
+    assert.equal(passport.sections.ownership_verified,true);
+    for(const tab of ["Report offers","Shared access","Risk cases","Legal reviews"]){
+      assert.deepEqual((await throughGateway(tab,"passport-read")).data.items,[]);
+    }
+    await button("Request or update review").click();
+    await page.getByLabel("Note for reviewer").fill("Review the certificate for this rental.");
+    await button("Attach document").click();
+    const extraUpload=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/passport-upload");
+    await page.getByLabel("Passport document").setInputFiles({
+      name:"additional-review.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Synthetic extra evidence ".repeat(120))
+    });
+    const extraReference=(await (await extraUpload).json()).data.media.media_id;
+    const ready=button("Remove document 1");
+    for(let i=0;i<30&&!await ready.isVisible();i++){
+      const scan=button("Check document status");
+      if(await scan.isVisible())await scan.click();
+      await delay(500);
+    }
+    await wait(ready);
+    await page.getByLabel(/Evidence references/).fill(certificateReference);
+    await page.getByLabel(/I have checked the property/).check();
+    const review=(await throughGateway("Confirm request legal review","passport-review")).data;
+    assert.equal(review.property_id,source.source_property_id);
+    assert.equal(review.state,"REQUESTED");
+    assert.ok(review.evidence.includes(certificateReference)&&review.evidence.includes(extraReference));
+    await wait(page.getByText("Review the certificate for this rental.",{exact:true}));
+    await throughGateway("Shared access","passport-read");
+    await button("Share passport").click();
+    const grantee=process.env.OWNESTO_TEST_VISITOR;
+    assert.ok(grantee);
+    await page.getByLabel("Recipient account reference").fill(grantee);
+    await page.getByLabel("Purpose of access").fill("Test buyer review");
+    await page.getByLabel(/Access ends/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    await page.getByLabel(/I have checked the property/).check();
+    const requested=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/passport-share");
+    await button("Confirm share passport").click();
+    const initial=await requested;
+    let shared;
+    if(initial.status()===403){
+      assert.equal((await initial.json()).error.code,"STEP_UP_REQUIRED");
+      if(Math.floor(Date.now()/30000)===enrollmentWindow)await delay(30500-Date.now()%30000);
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      shared=(await throughGateway("Confirm share passport","passport-share")).data;
+    }else{
+      assert.equal(initial.status(),200);
+      shared=(await initial.json()).data;
+    }
+    assert.equal(shared.grantee_id,grantee);
+    assert.equal(shared.property_id,source.source_property_id);
+    await button("End access").click();
+    await page.getByLabel(/I have checked the property/).check();
+    const ended=(await throughGateway("Confirm end access","passport-end")).data;
+    assert.equal(ended.id,shared.id);
+    assert.equal(ended.end_reason,"REVOKED");
+    await wait(page.getByText(/Revoked · /i));
+  }
   const places=(await throughGateway("Customer inbox","customer-properties")).data;
   assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
   const conversations=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
@@ -1138,6 +1206,10 @@ try {
   assert.equal((await throughGateway("Confirm termination","mandate-end")).data.state,"TERMINATED");
   await wait(page.getByText("Mandate terminated."));
   await button("All mandates").click();
+  await button("Back to professionals").click();
+  const consentPage=(await throughGateway("Report consent","report-consents")).data;
+  assert.equal(consentPage.write,true);
+  assert.deepEqual(consentPage.items,[]);
   await button("Back to professionals").click();
   const delivered=(await throughGateway("Delivered reports","delivered-reports")).data.items;
   assert.equal(delivered.length,1);
