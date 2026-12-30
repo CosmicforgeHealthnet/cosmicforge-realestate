@@ -173,6 +173,9 @@ class _PropertyWorkState extends State<PropertyWork> {
       'Deposits' => (await sdk.p061(query: P061Query(q))).data,
       'Rent' => (await sdk.p237(query: P237Query(q))).data,
       'Repairs' => (await sdk.p127(query: P127Query(q))).data,
+      'Work orders' => (await sdk.p127(
+        query: P127Query({...q, 'record_kind': 'WORK_ORDER'}),
+      )).data,
       'Land' => (await sdk.p125(query: P125Query(q))).data,
       'Commercial' => (await sdk.p045(query: P045Query(q))).data,
       'Sales' => (await sdk.p247(query: P247Query(q))).data,
@@ -237,6 +240,7 @@ class _PropertyWorkState extends State<PropertyWork> {
             'Rent': 'TENANCY',
             'Deposits': 'TENANCY',
             'Repairs': 'MAINTENANCE',
+            if (!owner) 'Work orders': 'MAINTENANCE',
             'Land': 'LAND',
             'Commercial': 'COMMERCIAL',
             'Sales': 'SALE',
@@ -437,12 +441,18 @@ class _PropertyWorkState extends State<PropertyWork> {
                           key: ValueKey(code),
                         ),
                   ],
-                  if (section == 'Repairs') ...[
+                  if (section == 'Repairs' && !owner)
+                    const Text(
+                      'Open Work orders to compare and recommend vendor quotes.',
+                    ),
+                  if ((section == 'Repairs' && owner) ||
+                      section == 'Work orders') ...[
                     _QuoteComparison(sdk, log.scope, id, (q) {
                       final terms = repairTerms(q, owner: owner, status: state);
                       return Column(
                         children: [
-                          if (!q.expired && (!owner || q.status == "SUBMITTED"))
+                          if (!q.expired &&
+                              q.status == (owner ? "SUBMITTED" : "RECEIVED"))
                             action(
                               "MAINTENANCE_QUOTE_RECOMMEND",
                               "Recommend quote",
@@ -476,18 +486,50 @@ class _PropertyWorkState extends State<PropertyWork> {
                         ],
                       );
                     }),
-                    action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
-                      'request_id': id,
-                    }),
-                    action(
-                      'MAINTENANCE_REWORK',
-                      'Request rework',
-                      {'request_id': id},
-                      fields: ['reason'],
-                    ),
-                    action('MAINTENANCE_COMPLETE', 'Confirm completed work', {
-                      'request_id': id,
-                    }),
+                    if (state == (owner ? 'TRIAGED' : 'DRAFT'))
+                      action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
+                        'request_id': id,
+                        if (owner) 'sourcing': 'PLATFORM',
+                      }),
+                    if (!owner && state == 'QUOTED')
+                      const Text(
+                        'Organisation staff must approve this work order before assignment.',
+                      ),
+                    if (owner &&
+                        ['ASSIGNED', 'IN_PROGRESS'].contains(state) &&
+                        r['currency'] is String)
+                      action(
+                        'MAINTENANCE_CHANGE_ORDER',
+                        "Propose additional cost · ${r['currency']}",
+                        {'request_id': id, 'currency': r['currency']},
+                        fields: ['amount', 'reason'],
+                        encode: (v) => {
+                          'amount_minor': inputMinor(
+                            v['amount'],
+                            r['currency'],
+                          ),
+                          'reason': v['reason'],
+                        },
+                      ),
+                    if (owner && state == "COMPLETION_REVIEW") ...[
+                      action(
+                        'MAINTENANCE_REWORK',
+                        'Request rework',
+                        {'request_id': id},
+                        fields: ['reason'],
+                      ),
+                      action(
+                        'MAINTENANCE_COMPLETE',
+                        'Accept work and request payment',
+                        {'request_id': id, 'decision': 'ACCEPT'},
+                      ),
+                      action(
+                        'MAINTENANCE_COMPLETE',
+                        'Dispute completion',
+                        {'request_id': id, 'decision': 'DISPUTE'},
+                        fields: ['note'],
+                      ),
+                    ],
                   ],
                   if (section == 'Listings') ...[
                     if (state == 'PUBLISHED' || !owner)

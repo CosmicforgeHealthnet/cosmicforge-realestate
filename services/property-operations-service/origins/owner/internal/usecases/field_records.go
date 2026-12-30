@@ -303,8 +303,8 @@ func (s *Service) RecommendQuote(ctx context.Context, subj authz.Subject, reques
 		if err != nil {
 			return err
 		}
-		if q.Status != "SUBMITTED" {
-			return conflict("QUOTE_NOT_AVAILABLE", "Only a submitted quote can be recommended.")
+		if q.Status != "SUBMITTED" || (q.ValidUntil != nil && !q.ValidUntil.After(s.now())) {
+			return conflict("QUOTE_NOT_AVAILABLE", "Only a current submitted quote can be recommended.")
 		}
 		out = map[string]any{"quote_id": quote, "amount_minor": q.AmountMinor, "currency": q.Currency, "note": strings.TrimSpace(note), "recommended_by": subj.ActorID, "recommended_at": s.now().UTC()}
 		raw, _ := json.Marshal(out)

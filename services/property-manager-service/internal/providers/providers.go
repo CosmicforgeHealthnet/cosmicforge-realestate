@@ -386,7 +386,9 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 		return nil, apperrors.Unavailable("The mandate has no source organisation.")
 	}
 	var out struct {
-		Items []struct {
+		PropertyID   ids.ID `json:"property_id"`
+		DelegationID ids.ID `json:"delegation_id"`
+		Items        []struct {
 			ID           string         `json:"id"`
 			ParentID     *string        `json:"parent_id"`
 			State        string         `json:"state"`
@@ -402,11 +404,14 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 	if err := m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
 		return nil, err
 	}
+	if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
+		return nil, apperrors.Unavailable("Business did not confirm the requested delegation and property.")
+	}
 	for _, q := range out.Items {
 		if q.ParentID == nil || *q.ParentID != request.String() {
 			continue
 		}
-		row := QuoteRow{ID: q.ID, Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
+		row := QuoteRow{ID: q.ID, Source: "BUSINESS", Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
 		if q.Currency != nil {
 			row.Currency = *q.Currency
 		}
@@ -426,7 +431,7 @@ func flagQuotes(rows []QuoteRow, now time.Time) {
 		rows[i].Breakdown = "NOT_PROVIDED_BY_SOURCE"
 		rows[i].Flags = []string{}
 		if rows[i].ValidUntil != nil {
-			if t, err := time.Parse(time.RFC3339, *rows[i].ValidUntil); err == nil && !now.Before(t) {
+			if t, err := time.Parse(time.RFC3339, *rows[i].ValidUntil); err != nil || !now.Before(t) {
 				rows[i].Expired = true
 			}
 		}
@@ -434,7 +439,7 @@ func flagQuotes(rows []QuoteRow, now time.Time) {
 	best := func(flag string, better func(a, b QuoteRow) bool, has func(QuoteRow) bool) {
 		winners := map[string]int{}
 		for i, q := range rows {
-			if q.Expired || q.AmountMinor == nil || !has(q) {
+			if (q.Status != "SUBMITTED" && q.Status != "RECEIVED") || q.Currency == "" || q.Expired || q.AmountMinor == nil || !has(q) {
 				continue
 			}
 			if j, ok := winners[q.Currency]; !ok || better(q, rows[j]) {

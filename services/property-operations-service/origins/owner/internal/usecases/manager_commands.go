@@ -212,7 +212,9 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		// Match the direct review lock order (request, then assignment).
 		// An actor with multiple mandates cannot move a quote between them.
 		approving := in.Action == "MAINTENANCE_APPROVE" || in.Action == "MAINTENANCE_ASSIGN"
-		if approving {
+		reviewing := in.Action == "MAINTENANCE_COMPLETE" || in.Action == "MAINTENANCE_REWORK"
+		boundRepair := approving || reviewing || in.Action == "MAINTENANCE_QUOTE_REQUEST" || in.Action == "MAINTENANCE_QUOTE_RECOMMEND" || in.Action == "MAINTENANCE_CHANGE_ORDER"
+		if boundRepair {
 			id, e := payloadID(in.Payload, "request_id")
 			if e != nil {
 				return e
@@ -227,7 +229,7 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 				return e
 			}
 		}
-		if approving || domainkit.ManagedAction(in.Action) {
+		if boundRepair || domainkit.ManagedAction(in.Action) {
 			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR NO KEY UPDATE", in.AssignmentID); err != nil {
 				return err
 			}
@@ -249,10 +251,16 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		if string(def.Capability) != in.Capability || !slices.Contains(perm.Capabilities, in.Capability) {
 			return apperrors.PermissionDenied("The assignment does not grant " + string(def.Capability) + ".")
 		}
+		if reviewing && !slices.Contains(perm.Capabilities, string(authz.CapMaintenanceApprove)) {
+			return apperrors.PermissionDenied("Completion review requires maintenance approval authority.")
+		}
 		if def.Approval {
 			if err = s.useApproval(ctx, in, a); err != nil {
 				return err
 			}
+		}
+		if err = checkCommandTarget(ctx, in, a.PropertyID); err != nil {
+			return err
 		}
 		result, err := s.dispatchCommand(ctx, subj, in, a)
 		if err != nil {
@@ -350,6 +358,70 @@ func payloadID(payload map[string]any, key string) (ids.ID, error) {
 		return ids.Nil, apperrors.InvalidRequest("payload." + key + " must be a canonical id.")
 	}
 	return id, nil
+}
+
+// Authorisation on the target alone is insufficient. A manager may represent
+// multiple owners or act on different terms for two properties of one owner.
+// Every table name below is a constant selected by the source, never client input.
+func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property ids.ID) error {
+	var table, field string
+	switch in.Action {
+	case "LISTING_EDIT", "LISTING_PUBLISH", "VIEWING_CREATE", "SHORTLET_RATE":
+		table, field = "listings", "listing_id"
+	case "VIEWING_CONFIRM", "VIEWING_RESCHEDULE", "VIEWING_CANCEL", "VIEWING_ATTEND", "VIEWING_COMPLETE":
+		table, field = "viewing_requests", "viewing_id"
+	case "APPLICATION_REVIEW", "APPLICATION_RECOMMEND", "APPLICATION_DECIDE":
+		table, field = "rental_applications", "application_id"
+	case "AGREEMENT_PREPARE":
+		if in.Payload["listing_id"] == nil {
+			return nil
+		}
+		table, field = "listings", "listing_id"
+	case "AGREEMENT_SIGN":
+		table, field = "agreements", "agreement_id"
+	case "TENANCY_MOVE_IN", "TENANCY_RENEW", "TENANCY_MOVE_OUT", "TENANCY_NOTICE", "COMMERCIAL_RENEWAL":
+		table, field = "tenancies", "tenancy_id"
+	case "COMMERCIAL_SERVICE_CHARGE":
+		table, field = "service_charge_budgets", "budget_id"
+	case "PROFESSIONAL_REQUEST":
+		if in.Payload["sale_id"] == nil {
+			return nil
+		}
+		table, field = "sale_transactions", "sale_id"
+	case "SALE_OFFER", "SALE_CONDITION", "SALE_HANDOVER":
+		if (in.Action == "SALE_CONDITION" && in.Payload["to"] == "COMPLETED") || (in.Action == "SALE_HANDOVER" && in.Payload["to"] != "COMPLETED") {
+			return apperrors.InvalidRequest("Only the approved handover command may complete the sale.")
+		}
+		table, field = "sale_transactions", "sale_id"
+	case "SHORTLET_BOOKING_CHANGE", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT", "SHORTLET_TURNOVER":
+		table, field = "shortlet_bookings", "booking_id"
+	case "INSURANCE_INCIDENT":
+		table, field = "insurance_policies", "policy_id"
+	case "ACCESS_ISSUE":
+		table, field = "access_devices", "device_id"
+	case "ACCESS_REVOKE":
+		table, field = "access_grants", "grant_id"
+	case "PROFESSIONAL_DATA_ROOM_GRANT", "PROFESSIONAL_DATA_ROOM_REVOKE":
+		table, field = "professional_appointments", "appointment_id"
+	default:
+		return nil
+	}
+	id, err := payloadID(in.Payload, field)
+	if err != nil {
+		return err
+	}
+	query := "SELECT EXISTS(SELECT 1 FROM " + table + " WHERE id=$1 AND property_id=$2)"
+	if table == "professional_appointments" {
+		query = "SELECT EXISTS(SELECT 1 FROM professional_appointments a LEFT JOIN sale_transactions s ON a.sale_id=s.id WHERE a.id=$1 AND COALESCE(a.property_id,s.property_id)=$2)"
+	}
+	var belongs bool
+	if err = mustTx(ctx).QueryRow(ctx, query, id, property).Scan(&belongs); err != nil {
+		return err
+	}
+	if !belongs {
+		return notFound("command_target")
+	}
+	return nil
 }
 
 // dispatchCommand runs the owner domain handler, which applies the owner's

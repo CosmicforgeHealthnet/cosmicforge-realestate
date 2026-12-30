@@ -736456,7 +736456,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/maintenance?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/maintenance?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&record_kind={{record_kind}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736480,8 +736480,8 @@
                       "value": "{{status}}"
                     },
                     {
-                      "key": "listing_id",
-                      "value": "{{listing_id}}"
+                      "key": "record_kind",
+                      "value": "{{record_kind}}"
                     }
                   ]
                 },

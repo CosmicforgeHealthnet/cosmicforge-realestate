@@ -38333,11 +38333,15 @@
             }
           },
           {
+            "description": "REQUEST by default. WORK_ORDER reads Business work orders for quotes and fulfilment.",
             "in": "query",
-            "name": "listing_id",
+            "name": "record_kind",
             "required": false,
             "schema": {
-              "format": "uuid",
+              "enum": [
+                "REQUEST",
+                "WORK_ORDER"
+              ],
               "type": "string"
             }
           }

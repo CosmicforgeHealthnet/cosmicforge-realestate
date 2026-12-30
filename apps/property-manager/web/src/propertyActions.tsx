@@ -442,6 +442,7 @@ export function recordTools(
     case "P127":
       return (
         owner &&
+        ["ASSIGNED", "IN_PROGRESS"].includes(str(r.status)) &&
         edit(
           "MAINTENANCE_CHANGE_ORDER",
           "Propose cost change",

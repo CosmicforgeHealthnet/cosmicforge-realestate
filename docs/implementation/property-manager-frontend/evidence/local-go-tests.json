@@ -13102,5 +13102,61 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 6.44
+  },
+  {
+    "run": "pm-workorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands",
+    "Test": "TestScopedDirectCommands",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-workorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.05
+  },
+  {
+    "run": "pm-workorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 2.04
+  },
+  {
+    "run": "pm-workorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestProviderDiscoveryMatchingAndQuoteComparison",
+    "Action": "pass",
+    "Elapsed": 1.9
+  },
+  {
+    "run": "pm-workorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
+    "Action": "pass",
+    "Elapsed": 2.57
+  },
+  {
+    "run": "pm-bizorders",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 63.53
+  },
+  {
+    "run": "pm-target",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestDelegatedCommandsReAuthorizedAtTheOwnerSource",
+    "Action": "pass",
+    "Elapsed": 4.25
+  },
+  {
+    "run": "pm-target",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
+    "Action": "pass",
+    "Elapsed": 2.6
   }
 ]

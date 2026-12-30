@@ -170,6 +170,14 @@ try {
   await expect(
     page.getByText("Kitchen leak", { exact: true }).first(),
   ).toBeVisible();
+  if (business) {
+    const read = page.waitForResponse((r) => r.url().endsWith("/session/P127"));
+    await click("Work orders");
+    expect((await read).status()).toBe(200);
+    await page
+      .getByRole("heading", { name: "Work orders", exact: true })
+      .waitFor();
+  }
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();
   console.log(JSON.stringify(seen));

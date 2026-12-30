@@ -8,7 +8,7 @@ func TestScopedDirectCommands(t *testing.T) {
 		owner, business bool
 	}{
 		{"TENANCY_MOVE_IN", true, false}, {"SHORTLET_CHECK_IN", true, false}, {"SHORTLET_CHECK_OUT", true, false}, {"SHORTLET_BOOKING_CHANGE", true, false},
-		{"MAINTENANCE_CHANGE_ORDER", true, false}, {"REPORT_SUBMIT", false, false}, {"INSURANCE_CLAIM_EVIDENCE", false, false},
+		{"MAINTENANCE_APPROVE", true, false}, {"MAINTENANCE_CHANGE_ORDER", true, false}, {"REPORT_SUBMIT", false, false}, {"INSURANCE_CLAIM_EVIDENCE", false, false},
 		{"MAINTENANCE_CREATE", true, true}, {"HOTEL_ROOM_STATUS", false, true}, {"PROFESSIONAL_REQUEST", true, false},
 	} {
 		a, ok := Lookup(tc.key)

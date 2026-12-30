@@ -180,7 +180,7 @@ func (a Action) DirectCommand(source string) bool {
 	switch a.Key {
 	case "REPORT_SUBMIT", "INSURANCE_CLAIM_EVIDENCE":
 		return false
-	case "TENANCY_MOVE_IN", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT", "SHORTLET_BOOKING_CHANGE", "MAINTENANCE_CHANGE_ORDER":
+	case "TENANCY_MOVE_IN", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT", "SHORTLET_BOOKING_CHANGE", "MAINTENANCE_APPROVE", "MAINTENANCE_CHANGE_ORDER":
 		return source == "OWNER"
 	}
 	return a.SourceCapability(source) != ""

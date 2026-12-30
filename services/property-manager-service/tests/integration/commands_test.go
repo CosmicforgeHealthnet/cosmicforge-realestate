@@ -354,6 +354,46 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	if last.Org != org || last.Path != domainkit.BusinessPrefix+"/delegated-commands" || last.Body["account_id"] != mgr.String() || last.Body["capability"] != "maintenance:write" {
 		t.Fatalf("business envelope %+v", last)
 	}
+	work := ids.New()
+	scope := "?mandate_source=BUSINESS&mandate_id=" + mandate
+	wrong := false
+	k.Business.Reply = func(c domaintest.Call) (int, any) {
+		if !strings.Contains(c.Path, "/manager-records/") {
+			return src.reply(c)
+		}
+		pid := property
+		if wrong {
+			pid = ids.New()
+		}
+		var rows []map[string]any
+		switch {
+		case strings.Contains(c.Query, "kind=work-orders"):
+			rows = []map[string]any{{"id": work, "state": "DRAFT"}}
+		case strings.Contains(c.Query, "kind=vendor-quotes"):
+			rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED"}, {"id": ids.New(), "parent_id": ids.New(), "state": "RECEIVED"}}
+		default:
+			t.Errorf("unexpected Business records query %s", c.Query)
+		}
+		return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": rows}
+	}
+	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER", "", nil); x.Status != 200 || len(x.Data()["items"].([]any)) != 1 {
+		t.Fatalf("work order read %d %s", x.Status, x.Raw)
+	}
+	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=other", "", nil); x.Status != 400 {
+		t.Fatalf("unknown kind %d", x.Status)
+	}
+	if x := k.Actor(mgr, "GET", "/maintenance"+strings.Replace(scope, "BUSINESS", "OWNER", 1)+"&record_kind=WORK_ORDER", "", nil); x.Status != 400 {
+		t.Fatalf("wrong source %d", x.Status)
+	}
+	quotePath := "/maintenance-quotes" + scope + "&request_id=" + work.String()
+	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 200 || len(x.Data()["quotes"].([]any)) != 1 {
+		t.Fatalf("quote comparison %d %s", x.Status, x.Raw)
+	}
+	wrong = true
+	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 503 {
+		t.Fatalf("wrong property %d", x.Status)
+	}
+	k.Business.Reply = src.reply
 	// High-risk actions need a recent step-up before anything is sent.
 	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE mandates SET capabilities=array_append(capabilities,'residential:write'),version=version+1 WHERE id=$1`, mandate); err != nil {
 		t.Fatal(err)

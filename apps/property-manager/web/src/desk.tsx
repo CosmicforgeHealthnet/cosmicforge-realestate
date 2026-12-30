@@ -476,7 +476,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       rule.approval === "ABOVE_LIMIT" &&
       !(owner && a === "MAINTENANCE_APPROVE");
     return (
-      <details key={a}>
+      <details key={a + name}>
         <summary>{name}</summary>
         {(rule.mfa || !!rule.mfa_when || (!owner && rule.business_mfa)) && (
           <p>Confirm your identity above first.</p>
@@ -552,7 +552,8 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       (a) => a.category === category || a.action.startsWith(category + "_"),
     ),
   );
-  const active = available.find(([op]) => op === view);
+  const orders = view === "orders" && !owner;
+  const active = available.find(([op]) => op === (orders ? "P127" : view));
   const approvalId = approval;
   return (
     <section>
@@ -735,6 +736,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
             </details>
           )}
           <div className="actions">
+            {!owner && available.some(([op]) => op === "P127") && (
+              <button
+                aria-pressed={orders}
+                className={orders ? "primary" : "secondary"}
+                onClick={() => choose(orders ? "" : "orders")}
+              >
+                Work orders
+              </button>
+            )}
             {available.map(([ref, name]) => (
               <button
                 key={ref}
@@ -748,11 +758,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           </div>
           {active && (
             <Panel
-              key={active[0]}
+              key={view}
               ctx={ctx}
               op={active[0]}
-              args={{ query }}
-              title={active[1]}
+              args={{
+                query: orders
+                  ? { ...query, record_kind: "WORK_ORDER" as const }
+                  : query,
+              }}
+              title={orders ? "Work orders" : active[1]}
             >
               {(d) => {
                 if (
@@ -1079,7 +1093,13 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                             edit("TENANCY_MOVE_IN", "Record move-in", () => ({
                               tenancy_id: id,
                             }))}
-                          {target === "P127" && (
+                          {target === "P127" && !owner && !orders && (
+                            <p>
+                              Use Work orders to compare and recommend vendor
+                              quotes.
+                            </p>
+                          )}
+                          {target === "P127" && (owner || orders) && (
                             <>
                               <button
                                 onClick={() =>
@@ -1207,8 +1227,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                                 </>
                                               )}
                                             {!offer.expired &&
-                                              (!owner ||
-                                                offer.status === "SUBMITTED") &&
+                                              offer.status ===
+                                                (owner
+                                                  ? "SUBMITTED"
+                                                  : "RECEIVED") &&
                                               edit(
                                                 "MAINTENANCE_QUOTE_RECOMMEND",
                                                 "Recommend quote",
@@ -1230,21 +1252,55 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                   }
                                 </Panel>
                               )}
-                              {edit(
-                                "MAINTENANCE_QUOTE_REQUEST",
-                                "Request quotes",
-                                () => ({ request_id: id }),
+                              {state === (owner ? "TRIAGED" : "DRAFT") &&
+                                edit(
+                                  "MAINTENANCE_QUOTE_REQUEST",
+                                  "Request quotes",
+                                  () => ({
+                                    request_id: id,
+                                    ...(owner ? { sourcing: "PLATFORM" } : {}),
+                                  }),
+                                )}
+                              {owner && state === "COMPLETION_REVIEW" && (
+                                <>
+                                  {edit(
+                                    "MAINTENANCE_REWORK",
+                                    "Request rework",
+                                    (v) => ({
+                                      request_id: id,
+                                      reason: v.reason,
+                                    }),
+                                    requestReason,
+                                  )}
+                                  {edit(
+                                    "MAINTENANCE_COMPLETE",
+                                    "Accept work and request payment",
+                                    () => ({
+                                      request_id: id,
+                                      decision: "ACCEPT",
+                                    }),
+                                    <p>
+                                      Acceptance starts the warranty and
+                                      requests payment for platform work.
+                                    </p>,
+                                  )}
+                                  {edit(
+                                    "MAINTENANCE_COMPLETE",
+                                    "Dispute completion",
+                                    (v) => ({
+                                      request_id: id,
+                                      decision: "DISPUTE",
+                                      note: v.reason,
+                                    }),
+                                    requestReason,
+                                  )}
+                                </>
                               )}
-                              {edit(
-                                "MAINTENANCE_REWORK",
-                                "Request rework",
-                                (v) => ({ request_id: id, reason: v.reason }),
-                                requestReason,
-                              )}
-                              {edit(
-                                "MAINTENANCE_COMPLETE",
-                                "Confirm completed work",
-                                () => ({ request_id: id }),
+                              {orders && state === "QUOTED" && (
+                                <p>
+                                  Organisation staff must approve this work
+                                  order before assignment.
+                                </p>
                               )}
                             </>
                           )}

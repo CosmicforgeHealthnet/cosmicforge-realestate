@@ -980,7 +980,7 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "record_kind"
     ]
   },
   "P128": {
@@ -9206,7 +9206,7 @@ class P127Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
-  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get record_kind => data['record_kind'] == null ? null : data['record_kind'] as String;
 }
 class P127Result {
   final Json data;

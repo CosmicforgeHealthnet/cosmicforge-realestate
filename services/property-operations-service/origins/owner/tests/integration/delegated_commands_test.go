@@ -59,6 +59,23 @@ func TestDelegatedCommandsReAuthorizedAtTheOwnerSource(t *testing.T) {
 		return h.do(call{method: "POST", path: "/internal/v1/owner/delegated-commands", as: platform.PropertyManagerService, delegate: d, key: key(), body: body})
 	}
 
+	// The mandate property must match the record even when the actor
+	// has an independent, live mandate on that other property.
+	foreign, otherListing := h.publishableListing(o, "11 Command Close")
+	r = h.post(o, "/manager-proposals", map[string]any{"property_id": foreign.ID, "manager_domain": "property-manager", "manager_ref_id": mgrID, "manager_display_name": "Prime Managers", "role_type": "FULL_MANAGEMENT", "fee_type": "PERCENT_OF_RENT", "fee_bps": 1000, "capabilities": []string{"property.view", "listing.manage"}})
+	h.expect(r, 201, "")
+	var pr2 usecases.ProposalView
+	r.data(t, &pr2)
+	r = h.post(o, "/manager-assignments", map[string]any{"proposal_id": pr2.ID, "starts_at": now, "ends_at": now.Add(90 * 24 * time.Hour), "spend_limit_minor": 5000000, "emergency_limit_minor": 1000000, "currency": "NGN"})
+	h.expect(r, 201, "")
+	var as2 usecases.AssignmentView
+	r.data(t, &as2)
+	h.expect(h.do(call{method: "POST", path: internal + "/manager-assignments/" + as2.ID.String() + "/respond", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"decision": "ACCEPT"}}), 200, "")
+	edit := map[string]any{"listing_id": otherListing.ID.String(), "version": otherListing.Version, "title": "Updated listing on Command Close"}
+	h.expect(send(mgr, envelope("LISTING_EDIT", "listing.manage", edit)), 404, "")
+	correct := envelope("LISTING_EDIT", "listing.manage", edit)
+	correct["assignment_id"], correct["property_id"], correct["digest"] = as2.ID, foreign.ID, digestOf("LISTING_EDIT", as2.ID, edit)
+	h.expect(send(mgr, correct), 201, "")
 	pause := envelope("LISTING_PAUSE", "listing.pause", map[string]any{"listing_id": l.ID.String(), "reason_code": "VIEWINGS_FULL"})
 	r = send(mgr, pause)
 	h.expect(r, 201, "")

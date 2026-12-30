@@ -119,7 +119,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/deposit-obligations", 200, nil, m.sourceList("deposit-obligations", firms.CapTenancy), "Deposits of a managed property with the payment state the source read back from payment-service (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}),
 		a(g, "/maintenance", 200, nil, m.sourceList("maintenance", firms.CapMaintenance), "Maintenance requests of a managed property, read live from the source under its own policy (no PM copy).",
-			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "record_kind", Description: "REQUEST by default. WORK_ORDER reads Business work orders for quotes and fulfilment."}),
 		a(g, "/owner-mandates/{id}/authorization", 200, nil, m.ownerAuthorization, "Live Individual Owner capability decision for an owner mandate (advisory: the source re-checks at commit).",
 			api.Param{Name: "capability", Description: "Owner capability, e.g. maintenance.request.", Required: true}),
 	}
@@ -165,6 +165,9 @@ func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
 				md = Mandate{}
 			}
 			allowed[a.FirmCapability] = md
+		}
+		if source == "OWNER" && (a.Key == "MAINTENANCE_COMPLETE" || a.Key == "MAINTENANCE_REWORK") && !slices.Contains(md.Capabilities, "maintenance.approve") {
+			continue
 		}
 		if md.Live && m.rt.Now().Sub(md.SyncedAt) <= FreshFor && slices.Contains(md.Capabilities, cap) {
 			out = append(out, a)
@@ -1010,10 +1013,21 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source and a canonical mandate_id are required."))
 			return
 		}
+		if kind == "maintenance" {
+			record := q.Get("record_kind")
+			if record != "" && record != "REQUEST" && !(record == "WORK_ORDER" && q.Get("mandate_source") == "BUSINESS") {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose REQUEST or use a Business mandate for WORK_ORDER."))
+				return
+			}
+		}
 		switch q.Get("mandate_source") {
 		case "OWNER":
 		case "BUSINESS":
-			m.businessList(w, r, kind, firmCap, id)
+			selected := kind
+			if kind == "maintenance" && q.Get("record_kind") == "WORK_ORDER" {
+				selected = "work-orders"
+			}
+			m.businessList(w, r, selected, firmCap, id)
 			return
 		default:
 			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source must be OWNER or BUSINESS."))
