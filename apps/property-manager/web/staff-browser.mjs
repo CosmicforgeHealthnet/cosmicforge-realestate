@@ -150,6 +150,39 @@ try {
     return (await (await dashboard).json()).data;
   };
   const totals = await getWork();
+  step = "weekly schedule and day detail";
+  const localDay = new Date(+next - next.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+  expect(totals.calendar_days).toEqual({ [localDay]: 1 });
+  expect(totals.calendar).toHaveLength(1);
+  const event = totals.calendar[0];
+  expect(event.title).toBe(title);
+  expect(Date.parse(event.scheduled_start)).toBe(
+    Math.floor(+next / 60000) * 60000,
+  );
+  await lead.getByLabel("Schedule view").selectOption("Week");
+  const visitDay = lead.getByRole("button", { name: /1 scheduled$/ });
+  await visitDay.waitFor();
+  if (process.env.PM_REVIEW_DIR)
+    await lead.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-week-signed.png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  const oneDay = lead.waitForResponse(
+    (r) =>
+      r.url().endsWith("/session/P056") &&
+      Date.parse(r.request().postDataJSON().query.to) -
+        Date.parse(r.request().postDataJSON().query.from) <
+        26 * 3600000,
+  );
+  await visitDay.click();
+  const dayData = (await (await oneDay).json()).data;
+  expect(dayData.calendar.map((t) => t.task_id)).toEqual([event.task_id]);
+  await expect(lead.getByLabel("Starting date")).toHaveValue(localDay);
+  await expect(lead.getByLabel("Schedule view")).toHaveValue("Day");
+  step = "open workload before review";
   const ids = Object.keys(totals.workload);
   expect(ids).toHaveLength(1);
   const assignee = ids[0];

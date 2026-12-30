@@ -420,7 +420,10 @@
     "query": [
       "from",
       "to",
-      "firm_id"
+      "firm_id",
+      "calendar_limit",
+      "calendar_after",
+      "calendar_zone"
     ]
   },
   "P057": {

@@ -205,7 +205,19 @@ void main() {
             'reconciliation': {'open': 0},
             'tasks': {'overdue': 0, 'by_state': <String, dynamic>{}},
             'workload': <String, dynamic>{},
-            'calendar': [],
+            'calendar_next': r.url.queryParameters.containsKey('calendar_after')
+                ? null
+                : 'next-visit',
+            'calendar': [
+              {
+                'task_id': 'visit',
+                'title': r.url.queryParameters['calendar_after'] == 'next-visit'
+                    ? 'Last scheduled visit'
+                    : 'Initial visit',
+                'state': 'ASSIGNED',
+                'scheduled_start': now.toIso8601String(),
+              },
+            ],
             'generated_at': now.toIso8601String(),
           },
           _ => {'items': []},
@@ -237,6 +249,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stale'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+    await tester.scrollUntilVisible(
+      find.byTooltip('Later visits'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Later visits'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last scheduled visit'), findsOneWidget);
+    expect(find.text('Page 2'), findsOneWidget);
     await tester.ensureVisible(find.text('Customise dashboard'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Customise dashboard'));

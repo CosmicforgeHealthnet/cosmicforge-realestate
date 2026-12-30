@@ -736884,7 +736884,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}&firm_id={{firm_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}&firm_id={{firm_id}}&calendar_limit={{calendar_limit}}&calendar_after={{calendar_after}}&calendar_zone={{calendar_zone}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736906,6 +736906,18 @@
                     {
                       "key": "firm_id",
                       "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "calendar_limit",
+                      "value": "{{calendar_limit}}"
+                    },
+                    {
+                      "key": "calendar_after",
+                      "value": "{{calendar_after}}"
+                    },
+                    {
+                      "key": "calendar_zone",
+                      "value": "{{calendar_zone}}"
                     }
                   ]
                 },

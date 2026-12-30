@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"net/url"
 	"testing"
 	"time"
 
@@ -283,6 +284,37 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if planned.Status != 201 {
 		t.Fatalf("prepare unassigned reading %d", planned.Status)
 	}
+	// Same start times need a stable secondary key. In Lagos this UTC
+	// instant already belongs to the following calendar day.
+	when := time.Now().UTC().Truncate(24 * time.Hour).Add(23*time.Hour + 30*time.Minute)
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE field_tasks SET scheduled_start=$1 WHERE id=$2 OR id=$3", when, tid, planned.Data()["id"]); err != nil {
+		t.Fatal(err)
+	}
+	schedule := "/dashboard?firm_id=" + firm + "&calendar_limit=1&calendar_zone=Africa%2FLagos"
+	page1 := k.Actor(admin, "GET", schedule, "", nil)
+	if page1.Status != 200 {
+		t.Fatalf("calendar %d %s", page1.Status, page1.Raw)
+	}
+	first := page1.Data()
+	cursor, _ := first["calendar_next"].(string)
+	entries := first["calendar"].([]any)
+	day := when.Add(time.Hour).Format("2006-01-02")
+	if len(entries) != 1 || cursor == "" || first["calendar_days"].(map[string]any)[day] != float64(2) {
+		t.Fatal("expected full count and one result on first page", first["calendar_days"])
+	}
+	second := k.Actor(admin, "GET", schedule+"&calendar_after="+url.QueryEscape(cursor), "", nil).Data()
+	next := second["calendar"].([]any)
+	if len(next) != 1 || next[0].(map[string]any)["task_id"] == entries[0].(map[string]any)["task_id"] || second["calendar_next"] != nil {
+		t.Fatal("invalid visit continuation")
+	}
+	if r := k.Actor(ada, "GET", schedule, "", nil).Data(); r["calendar_days"].(map[string]any)[day] != float64(1) || r["calendar_next"] != nil {
+		t.Fatal("unassigned schedule entry leaked")
+	}
+	for _, suffix := range []string{"calendar_after=bad", "calendar_limit=0", "calendar_limit=501", "calendar_zone=UNKNOWN_ZONE"} {
+		if r := k.Actor(admin, "GET", "/dashboard?"+suffix, "", nil); r.Status != 400 {
+			t.Fatal("invalid schedule", suffix, r.Status)
+		}
+	}
 	unassignedPath := "/field-tasks?assigned=unassigned&open=only&firm_id=" + firm
 	if r := k.Actor(admin, "GET", unassignedPath, "", nil); r.Status != 200 || len(r.Items()) != 1 || r.Items()[0].(map[string]any)["id"] != planned.Data()["id"] {
 		t.Fatal("unassigned list mismatch")
@@ -337,6 +369,48 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	}
 	if n := k.scalar(`SELECT count(*) FROM field_task_history WHERE task_id=$1 AND source='OFFLINE_SYNC'`, mid).(int64); n != 1 {
 		t.Fatalf("offline history %d", n)
+	}
+	// More than two default pages with an identical timestamp in the
+	// Europe/Rome spring-forward window. A cancelled row must not leak.
+	visitKeys := make([]string, 1002)
+	for i := range visitKeys {
+		visitKeys[i] = ids.New().String()
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO field_tasks
+      (id,mandate_source,mandate_id,manager_owner_type,manager_owner_id,property_id,kind,capability,title,state,scheduled_start,created_by)
+      SELECT key::uuid,t.mandate_source,t.mandate_id,t.manager_owner_type,t.manager_owner_id,t.property_id,t.kind,t.capability,
+        'Large schedule',CASE WHEN num=1002 THEN 'CANCELLED' ELSE 'PLANNED' END,'2030-03-30 23:30:00+00',t.created_by
+      FROM field_tasks t CROSS JOIN unnest($2::text[]) WITH ORDINALITY AS item(key,num) WHERE t.id=$1`, mid, visitKeys); err != nil {
+		t.Fatal(err)
+	}
+	large := "/dashboard?firm_id=" + firm + "&calendar_zone=Europe%2FRome&from=2030-03-30T23:00:00Z&to=2030-03-31T22:00:00Z"
+	link := large
+	encountered := map[string]bool{}
+	for i, size := range []int{500, 500, 1} {
+		begin := time.Now()
+		got := k.Actor(admin, "GET", link, "", nil)
+		if got.Status != 200 {
+			t.Fatal("large schedule", got.Status)
+		}
+		result := got.Data()
+		visits := result["calendar"].([]any)
+		if len(visits) != size || result["calendar_days"].(map[string]any)["2030-03-31"] != float64(1001) {
+			t.Fatalf("page %d count %d days %v", i, len(visits), result["calendar_days"])
+		}
+		for _, raw := range visits {
+			visit := raw.(map[string]any)
+			key := visit["task_id"].(string)
+			if encountered[key] || visit["state"] == "CANCELLED" {
+				t.Fatal("duplicate or cancelled visit")
+			}
+			encountered[key] = true
+		}
+		t.Logf("calendar page %d of 1001 visits took %s including decoding", i+1, time.Since(begin))
+		cursor, _ := result["calendar_next"].(string)
+		if (cursor == "") != (i == 2) {
+			t.Fatal("unexpected end of schedule")
+		}
+		link = large + "&calendar_after=" + url.QueryEscape(cursor)
 	}
 	// The source revokes while the device is offline.
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {

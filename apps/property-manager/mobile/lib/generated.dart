@@ -424,7 +424,10 @@ const routes = {
     "query": [
       "from",
       "to",
-      "firm_id"
+      "firm_id",
+      "calendar_limit",
+      "calendar_after",
+      "calendar_zone"
     ]
   },
   "P057": {
@@ -6175,6 +6178,9 @@ class P056Query {
   String? get from => data['from'] == null ? null : data['from'] as String;
   String? get to => data['to'] == null ? null : data['to'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  int? get calendar_limit => data['calendar_limit'] == null ? null : data['calendar_limit'] as int;
+  String? get calendar_after => data['calendar_after'] == null ? null : data['calendar_after'] as String;
+  String? get calendar_zone => data['calendar_zone'] == null ? null : data['calendar_zone'] as String;
 }
 class P056ResultActivityItem {
   final Json data;
@@ -6258,6 +6264,9 @@ class P056Result {
   List<P056ResultActivityItem> get activity => (data['activity'] as List).map<P056ResultActivityItem>((item) => P056ResultActivityItem(item as Json)).toList();
   P056ResultApprovals get approvals => P056ResultApprovals(data['approvals'] as Json);
   List<P056ResultCalendarItem> get calendar => (data['calendar'] as List).map<P056ResultCalendarItem>((item) => P056ResultCalendarItem(item as Json)).toList();
+  Json get calendar_days => data['calendar_days'] as Json;
+  String? get calendar_next => data['calendar_next'] == null ? null : data['calendar_next'] as String;
+  String get calendar_zone => data['calendar_zone'] as String;
   P056ResultCommands get commands => P056ResultCommands(data['commands'] as Json);
   P056ResultFreshnessRules get freshness_rules => P056ResultFreshnessRules(data['freshness_rules'] as Json);
   String get generated_at => data['generated_at'] as String;

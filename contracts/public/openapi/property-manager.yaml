@@ -19087,6 +19087,36 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Visit page size, 1–500.",
+            "in": "query",
+            "name": "calendar_limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue within the same schedule window and workspace.",
+            "in": "query",
+            "name": "calendar_after",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "IANA zone for day totals. Defaults to UTC.",
+            "in": "query",
+            "name": "calendar_zone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -19201,6 +19231,26 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "calendar_days": {
+                          "additionalProperties": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "type": "object"
+                        },
+                        "calendar_next": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "calendar_zone": {
+                          "type": "string"
                         },
                         "commands": {
                           "properties": {
@@ -19377,6 +19427,9 @@
                         "activity",
                         "approvals",
                         "calendar",
+                        "calendar_days",
+                        "calendar_next",
+                        "calendar_zone",
                         "commands",
                         "freshness_rules",
                         "generated_at",

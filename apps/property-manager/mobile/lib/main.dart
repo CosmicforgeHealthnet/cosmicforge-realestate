@@ -495,6 +495,27 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   String? firm;
   int tab = 0;
   int portfolioPage = 0;
+  DateTime? visitStart;
+  final visitPages = <String>[];
+  DateTime get firstDay => DateUtils.dateOnly(visitStart ?? DateTime.now());
+  DateTime get afterWeek =>
+      DateTime(firstDay.year, firstDay.month, firstDay.day + 7);
+  Future<void> chooseVisitWeek() async {
+    final before = firm;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: firstDay,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      helpText: 'Show a week starting on',
+    );
+    if (!mounted || before != firm || date == null) return;
+    setState(() {
+      visitStart = date;
+      visitPages.clear();
+    });
+  }
+
   String propertySearch = '';
   int epoch = 0;
   String filter = '';
@@ -656,6 +677,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void switchFirm(String? id) => setState(() {
     looking = null;
     firm = id;
+    visitPages.clear();
+    visitStart = null;
     propertySearch = '';
     portfolioPage = 0;
     epoch++;
@@ -783,7 +806,18 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       if (here(["dashboard"])) pointer(),
                       Load(
-                        () => sdk.p056(query: P056Query({'firm_id': ?firm})),
+                        key: ValueKey(
+                          'visits-$firm-$firstDay-${visitPages.lastOrNull}',
+                        ),
+                        () => sdk.p056(
+                          query: P056Query({
+                            'firm_id': ?firm,
+                            'from': firstDay.toUtc().toIso8601String(),
+                            'to': afterWeek.toUtc().toIso8601String(),
+                            'calendar_limit': 12,
+                            'calendar_after': ?visitPages.lastOrNull,
+                          }),
+                        ),
                         (a) => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -878,6 +912,29 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                             ),
                                           ],
                                         ),
+                                        Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            TextButton.icon(
+                                              icon: const Icon(
+                                                Icons.date_range_outlined,
+                                              ),
+                                              label: Text(
+                                                '${DateFormat.MMMd().format(firstDay)} – ${DateFormat.yMMMd().format(DateTime(afterWeek.year, afterWeek.month, afterWeek.day - 1))}',
+                                              ),
+                                              onPressed: chooseVisitWeek,
+                                            ),
+                                            if (visitStart != null)
+                                              TextButton(
+                                                onPressed: () => setState(() {
+                                                  visitStart = null;
+                                                  visitPages.clear();
+                                                }),
+                                                child: const Text('Today'),
+                                              ),
+                                          ],
+                                        ),
                                         if (a.calendar.isEmpty)
                                           const Text(
                                             'No visits in the current window.',
@@ -890,6 +947,43 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                               '${when(t.scheduled_start)} · ${title(t.state)}',
                                             ),
                                             onTap: () => task(t.task_id, scope),
+                                          ),
+                                        if (visitPages.isNotEmpty ||
+                                            a.calendar_next != null)
+                                          Wrap(
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              IconButton(
+                                                tooltip: 'Earlier visits',
+                                                onPressed: visitPages.isEmpty
+                                                    ? null
+                                                    : () => setState(() {
+                                                        visitPages.removeLast();
+                                                      }),
+                                                icon: const Icon(
+                                                  Icons.chevron_left,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Page ${visitPages.length + 1}',
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Later visits',
+                                                onPressed:
+                                                    a.calendar_next == null
+                                                    ? null
+                                                    : () => setState(() {
+                                                        visitStart = firstDay;
+                                                        visitPages.add(
+                                                          a.calendar_next!,
+                                                        );
+                                                      }),
+                                                icon: const Icon(
+                                                  Icons.chevron_right,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                       ],
                                     ),

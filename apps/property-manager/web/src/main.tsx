@@ -1393,11 +1393,25 @@ function Dashboard({
   change?: (v: typeof defaults) => void;
 }) {
   const [day, pick] = useState(""),
-    [view, set] = useState("Agenda");
+    [view, set] = useState("Agenda"),
+    [schedule, move] = useState<{ scope: string; history: string[] }>({
+      scope: "",
+      history: [],
+    });
   const start = day ? new Date(day + "T00:00:00") : new Date();
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + (view === "Day" ? 1 : 7));
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const scopeKey = [
+    epoch,
+    workspace,
+    start.getTime(),
+    end.getTime(),
+    view,
+    zone,
+  ].join("/");
+  const history = scopeKey === schedule.scope ? schedule.history : [];
   const d = useRead(
     "P056",
     {
@@ -1405,6 +1419,9 @@ function Dashboard({
         firm_id: workspace || undefined,
         from: start.toISOString(),
         to: end.toISOString(),
+        calendar_zone: zone,
+        calendar_limit: 20,
+        calendar_after: history.at(-1),
       },
     },
     epoch,
@@ -1497,11 +1514,18 @@ function Dashboard({
             {Array.from({ length: 7 }, (_, i) => {
               const d = new Date(start);
               d.setDate(start.getDate() + i);
-              const count = a.calendar.filter(
-                (t) =>
-                  new Date(t.scheduled_start).toDateString() ===
-                  d.toDateString(),
-              ).length;
+              const key = [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, "0"),
+                String(d.getDate()).padStart(2, "0"),
+              ].join("-");
+              const count = a.calendar_days
+                ? (a.calendar_days[key] ?? 0)
+                : a.calendar.filter(
+                    (t) =>
+                      new Date(t.scheduled_start).toDateString() ===
+                      d.toDateString(),
+                  ).length;
               return (
                 <button
                   key={i}
@@ -1553,6 +1577,38 @@ function Dashboard({
             <ChevronRight />
           </button>
         ))}
+        {(history.length > 0 || a.calendar_next) && (
+          <nav aria-label="Schedule pages" className="actions">
+            <button
+              disabled={!history.length}
+              onClick={() =>
+                move({ scope: scopeKey, history: history.slice(0, -1) })
+              }
+            >
+              Earlier visits
+            </button>
+            <span aria-live="polite">
+              Page {history.length + 1} ·{" "}
+              {Object.values(a.calendar_days ?? {}).reduce(
+                (sum, n) => sum + n,
+                0,
+              )}{" "}
+              scheduled
+            </span>
+            <button
+              disabled={!a.calendar_next}
+              onClick={() => {
+                if (a.calendar_next)
+                  move({
+                    scope: scopeKey,
+                    history: [...history, a.calendar_next],
+                  });
+              }}
+            >
+              Later visits
+            </button>
+          </nav>
+        )}
         <button className="link" onClick={() => go("work")}>
           Open work queue <ArrowRight />
         </button>

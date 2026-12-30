@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -303,6 +304,42 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	q := r.URL.Query()
+	limit := 500
+	if q.Has("calendar_limit") {
+		limit, err = strconv.Atoi(q.Get("calendar_limit"))
+		if err != nil || limit < 1 || limit > 500 {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a calendar limit from 1 to 500."))
+			return
+		}
+	}
+	var after *time.Time
+	var taskID ids.ID
+	if q.Has("calendar_after") {
+		stamp, raw, ok := strings.Cut(q.Get("calendar_after"), "|")
+		t, e := time.Parse(time.RFC3339Nano, stamp)
+		taskID, err = ids.ParseV7(raw)
+		if !ok || e != nil || err != nil || t.Before(from) || !t.Before(to) {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Use the next cursor from this schedule window."))
+			return
+		}
+		after = &t
+	}
+	zone := q.Get("calendar_zone")
+	if zone == "" {
+		zone = "UTC"
+	}
+	if zone != "UTC" {
+		var valid bool
+		if err = m.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_timezone_names WHERE name=$1)`, zone).Scan(&valid); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if !valid || (!strings.Contains(zone, "/") && zone != "GMT") {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose an IANA calendar time zone."))
+			return
+		}
+	}
 	type calendarItem struct {
 		TaskID          ids.ID     `json:"task_id"`
 		Title           string     `json:"title"`
@@ -314,27 +351,35 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		Timezone        string     `json:"timezone"`
 		DueAt           *time.Time `json:"due_at"`
 	}
-	calendar := []calendarItem{}
-	rows, err = m.rt.Pool.Query(ctx, `SELECT t.id,t.title,t.kind,t.state,t.assignee_id,t.scheduled_start,t.duration_minutes,t.timezone,t.due_at FROM field_tasks t WHERE `+visible+`
-		AND t.scheduled_start>=$3 AND t.scheduled_start<$4 AND t.state NOT IN ('CANCELLED') ORDER BY t.scheduled_start LIMIT 500`, actor, firmID, from, to)
-	if err != nil {
+	// Page rows and complete day counts must use the same permission
+	// snapshot. The extra row indicates another page without an offset scan.
+	var calendar []calendarItem
+	var dayCounts map[string]int
+	query := `WITH visible_visits AS MATERIALIZED (
+        SELECT t.id,t.scheduled_start FROM field_tasks t WHERE ` + visible + `
+        AND t.scheduled_start >= $3 AND t.scheduled_start < $4 AND t.state <> 'CANCELLED'
+    ), agenda AS (
+        SELECT t.id AS task_id,t.title,t.kind,t.state,t.assignee_id,t.scheduled_start,t.duration_minutes,t.timezone,t.due_at
+        FROM visible_visits v JOIN field_tasks t ON t.id=v.id
+        WHERE $5::timestamptz IS NULL OR (v.scheduled_start,v.id)>($5,$6::uuid)
+        ORDER BY v.scheduled_start,v.id LIMIT $7
+    ), totals AS (
+        SELECT to_char(scheduled_start AT TIME ZONE $8,'YYYY-MM-DD') AS day,count(*) AS visits
+        FROM visible_visits GROUP BY 1
+    )
+    SELECT coalesce((SELECT jsonb_agg(agenda ORDER BY scheduled_start,task_id) FROM agenda),'[]'::jsonb),
+           coalesce((SELECT jsonb_object_agg(day,visits) FROM totals),'{}'::jsonb)`
+	if err = m.rt.Pool.QueryRow(ctx, query, actor, firmID, from, to, after, taskID, limit+1, zone).Scan(&calendar, &dayCounts); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	for rows.Next() {
-		var c calendarItem
-		if err = rows.Scan(&c.TaskID, &c.Title, &c.Kind, &c.State, &c.AssigneeID, &c.ScheduledStart, &c.DurationMinutes, &c.Timezone, &c.DueAt); err != nil {
-			rows.Close()
-			domainkit.Fail(w, r, err)
-			return
-		}
-		calendar = append(calendar, c)
+	var next *string
+	if len(calendar) > limit {
+		calendar = calendar[:limit]
+		last := calendar[limit-1]
+		cursor := last.ScheduledStart.UTC().Format(time.RFC3339Nano) + "|" + last.TaskID.String()
+		next = &cursor
 	}
-	if err = rows.Err(); err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	rows.Close()
 	workload := map[string]int{}
 	labels := map[string]string{}
 	var unassigned int
@@ -408,14 +453,14 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		quick = append(quick, ma)
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{
-		"window":          map[string]any{"from": from, "to": to},
-		"mandates":        map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
-		"activity":        activity,
-		"tasks":           map[string]any{"by_state": byState, "overdue": overdue},
-		"approvals":       map[string]any{"pending": pendingApprovals},
-		"commands":        map[string]any{"unknown_outcome": unknownCommands},
-		"reconciliation":  map[string]any{"open": openReconciliation},
-		"calendar":        calendar,
+		"window":         map[string]any{"from": from, "to": to},
+		"mandates":       map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
+		"activity":       activity,
+		"tasks":          map[string]any{"by_state": byState, "overdue": overdue},
+		"approvals":      map[string]any{"pending": pendingApprovals},
+		"commands":       map[string]any{"unknown_outcome": unknownCommands},
+		"reconciliation": map[string]any{"open": openReconciliation},
+		"calendar":       calendar, "calendar_days": dayCounts, "calendar_next": next, "calendar_zone": zone,
 		"workload":        workload,
 		"workload_labels": labels,
 		"unassigned_open": unassigned,

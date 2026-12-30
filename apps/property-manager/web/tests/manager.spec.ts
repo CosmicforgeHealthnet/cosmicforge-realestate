@@ -1245,6 +1245,26 @@ test.beforeAll(async () => {
         prefs = { ...JSON.parse(body), revision: prefs.revision + 1 };
       return send(prefs);
     }
+    if (path === "dashboard") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      const from = q.get("from") || "";
+      if (from.startsWith("2032-05")) {
+        const second = q.get("calendar_after") === "days|cursor";
+        return send({
+          ...dashboard,
+          calendar_zone: q.get("calendar_zone"),
+          calendar_next: second ? null : "days|cursor",
+          calendar_days: { "2032-05-10": 19, "2032-05-11": 2 },
+          calendar: Array.from({ length: second ? 1 : 20 }, (_, i) => ({
+            ...dashboard.calendar[0],
+            task_id: randomUUID(),
+            title: second
+              ? "Last scheduled visit"
+              : "Scheduled visit " + (i + 1),
+          })),
+        });
+      }
+    }
     const replies = {
       me: account,
       "me/ownesto-id": {
@@ -1463,6 +1483,31 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     });
     await page.getByRole("button", { name: "Home", exact: true }).click();
   }
+  await page.getByLabel("Starting date").fill("2032-05-10");
+  await page.getByLabel("Schedule view").selectOption("Week");
+  await expect(
+    page.getByRole("button", { name: /19 scheduled$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /2 scheduled$/ }),
+  ).toBeVisible();
+  const nextVisits = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/session/P056") &&
+      !!r.postDataJSON().query.calendar_after,
+  );
+  await page.getByRole("button", { name: "Later visits" }).click();
+  expect((await nextVisits).postDataJSON().query).toMatchObject({
+    calendar_limit: 20,
+    calendar_after: "days|cursor",
+  });
+  await expect(page.getByText("Last scheduled visit")).toBeVisible();
+  await expect(page.getByText("Page 2 · 21 scheduled")).toBeVisible();
+  await page.getByRole("button", { name: /2 scheduled$/ }).click();
+  await expect(page.getByLabel("Starting date")).toHaveValue("2032-05-11");
+  await expect(page.getByText("Page 1 · 21 scheduled")).toBeVisible();
+  await page.getByLabel("Starting date").fill("");
+  await page.getByLabel("Schedule view").selectOption("Agenda");
   await page.getByLabel("Task activity period").selectOption("7");
   const slider = page.getByRole("slider", {
     name: "Explore daily task counts",
