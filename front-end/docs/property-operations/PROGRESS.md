@@ -151,3 +151,7 @@ The handover changes reached staging at 8e1110dc2b8fb8f966e97a8dc424c228075ed9b8
 ### Milestone 5 · Buyer and seller claims
 
 Base 34116a9c includes concurrent manager changes. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/claims_gateway.dart`. Connected ten scoped claims operations, corrected signed gateway routing and refreshed the service inventories. Signed local Chromium readback passed in 140.19 s, 42 browser fixture tests passed and four PostgreSQL purchase integration tests passed. See 19 for evidence boundaries. 1,722 required operations still lack mappings. Next verify J09 legal policy and late-fee assessment, then utilities, maintenance, hospitality and the remaining module register. Populated purchase, native and hosted verification remain open.
+
+### Milestone 5 · J09 property rules and manual assessment
+
+Claims shipped in 359b3f7eadb8eb3a58c131e8e76184ca172a0e9e. Its Contracts job detected a missing migration in the provider inventory. Same correction merged from 9e18d45c at 2e472a68. The J09 delivery SHA is available via `git log -1 -S 'lease-fee-review' --format=%H -- apps/property-operations/web/src/lib/tenancy-data.ts`. Web and Flutter read the policy and require a refreshed assessment. Local signed policy read, web production build, 42 Chromium fixtures and 112 Flutter tests passed. 1,720 mappings remain. Next connect property utilities and service charges. Gateway mutation, native and hosted tests remain open. INTERNAL_BLOCKER_REMAINS.

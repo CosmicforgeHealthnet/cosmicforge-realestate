@@ -18,3 +18,5 @@ Reproduce with npm run test:e2e -- quality.spec.ts from apps/property-operations
 Local browser fixture run for the agreement checkpoint, one worker. Desktop Chromium measured 721 ms to launch, 274 ms for sign-in, 185 ms for personal workspace, 76 ms to open tools and 171 ms to switch. Mobile Chromium measured 883, 290, 248, 77 and 184 ms respectively. These are individual local samples. Production latency, large portfolios, native startup and memory require separate measurements.
 
 The personal tenancy fixture suite on Windows measured desktop Chromium launch 842 ms, sign-in 288 ms, personal selection 188 ms, tool discovery 106 ms and switch 183 ms. Pixel 7 browser emulation measured 803, 395, 174, 80 and 188 ms respectively. These are isolated samples on a shared host. Native performance remains open.
+
+Chromium fixtures on Windows during concurrent local builds, single observations in milliseconds. Desktop launch 713, sign-in 302, personal 219, open tools 88, switch workspace 298. Mobile browser launch 723, sign-in 279, personal 182, open tools 105, switch 238. These do not measure native or hosted performance.

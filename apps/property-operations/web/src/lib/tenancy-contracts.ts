@@ -69,7 +69,22 @@ export const notice=z.object({...draftNotice.shape,id,tenancy_id:id,issued_by:z.
 export type Notice=z.infer<typeof notice>;
 export type NoticeTemplate=z.infer<typeof noticeTemplate>;
 const empty = z.strictObject({});
+export const legalPolicy=z.object({
+  country:z.string().min(2), region:z.string().nullish(), version_no:z.number().int().nonnegative(),
+  approved:z.boolean(), rules:z.object({
+    automatic_late_fees:z.boolean(),max_late_fee_bps:z.number().int().min(0).max(5000),
+    deposit_response_days:z.number().int().positive(),deposit_release_days_max:z.number().int().positive(),
+    deposit_silence_acceptance:z.boolean(),
+  }),
+}).refine(v=>v.approved?v.version_no>0:!v.rules.automatic_late_fees&&!v.rules.deposit_silence_acceptance);
+export type LegalPolicy=z.infer<typeof legalPolicy>;
+export const feeSnapshot=z.strictObject({
+  amount:money.positive(),currency,start:z.iso.date(),end:z.iso.date(),agreement:id,version:z.number().int().positive(),
+  policyVersion:z.number().int().nonnegative(),approved:z.boolean(),cap:money.nonnegative(),tenant:z.string(),property:id
+});
+export type FeeReview={snapshot:z.infer<typeof feeSnapshot>|null;policy:LegalPolicy;reason:string};
 export const leaseCommands = {
+  "late-fee":feeSnapshot,
   draft:draftNotice,issue:empty,acknowledge:empty,
   delivery:z.union([z.strictObject({outcome:z.literal("FAILED"),failure_reason:z.string().trim().min(1).max(500)}),
     z.strictObject({outcome:z.literal("DELIVERED"),evidence_media_id:id.optional(),delivery_ref:z.string().trim().min(1).max(200).optional()})

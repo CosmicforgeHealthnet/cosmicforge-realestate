@@ -533,6 +533,7 @@ class _TenancyState extends State<_TenancyControls> {
     final options = {
       if (lease.depositHandling == "PLATFORM") LeasePanel.deposit: "Deposit",
       LeasePanel.access: 'Access inventory',
+      LeasePanel.policy: 'Property policy',
       if (!pending) ...{
         LeasePanel.arrival: 'Arrival inspection',
         LeasePanel.notices: 'Notices',
@@ -625,6 +626,8 @@ class _TenancyState extends State<_TenancyControls> {
                   send: (task, body, title, note, id) =>
                       save(task, body, title, note, target: id),
                 )
+              else if (data case final PropertyPolicy rules)
+                _PolicyView(rules)
               else if (data case final HeldDeposit deposit)
                 _DepositPanel(
                   host: widget,
@@ -664,6 +667,44 @@ class _TenancyState extends State<_TenancyControls> {
   }
 }
 
+class _PolicyView extends StatelessWidget {
+  const _PolicyView(this.policy);
+  final PropertyPolicy policy;
+  @override
+  Widget build(BuildContext context) {
+    final p = policy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          [
+            p.region,
+            p.country,
+            p.approved
+                ? 'Approved policy v${p.version}'
+                : 'Operational defaults',
+          ].where((v) => v.isNotEmpty).join(' · '),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        if (!p.approved)
+          const Text(
+            'No approved local policy is on file. Consequential decisions need manual review.',
+          ),
+        Text('Deposit response · ${p.response} days'),
+        Text('Maximum release window · ${p.release} days'),
+        Text(
+          p.accepts
+              ? 'No response accepts deductions at the deadline.'
+              : 'No response requires manual review.',
+        ),
+        Text(
+          'Late fee cap · ${p.bps / 100}% of rent · ${p.automatic ? 'Automatic' : 'Manual'}',
+        ),
+      ],
+    );
+  }
+}
+
 class _RentReview extends StatefulWidget {
   const _RentReview({
     super.key,
@@ -686,8 +727,43 @@ class _RentReview extends StatefulWidget {
 
 class _RentState extends State<_RentReview> {
   RentLedger? ledger;
+  RentFeeReview? fee;
+  Future<void> checkFee(RentLedger entry) async {
+    setState(() => fee = null);
+    final result = await widget.run(
+      (s) => widget.api.feeReview(s, widget.lease, entry),
+    );
+    if (mounted && ledger == entry) setState(() => fee = result);
+  }
+
+  Future<void> assess(RentFeeReview snapshot) async {
+    final lease = snapshot.lease;
+    final entry = snapshot.entry;
+    final amount = formatAmount(lease.currency, snapshot.amount);
+    if (!await _confirmLease(
+          context,
+          'Record late fee',
+          'Personal workspace · ${lease.title}\nProperty ${lease.propertyId}\nAgreement ${lease.agreement} · v${snapshot.version}\n${entry.start} – ${entry.end}\nAdd $amount to this tenant’s obligations. No money moves now. If the result is uncertain, check the rent schedule before retrying.',
+        ) ||
+        !mounted ||
+        fee != snapshot) {
+      return;
+    }
+    final result = await widget.run(
+      (s) => widget.api.assessFee(
+        s,
+        snapshot,
+        widget.keyFor(['late-fee', snapshot.fingerprint]),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => fee = null);
+    if (result != null) await widget.reload();
+  }
+
   String reason = 'AMOUNT_QUERY';
   Future<void> review() async {
+    setState(() => fee = null);
     final result = await widget.run(
       (s) => widget.api.rentHistory(s, widget.lease, widget.item),
     );
@@ -746,6 +822,29 @@ class _RentState extends State<_RentReview> {
               ].join(' '),
             ),
           ),
+        if (record.row.kind == 'RENT' && record.row.status == 'OVERDUE') ...[
+          OutlinedButton(
+            onPressed: () => checkFee(record),
+            child: const Text('Review late fee'),
+          ),
+          if (fee case final preview?) ...[
+            _PolicyView(preview.policy),
+            if (preview.blocked case final reason?)
+              Text(reason)
+            else ...[
+              Text(
+                'Agreed fee · ${formatAmount(record.row.currency, preview.amount)}',
+              ),
+              Text(
+                'Maximum · ${formatAmount(record.row.currency, preview.cap)}',
+              ),
+              FilledButton(
+                onPressed: () => assess(preview),
+                child: const Text('Record late fee'),
+              ),
+            ],
+          ],
+        ],
         if (record.choices.isNotEmpty) ...[
           _Choice(
             label: 'Decision reason',

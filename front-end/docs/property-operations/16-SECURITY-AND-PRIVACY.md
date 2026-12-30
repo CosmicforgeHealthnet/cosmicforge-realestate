@@ -25,3 +25,5 @@ Personal agreement files use the owner's restricted DOCUMENT upload flow with a 
 Tenancy commands use personal owner grants. Responses are checked against the selected tenancy for history, renewals, inspections and move-out. Renewal membership is read before a response. Retry keys are stable while a failed form remains unchanged and open. Do not enter credentials in access inventory. A rent decision cannot create a receipt. Provider confirmation and independent tenant review stay server-controlled.
 
 Claims use the canonical identity for PROPERTY_CLAIM uploads. Scope results to the current party before rendering. Deny staff and mismatched companies. Require the current version and action for changes. Preserve existing evidence on corrections unless explicitly changed.
+
+Late fee review checks scope, period, amount, policy and agreement before an idempotent empty command. The service enforces a single fee per period. An unconfirmed write requires checking rent obligations before retry.

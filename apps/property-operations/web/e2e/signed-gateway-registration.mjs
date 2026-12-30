@@ -586,6 +586,10 @@ try {
   await throughGateway("Tenancies","owner-tenancies");
   const accountLease=await byPrefix(/^Open tenancy Test ledger tenant/,"owner-tenancy");
   assert.equal(accountLease.id,agreementLedger.data.tenancy_id);
+  const law=await throughGateway("Property policy","lease-policy");
+  assert.equal(law.data.country,"NG");
+  assert.equal(typeof law.data.approved,"boolean");
+  assert.ok(law.data.rules.deposit_response_days>0);
   const holding=await throughGateway("Deposit","lease-deposit");
   assert.equal(holding.data.status,"REQUIRED");
   assert.equal(holding.data.amount_minor,4500000);

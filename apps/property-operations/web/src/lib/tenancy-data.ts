@@ -1,11 +1,13 @@
 import { z } from "zod";
+import { agreement } from "./agreement-contracts";
+import { legalPolicy,feeSnapshot,type FeeReview } from "./tenancy-contracts";
 import { id } from "./contracts";
 import { checked, gateway, GatewayError } from "./gateway";
 
 import { notice,noticeTemplate,noticeKinds,deposit, obligation, tenancy, tenancyStatus, leaseCommands, accessItem, checklist, renewal, departure, type LeaseCommand } from "./tenancy-contracts";
 
 const commands = Object.keys(leaseCommands).map(v=>"lease-"+v);
-export const tenancyActions = new Set([...commands, "lease-notices","lease-templates","lease-deposit","lease-history","lease-keys","lease-checklist","lease-renewals","lease-departure","owner-tenancies", "owner-tenancy", "owner-tenancy-rent"]);
+export const tenancyActions = new Set([...commands, "lease-policy","lease-fee-review","lease-notices","lease-templates","lease-deposit","lease-history","lease-keys","lease-checklist","lease-renewals","lease-departure","owner-tenancies", "owner-tenancy", "owner-tenancy-rent"]);
 
 export async function tenancyData(action: string, value: unknown, bearer: string) {
   const request = z.object({
@@ -43,7 +45,29 @@ async function leaseAction(action:string,value:unknown,bearer:string,path:string
   const readDue=async()=>checked(obligation.refine(v=>bound(v)&&v.id===target),await gateway(rentPath+id.parse(target),"GET",undefined,bearer));
   const inspection=()=>scope.shape.phase.unwrap().parse(phase)==="MOVE_IN"?"/move-in-checklist":"/move-out-checklist";
   const sheet=checklist.refine(v=>bound(v)&&v.phase===phase);
+  const loadLease=async()=>checked(tenancy.refine(v=>v.id===tenancyId),await read(""));
+  const policyFor=async(property:string)=>checked(legalPolicy,await gateway("/api/v1/owner/properties/"+property+"/legal-policy","GET",undefined,bearer));
+  async function reviewFee():Promise<FeeReview>{
+    const [lease,due]=await Promise.all([loadLease(),readDue()]);
+    if(due.kind!=="RENT"||due.status!=="OVERDUE"||due.currency!==lease.currency||!due.period_start||!due.period_end)
+      throw new GatewayError(409,"LATE_FEE_NOT_APPLICABLE");
+    const [policy,contract]=await Promise.all([policyFor(lease.property_id),
+      gateway("/api/v1/owner/agreements/"+lease.agreement_id,"GET",undefined,bearer)
+        .then(v=>checked(agreement.refine(a=>a.id===lease.agreement_id&&a.property_id===lease.property_id&&
+          a.status==="EFFECTIVE"&&(!a.tenancy_id||a.tenancy_id===lease.id)),v))]);
+    const version=contract.current_version;
+    if(!version||version.terms.currency!==lease.currency||lease.rent_minor<=0)throw mismatch();
+    const amount=version.terms.late_fee_minor??0;
+    const cap=Number(BigInt(lease.rent_minor)*BigInt(policy.rules.max_late_fee_bps)/BigInt(10000));
+    const reason=policy.rules.automatic_late_fees?"This policy handles fees automatically.":
+      !amount?"The agreement has no late fee.":amount>cap?"The agreed fee exceeds the cap.":"";
+    return {reason,policy,snapshot:reason?null:feeSnapshot.parse({amount,cap,currency:due.currency,
+      start:due.period_start,end:due.period_end,agreement:contract.id,version:version.version_no,
+      policyVersion:policy.version_no,approved:policy.approved,tenant:lease.tenant_display_name,property:lease.property_id})};
+  }
   switch(action){
+    case "lease-policy":return policyFor((await loadLease()).property_id);
+    case "lease-fee-review":return reviewFee();
     case "lease-notices":return checked(z.array(notice.refine(bound)),await read("/notices"));
     case "lease-templates":{
       const {country,kind}=scope.extend({country:z.string().regex(/^[A-Z]{2}$/),kind:z.enum(noticeKinds)}).parse(value);
@@ -77,6 +101,13 @@ async function leaseAction(action:string,value:unknown,bearer:string,path:string
       return checked(tenancy.refine(v=>v.id===tenancyId&&v.status===(cmd==="cancel"?"ENDED":"ACTIVE")),await post(path+"/"+cmd));
     case "issue-key":return checked(accessItem,await post(path+"/keys"));
     case "return-key":return checked(accessItem.refine(v=>v.id===target&&!!v.returned_at),await post(path+"/keys/"+id.parse(target)+"/return"));
+    case "late-fee":{
+      const {snapshot}=await reviewFee();
+      if(!snapshot||JSON.stringify(change)!==JSON.stringify(snapshot))throw new GatewayError(409,"LATE_FEE_CHANGED");
+      const created=await gateway(rentPath+id.parse(target)+"/late-fee","POST",{},bearer,{idempotencyKey:intent});
+      return checked(obligation.refine(v=>bound(v)&&v.kind==="LATE_FEE"&&v.id!==target&&v.amount_minor===snapshot.amount&&
+        v.currency===snapshot.currency&&v.period_start===snapshot.start&&v.period_end===snapshot.end),created);
+    }
     case "decision":
       await readDue();
       return checked(obligation.refine(v=>bound(v)&&v.id===target),await post(rentPath+target+"/decision"));

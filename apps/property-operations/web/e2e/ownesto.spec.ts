@@ -415,7 +415,15 @@ test("tenancy handovers, inspection state and partly paid rent decisions",async(
   await button("Arrival inspection").click();
   await expect(page.getByText(/Waiting for the tenant to review/)).toBeVisible();
   await expect(button("Submit inspection")).toHaveCount(0);
+  await button("Property policy").click();
+  await expect(page.getByText("5% of rent · Manual")).toBeVisible();
+  await button("Property policy").click();
   await button("Payment history · 2026-12-01").click();
+  await button("Review late fee").click();
+  await expect(page.getByText(/Agreed fee/)).toContainText("12,000");
+  await button("Record late fee").click();
+  await expect(page.getByLabel(/Add .* to Imani Bello/)).toBeFocused();
+  await button("Review late fee").click();
   await page.getByText("Review an obligation decision",{exact:true}).click();
   await expect(page.locator('select[name="action"] option')).toHaveCount(2);
   await expect(page.locator('select[name="action"] option[value="WAIVE"]')).toHaveCount(0);

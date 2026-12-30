@@ -21,6 +21,7 @@ enum LeaseTask {
 }
 
 enum LeasePanel {
+  policy,
   notices,
   deposit,
   access,
@@ -185,8 +186,156 @@ class RentLedger {
   ];
 }
 
+class PropertyPolicy {
+  PropertyPolicy(Map<String, dynamic> o)
+    : country = _text(o, 'country'),
+      region = _optional(o, 'region'),
+      version = _integer(o, 'version_no') {
+    final r = _object(o['rules']);
+    if (o['approved'] is! bool ||
+        r['automatic_late_fees'] is! bool ||
+        r['deposit_silence_acceptance'] is! bool) {
+      throw Problem.contract;
+    }
+    approved = o['approved'];
+    automatic = r['automatic_late_fees'];
+    accepts = r['deposit_silence_acceptance'];
+    bps = _integer(r, 'max_late_fee_bps');
+    response = _revision(r, 'deposit_response_days');
+    release = _revision(r, 'deposit_release_days_max');
+    if (bps < 0 ||
+        bps > 5000 ||
+        version < 0 ||
+        (approved ? version == 0 : automatic || accepts)) {
+      throw Problem.contract;
+    }
+  }
+  final String country, region;
+  final int version;
+  late final bool approved, automatic, accepts;
+  late final int bps, response, release;
+}
+
+class RentFeeReview {
+  RentFeeReview(this.lease, this.entry, this.policy, LeaseAgreement a) {
+    final v = a.revision;
+    final row = entry.row;
+    if (v == null ||
+        a.id != lease.agreement ||
+        a.status != 'EFFECTIVE' ||
+        a.propertyId != lease.propertyId ||
+        (a.tenancy.isNotEmpty && a.tenancy != lease.id) ||
+        row.tenancy != lease.id ||
+        row.currency != lease.currency ||
+        row.kind != 'RENT' ||
+        row.status != 'OVERDUE' ||
+        _currency(v.terms) != lease.currency ||
+        lease.rent <= 0) {
+      throw Problem.contract;
+    }
+    version = v.number;
+    amount = v.terms['late_fee_minor'] == null
+        ? 0
+        : _integer(v.terms, 'late_fee_minor');
+    if (amount < 0) throw Problem.contract;
+    cap =
+        (BigInt.from(lease.rent) *
+                BigInt.from(policy.bps) ~/
+                BigInt.from(10000))
+            .toInt();
+  }
+  final OwnerTenancy lease;
+  final RentLedger entry;
+  final PropertyPolicy policy;
+  late final int version, amount, cap;
+  String? get blocked => policy.automatic
+      ? 'This policy handles fees automatically.'
+      : amount == 0
+      ? 'The agreement has no late fee.'
+      : amount > cap
+      ? 'The agreed fee exceeds the cap.'
+      : null;
+  String get fingerprint => [
+    lease.id,
+    lease.title,
+    lease.propertyId,
+    lease.agreement,
+    lease.currency,
+    entry.row.id,
+    entry.start,
+    entry.end,
+    policy.approved,
+    policy.version,
+    version,
+    amount,
+    cap,
+  ].join('|');
+}
+
 extension TenancyGateway on Gateway {
   static const base = '/api/v1/owner';
+  Future<RentFeeReview> feeReview(
+    Session s,
+    OwnerTenancy lease,
+    RentLedger entry,
+  ) async {
+    if (entry.row.tenancy != lease.id ||
+        entry.row.status != 'OVERDUE' ||
+        entry.row.kind != 'RENT') {
+      throw Problem.invalid;
+    }
+    final token = await _ownerBearer(s);
+    Future<Map<String, dynamic>> get(String route) =>
+        _request('$base/$route', method: 'GET', bearer: token);
+    final current = OwnerTenancy(await get('tenancies/${lease.id}'));
+    if (current.id != lease.id ||
+        current.agreement != lease.agreement ||
+        current.propertyId != lease.propertyId) {
+      throw Problem.contract;
+    }
+    final due = RentLedger(
+      await get('rent-obligations/${entry.row.id}'),
+      current,
+      entry.row,
+    );
+    final rules = PropertyPolicy(
+      await get('properties/${current.propertyId}/legal-policy'),
+    );
+    final agreement = LeaseAgreement(
+      await get('agreements/${current.agreement}'),
+    );
+    return RentFeeReview(current, due, rules, agreement);
+  }
+
+  Future<RentDue> assessFee(
+    Session s,
+    RentFeeReview review,
+    String intent,
+  ) async {
+    if (review.blocked != null) throw Problem.invalid;
+    final fresh = await feeReview(s, review.lease, review.entry);
+    if (fresh.blocked != null || review.fingerprint != fresh.fingerprint) {
+      throw Problem.invalid;
+    }
+    final entry = fresh.entry;
+    final raw = await _request(
+      '$base/rent-obligations/${entry.row.id}/late-fee',
+      bearer: await _ownerBearer(s),
+      key: intent,
+      body: {},
+    );
+    final fee = RentDue(raw, fresh.lease.id);
+    if (fee.id == entry.row.id ||
+        fee.kind != 'LATE_FEE' ||
+        fee.currency != fresh.lease.currency ||
+        fee.amount != fresh.amount ||
+        _day(raw, 'period_start') != entry.start ||
+        _day(raw, 'period_end') != entry.end) {
+      throw Problem.contract;
+    }
+    return fee;
+  }
+
   Future<RentLedger> rentHistory(
     Session s,
     OwnerTenancy lease,
@@ -235,6 +384,7 @@ extension TenancyGateway on Gateway {
     LeasePanel section,
   ) async {
     final suffix = switch (section) {
+      LeasePanel.policy => 'properties/${lease.propertyId}/legal-policy',
       LeasePanel.notices => 'notices',
       LeasePanel.deposit => 'deposit',
       LeasePanel.access => 'keys',
@@ -248,12 +398,15 @@ extension TenancyGateway on Gateway {
         section == LeasePanel.access ||
         section == LeasePanel.renewals;
     final raw = await _request(
-      '$base/tenancies/${lease.id}/$suffix',
+      section == LeasePanel.policy
+          ? '$base/$suffix'
+          : '$base/tenancies/${lease.id}/$suffix',
       method: 'GET',
       bearer: await _ownerBearer(s),
       paginated: list,
     );
     return switch (section) {
+      LeasePanel.policy => PropertyPolicy(raw),
       LeasePanel.notices => _leaseList(
         raw['data'],
       ).map((v) => TenancyNotice(v, lease.id)).toList(),

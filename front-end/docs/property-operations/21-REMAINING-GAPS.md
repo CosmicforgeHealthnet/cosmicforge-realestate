@@ -39,3 +39,5 @@ Personal tenancy lifecycle wiring narrows J09 and J10. Remaining cases include a
 No live provider was used. Deposit readback, notices and proposed deductions are now wired. Settlement execution and concession require realistic funded test cases, tenant acknowledgement requires an independent tenant action, and native device evidence remains outstanding. The 4,868-operation matrix has 1,732 provisional requirements without either client mapping.
 
 Purchase claims still need end-to-end testing against populated Marketplace parties. The service caps candidates at 200 and buyer and seller lists at 100 without pagination. Account-level withdrawal when a previous workspace is unavailable needs a separate safe recovery path.
+
+Signed browser fee write coverage requires a controlled overdue rent fixture. Current live-process test covers the policy read. Access to the original agreement is required for a safe preview.

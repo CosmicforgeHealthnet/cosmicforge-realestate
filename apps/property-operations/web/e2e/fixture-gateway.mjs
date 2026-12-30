@@ -198,6 +198,11 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth,"Bearer fixture-owner-token");
       return output(200,[]);
     }
+    if(path==="/api/v1/owner/properties/"+draft.id+"/legal-policy"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return output(200,{country:"NG",region:null,approved:false,version_no:0,rules:{deposit_response_days:7,deposit_release_days_max:180,
+        deposit_silence_acceptance:false,automatic_late_fees:false,max_late_fee_bps:500}});
+    }
     if(path.startsWith("/api/v1/owner/tenancies")||path.startsWith("/api/v1/owner/rent-obligations/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
@@ -239,6 +244,8 @@ export const fixture=createServer(async (req, res) => {
           {id:uuid(98),role:"TENANT",party_domain:"marketplace",display_name:"Tomi Adebayo",sign_required:true}],
         signatures:[{participant_id:uuid(97),status:"SIGNED",method:"OFFLINE",signed_at:created_at,attested_by:"OWNER"},
           {participant_id:uuid(98),status:"AWAITING_CONFIRMATION",method:"OFFLINE"}]};
+      if(path.endsWith("/"+uuid(121)))return output(200,{...lease,id:uuid(121),tenancy_id:uuid(120),status:"EFFECTIVE",
+        current_version:{...lease.current_version,terms:{...lease.current_version.terms,late_fee_minor:1200000}}});
       if(path.endsWith("/"+lease.id))return output(200,lease);
       if(path.endsWith("/"+lease.id+"/versions"))return output(200,[lease.current_version]);
       const status=url.searchParams.get("status");

@@ -3,7 +3,7 @@
 import {useRef,useState,type ReactNode} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {call} from "@/lib/browser-api";
-import {conditions,keyTypes,leaseCommands,type LeaseCommand,type Tenancy,noticeKinds,channels,type Notice,type NoticeTemplate,type Deposit,type Deduction,type AccessItem,type Checklist,type Renewal,type Departure,type Obligation} from "@/lib/tenancy-contracts";
+import {conditions,keyTypes,leaseCommands,type LeaseCommand,type Tenancy,noticeKinds,channels,type Notice,type NoticeTemplate,type Deposit,type Deduction,type AccessItem,type Checklist,type Renewal,type Departure,type Obligation,type LegalPolicy,type FeeReview} from "@/lib/tenancy-contracts";
 import {AgreementFile} from "./agreements";
 import {words} from "./dashboard";
 import {money} from "./listing-market";
@@ -63,7 +63,7 @@ export function LeaseActions({scope,lease}:Props){
  const [view,setView]=useState("");
  const pending=lease.status==="PENDING_MOVE_IN";
  const ended=lease.status==="ENDED";
- const choices=["Access inventory",...(lease.deposit_handling==="PLATFORM"?["Deposit"]:[]),...(!pending?["Arrival inspection","Renewals","Notices","Move-out"]:[]),
+ const choices=["Property policy","Access inventory",...(lease.deposit_handling==="PLATFORM"?["Deposit"]:[]),...(!pending?["Arrival inspection","Renewals","Notices","Move-out"]:[]),
   ...(lease.status==="MOVE_OUT_PENDING"||ended?["Departure inspection"]:[])];
  return <section className="panel stack">
   <h2>Handover & term</h2>
@@ -79,6 +79,7 @@ export function LeaseActions({scope,lease}:Props){
    </details>
   </>}
   <div className="cluster">{choices.map(v=><Button variant={view===v?"primary":"secondary"} key={v} aria-pressed={view===v} onClick={()=>setView(v===view?"":v)}>{v}</Button>)}</div>
+  {view==="Property policy"&&<PropertyPolicy scope={scope}/>}
   {view==="Notices"&&<Notices scope={scope} lease={lease}/>}
   {view==="Deposit"&&lease.deposit_handling==="PLATFORM"&&<DepositReview scope={scope} lease={lease}/>}
   {view==="Access inventory"&&<Keys scope={scope} lease={lease}/>}
@@ -119,7 +120,44 @@ function Keys({scope,lease}:Props){
  </>;
 }
 
+function Policy({policy:p}:{policy:LegalPolicy}){
+ const r=p.rules;
+ return <div className="stack">
+  <h3>{[p.region,p.country].filter(Boolean).join(" · ")} · {p.approved?"Approved policy v"+p.version_no:"Operational defaults"}</h3>
+  {!p.approved&&<p>No approved local policy is on file. Consequential decisions need manual review.</p>}
+  <dl className="lease-summary">
+   <div><dt>Deposit response</dt><dd>{r.deposit_response_days} days</dd></div>
+   <div><dt>Maximum release window</dt><dd>{r.deposit_release_days_max} days</dd></div>
+   <div><dt>No tenant response</dt><dd>{r.deposit_silence_acceptance?"Deductions accepted at deadline":"Manual review"}</dd></div>
+   <div><dt>Late fee cap</dt><dd>{r.max_late_fee_bps/100}% of rent · {r.automatic_late_fees?"Automatic":"Manual"}</dd></div>
+  </dl>
+ </div>;
+}
+function PropertyPolicy({scope}:{scope:Context}){
+ const q=useRecord<LegalPolicy>(scope,"policy");
+ return q.error?<Problem value={q.error}/>:q.data?<Policy policy={q.data}/>:<p role="status">Checking policy…</p>;
+}
+function LateFee({scope}:{scope:Context}){
+ const q=useRecord<FeeReview>(scope,"fee-review");
+ const [saved,setSaved]=useState(false);
+ if(saved)return <p role="status">Late fee recorded. Check the rent schedule for its payment status.</p>;
+ if(q.error)return <Problem value={q.error}/>;
+ if(!q.data)return <p role="status">Checking the agreement and policy…</p>;
+ const {policy,snapshot:v,reason}=q.data;
+ return <>
+  <Policy policy={policy}/>
+  {!v?<p>{reason}</p>:<Save key={JSON.stringify(v)} scope={scope} action="late-fee" label="Record late fee" body={()=>v}
+    blocked={q.isFetching} done={()=>setSaved(true)} confirm={"Add "+money(v.currency,v.amount)+" to "+v.tenant+"’s obligations for this period."}>
+   <h3>Personal workspace · {v.tenant}</h3>
+   <p>{v.start} – {v.end} · Property {v.property}</p>
+   <p>Agreement v{v.version} · {v.agreement}</p>
+   <p>Agreed fee <strong>{money(v.currency,v.amount)}</strong> · Maximum {money(v.currency,v.cap)}</p>
+   <p>This creates one obligation for the period. No money moves now. If the result is uncertain, check the rent schedule before retrying.</p>
+  </Save>}
+ </>;
+}
 export function RentRecord({scope}: {scope:Context}){
+ const [review,setReview]=useState(false);
  const query=useRecord<Obligation>(scope,"history");
  const row=query.data;
  if(!row)return query.error?<Problem value={query.error}/>:<p role="status">Loading ledger…</p>;
@@ -135,6 +173,10 @@ export function RentRecord({scope}: {scope:Context}){
     <strong>{display(v.occurred_at)} · {words(v.to_status)}</strong>
     <span>{words(v.source)} {v.reason} {v.paid_minor!=null&&money(row.currency,v.paid_minor)} {v.payment_ref}</span>
   </li>)}</ol>:<p>No status changes recorded.</p>}
+  {row.kind==="RENT"&&row.status==="OVERDUE"&&<>
+    <Button variant="secondary" aria-expanded={review} onClick={()=>setReview(!review)}>Review late fee</Button>
+    {review&&<LateFee scope={scope}/>}
+  </>}
   {choices.length>0&&<details key={row.status}><summary>Review an obligation decision</summary>
    <Save scope={scope} action="decision" label="Record decision" confirm={"Apply this decision to the "+money(row.currency,row.amount_minor)+" obligation due "+row.due_date+"."}
     body={f=>({action:f.get("action"),reason_code:f.get("reason")})}>

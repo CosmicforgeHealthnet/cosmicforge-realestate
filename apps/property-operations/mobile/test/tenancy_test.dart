@@ -43,6 +43,109 @@ void main() {
     'period_end': '2026-02-28',
   };
   test(
+    'Fee assessment revalidates the agreement, exact cap and policy before one explicit write',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() => server.close(force: true));
+      addTearDown(api.close);
+      var bps = 500, version = 1, writes = 0;
+      var automatic = false;
+      final intent = api.newIntent();
+      server.listen((r) async {
+        final res = r.response;
+        res.headers.contentType = ContentType.json;
+        final body = await utf8.decoder.bind(r).join();
+        Object data;
+        if (r.uri.path.endsWith('/auth/origin-access')) {
+          data = {'origin': 'OWNER', 'access_token': 'fixture-owner'};
+        } else {
+          expect(r.headers.value('Authorization'), 'Bearer fixture-owner');
+          data = switch (r.uri.path) {
+            '/api/v1/owner/tenancies/$id' => raw,
+            '/api/v1/owner/rent-obligations/$other' => due,
+            '/api/v1/owner/properties/$property/legal-policy' => {
+              'country': 'NG',
+              'region': null,
+              'approved': true,
+              'version_no': version,
+              'rules': {
+                'deposit_response_days': 7,
+                'deposit_release_days_max': 90,
+                'automatic_late_fees': automatic,
+                'deposit_silence_acceptance': false,
+                'max_late_fee_bps': bps,
+              },
+            },
+            '/api/v1/owner/agreements/$other' => {
+              'id': other,
+              'tenancy_id': id,
+              'property_id': property,
+              'agreement_kind': 'RESIDENTIAL_LEASE',
+              'version': 2,
+              'status': 'EFFECTIVE',
+              'participants': [],
+              'signatures': [],
+              'current_version': {
+                'version_no': 1,
+                'terms': {
+                  'start_date': '2026-02-01',
+                  'term_months': 12,
+                  'due_day': 1,
+                  'currency': 'NGN',
+                  'rent_minor': 24000000,
+                  'rent_collection': 'PLATFORM',
+                  'frequency': 'MONTHLY',
+                  'deposit_handling': 'NONE',
+                  'late_fee_minor': 1200000,
+                },
+              },
+            },
+            '/api/v1/owner/rent-obligations/$other/late-fee' => {
+              ...due,
+              'id': property,
+              'kind': 'LATE_FEE',
+              'amount_minor': 1200000,
+              'status': 'SCHEDULED',
+              'paid_minor': 0,
+            },
+            _ => throw StateError('Unexpected path'),
+          };
+          if (r.method == 'POST') {
+            expect(r.uri.path.endsWith('/late-fee'), isTrue);
+            expect(jsonDecode(body), isEmpty);
+            expect(r.headers.value('Idempotency-Key'), intent);
+            writes++;
+          }
+        }
+        res.write(jsonEncode({'data': data}));
+        await res.close();
+      });
+      final entry = RentLedger(due, lease, RentDue(due, id));
+      Future<RentFeeReview> read() => api.feeReview(session, lease, entry);
+      final preview = await read();
+      expect(preview.cap, 1200000);
+      expect(preview.blocked, isNull);
+      bps = 499;
+      expect((await read()).blocked, isNotNull);
+      bps = 500;
+      automatic = true;
+      expect((await read()).blocked, isNotNull);
+      automatic = false;
+      version++;
+      await expectLater(
+        api.assessFee(session, preview, intent),
+        throwsA(isA<Problem>()),
+      );
+      expect(writes, 0);
+      expect(
+        (await api.assessFee(session, await read(), intent)).amount,
+        1200000,
+      );
+      expect(writes, 1);
+    },
+  );
+  test(
     'Ledger cannot waive partly paid rent or cross tenancy and currency boundaries',
     () {
       final item = RentDue(due, id);
