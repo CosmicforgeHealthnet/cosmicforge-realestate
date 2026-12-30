@@ -274,7 +274,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | GET | `/api/v1/property-manager/reports/{report_id}/document` | Short-lived Media download URL of the submitted report's rendered PDF (409 DOCUMENT_NOT_READY while it renders). |
 | POST | `/api/v1/property-manager/reports/{report_id}/regenerate` | Rebuild a draft's snapshot from current records. |
 | POST | `/api/v1/property-manager/reports/{report_id}/submit` | Submit: the snapshot becomes immutable (digest) and visible to the owner; optional Media document reference. |
-| GET | `/api/v1/property-manager/reservations` | Reservations of a managed Business hospitality property, read live from Business under the delegation's pms or reservations capability (no PM copy). |
+| GET | `/api/v1/property-manager/reservations` | Reservations read live from Owner (shortlet.bookings) or Business (pms or reservations). Owner stays include dates, guest count and booking version without guest identity. |
 | GET | `/api/v1/property-manager/sales` | Sale transactions of a managed owner property, without buyer identities, read live; sale authority stays the owner's (no PM copy). |
 | POST | `/api/v1/property-manager/scope-grants/{grant_id}/revoke` | Revoke a scope grant immediately (staff.manage in its firm). |
 | GET | `/api/v1/property-manager/security-events` | The account's security log, newest first (query: before, limit). |
