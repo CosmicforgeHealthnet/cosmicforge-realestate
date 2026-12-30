@@ -23,3 +23,5 @@ Both clients consume a single generated feature directory with per-workspace pin
 Enquiry lists, detail, reminders, priority, qualification, acknowledgement, closure and activity are wired on web and Flutter. The Android emulator run on 9e1be7b0 predates this module. The iOS simulator smoke only verifies startup.
 
 Viewing slots are connected in both listing editors. The signed scheduling journey ran on production Chromium. Native slot testing covers input bounds and receipt parsing only.
+
+J31 is implemented on both clients. Chromium exercised eleven account routes with real local processes. Neither native OS has executed this journey through the signed gateway. Flutter HTTP tests validated the canonical approval payload, capability filtering and action gating.

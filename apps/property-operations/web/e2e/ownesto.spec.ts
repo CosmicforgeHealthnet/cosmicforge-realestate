@@ -202,6 +202,31 @@ test("reuses the company creation request key after an uncertain result", async 
   await expect(page.getByRole("status").filter({ hasText: "Company created." })).toBeVisible();
 });
 
+test("consent applies only to a current request and the chosen counterpart",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Settings").click();
+  await button("Manage linked accounts").click();
+  await expect(page.getByText("AB2DE3GH45")).toBeVisible();
+  await button("Requests").click();
+  await expect(button("Approve request")).toHaveCount(1);
+  await button("Approve request").click();
+  await expect(page.getByText(/Both accounts may share exactly/)).toBeVisible();
+  await button("Go back").click();
+  await expect(button("Confirm decision")).toHaveCount(0);
+  await button("Request a link").click();
+  await expect(button("Send link request")).toBeDisabled();
+  await page.getByLabel("Other account ID").fill("BV2ME3QA45");
+  await page.getByLabel("Read acquisitions").check();
+  await page.getByLabel("Other application").selectOption("artisan");
+  await expect(page.getByLabel("Read acquisitions")).toHaveCount(0);
+  await expect(button("Send link request")).toBeDisabled();
+  await expect(page.getByLabel("Read engagements")).toBeVisible();
+  const ids=await page.locator("input[id]").evaluateAll(nodes=>nodes.map(node=>node.id));
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
 test("links a previous identity only with consent and the requested company factor", async ({ page }) => {
   await enter(page);
   await confirm(page);

@@ -22,7 +22,7 @@ export function Button({ variant = "primary", className = "", type = "button", .
 export function Field({ label, error, id, ...props }:
   InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
   const generated = useId();
-  const fieldId = id ?? props.name ?? generated;
+  const fieldId = id ?? generated;
   return (
     <div className="field">
       <label htmlFor={fieldId}>{label}</label>

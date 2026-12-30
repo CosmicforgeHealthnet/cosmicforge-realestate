@@ -34,3 +34,5 @@ Personal enquiry checkpoint on 97503397. INTERNAL_BLOCKER_REMAINS. There are 127
 Backend contract reconciliation after 936a499c. INTERNAL_BLOCKER_REMAINS. There are now 4,709 operations, including 1,898 provisional requirements. Fifteen new consent and ID operations remain to be implemented.
 
 Viewing slot checkpoint after 992f5819. INTERNAL_BLOCKER_REMAINS. There are 130 mapped operations, 1,768 unmapped provisional requirements and outstanding platform evidence. See PROGRESS.md for the current queue.
+
+J31 account consent checkpoint. INTERNAL_BLOCKER_REMAINS. There are 145 mapped owner operations of 1,898 provisionally required, including 144 web mappings. No rollout or provider activation. See 19 and PROGRESS.md for individual results.

@@ -432,6 +432,40 @@ try {
   assert.equal((await denied).status(), 403, "Staff changes after activation require an independent approval");
   await button("Cancel").click();
   await button("Settings").click();
+  const own = await throughGateway("Manage linked accounts","links-identity");
+  assert.equal(own.data.status,"ASSIGNED");
+  assert.equal(own.data.can_link,true);
+  await wait(page.getByText("No records here.",{exact:true}));
+  const invitation = await fetch(capture + "/marketplace-link", {method:"POST",body:own.data.ownesto_id});
+  assert.equal(invitation.status,202,"Marketplace link request must be accepted");
+  const inbox = await throughGateway("Requests","links-requests");
+  assert.equal(inbox.data.items[0].direction,"INCOMING");
+  await wait(page.getByText(/Use my own accounts together/));
+  await button("Approve request").click();
+  const linked = await throughGateway("Confirm decision","links-approve");
+  assert.equal(linked.data.state,"ACTIVE");
+  const accounts = await throughGateway("Linked accounts","links-connected");
+  assert.equal(accounts.data.items[0].id,linked.data.id);
+  await button("End link").click();
+  const stopped = await throughGateway("Confirm decision","links-revoke");
+  assert.equal(stopped.data.state,"REVOKED");
+  const consent = await throughGateway("Consent history","links-history");
+  assert.ok(consent.data.items.length>=3);
+  await throughGateway("Notices","links-notices");
+  await button("Request a link").click();
+  await page.getByLabel("Find by").selectOption("email");
+  await page.getByLabel("Contact email").fill("alternate-"+email);
+  await throughGateway("Send contact code","links-send-code");
+  await enterCode(await newCode("","link"));
+  await wait(page.getByText("Contact confirmed for this request."));
+  await page.getByLabel("Why link these accounts?").fill("Recognise my basic profile");
+  await page.getByLabel("Basic profile",{exact:true}).check();
+  const sentLink=await throughGateway("Send link request","links-ask");
+  assert.equal(sentLink.data.direction,"OUTGOING");
+  await button("Withdraw request").click();
+  const withdrawn=await throughGateway("Confirm decision","links-cancel");
+  assert.equal(withdrawn.data.state,"CANCELLED");
+  await button("Close linked accounts").click();
   await button("Change phone number").click();
   await page.getByLabel("New phone number").fill(phone);
   await button("Send confirmation code").click();
@@ -514,6 +548,11 @@ try {
   await wait(page.getByText("Recovery cancellation confirmed.", { exact: true }));
   assert.ok(!(await checkRecoveryCookie()),"Recovery access must be dropped on cancellation");
   }
+} catch (error) {
+  // Playwright includes form values in action logs, even for one-time codes.
+  const source = String(error.stack ?? "").split("\n").find(line=>line.includes("signed-gateway-registration.mjs:"));
+  const summary = String(error.message).split("\n")[0].replace(/fill\(.*?\)/g,"fill([private])").replace(/\b\d{6}\b/g,"[code]");
+  throw new Error(summary+" at "+(source?.match(/mjs:(\d+:\d+)/)?.[1]??"unknown step"));
 } finally {
   await browser.close();
 }

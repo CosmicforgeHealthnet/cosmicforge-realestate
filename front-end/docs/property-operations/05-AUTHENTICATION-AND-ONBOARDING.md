@@ -11,3 +11,7 @@ Recovery uses the new contact challenge, two private documents, a separate revie
 The unverified company origin is usable for representative onboarding only. Save the versioned profile, confirm recent sign-in, open a review, upload and attach the incorporation certificate, submit and refresh. Return to workspace discovery to check membership again. Renewal requires the previous case identifier.
 
 Recovery access defaults to this session. A private-device checkbox before proof verification allows resumption from sign-in on web and Flutter. On web the server returns a separate request reference. It checks the reference against the protected cookie on each subsequent operation. Resume checks the current state before rendering upload tasks or a review decision. Forgetting the browser removes access without cancelling the request. Cancellation by notice remains independent.
+
+### Account links and Ownesto ID
+
+Settings → Manage linked accounts uses the current canonical session. The public ten-character ID can be pending. Each target application keeps its independent sign-in. Account links do not grant company membership or import former identities. Owners choose the other application, their verified email, phone or public ID, the purpose and the exact information they wish to share. Contact verification proves control of an address. Only the recipient can approve. Review the current request before confirming a decision. A fresh authentication check can be completed in the panel. Decisions are never retried automatically.

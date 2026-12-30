@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'gateway.dart';
 import 'previous_identity.dart';
+import 'linked_accounts.dart';
 import 'models.dart';
 import 'session_controller.dart';
 
@@ -104,6 +105,27 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
               ),
             ),
           ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Manage linked accounts'),
+            subtitle: const Text(
+              'Your Ownesto ID and sharing permissions across applications.',
+            ),
+            trailing: const Icon(Icons.hub_outlined),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    isDismissible: false,
+                    enableDrag: false,
+                    builder: (_) => LinkedAccounts(
+                      controller: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Link previous identity'),
