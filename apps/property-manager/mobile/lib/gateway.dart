@@ -1,0 +1,186 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'generated.dart';
+
+String intent() =>
+    base64Url.encode(List.generate(24, (_) => Random.secure().nextInt(256)));
+
+class GatewayError implements Exception {
+  final int status;
+  final String code;
+  const GatewayError(this.status, this.code);
+  @override
+  String toString() => switch (status) {
+    401 => 'Sign in again to continue.',
+    403 => 'Access is unavailable in this workspace.',
+    404 => 'This record is no longer available.',
+    409 => 'This record changed. Refresh and review it again.',
+    429 => 'Please wait before trying again.',
+    400 || 422 => 'Check your details and try again.',
+    _ => 'Unable to confirm the result. Check your connection and refresh.',
+  };
+}
+
+class Gateway {
+  static const defaultUrl = String.fromEnvironment(
+    'PM_GATEWAY',
+    defaultValue: 'http://10.0.2.2:8080',
+  );
+  final Uri origin;
+  final http.Client client;
+  final FlutterSecureStorage storage;
+  final expired = ValueNotifier(false);
+  late final sdk = ManagerClient(send);
+  Json? _session;
+  Future<bool>? _rotating;
+  int _generation = 0;
+  Gateway({
+    String url = defaultUrl,
+    http.Client? transport,
+    this.storage = const FlutterSecureStorage(),
+  }) : origin = Uri.parse(url),
+       client = transport ?? http.Client() {
+    if (origin.userInfo.isNotEmpty ||
+        origin.hasQuery ||
+        origin.hasFragment ||
+        origin.host.isEmpty ||
+        !['', '/'].contains(origin.path) ||
+        origin.scheme != 'https' &&
+            !(kDebugMode &&
+                origin.scheme == 'http' &&
+                ['127.0.0.1', 'localhost', '10.0.2.2'].contains(origin.host))) {
+      throw const GatewayError(500, 'INVALID_GATEWAY');
+    }
+  }
+  String get storageKey =>
+      'pm.session.${base64Url.encode(utf8.encode(origin.origin))}';
+  Future<bool> restore() async {
+    final raw = await storage.read(key: storageKey);
+    if (raw == null) return false;
+    _session = jsonDecode(raw) as Json;
+    return true;
+  }
+
+  Future<void> clear() async {
+    _generation++;
+    _session = null;
+    expired.value = true;
+    await storage.delete(key: storageKey);
+  }
+
+  Future<void> remember(Json data) async {
+    final t = P035Result(data);
+    if (t.access_token.isEmpty ||
+        t.refresh_token.isEmpty ||
+        DateTime.tryParse(t.access_token_expires_at) == null) {
+      throw const GatewayError(502, 'INVALID_TOKENS');
+    }
+    await storage.write(key: storageKey, value: jsonEncode(data));
+    _session = data;
+    expired.value = false;
+  }
+
+  Future<bool> _refresh() async {
+    final generation = _generation;
+    try {
+      final tokens = await sdk.p038(
+        body: P038Body({'refresh_token': _session!['refresh_token']}),
+      );
+      if (_generation != generation) return false;
+      await remember(tokens.data);
+      return true;
+    } on GatewayError catch (e) {
+      if ([401, 403].contains(e.status)) {
+        await clear();
+        return false;
+      }
+      rethrow;
+    } finally {
+      _rotating = null;
+    }
+  }
+
+  Future<Json> send(
+    String ref, {
+    Json? path,
+    Json? query,
+    Json? body,
+    String? key,
+  }) async {
+    final route = routes[ref]!;
+    final auth = route['auth'] == true;
+    if (auth && _session == null) throw const GatewayError(401, 'SIGNED_OUT');
+    if (route['keyed'] == true && key == null) {
+      throw ArgumentError('An intent key is required');
+    }
+    final method = route['method'] as String;
+    final url = origin
+        .resolve(
+          (route['path'] as String).replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) {
+            final value = path?[m[1]] as String?;
+            if (value == null ||
+                !RegExp(
+                  r'^(OWNER|BUSINESS|[a-fA-F0-9-]{36})$',
+                ).hasMatch(value)) {
+              throw const GatewayError(400, 'INVALID_ID');
+            }
+            return value;
+          }),
+        )
+        .replace(
+          queryParameters: {
+            for (final e in (query ?? <String, dynamic>{}).entries)
+              if (e.value != null && (route['query'] as List).contains(e.key))
+                e.key: e.value.toString(),
+          },
+        );
+    Future<http.Response> request() async {
+      final req = http.Request(method, url)..followRedirects = false;
+      req.headers.addAll({
+        'Content-Type': 'application/json',
+        'X-Device-Platform': Platform.isIOS ? 'IOS' : 'ANDROID',
+        if (auth) 'Authorization': 'Bearer ${_session!['access_token']}',
+        'Idempotency-Key': ?key,
+      });
+      if (body != null) req.body = jsonEncode(body);
+      return http.Response.fromStream(
+        await client.send(req).timeout(const Duration(seconds: 25)),
+      ).timeout(const Duration(seconds: 30));
+    }
+
+    if (auth &&
+        DateTime.parse(
+          _session!['access_token_expires_at'],
+        ).isBefore(DateTime.now().add(const Duration(seconds: 15))) &&
+        !await (_rotating ??= _refresh())) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
+    final generation = _generation;
+    final token = _session?['access_token'];
+    var response = await request();
+    if (auth && generation != _generation) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
+    if (auth &&
+        response.statusCode == 401 &&
+        method == 'GET' &&
+        (token != _session?['access_token'] ||
+            await (_rotating ??= _refresh()))) {
+      response = await request();
+    }
+    if (auth && response.statusCode == 401) await clear();
+    if (response.statusCode == 204) return {};
+    final payload = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw GatewayError(
+        response.statusCode,
+        payload['error']?['code'] ?? 'FAILED',
+      );
+    }
+    return payload['data'] as Json;
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@ownesto/property-manager",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.mjs",
+    "dev": "node server.mjs --dev",
+    "lint": "eslint src",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^1.59.0",
+    "express": "^5.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^6.0.3",
+    "vite": "^7.2.2",
+    "@playwright/test": "1.64.1",
+    "@axe-core/playwright": "^4.10.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.0.0",
+    "prettier": "^3.6.0"
+  }
+}

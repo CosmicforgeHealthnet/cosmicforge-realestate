@@ -1,0 +1,196 @@
+import express from "express";
+import { randomBytes } from "node:crypto";
+import { resolve } from "node:path";
+import routes from "./routes.json" with { type: "json" };
+
+const app = express(),
+  dev = process.argv.includes("--dev"),
+  port = Number(process.env.PORT || 4180);
+const origin = new URL(process.env.PM_ORIGIN || "http://127.0.0.1:" + port);
+const gateway = new URL(process.env.PM_GATEWAY || "http://127.0.0.1:8080");
+for (const u of [origin, gateway]) {
+  if (
+    u.username ||
+    u.password ||
+    u.pathname !== "/" ||
+    u.search ||
+    u.hash ||
+    (u.protocol !== "https:" &&
+      !(
+        u.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(u.hostname)
+      ))
+  )
+    throw Error("Configure a secure origin");
+}
+const secure = origin.protocol === "https:",
+  cookie = secure ? "__Host-pm" : "pm_local";
+const opts = { path: "/", secure, httpOnly: true, sameSite: "strict" };
+const sessions = new Map();
+setInterval(() => {
+  for (const [k, s] of sessions) if (s.until <= Date.now()) sessions.delete(k);
+}, 60000).unref();
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res
+    .set("Referrer-Policy", "no-referrer")
+    .set("X-Content-Type-Options", "nosniff");
+  if (!dev)
+    res.set(
+      "Content-Security-Policy",
+      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; connect-src 'self'",
+    );
+  next();
+});
+app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  const fail = (status, code) => res.status(status).json({ error: { code } });
+  if (
+    req.get("Origin") !== origin.origin ||
+    req.get("X-Ownesto") !== "manager" ||
+    !req.is("application/json")
+  )
+    return fail(403, "ORIGIN_DENIED");
+  const ref = req.params.ref;
+  if (!Object.hasOwn(routes, ref) || ref === "P038")
+    return fail(404, "UNKNOWN_OPERATION");
+  const op = routes[ref],
+    { body, path = {}, query = {}, key } = req.body || {};
+  const handle = req.headers.cookie
+    ?.split(/;\s*/)
+    .find((v) => v.startsWith(cookie + "="))
+    ?.slice(cookie.length + 1);
+  const session = sessions.get(handle);
+  function clear() {
+    sessions.delete(handle);
+    res.clearCookie(cookie, opts);
+  }
+  if (op.auth && (!session || session.until <= Date.now())) {
+    clear();
+    return fail(401, "SIGN_IN_REQUIRED");
+  }
+  if (
+    op.keyed &&
+    (typeof key !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(key))
+  )
+    return fail(400, "INTENT_REQUIRED");
+  const target = new URL(
+    op.path.replace(/\{(\w+)\}/g, (_, name) => {
+      const val = path?.[name];
+      return typeof val === "string" &&
+        (name === "mandate_source"
+          ? /^(OWNER|BUSINESS)$/
+          : /^[a-f0-9-]{36}$/i
+        ).test(val)
+        ? val
+        : "!";
+    }),
+    gateway,
+  );
+  if (target.pathname.includes("!")) return fail(400, "INVALID_REFERENCE");
+  for (const name of op.query)
+    if (query?.[name] != null && query[name] !== "")
+      target.searchParams.set(name, String(query[name]));
+  const send = (url, method, data, token, id) =>
+    fetch(url, {
+      method,
+      signal: AbortSignal.timeout(20000),
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Device-Platform": "WEB",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(id ? { "Idempotency-Key": id } : {}),
+      },
+      body: method === "GET" ? undefined : JSON.stringify(data),
+    });
+  const update = (s, t) => {
+    if (
+      typeof t?.access_token !== "string" ||
+      typeof t.refresh_token !== "string" ||
+      !(Date.parse(t.refresh_token_expires_at) > Date.now()) ||
+      !Number.isFinite(Date.parse(t.access_token_expires_at))
+    )
+      throw Error();
+    Object.assign(s, {
+      access: t.access_token,
+      refresh: t.refresh_token,
+      until: Date.parse(t.refresh_token_expires_at),
+      expires: Date.parse(t.access_token_expires_at),
+    });
+  };
+  async function refresh() {
+    if (!session.rotating)
+      session.rotating = (async () => {
+        const r = await send(new URL(routes.P038.path, gateway), "POST", {
+          refresh_token: session.refresh,
+        });
+        if (r.status === 401 || r.status === 403) {
+          clear();
+          return false;
+        }
+        if (!r.ok) throw Error();
+        update(session, (await r.json()).data);
+        return sessions.get(handle) === session;
+      })().finally(() => {
+        delete session.rotating;
+      });
+    return session.rotating;
+  }
+  try {
+    if (op.auth && session.expires < Date.now() + 15000 && !(await refresh()))
+      return fail(401, "SIGN_IN_REQUIRED");
+    const token = op.auth ? session.access : undefined;
+    let r = await send(target, op.method, body, token, key);
+    if (
+      r.status === 401 &&
+      op.auth &&
+      op.method === "GET" &&
+      (session.access !== token || (await refresh()))
+    )
+      r = await send(target, "GET", undefined, session.access);
+    if (
+      ref === "P032" ||
+      (op.auth && r.status === 401) ||
+      (r.ok && ["P001", "P033"].includes(ref))
+    )
+      clear();
+    if (r.status === 204) return res.status(204).end();
+    const payload = await r.json();
+    if (!r.ok) {
+      if (r.headers.has("retry-after"))
+        res.set("Retry-After", r.headers.get("retry-after"));
+      return fail(r.status, payload.error?.code || "REQUEST_FAILED");
+    }
+    if (ref === "P035") {
+      const state = {};
+      update(state, payload.data);
+      const id = randomBytes(32).toString("hex");
+      sessions.delete(handle);
+      sessions.set(id, state);
+      res.cookie(cookie, id, { ...opts, maxAge: state.until - Date.now() });
+      return res.json({ data: { authenticated: true } });
+    }
+    return res.status(r.status).json({ data: payload.data });
+  } catch {
+    if (ref === "P032") clear();
+    return fail(502, "GATEWAY_UNAVAILABLE");
+  }
+});
+app.use((err, req, res, next) =>
+  res.status(400).json({ error: { code: "INVALID_REQUEST" } }),
+);
+if (dev) {
+  const { createServer } = await import("vite");
+  app.use(
+    (await createServer({ server: { middlewareMode: true } })).middlewares,
+  );
+} else {
+  app.use(express.static("dist"));
+  app.get(["/", "/manager", "/manager/*path"], (_, res) =>
+    res.sendFile(resolve("dist/index.html")),
+  );
+}
+app.listen(port, process.env.PM_HOST || "127.0.0.1", () =>
+  console.log("Property Manager listening on port", port),
+);

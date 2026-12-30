@@ -1,9 +1,21 @@
 """Run from the repository root. Reject unclassified or removed operations."""
 import csv
 import json
+import re
 from pathlib import Path
 
 here = Path(__file__).parent
+apps = here.parents[2] / "apps/property-manager"
+web = [apps / "web/server.mjs", *(apps / "web/src").glob("*.tsx")]
+native = [f for f in (apps / "mobile/lib").rglob("*.dart") if f.name != "generated.dart"]
+
+
+def references(files):
+    return {match.upper() for f in files for match in re.findall(r"\b[pP]\d{3}\b", f.read_text(encoding="utf-8"))}
+
+
+web_refs, native_refs = references(web), references(native)
+fixture = set("P032 P034 P035 P056 P074 P076 P089 P142 P144 P167 P269 P270".split())
 records = list(csv.DictReader((here / "routes.csv").open()))
 for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal/openapi/property-manager-service-domain")]:
     paths = json.loads(Path("contracts/" + spec + ".yaml").read_text(encoding="utf-8"))["paths"]
@@ -27,7 +39,10 @@ for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal
                    response=ptr + "/responses/" + status,
                    errors=" ".join(k for k in op["responses"] if not k.startswith("2")) or "undocumented",
                    keyed=any(p["name"] == "Idempotency-Key" for p in params),
-                   web=state, android=state, ios=state, automated="unverified", e2e="unverified",
+                   web="referenced" if ref in web_refs else state,
+                   android="referenced" if ref in native_refs else state,
+                   ios="referenced" if ref in native_refs else state,
+                   automated="browser fixture" if ref in fixture else "unverified", e2e="unverified",
                    dependency="service caller" if internal else "handler contract, UI and gateway proof")
     assert not index, list(index)
 
@@ -38,3 +53,10 @@ for name, selected in {"API_COVERAGE_MATRIX": records,
         writer = csv.DictWriter(f, fieldnames=records[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(selected)
+
+for platform in ("web", "android", "ios"):
+    with (here / (platform.upper()+"_COVERAGE.csv")).open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["ref", "method", "route", "consumer", platform, "e2e", "dependency"], extrasaction="ignore", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(r for r in records if r["ref"].startswith("P"))
+    print(platform, sum(r[platform] == "referenced" for r in records), "references, not verified coverage")
