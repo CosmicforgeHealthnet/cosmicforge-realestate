@@ -16904,6 +16904,29 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_delegated_actions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OWNER",
+                "BUSINESS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -17028,13 +17051,23 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."
+        "summary": "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions."
       }
     },
     "/api/v1/property-manager/delegated-commands": {
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_delegated_commands",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "command_key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -17211,7 +17244,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's delegated commands, newest first."
+        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery."
       },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -25161,10 +25194,6 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "RecordedAt": {
-                    "format": "date-time",
-                    "type": "string"
-                  },
                   "evidence_media": {
                     "items": {
                       "format": "uuid",

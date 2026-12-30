@@ -36,7 +36,7 @@ const (
 	// FreshFor is how long a mandate projection counts as fresh after PM
 	// last heard from or verified the source; older ones need a live
 	// readback before they drive a mutation.
-	FreshFor = 24 * time.Hour
+	FreshFor = commands.FreshFor
 )
 
 // Module is the fieldwork bounded context.
@@ -952,13 +952,13 @@ type inspectionInput struct {
 }
 
 type responseInput struct {
-	ItemKey       string   `json:"item_key" schema:"required,max=64"`
-	Result        string   `json:"result" schema:"required,enum=PASS|FAIL|NOT_APPLICABLE|OBSERVATION"`
-	Severity      string   `json:"severity,omitempty" schema:"enum=NONE|LOW|MEDIUM|HIGH|CRITICAL"`
-	Value         string   `json:"value,omitempty" schema:"max=200"`
-	Note          string   `json:"note,omitempty" schema:"max=1000"`
-	EvidenceMedia []ids.ID `json:"evidence_media,omitempty" schema:"maxItems=20"`
-	RecordedAt    *time.Time
+	ItemKey       string     `json:"item_key" schema:"required,max=64"`
+	Result        string     `json:"result" schema:"required,enum=PASS|FAIL|NOT_APPLICABLE|OBSERVATION"`
+	Severity      string     `json:"severity,omitempty" schema:"enum=NONE|LOW|MEDIUM|HIGH|CRITICAL"`
+	Value         string     `json:"value,omitempty" schema:"max=200"`
+	Note          string     `json:"note,omitempty" schema:"max=1000"`
+	EvidenceMedia []ids.ID   `json:"evidence_media,omitempty" schema:"maxItems=20"`
+	RecordedAt    *time.Time `json:"-"`
 }
 
 func (m *Module) inspectionTask(ctx context.Context, tx pgx.Tx, r *http.Request) (Task, error) {

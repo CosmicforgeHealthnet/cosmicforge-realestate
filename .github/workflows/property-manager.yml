@@ -66,11 +66,27 @@ jobs:
         run: flutter build apk --debug --no-pub
       - if: runner.os == 'macOS'
         run: flutter build ios --simulator --debug --no-pub
+      - name: Launch the iOS simulator app and capture the sign-in screen
+        if: runner.os == 'macOS'
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for rt,devices in reversed(list(json.load(sys.stdin)["devices"].items())) if ".iOS-" in rt for d in devices if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          app=build/ios/iphonesimulator/Runner.app
+          xcrun simctl install "$device" "$app"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          xcrun simctl launch "$device" "$bundle"
+          sleep 15
+          xcrun simctl io "$device" screenshot build/ios/pm-login.png
+          xcrun simctl terminate "$device" "$bundle"
+          xcrun simctl shutdown "$device"
       - uses: actions/upload-artifact@v4
         with:
           name: pm-debug-${{ runner.os }}
           path: |
             apps/property-manager/mobile/build/app/outputs/flutter-apk/app-debug.apk
             apps/property-manager/mobile/build/ios/iphonesimulator/Runner.app
+            apps/property-manager/mobile/build/ios/pm-login.png
           if-no-files-found: error
           retention-days: 7

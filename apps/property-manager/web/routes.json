@@ -422,14 +422,19 @@
     "path": "/api/v1/property-manager/delegated-actions",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "mandate_source",
+      "mandate_id"
+    ]
   },
   "P058": {
     "method": "GET",
     "path": "/api/v1/property-manager/delegated-commands",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "command_key"
+    ]
   },
   "P059": {
     "method": "POST",
