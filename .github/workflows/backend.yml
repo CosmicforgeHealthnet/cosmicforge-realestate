@@ -255,12 +255,22 @@ jobs:
           npx playwright install --with-deps chromium
           echo "CF_E2E_PM_BROWSER=1" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
-        if: matrix.suite == 'ownesto'
+        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
         with:
           distribution: temurin
           java-version: '21'
-      - name: Prepare the production browser client and disposable Android device
+      - name: Prepare the Ownesto production browser client
         if: matrix.suite == 'ownesto'
+        working-directory: apps/property-operations/web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
+      - name: Prepare a disposable Android device for this suite
+        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y acl
@@ -270,22 +280,30 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/ownesto-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n Ownesto -k 'system-images;android-35;default;x86_64' -d pixel_7
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx Ownesto
-          echo "OWNESTO_ANDROID_TEST_SERIAL=emulator-5570" >> "$GITHUB_ENV"
-          echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
-          cd apps/property-operations/web
-          npm ci
-          npm run build
-          npx playwright install --with-deps chromium
-          cd ../mobile
+          if [[ "$SUITE" == 'platform' ]]; then
+            avd=ownesto_pm_test
+            app=property-manager
+            gateway=PM_GATEWAY=http://127.0.0.1:45872
+            apk_var=PM_TEST_APK
+            echo "PM_TEST_EMULATOR=emulator-5570" >> "$GITHUB_ENV"
+          else
+            avd=Ownesto
+            app=property-operations
+            gateway=PO_GATEWAY_URL=http://127.0.0.1:38091
+            apk_var=OWNESTO_ANDROID_TEST_APK
+            echo "OWNESTO_ANDROID_TEST_SERIAL=emulator-5570" >> "$GITHUB_ENV"
+          fi
+          echo no | avdmanager create avd -n "$avd" -k 'system-images;android-35;default;x86_64' -d pixel_7
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$avd"
+          cd "apps/$app/mobile"
           git clone --quiet --depth 1 --branch '3.44.2' https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
           export PATH="$RUNNER_TEMP/ownesto-flutter/bin:$PATH"
           bash ../../../scripts/ci/ownesto-dependencies.sh android
-          flutter build apk --debug --no-pub --target-platform android-x64 --dart-define=PO_GATEWAY_URL=http://127.0.0.1:38091
-          echo "OWNESTO_ANDROID_TEST_APK=$PWD/build/app/outputs/flutter-apk/app-debug.apk" >> "$GITHUB_ENV"
+          flutter build apk --debug --no-pub --target-platform android-x64 --dart-define="$gateway"
+          test -s "$PWD/build/app/outputs/flutter-apk/app-debug.apk"
+          echo "$apk_var=$PWD/build/app/outputs/flutter-apk/app-debug.apk" >> "$GITHUB_ENV"
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd Ownesto -port 5570 -no-window -no-snapshot -no-audio -gpu swiftshader -no-boot-anim -no-metrics -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          "$ANDROID_HOME/emulator/emulator" -avd "$avd" -port 5570 -no-window -no-snapshot -no-audio -gpu swiftshader -no-boot-anim -no-metrics -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
           device_pid=$!
           for attempt in {1..120}; do
             if ! kill -0 "$device_pid" 2>/dev/null; then
@@ -308,6 +326,8 @@ jobs:
           set -o pipefail
           if [[ "${{ matrix.suite }}" == "ownesto" ]]; then
             adb -s "$OWNESTO_ANDROID_TEST_SERIAL" get-state | grep -Fx device
+          elif [[ "${{ matrix.suite }}" == "platform" ]]; then
+            adb -s "$PM_TEST_EMULATOR" get-state | grep -Fx device
           fi
           # Enumerate before selection. Listing alone needs no service binaries.
           CF_TEST_POSTGRES_URL="" go test -race -list '^(Test|Example|Fuzz)' -json ./... > test-inventory.jsonl
