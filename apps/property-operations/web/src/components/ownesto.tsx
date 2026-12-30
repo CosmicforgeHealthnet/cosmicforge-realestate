@@ -21,6 +21,7 @@ import { PropertyClaims } from "./property-claims";
 import { Tenancies } from "./tenancies";
 import { ToolDirectory, recordTool } from "./tool-directory";
 import { Team } from "./team";
+import {ProfessionalGuide} from "./professional-guide";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
@@ -221,6 +222,8 @@ function Application() {
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
             personal={workspace.kind === "INDIVIDUAL"} page={section} go={navigate}
           />}
+          {workspace && !settings && <ProfessionalGuide key={"pro-guide:"+account.id+":"+workspace.id}
+            scope={account.id+":"+workspace.id} page={section} staff={workspace.role==="STAFF"} launch={()=>navigate("professionals")}/>}
           {settings ? <AccountSettings key={account.id} accountId={account.id} /> : !workspace ?
             <WorkspacePicker key={account.id} accountId={account.id} verify={() => setSettings(true)} select={(value) => { navigate("home"); setWorkspace(value); }} />
             : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />

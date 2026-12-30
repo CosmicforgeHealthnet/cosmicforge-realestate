@@ -74,3 +74,5 @@ Maintenance adds 15 mapped personal operations, 11 with signed browser evidence.
 ### Mandate checkpoint · INTERNAL_BLOCKER_REMAINS
 
 4,871 classified. Of 1,932 required routes, 294 have web mappings, 295 have Flutter mappings, 221 have some gateway evidence, 1,637 have neither platform mapped. This inventory does not imply journey or device verification.
+
+Personal mandate reads, acceptance of a proposed scope revision and termination now have signed browser evidence. The professional walkthrough checks are frontend tests. INTERNAL_BLOCKER_REMAINS.

@@ -167,9 +167,12 @@ class _MandatesState extends State<_Mandates> {
         ),
       SelectableText('Mandate · ${m.id}'),
       const Divider(),
-      Text(
-        'Agreed fee · ${formatAmount(m.currency, m.fee)}',
-        style: Theme.of(context).textTheme.titleMedium,
+      _Spot(
+        'mandate-terms',
+        Text(
+          'Agreed fee · ${formatAmount(m.currency, m.fee)}',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
       ),
       if (v['source_fee'] == true)
         const Text('Set by the original appointment'),
@@ -311,16 +314,28 @@ class _MandatesState extends State<_Mandates> {
         ),
       ],
       if (page case final result?) ...[
-        if (result.rows.isEmpty) const Text('No mandates on this page.'),
+        if (result.rows.isEmpty)
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: const Text('No mandates on this page.'),
+          ),
         for (final row in result.rows)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(row.title),
-            subtitle: Text(
-              '${displayWords(row.state)} · ${formatAmount(row.currency, row.fee)}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => load(entry: row.id),
+          Builder(
+            builder: (context) {
+              final tile = ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(row.title),
+                subtitle: Text(
+                  '${displayWords(row.state)} · ${formatAmount(row.currency, row.fee)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => load(entry: row.id),
+              );
+              return result.rows.first == row
+                  ? _Spot('mandate-item', tile)
+                  : tile;
+            },
           ),
         if (cursor != null)
           TextButton(

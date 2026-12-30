@@ -68,3 +68,5 @@ Configure a short-let listing, review publication eligibility, receive a Marketp
 J12 request review on both platforms. Open a personal or company request, ask a clarification, read interests and findings, consent only when waivable, review one issued revision and sign in the declared capacity. Declining a quotation or withdrawing closes the request. The server independently checks authority and terms. Receiving a pending mandate does not indicate the professional has begun work.
 
 J12 mandate review begins with the workspace’s paginated mandates. Select the engagement by title, review scope or fee changes, explicitly choose accept or decline, then confirm. The gateway re-reads current terms before submission. Ending a mandate is separately confirmed and does not settle financial obligations.
+
+J26 and J27 extend to J12 on both clients. Choose a service, check availability, select a property, enter the brief and submit. Only a scoped success receipt completes the request path. Quote and mandate review finish separately from any commercial decision.

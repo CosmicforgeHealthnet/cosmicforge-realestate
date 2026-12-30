@@ -32,6 +32,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   if (selected) return <ProfessionalDetail accountId={accountId} workspace={workspace} id={selected} close={(requested) => {
     setSelected(undefined);
     if (requested) {
+      window.dispatchEvent(new CustomEvent("ownesto:professional-requested",{detail:accountId+":"+workspace.id}));
       setCursor(undefined);
       setView("requests");
     }
@@ -39,8 +40,8 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   return <section className="panel stack">
     <div className="split">
       <h2>{view === "directory" ? "Professional directory" : "Quote requests"}</h2>
-      <Button variant="secondary" onClick={()=>showMandates(true)}>Mandates</Button>
-      <Button variant="secondary" onClick={() => {
+      <Button variant="secondary" data-professional-step="mandates" onClick={()=>showMandates(true)}>Mandates</Button>
+      <Button variant="secondary" data-professional-step={view==="directory"?"requests":undefined} onClick={() => {
         setCursor(undefined);
         setView(view === "directory" ? "requests" : "directory");
       }}>{view === "directory" ? "My quote requests" : "Find professionals"}</Button>
@@ -62,10 +63,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       {records.data?.items.map((item) => "provider_name" in item ?
         <li className="split" key={item.id}>
           <div><strong>{item.title}</strong><br /><span className="muted">{item.provider_name} · {words(item.service)}</span></div>
-          <Button variant="secondary" onClick={() => setSelected(item.id)}>View service<span className="sr-only"> {item.title}</span></Button>
+          <Button variant="secondary" data-professional-step="service" onClick={() => setSelected(item.id)}>View service<span className="sr-only"> {item.title}</span></Button>
         </li> :
         <li key={item.id} className="stack"><div className="split"><strong>{item.purpose}</strong><span>{words(item.state)}</span></div>
-          <p className="caption muted">{words(item.service)} · {item.jurisdiction}</p><p>{item.scope}</p><Button variant="secondary" aria-label={"Review request "+item.purpose} onClick={()=>setReview(item.id)}>Review request</Button></li>)}
+          <p className="caption muted">{words(item.service)} · {item.jurisdiction}</p><p>{item.scope}</p><Button variant="secondary" data-professional-step="request-item" aria-label={"Review request "+item.purpose} onClick={()=>setReview(item.id)}>Review request</Button></li>)}
     </ul>
     <div className="cluster">
       {cursor && <Button variant="ghost" onClick={() => setCursor(undefined)}>First page</Button>}
@@ -106,7 +107,7 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
       <p>{card.description}</p>
       <p className="caption muted">{card.jurisdictions.join(", ")} · {card.consultation_modes.map(words).join(", ")}</p>
       {card.notice && <p className="caption muted">{card.notice}</p>}
-      {card.accepting && !form && <div><Button onClick={() => setForm(true)}>Request a quote</Button></div>}
+      {card.accepting && !form && <div><Button data-professional-step="brief" onClick={() => setForm(true)}>Request a quote</Button></div>}
       {form && <>
         <hr className="separator" />
         <h3 className="font-bold">Request a quote in {workspace.name}</h3>
@@ -134,7 +135,7 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
           finally { setBusy(false); }
         }}>
           <label className="field">Registered property
-            <select name="property" required>
+            <select name="property" data-professional-step="send" required>
               {properties.data?.items.map((property) => <option value={property.id} key={property.id}>{property.id}</option>)}
             </select>
           </label>

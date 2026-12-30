@@ -300,7 +300,16 @@ class _ReviewState extends State<_QuoteReview> {
       Text('Quotes', style: Theme.of(context).textTheme.titleMedium),
       if (item.quotes.isEmpty) const Text('No quotes have been issued.'),
       for (final q in item.quotes) ...[
-        ...terms(q),
+        if (q == item.quotes.first)
+          _Spot(
+            'terms',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: terms(q),
+            ),
+          )
+        else
+          ...terms(q),
         if (item.request.state == 'QUOTED' && q.state == 'ISSUED') ...[
           if (d != null &&
               d.outcome == item.raw['conflict'] &&

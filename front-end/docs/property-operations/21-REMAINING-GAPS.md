@@ -55,3 +55,5 @@ J19 personal stays still need device verification, signed guest-origin extension
 J12 still requires device coverage, signed company cases, negative step-up and revoked-staff cases, all remaining professional workflows, mandate changes, deliverables, invoices, disputes, field appointments and report evidence. The client presents service-denied actions as unavailable. Fine-grained staff action visibility needs the applicable grants. No live commercial provider is active.
 
 Mandates still require signed company, expired extensions, negative authority and native populated-case testing. End and change decisions do not replace contractual handover, dispute, deliverable and financial workflows. Several local process suites have seen intermittent 503 errors when running concurrently. The root cause is unconfirmed.
+
+The signed browser mandate rerun succeeded for personal use. Business and populated native decisions, additional guides, independent step previews, and the remaining unconnected operations are outstanding.

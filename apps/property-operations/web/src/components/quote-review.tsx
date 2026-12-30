@@ -98,7 +98,7 @@ export function QuoteReview({workspace,requestId,back}:{workspace:Workspace;requ
     </>}
     </div><h3>Quotes</h3>
     {!r.quotes?.length&&<p>No quotes have been issued.</p>}
-    {r.quotes?.map(quote=><article className="panel stack" key={quote.id}>
+    {r.quotes?.map(quote=><article className="panel stack" tabIndex={-1} data-professional-step="terms" key={quote.id}>
      <Terms q={quote}/>
      {r.state==="QUOTED"&&quote.state==="ISSUED"&&<div className="cluster">
        {Date.parse(quote.valid_until)>query.dataUpdatedAt&&d&&d.outcome===r.conflict&&["CLEAR","WAIVED"].includes(d.outcome)&&!conflict.isError&&act("accept",quote)}

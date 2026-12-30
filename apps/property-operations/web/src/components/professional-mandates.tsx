@@ -53,7 +53,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
     {!list.data.items.length&&<p>No mandates on this page.</p>}
     <ul className="section-list">{list.data.items.map(m=><li className="split" key={m.id}>
      <div><strong>{m.title}</strong><p>{words(m.service)} · {words(m.state)} · {money(m.currency,m.fee_minor)}</p></div>
-     <Button variant="secondary" aria-label={"Open mandate "+m.title} onClick={()=>select(m.id)}>Open mandate</Button>
+     <Button variant="secondary" data-professional-step="mandate-item" aria-label={"Open mandate "+m.title} onClick={()=>select(m.id)}>Open mandate</Button>
     </li>)}</ul>
     <div className="cluster">
      {cursor&&<Button variant="ghost" onClick={()=>page(undefined)}>First page</Button>}
@@ -67,7 +67,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
      <p>{row.property_label} {row.property_ref}</p>
      <span className="caption muted">Mandate · {row.id}</span>
     </header>
-    <dl className="proposal-terms">
+    <dl className="proposal-terms" tabIndex={-1} data-professional-step="mandate-terms">
      <dt>Agreed fee</dt><dd>{money(row.currency,row.fee_minor)}{row.source_fee?" · Set by the original appointment":""}</dd>
      <dt>Expense limit</dt><dd>{money(row.currency,row.expense_cap_minor)}</dd>
      <dt>Term</dt><dd>{day(row.starts_on)??"Start to be agreed"} to {day(row.ends_on)??"No end recorded"}</dd>

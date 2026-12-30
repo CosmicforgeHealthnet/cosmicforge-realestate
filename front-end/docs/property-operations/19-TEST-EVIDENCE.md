@@ -194,3 +194,7 @@ The corrected TestOwnestoBrowserRegistrationRealProcess passed in 173.07 s. A di
 ### Mandate verification
 
 Flutter analysis and 130 tests passed. Android x64 debug build for the loopback test gateway succeeded. Desktop and mobile Chromium tests checked the separate expense cap, explicit consent, preserving a proposal after a 409 and requiring a reason to end (2 passed, 22.6 s). TypeScript, lint and Next production build passed. The first signed attempt stopped before mandate review on a 503 SERVICE_UNAVAILABLE during the agreement list operation. This run gives no mandate evidence. Follow-up results are recorded separately.
+
+### Professional guide and mandate follow-up
+
+The isolated production Next signed browser rerun passed TestOwnestoBrowserRegistrationRealProcess in 165.19 s. Personal mandate list and detail, change acceptance, and termination passed via the gateway after the prior 503. The earlier intermittent failure is still recorded. The guide interactions themselves passed four Chromium fixtures on desktop and handheld, including pause across workspaces, replay availability and Help launch. Flutter analysis and 131 tests passed including an unsuccessful send followed by a confirmed receipt and a separate workspace with no resume state. Android's preceding signed attempt passed identity and authority and stopped on the empty directory accessibility check. No signed native or business mandate evidence inferred.

@@ -167,3 +167,7 @@ code { overflow-wrap: anywhere; }
   .proposal-review .split {gap:8px}
   .proposal-review .panel {padding:14px}
 }
+
+.professional-help {gap:8px;position:sticky;top:8px;z-index:4;border-color:var(--oe-accent);padding:14px 20px;box-shadow:0 6px 20px color-mix(in srgb,var(--oe-text) 8%, transparent)}
+[data-professional-step][data-coached] {scroll-margin-block-start:18rem}
+@media (max-height:700px),(max-width:700px){.professional-help {position:static}}
