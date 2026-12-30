@@ -14792,13 +14792,40 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "additionalProperties": false,
                       "properties": {
                         "media_id": {
                           "format": "uuid",
                           "type": "string"
                         },
-                        "upload": {}
+                        "upload": {
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "headers": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "method": {
+                              "enum": [
+                                "PUT"
+                              ],
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "expires_at",
+                            "method",
+                            "url"
+                          ],
+                          "type": "object"
+                        }
                       },
                       "required": [
                         "media_id",
@@ -45739,6 +45766,18 @@
                         "quiet_hours": {
                           "anyOf": [
                             {
+                              "properties": {
+                                "end": {
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
                               "type": "object"
                             },
                             {
@@ -45820,7 +45859,24 @@
                     "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
                     "type": "string"
                   },
-                  "quiet_hours": {},
+                  "quiet_hours": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "end": {
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                        "type": "string"
+                      },
+                      "start": {
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "type": "object"
+                  },
                   "timezone": {
                     "maxLength": 64,
                     "type": "string"
@@ -45863,6 +45919,18 @@
                         "quiet_hours": {
                           "anyOf": [
                             {
+                              "properties": {
+                                "end": {
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
                               "type": "object"
                             },
                             {
@@ -50711,6 +50779,31 @@
                     "data": {
                       "properties": {
                         "download": {
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "media_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "method": {
+                              "enum": [
+                                "GET"
+                              ],
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "expires_at",
+                            "media_id",
+                            "method",
+                            "url"
+                          ],
                           "type": "object"
                         },
                         "media_id": {
@@ -62363,6 +62456,33 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -62373,6 +62493,9 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "has_more": {
+                          "type": "boolean"
+                        },
                         "items": {
                           "items": {
                             "additionalProperties": false,
@@ -62421,7 +62544,340 @@
                                   }
                                 ]
                               },
-                              "content": {},
+                              "content": {
+                                "properties": {
+                                  "approvals": {
+                                    "items": {
+                                      "properties": {
+                                        "action": {
+                                          "type": "string"
+                                        },
+                                        "amount_minor": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "currency": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "state": {
+                                          "type": "string"
+                                        },
+                                        "summary": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "action",
+                                        "amount_minor",
+                                        "currency",
+                                        "id",
+                                        "state",
+                                        "summary"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "inspections": {
+                                    "items": {
+                                      "properties": {
+                                        "failed_items": {
+                                          "items": {
+                                            "properties": {
+                                              "item": {
+                                                "type": "string"
+                                              },
+                                              "note": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "severity": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "item",
+                                              "note",
+                                              "severity"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "finished_at": {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        "overall_severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "task_id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "failed_items",
+                                        "finished_at",
+                                        "overall_severity",
+                                        "task_id",
+                                        "title"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "keys": {
+                                    "items": {
+                                      "properties": {
+                                        "completed_at": {
+                                          "anyOf": [
+                                            {
+                                              "format": "date-time",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "state": {
+                                          "type": "string"
+                                        },
+                                        "task_id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "completed_at",
+                                        "state",
+                                        "task_id",
+                                        "title"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "mandate": {
+                                    "properties": {
+                                      "capabilities": {
+                                        "anyOf": [
+                                          {
+                                            "items": {
+                                              "type": "string"
+                                            },
+                                            "type": "array"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "property_id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "enum": [
+                                          "BUSINESS",
+                                          "OWNER"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "source_assignment_id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "capabilities",
+                                      "id",
+                                      "property_id",
+                                      "source",
+                                      "source_assignment_id"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "not_held_by_pm": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "not_held_by_pm_note": {
+                                    "type": "string"
+                                  },
+                                  "open_tasks": {
+                                    "items": {
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string"
+                                        },
+                                        "state": {
+                                          "type": "string"
+                                        },
+                                        "task_id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "state",
+                                        "task_id",
+                                        "title"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "schema": {
+                                    "enum": [
+                                      "pm-report-v1"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "source_commands": {
+                                    "additionalProperties": {
+                                      "type": "integer"
+                                    },
+                                    "type": "object"
+                                  },
+                                  "source_kpis": {
+                                    "properties": {
+                                      "metrics": {
+                                        "additionalProperties": {
+                                          "properties": {
+                                            "currency": {
+                                              "type": "string"
+                                            },
+                                            "reason": {
+                                              "type": "string"
+                                            },
+                                            "status": {
+                                              "type": "string"
+                                            },
+                                            "value": {}
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "read_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "tasks_by_kind_state": {
+                                    "additionalProperties": {
+                                      "type": "integer"
+                                    },
+                                    "type": "object"
+                                  },
+                                  "window": {
+                                    "properties": {
+                                      "end": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "start": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "end",
+                                      "start"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "approvals",
+                                  "inspections",
+                                  "kind",
+                                  "mandate",
+                                  "not_held_by_pm",
+                                  "not_held_by_pm_note",
+                                  "schema",
+                                  "source_commands",
+                                  "tasks_by_kind_state",
+                                  "window"
+                                ],
+                                "type": "object"
+                              },
                               "content_digest": {
                                 "anyOf": [
                                   {
@@ -62566,6 +63022,7 @@
                         }
                       },
                       "required": [
+                        "has_more",
                         "items"
                       ],
                       "type": "object"
@@ -62596,7 +63053,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Reports the actor can see."
+        "summary": "Report history in current scope, newest first. Limit defaults to 200, maximum 200."
       },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -62731,7 +63188,340 @@
                             }
                           ]
                         },
-                        "content": {},
+                        "content": {
+                          "properties": {
+                            "approvals": {
+                              "items": {
+                                "properties": {
+                                  "action": {
+                                    "type": "string"
+                                  },
+                                  "amount_minor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "summary": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "amount_minor",
+                                  "currency",
+                                  "id",
+                                  "state",
+                                  "summary"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "inspections": {
+                              "items": {
+                                "properties": {
+                                  "failed_items": {
+                                    "items": {
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "item",
+                                        "note",
+                                        "severity"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "finished_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "failed_items",
+                                  "finished_at",
+                                  "overall_severity",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keys": {
+                              "items": {
+                                "properties": {
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "completed_at",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "mandate": {
+                              "properties": {
+                                "capabilities": {
+                                  "anyOf": [
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "property_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "BUSINESS",
+                                    "OWNER"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source_assignment_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "capabilities",
+                                "id",
+                                "property_id",
+                                "source",
+                                "source_assignment_id"
+                              ],
+                              "type": "object"
+                            },
+                            "not_held_by_pm": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "not_held_by_pm_note": {
+                              "type": "string"
+                            },
+                            "open_tasks": {
+                              "items": {
+                                "properties": {
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "schema": {
+                              "enum": [
+                                "pm-report-v1"
+                              ],
+                              "type": "string"
+                            },
+                            "source_commands": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "source_kpis": {
+                              "properties": {
+                                "metrics": {
+                                  "additionalProperties": {
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      },
+                                      "value": {}
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "object"
+                                },
+                                "read_at": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "tasks_by_kind_state": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "window": {
+                              "properties": {
+                                "end": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "approvals",
+                            "inspections",
+                            "kind",
+                            "mandate",
+                            "not_held_by_pm",
+                            "not_held_by_pm_note",
+                            "schema",
+                            "source_commands",
+                            "tasks_by_kind_state",
+                            "window"
+                          ],
+                          "type": "object"
+                        },
                         "content_digest": {
                           "anyOf": [
                             {
@@ -62969,7 +63759,340 @@
                             }
                           ]
                         },
-                        "content": {},
+                        "content": {
+                          "properties": {
+                            "approvals": {
+                              "items": {
+                                "properties": {
+                                  "action": {
+                                    "type": "string"
+                                  },
+                                  "amount_minor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "summary": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "amount_minor",
+                                  "currency",
+                                  "id",
+                                  "state",
+                                  "summary"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "inspections": {
+                              "items": {
+                                "properties": {
+                                  "failed_items": {
+                                    "items": {
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "item",
+                                        "note",
+                                        "severity"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "finished_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "failed_items",
+                                  "finished_at",
+                                  "overall_severity",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keys": {
+                              "items": {
+                                "properties": {
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "completed_at",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "mandate": {
+                              "properties": {
+                                "capabilities": {
+                                  "anyOf": [
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "property_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "BUSINESS",
+                                    "OWNER"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source_assignment_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "capabilities",
+                                "id",
+                                "property_id",
+                                "source",
+                                "source_assignment_id"
+                              ],
+                              "type": "object"
+                            },
+                            "not_held_by_pm": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "not_held_by_pm_note": {
+                              "type": "string"
+                            },
+                            "open_tasks": {
+                              "items": {
+                                "properties": {
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "schema": {
+                              "enum": [
+                                "pm-report-v1"
+                              ],
+                              "type": "string"
+                            },
+                            "source_commands": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "source_kpis": {
+                              "properties": {
+                                "metrics": {
+                                  "additionalProperties": {
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      },
+                                      "value": {}
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "object"
+                                },
+                                "read_at": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "tasks_by_kind_state": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "window": {
+                              "properties": {
+                                "end": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "approvals",
+                            "inspections",
+                            "kind",
+                            "mandate",
+                            "not_held_by_pm",
+                            "not_held_by_pm_note",
+                            "schema",
+                            "source_commands",
+                            "tasks_by_kind_state",
+                            "window"
+                          ],
+                          "type": "object"
+                        },
                         "content_digest": {
                           "anyOf": [
                             {
@@ -63236,7 +64359,340 @@
                             }
                           ]
                         },
-                        "content": {},
+                        "content": {
+                          "properties": {
+                            "approvals": {
+                              "items": {
+                                "properties": {
+                                  "action": {
+                                    "type": "string"
+                                  },
+                                  "amount_minor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "summary": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "amount_minor",
+                                  "currency",
+                                  "id",
+                                  "state",
+                                  "summary"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "inspections": {
+                              "items": {
+                                "properties": {
+                                  "failed_items": {
+                                    "items": {
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "item",
+                                        "note",
+                                        "severity"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "finished_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "failed_items",
+                                  "finished_at",
+                                  "overall_severity",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keys": {
+                              "items": {
+                                "properties": {
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "completed_at",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "mandate": {
+                              "properties": {
+                                "capabilities": {
+                                  "anyOf": [
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "property_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "BUSINESS",
+                                    "OWNER"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source_assignment_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "capabilities",
+                                "id",
+                                "property_id",
+                                "source",
+                                "source_assignment_id"
+                              ],
+                              "type": "object"
+                            },
+                            "not_held_by_pm": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "not_held_by_pm_note": {
+                              "type": "string"
+                            },
+                            "open_tasks": {
+                              "items": {
+                                "properties": {
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "schema": {
+                              "enum": [
+                                "pm-report-v1"
+                              ],
+                              "type": "string"
+                            },
+                            "source_commands": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "source_kpis": {
+                              "properties": {
+                                "metrics": {
+                                  "additionalProperties": {
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      },
+                                      "value": {}
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "object"
+                                },
+                                "read_at": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "tasks_by_kind_state": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "window": {
+                              "properties": {
+                                "end": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "approvals",
+                            "inspections",
+                            "kind",
+                            "mandate",
+                            "not_held_by_pm",
+                            "not_held_by_pm_note",
+                            "schema",
+                            "source_commands",
+                            "tasks_by_kind_state",
+                            "window"
+                          ],
+                          "type": "object"
+                        },
                         "content_digest": {
                           "anyOf": [
                             {
@@ -63430,6 +64886,31 @@
                     "data": {
                       "properties": {
                         "download": {
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "media_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "method": {
+                              "enum": [
+                                "GET"
+                              ],
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "expires_at",
+                            "media_id",
+                            "method",
+                            "url"
+                          ],
                           "type": "object"
                         },
                         "media_id": {
@@ -63576,7 +65057,340 @@
                             }
                           ]
                         },
-                        "content": {},
+                        "content": {
+                          "properties": {
+                            "approvals": {
+                              "items": {
+                                "properties": {
+                                  "action": {
+                                    "type": "string"
+                                  },
+                                  "amount_minor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "summary": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "amount_minor",
+                                  "currency",
+                                  "id",
+                                  "state",
+                                  "summary"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "inspections": {
+                              "items": {
+                                "properties": {
+                                  "failed_items": {
+                                    "items": {
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "item",
+                                        "note",
+                                        "severity"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "finished_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "failed_items",
+                                  "finished_at",
+                                  "overall_severity",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keys": {
+                              "items": {
+                                "properties": {
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "completed_at",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "mandate": {
+                              "properties": {
+                                "capabilities": {
+                                  "anyOf": [
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "property_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "BUSINESS",
+                                    "OWNER"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source_assignment_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "capabilities",
+                                "id",
+                                "property_id",
+                                "source",
+                                "source_assignment_id"
+                              ],
+                              "type": "object"
+                            },
+                            "not_held_by_pm": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "not_held_by_pm_note": {
+                              "type": "string"
+                            },
+                            "open_tasks": {
+                              "items": {
+                                "properties": {
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "schema": {
+                              "enum": [
+                                "pm-report-v1"
+                              ],
+                              "type": "string"
+                            },
+                            "source_commands": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "source_kpis": {
+                              "properties": {
+                                "metrics": {
+                                  "additionalProperties": {
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      },
+                                      "value": {}
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "object"
+                                },
+                                "read_at": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "tasks_by_kind_state": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "window": {
+                              "properties": {
+                                "end": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "approvals",
+                            "inspections",
+                            "kind",
+                            "mandate",
+                            "not_held_by_pm",
+                            "not_held_by_pm_note",
+                            "schema",
+                            "source_commands",
+                            "tasks_by_kind_state",
+                            "window"
+                          ],
+                          "type": "object"
+                        },
                         "content_digest": {
                           "anyOf": [
                             {
@@ -63845,7 +65659,340 @@
                             }
                           ]
                         },
-                        "content": {},
+                        "content": {
+                          "properties": {
+                            "approvals": {
+                              "items": {
+                                "properties": {
+                                  "action": {
+                                    "type": "string"
+                                  },
+                                  "amount_minor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "currency": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "summary": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "action",
+                                  "amount_minor",
+                                  "currency",
+                                  "id",
+                                  "state",
+                                  "summary"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "inspections": {
+                              "items": {
+                                "properties": {
+                                  "failed_items": {
+                                    "items": {
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "severity": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "item",
+                                        "note",
+                                        "severity"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "finished_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "failed_items",
+                                  "finished_at",
+                                  "overall_severity",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "keys": {
+                              "items": {
+                                "properties": {
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "completed_at",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "mandate": {
+                              "properties": {
+                                "capabilities": {
+                                  "anyOf": [
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "property_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "BUSINESS",
+                                    "OWNER"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source_assignment_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "capabilities",
+                                "id",
+                                "property_id",
+                                "source",
+                                "source_assignment_id"
+                              ],
+                              "type": "object"
+                            },
+                            "not_held_by_pm": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "not_held_by_pm_note": {
+                              "type": "string"
+                            },
+                            "open_tasks": {
+                              "items": {
+                                "properties": {
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "task_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "task_id",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "schema": {
+                              "enum": [
+                                "pm-report-v1"
+                              ],
+                              "type": "string"
+                            },
+                            "source_commands": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "source_kpis": {
+                              "properties": {
+                                "metrics": {
+                                  "additionalProperties": {
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string"
+                                      },
+                                      "value": {}
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "object"
+                                },
+                                "read_at": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "tasks_by_kind_state": {
+                              "additionalProperties": {
+                                "type": "integer"
+                              },
+                              "type": "object"
+                            },
+                            "window": {
+                              "properties": {
+                                "end": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "start": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "end",
+                                "start"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "approvals",
+                            "inspections",
+                            "kind",
+                            "mandate",
+                            "not_held_by_pm",
+                            "not_held_by_pm_note",
+                            "schema",
+                            "source_commands",
+                            "tasks_by_kind_state",
+                            "window"
+                          ],
+                          "type": "object"
+                        },
                         "content_digest": {
                           "anyOf": [
                             {

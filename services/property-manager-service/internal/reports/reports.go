@@ -15,6 +15,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -56,7 +57,7 @@ func (m *Module) Routes() []api.Route {
 	g, p := http.MethodGet, http.MethodPost
 	return []api.Route{
 		a(p, "/reports", 201, reportInput{}, m.create, "Generate a report draft for a mandate and window: a snapshot of tasks, inspections, evidence, commands and approvals with the mandate's source version and freshness."),
-		a(g, "/reports", 200, nil, m.list, "Reports the actor can see.", api.Param{Name: "mandate_id"}),
+		a(g, "/reports", 200, nil, m.list, "Report history in current scope, newest first. Limit defaults to 200, maximum 200.", api.Param{Name: "mandate_id"}, api.Param{Name: "firm_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}),
 		a(g, "/reports/{report_id}", 200, nil, m.get, "One report with its comments."),
 		a(p, "/reports/{report_id}/regenerate", 200, versionInput{}, m.regenerate, "Rebuild a draft's snapshot from current records."),
 		a(p, "/reports/{report_id}/submit", 200, submitInput{}, m.submit, "Submit: the snapshot becomes immutable (digest) and visible to the owner; optional Media document reference."),
@@ -382,6 +383,9 @@ func (m *Module) regenerate(w http.ResponseWriter, r *http.Request) {
 		case rep.State != "DRAFT":
 			return domainkit.Change{}, apperrors.Conflict("REPORT_SUBMITTED", "A submitted report is a snapshot; create a new report.")
 		}
+		if !md.Live && rep.Kind != "END_OF_ASSIGNMENT" {
+			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		}
 		content, evidence, err := m.snapshot(ctx, tx, md, rep.Kind, rep.WindowStart, rep.WindowEnd, deref(rep.Currency))
 		if err != nil {
 			return domainkit.Change{}, err
@@ -408,7 +412,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	var in submitInput
 	m.rt.Command(w, r, "reports.submit", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		rep, _, err := m.own(ctx, tx, id, true)
+		rep, md, err := m.own(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
@@ -417,6 +421,16 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The report changed; reload.")
 		case rep.State != "DRAFT":
 			return domainkit.Change{}, apperrors.Conflict("REPORT_SUBMITTED", "The report is already "+rep.State+".")
+		}
+		if rep.Kind != "END_OF_ASSIGNMENT" && !md.Live {
+			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		}
+		version, err := m.sourceVersion(ctx, tx, md)
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if version != rep.SourceVersion || (rep.Kind != "END_OF_ASSIGNMENT" && (rep.Freshness != "FRESH" || freshness(md, m.rt.Now()) != "FRESH")) {
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "Refresh authority and regenerate the draft before submitting it.")
 		}
 		if in.DocumentMediaID != nil {
 			if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), []ids.ID{*in.DocumentMediaID}); err != nil {
@@ -490,9 +504,43 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	actor := domainkit.ActorID(ctx)
-	rows, err := m.rt.Pool.Query(ctx, `SELECT `+reportCols+` FROM manager_reports WHERE ((manager_owner_type='ACCOUNT' AND manager_owner_id=$1) OR author_id=$1
-		OR (manager_owner_type='FIRM' AND manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND ro.all_mandates)))
-		AND ($2='' OR mandate_id::text=$2) ORDER BY created_at DESC LIMIT 200`, actor, r.URL.Query().Get("mandate_id"))
+	query := r.URL.Query()
+	limit, offset := 200, 0
+	var err error
+	if query.Has("limit") {
+		limit, err = strconv.Atoi(query.Get("limit"))
+	}
+	if err == nil && query.Has("offset") {
+		offset, err = strconv.Atoi(query.Get("offset"))
+	}
+	if err != nil || limit < 1 || limit > 200 || offset < 0 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a limit between 1 and 200 and a nonnegative offset."))
+		return
+	}
+	for _, key := range []string{"firm_id", "mandate_id"} {
+		if query.Has(key) {
+			if _, err = ids.ParseV7(query.Get(key)); err != nil {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Invalid "+key))
+				return
+			}
+		}
+	}
+	// Apply the same effective scope as firms.Authorize before paging.
+	// Authorship is historical and cannot substitute for a current grant.
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+reportCols+` FROM manager_reports rep WHERE
+ ((manager_owner_type='ACCOUNT' AND manager_owner_id=$1 AND $3='') OR
+ (manager_owner_type='FIRM' AND ($3='' OR manager_owner_id::text=$3) AND EXISTS (
+ SELECT 1 FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id AND ro.firm_id=s.firm_id
+ JOIN manager_firms f ON f.id=s.firm_id
+ WHERE s.account_id=$1 AND s.firm_id=rep.manager_owner_id AND s.state='ACTIVE' AND f.state='ACTIVE'
+ AND s.effective_from<=$4 AND (s.effective_to IS NULL OR s.effective_to>$4)
+ AND $5=ANY(ro.capabilities)
+ AND (ro.all_mandates OR EXISTS(SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=s.id AND g.state='ACTIVE'
+ AND g.mandate_source=rep.mandate_source AND g.mandate_id=rep.mandate_id AND $5=ANY(g.capabilities)
+ AND g.effective_from<=$4 AND (g.effective_to IS NULL OR g.effective_to>$4)))
+ AND ((rep.mandate_source='OWNER' AND EXISTS(SELECT 1 FROM owner_mandates om WHERE om.id=rep.mandate_id AND om.firm_id=s.firm_id))
+ OR (rep.mandate_source='BUSINESS' AND EXISTS(SELECT 1 FROM mandates bm WHERE bm.id=rep.mandate_id AND bm.firm_id=s.firm_id))))))
+ AND ($2='' OR mandate_id::text=$2) ORDER BY created_at DESC,id DESC LIMIT $6 OFFSET $7`, actor, query.Get("mandate_id"), query.Get("firm_id"), m.rt.Now(), firms.CapReport, limit+1, offset)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -507,7 +555,11 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, rep)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out[:min(len(out), limit)], "has_more": len(out) > limit})
 }
 
 // ---- source relay ----

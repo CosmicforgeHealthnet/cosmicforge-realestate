@@ -119,6 +119,11 @@ func TestHandoverKeysPrivacyClosurePreferencesAndIncidents(t *testing.T) {
 	if p := k.Actor(admin, "GET", "/preferences", "", nil).Data(); p["version"].(float64) != 0 || p["timezone"] != "Africa/Lagos" {
 		t.Fatalf("default preferences %v", p)
 	}
+	for i, hours := range []map[string]string{{"start": "24:00", "end": "08:00"}, {"start": "06:00", "end": "06:00"}, {"start": "00:00"}} {
+		if r := k.Actor(admin, "PUT", "/preferences", []string{"bad-1", "bad-2", "bad-3"}[i], map[string]any{"locale": "en-GB", "timezone": "Europe/London", "channels": []string{"EMAIL"}, "quiet_hours": hours, "version": 0}); r.Status != 400 && r.Status != 422 {
+			t.Fatalf("invalid quiet hours %v accepted: %d", hours, r.Status)
+		}
+	}
 	if r := k.Actor(admin, "PUT", "/preferences", "pf-1", map[string]any{"locale": "en-GB", "timezone": "Europe/London", "channels": []string{"EMAIL"}, "version": 0}); r.Status != 200 {
 		t.Fatalf("preferences %d %s", r.Status, r.Raw)
 	}

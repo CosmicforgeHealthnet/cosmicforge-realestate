@@ -14,7 +14,13 @@ class GatewayError implements Exception {
   final String code;
   const GatewayError(this.status, this.code);
   @override
-  String toString() => code == 'STEP_UP_REQUIRED'
+  String toString() => code == 'CLOSURE_BLOCKED'
+      ? 'Resolve open obligations and handovers before closing your account.'
+      : code == 'EVIDENCE_NOT_READY'
+      ? 'Security checks are still running. Submit again shortly.'
+      : code == 'INVALID_RECOVERY'
+      ? 'This recovery is no longer available. Request a new code.'
+      : code == 'STEP_UP_REQUIRED'
       ? 'Confirm your identity with a security code, then try again.'
       : switch (status) {
           401 => 'Sign in again to continue.',
@@ -85,6 +91,7 @@ class Gateway {
         DateTime.tryParse(t.access_token_expires_at) == null) {
       throw const GatewayError(502, 'INVALID_TOKENS');
     }
+    await storage.delete(key: '$storageKey.recovery');
     await storage.write(key: storageKey, value: jsonEncode(data));
     _session = data;
     expired.value = false;

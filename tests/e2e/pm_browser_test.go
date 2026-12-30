@@ -46,6 +46,8 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 			fmt.Fprint(w, p.lastCode(email))
 		case "/representative":
 			fmt.Fprint(w, p.lastCode(representative))
+		case "/recovery":
+			fmt.Fprint(w, p.lastCode("new-"+email))
 		case "/employee":
 			fmt.Fprint(w, p.lastCode(employee))
 		case "/invite":

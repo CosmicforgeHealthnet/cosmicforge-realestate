@@ -44,7 +44,7 @@ function Pages<K extends ListOp>({
   children: (d: Result<K>) => ReactNode;
 }) {
   const [trail, visit] = useState<string[]>([]);
-  const read = useRead(
+  const read = useRead<K>(
     op,
     { ...args, query: { ...args.query, cursor: trail.at(-1), limit: "15" } },
     ctx.epoch,

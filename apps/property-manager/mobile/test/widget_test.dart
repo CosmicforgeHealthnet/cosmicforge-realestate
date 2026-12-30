@@ -10,6 +10,44 @@ import 'package:property_manager/generated.dart';
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  testWidgets('recovery resumes separately and deletes a cancelled case', (
+    tester,
+  ) async {
+    final responses = <String>[];
+    final g = Gateway(
+      transport: MockClient((request) async {
+        expect(request.headers.containsKey('Authorization'), isFalse);
+        expect(jsonDecode(request.body), {'recovery_token': 'case-reference'});
+        final op = request.url.pathSegments.last;
+        responses.add(op);
+        if (op == 'cancel') return http.Response('', 204);
+        return http.Response(
+          jsonEncode({
+            'data': {'status': 'IN_REVIEW'},
+          }),
+          200,
+        );
+      }),
+    );
+    await g.storage.write(
+      key: '${g.storageKey}.recovery',
+      value: 'case-reference',
+    );
+    await tester.pumpWidget(ManagerApp(gateway: g));
+    await tester.pumpAndSettle();
+    final link = find.text('Lost access to your contact details?');
+    await tester.ensureVisible(link);
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('In review'), findsOneWidget);
+    await tester.tap(find.text('Cancel recovery'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(await g.storage.read(key: '${g.storageKey}.recovery'), isNull);
+    expect(responses, ['status', 'cancel']);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
   test('public registry excludes internal operations', () {
     expect(routes.length, 287);
     expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');
@@ -99,7 +137,12 @@ void main() {
     expect(find.text('1 awaiting confirmation'), findsOneWidget);
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Sign out'));
+    await tester.scrollUntilVisible(
+      find.text('Sign out'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(requests, contains('auth/logout'));

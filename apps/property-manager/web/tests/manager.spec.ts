@@ -134,6 +134,35 @@ let attached = false,
   uploadSize = 0;
 
 let professionalBody: Record<string, unknown> | undefined;
+const report = {
+  id: randomUUID(),
+  mandate_id: mandate,
+  property_id: property,
+  kind: "MONTHLY",
+  version: 1,
+  state: "DRAFT",
+  freshness: "FRESH",
+  source_version: 3,
+  created_at: now,
+  summary: "Repairs reviewed",
+  window_start: now,
+  window_end: now,
+  content: {
+    tasks_by_kind_state: { "INSPECTION:COMPLETED": 2 },
+    source_commands: {},
+    inspections: [],
+    approvals: [],
+    not_held_by_pm_note: "Only recorded activity is shown.",
+  },
+  comments: [] as {
+    body: string;
+    author_id: string;
+    created_at: string;
+    kind: string;
+    author_party: string;
+  }[],
+};
+let drafted = false;
 let guide,
   check = 0;
 test.beforeAll(async () => {
@@ -163,6 +192,41 @@ test.beforeAll(async () => {
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
       if (req.method === "PUT") uploadSize = body.length;
       return send({});
+    }
+    if (path.startsWith("auth/identity-recovery")) {
+      const expires_at = new Date(Date.now() + 300000).toISOString();
+      const op = path.split("/").slice(2).join("/");
+      if (!op)
+        return send({
+          challenge_id: randomUUID(),
+          channel: "EMAIL",
+          expires_at,
+        });
+      if (op === "verify")
+        return send({
+          recovery_token: "fixture-only-recovery-secret",
+          expires_at,
+          evidence_required: ["IDENTITY_DOCUMENT", "PHOTO_WITH_DOCUMENT"],
+        });
+      if (JSON.parse(body).recovery_token !== "fixture-only-recovery-secret")
+        return send({}, 401);
+      if (op === "evidence")
+        return send({
+          media_id: randomUUID(),
+          upload: {
+            url:
+              "http://127.0.0.1:" +
+              (Number(process.env.PM_TEST_PORT || 4312) + 1) +
+              "/fixture-put",
+            expires_at,
+            method: "PUT",
+          },
+        });
+      if (op === "evidence/complete" || op === "cancel") return send({}, 204);
+      if (op === "submit") return send({ status: "IN_REVIEW" });
+      if (op === "status")
+        return send({ status: "APPROVED", ready_at: expires_at });
+      return send({}, 404);
     }
     if (path === "auth/otp/request")
       return send(
@@ -253,6 +317,44 @@ test.beforeAll(async () => {
         messages: [],
         quotes: [],
       });
+    if (path === "reports") {
+      if (req.method === "GET")
+        return send({ items: drafted ? [report] : [], has_more: false });
+      const input = JSON.parse(body);
+      if (
+        input.mandate_id !== mandate ||
+        input.mandate_source !== "OWNER" ||
+        input.kind !== "MONTHLY"
+      )
+        return send({}, 400);
+      drafted = true;
+      return send(report, 201);
+    }
+    if (path === "reports/" + report.id) return send(report);
+    if (
+      path === "reports/" + report.id + "/regenerate" ||
+      path === "reports/" + report.id + "/submit"
+    ) {
+      if (
+        report.state !== "DRAFT" ||
+        JSON.parse(body).version !== report.version
+      )
+        return send({}, 409);
+      report.version++;
+      if (path.endsWith("submit")) report.state = "SUBMITTED";
+      else report.summary = "Current version";
+      return send(report);
+    }
+    if (path === "reports/" + report.id + "/comments") {
+      report.comments.push({
+        body: JSON.parse(body).body,
+        author_id: user,
+        author_party: "MANAGER",
+        kind: "REPLY",
+        created_at: now,
+      });
+      return send(report, 201);
+    }
     if (path === "fees") return send({ items: [fee] });
     if (path === "fees/" + fee.id)
       return send({ obligation: fee, history: [] });
@@ -403,6 +505,51 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/manager/home");
+  await page.getByText("Lost access to your contact details?").click();
+  await page
+    .getByLabel("Previous email or phone")
+    .fill("previous@example.test");
+  await page.getByLabel("Contact you can access now").fill("new@example.test");
+  await page.getByText("Request recovery code").click();
+  await page.getByLabel("Verification code").fill("123456");
+  const proof = page.waitForResponse((r) => r.url().endsWith("/session/P031"));
+  await page.getByRole("button", { name: "Verify contact" }).click();
+  expect(await (await proof).text()).not.toContain(
+    "fixture-only-recovery-secret",
+  );
+  for (const kind of ["Identity document", "Photo with document"]) {
+    await page.getByLabel(kind, { exact: true }).setInputFiles({
+      name: "id.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("test image"),
+    });
+    await page
+      .getByRole("button", {
+        name: "Upload " + kind.toLowerCase(),
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByText(kind + " · Uploaded for scanning"),
+    ).toBeVisible();
+  }
+  await page.getByLabel("Full name on document").fill("Ada Smith");
+  await page.getByText("Submit for identity review", { exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  await expect(page.getByText("In review", { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByText("Lost access to your contact details?").click();
+  await page.getByText("Check existing recovery").click();
+  await expect(page.getByText(/Approved.*Ready after/)).toBeVisible();
+  await page.getByText("Cancel my recovery", { exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  expect(await page.evaluate(() => document.cookie)).not.toContain("recovery");
   await page.getByLabel("Email or verified phone").fill(account.email);
   await page.getByText("Send code").click();
   await page.getByLabel("Verification code").fill("123456");
@@ -544,13 +691,11 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional.getByRole("button", { name: "Engagements" }).click();
   await professional.getByText("Building inspection").click();
   await professional.getByLabel("Engagement details").selectOption("Data room");
-  await professional
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "survey.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.6 test file"),
-    });
+  await professional.locator('input[type="file"]').setInputFiles({
+    name: "survey.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.6 test file"),
+  });
   await professional
     .getByLabel("Where did the document come from?")
     .fill("Owner's surveyor");
@@ -602,6 +747,33 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Check progress").click();
   await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   await page.getByText("Return to inbox").click();
+  await page.getByRole("button", { name: "Reports", exact: true }).click();
+  await page.getByLabel("Filter by property").selectOption(mandate);
+  await page.getByLabel("Period start").fill("2026-03-01T10:00");
+  await page.getByLabel("Period end").fill("2026-03-31T10:00");
+  await page.getByRole("button", { name: "Generate draft" }).click();
+  await expect(page.getByText("Inspection · Completed")).toBeVisible();
+  await page.getByRole("button", { name: "Regenerate snapshot" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  await expect(page.getByText("Current version")).toBeVisible();
+  await page.getByLabel(/I have reviewed this version/).check();
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  await page
+    .getByLabel("Comment", { exact: true })
+    .fill("Inspection follow-up");
+  await page.getByRole("button", { name: "Post reply" }).click();
+  await expect(
+    page.getByText("Inspection follow-up", { exact: true }),
+  ).toBeVisible();
+  expect(report.version).toBe(3);
+  await shot("report");
   await page.getByRole("button", { name: "Finance", exact: true }).click();
   await page.getByText(/Management · Due/).click();
   const requestPayout = async () => {

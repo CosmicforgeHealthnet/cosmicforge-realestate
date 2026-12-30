@@ -78,7 +78,11 @@ const mediaInput = z.strictObject({
 });
 const opts = { path: "/", secure, httpOnly: true, sameSite: "strict" };
 const sessions = new Map();
+const recoveries = new Map(),
+  recoveryCookie = cookie + "-recovery";
 setInterval(() => {
+  for (const [k, s] of recoveries)
+    if (s.until <= Date.now()) recoveries.delete(k);
   for (const [k, s] of sessions) if (s.until <= Date.now()) sessions.delete(k);
 }, 60000).unref();
 app.disable("x-powered-by");
@@ -112,6 +116,33 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
   const op = routes[ref] ?? uploads[ref],
     { body, path = {}, query = {}, key } = req.body || {};
   let outgoing = body;
+  const recoveryHandle = req.headers.cookie
+    ?.split(/;\s*/)
+    .find((v) => v.startsWith(recoveryCookie + "="))
+    ?.slice(recoveryCookie.length + 1);
+  function clearRecovery() {
+    recoveries.delete(recoveryHandle);
+    res.clearCookie(recoveryCookie, opts);
+  }
+  if (["P026", "P027", "P028", "P029", "P030"].includes(ref)) {
+    if (
+      (ref === "P026" || ref === "P029") &&
+      typeof body?.cancel_code === "string" &&
+      body.cancel_code.trim()
+    ) {
+      outgoing = { cancel_code: body.cancel_code.trim() };
+    } else {
+      const recovery = recoveries.get(recoveryHandle);
+      if (!recovery || recovery.until <= Date.now()) {
+        clearRecovery();
+        return fail(401, "INVALID_RECOVERY");
+      }
+      if (ref === "P027" && secure && !storage)
+        return fail(503, "MEDIA_ORIGIN_REQUIRED");
+      outgoing = { ...body, recovery_token: recovery.token };
+      delete outgoing.cancel_code;
+    }
+  }
   if (ref === "mediaStart") {
     const parsed = mediaInput.safeParse(body);
     if (!parsed.success) return fail(400, "INVALID_DOCUMENT");
@@ -222,12 +253,46 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       (r.ok && ["P001", "P033"].includes(ref))
     )
       clear();
+    if (r.ok && (ref === "P035" || (ref === "P026" && !outgoing.cancel_code)))
+      clearRecovery();
     if (r.status === 204) return res.status(204).end();
     const payload = await r.json();
     if (!r.ok) {
       if (r.headers.has("retry-after"))
         res.set("Retry-After", r.headers.get("retry-after"));
       return fail(r.status, payload.error?.code || "REQUEST_FAILED");
+    }
+    if (ref === "P031") {
+      const { recovery_token, expires_at, evidence_required } = payload.data;
+      const until = Date.parse(expires_at);
+      if (!recovery_token || !(until > Date.now()))
+        return fail(502, "INVALID_RECOVERY");
+      const handle = randomBytes(32).toString("hex");
+      recoveries.delete(recoveryHandle);
+      recoveries.set(handle, { token: recovery_token, until });
+      res.cookie(recoveryCookie, handle, {
+        ...opts,
+        maxAge: until - Date.now(),
+      });
+      return res.json({ data: { expires_at, evidence_required } });
+    }
+    if (["P027", "P182", "P243"].includes(ref)) {
+      const ticket =
+        ref === "P027" ? payload.data.upload : payload.data.download;
+      const url = new URL(ticket.url);
+      const valid = storage
+        ? url.origin === storage.origin
+        : !secure && url.protocol === "http:" && url.hostname === "127.0.0.1";
+      if (
+        !valid ||
+        url.username ||
+        url.password ||
+        url.hash ||
+        !(Date.parse(ticket.expires_at) > Date.now()) ||
+        ticket.method !== (ref === "P027" ? "PUT" : "GET") ||
+        (ref !== "P027" && ticket.media_id !== payload.data.media_id)
+      )
+        return fail(502, "INVALID_TRANSFER");
     }
     if (["P196", "P217", "P198", "P201"].includes(ref)) {
       const transfer = payload.data;
