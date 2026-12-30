@@ -1,5 +1,7 @@
 "use client";
 
+import { Team } from "./team";
+
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Eye, EyeOff, House, ShieldCheck } from "lucide-react";
@@ -159,6 +161,7 @@ function MoneyRow({ title, values, mask }: { title: string; values: Record<strin
 type CompanyMetrics = BusinessDashboard & { property_name: string };
 
 function CompanyOverview({ accountId, workspace, open }: { accountId: string; workspace: Workspace; open: () => void }) {
+  const [team, setTeam] = useState(false);
   const [filters, setFilters] = useState<{ propertyId: string; from: string; to: string }>();
   const [after, setAfter] = useState<string>();
   const records = useQuery({
@@ -174,12 +177,14 @@ function CompanyOverview({ accountId, workspace, open }: { accountId: string; wo
     }, signal),
     enabled: Boolean(filters),
   });
+  if (team && workspace.role === "REPRESENTATIVE") return <Team key={workspace.id} workspace={workspace} close={() => setTeam(false)} />;
   const today = new Date();
   const prior = new Date(today);
   prior.setUTCDate(today.getUTCDate() - 29);
   return (
     <div className="two-columns">
       <section className="panel stack">
+        {workspace.role === "REPRESENTATIVE" && <div><Button variant="secondary" onClick={() => setTeam(true)}>Team and access</Button></div>}
         <h2>Property performance</h2>
         <p className="muted">Choose one company property and a reporting period.</p>
         <Problem value={records.error} />

@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_settings.dart';
 import 'canonical_models.dart';
+import 'company_review.dart';
+import 'team.dart';
 import 'gateway.dart';
 import 'evidence_review.dart';
 import 'models.dart';
@@ -44,8 +46,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
+  bool _team = false;
   bool _recovering = false;
   bool _review = false, _picking = false, _pickerCovered = false;
+  WorkspaceSource? _companyReview;
   OwnerRecord? _property;
   String? _filter;
 
@@ -62,11 +66,16 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
-    if (_review || _settings || _recovering) {
+    if (_team) {
+      setState(() => _team = false);
+      return;
+    }
+    if (_review || _settings || _recovering || _companyReview != null) {
       setState(() {
         _recovering = false;
         _review = false;
         _property = null;
+        _companyReview = null;
         _settings = false;
       });
     } else {
@@ -119,11 +128,15 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   }
 
   void _sessionChanged() {
-    if (_session.current == null) _filter = null;
+    if (_session.current == null) {
+      _filter = null;
+      _team = false;
+    }
     if (_hadSession && !_session.signedIn) {
       _hadSession = false;
       _review = false;
       _property = null;
+      _companyReview = null;
       _settings = false;
       unawaited(
         _saveSession(null).catchError((Object _) {
@@ -244,6 +257,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
           _covered = true;
           _review = false;
           _property = null;
+          _companyReview = null;
           _settings = false;
         });
       }
@@ -288,6 +302,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _team ||
+            _companyReview != null ||
             _recovering ||
             _review ||
             _settings ||
@@ -314,7 +330,11 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_settings && !_review && !_recovering)
+                if (!_team &&
+                    !_settings &&
+                    !_review &&
+                    !_recovering &&
+                    _companyReview == null)
                   IconButton(
                     onPressed: () => setState(() => _settings = true),
                     icon: const Icon(Icons.settings_outlined),
@@ -366,6 +386,14 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 request: widget.gateway.canonicalAuth,
                                 onAuthenticated: _authenticate,
                               )
+                            : _companyReview != null
+                            ? CompanyReview(
+                                source: _companyReview!,
+                                session: _session,
+                                api: widget.gateway,
+                                picking: (v) => _picking = v,
+                                back: _back,
+                              )
                             : _review
                             ? EvidenceReview(
                                 gateway: widget.gateway,
@@ -383,8 +411,18 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 done: () =>
                                     unawaited(_session.chooseWorkspace()),
                               )
+                            : current?.kind == WorkspaceKind.business &&
+                                  current?.role == 'REPRESENTATIVE' &&
+                                  _team
+                            ? TeamDirectory(
+                                key: ValueKey(_session.scope),
+                                session: _session,
+                                api: widget.gateway,
+                                workspace: TeamContext.active(current!),
+                              )
                             : current != null && _session.area == Area.dashboard
                             ? PortfolioHome(
+                                team: () => setState(() => _team = true),
                                 key: ValueKey(_session.scope),
                                 session: _session,
                                 api: widget.gateway,
@@ -412,6 +450,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                               )
                             : _CanonicalWorkspaces(
                                 verify: _startReview,
+                                review: (source) =>
+                                    setState(() => _companyReview = source),
                                 controller: _session,
                                 gateway: widget.gateway,
                               ),
@@ -470,8 +510,10 @@ class _CanonicalWorkspaces extends StatefulWidget {
     required this.controller,
     required this.gateway,
     required this.verify,
+    required this.review,
   });
   final VoidCallback verify;
+  final ValueChanged<WorkspaceSource> review;
   final SessionController controller;
   final Gateway gateway;
 
@@ -607,6 +649,19 @@ class _CanonicalWorkspacesState extends State<_CanonicalWorkspaces> {
                     : null,
               ),
             ),
+          for (final source in snapshot.data ?? const <WorkspaceSource>[])
+            if (source.origin == Origin.business &&
+                source.role == 'REPRESENTATIVE' &&
+                source.organisationId != null)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.verified_outlined),
+                label: Text(
+                  source.verified
+                      ? 'Review verification for ${source.name}'
+                      : 'Verify company · ${source.name}',
+                ),
+                onPressed: disabled ? null : () => widget.review(source),
+              ),
           if (widget.controller.problem != null)
             TextButton(
               onPressed: disabled

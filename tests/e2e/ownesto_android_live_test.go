@@ -37,7 +37,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		return out
 	}
 	p := startCrossPlatform(t)
-	email := "ownesto-android-" + ids.New().String() + "@browser.cross"
+	email := "android" + ids.New().String()[24:] + "@browser.cross"
 	user := &bizUser{email: email}
 	storage, err := url.Parse(p.apiEnv[platform.MediaDocumentService]["STORAGE_ENDPOINT"])
 	if err != nil || storage.Hostname() != "127.0.0.1" || storage.Port() == "" {
@@ -74,7 +74,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		attempts := 0
 		eventually(t, 35*time.Second, "Android Ownesto control "+description, func() bool {
 			attempts++
-			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "I’ve saved my codes") {
+			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "I’ve saved my codes" || description == "Confirm recent sign-in" || description == "Open verification case" || description == "Submit company for review") {
 				adb("shell", "input", "swipe", "500", "1450", "500", "500", "350")
 			}
 			// Stream directly into this process. Never put recovery material on shared storage.
@@ -131,7 +131,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 				if input {
 					index++
 				}
-				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5, "recovery contact": 2}[description]
+				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5, "recovery contact": 2, "company registration": 2, "company country": 3}[description]
 				if edit && input && (field == 0 || index == field) ||
 					!edit && (strings.HasPrefix(candidate.Description, description+"\n") || candidate.Description == description || candidate.Text == description) {
 					result = candidate
@@ -156,9 +156,20 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	}
 	fill := func(label, text string) {
 		t.Helper()
-		tap(find(label, true))
+		field := find(label, true)
+		tap(field)
+		// Wait for Android's input connection before injecting the synthetic
+		// address. A lost first character still forms a valid but different address.
+		if text == email || text == "new-"+email {
+			time.Sleep(400 * time.Millisecond)
+		}
 		adb("shell", "input", "text", strings.ReplaceAll(text, " ", "%s"))
 		adb("shell", "input", "keyevent", "KEYCODE_BACK")
+		if text == email || text == "new-"+email {
+			if actual := find(label, true); actual.Text != text {
+				t.Fatal("Android did not enter the exact disposable email address")
+			}
+		}
 	}
 	capture := func(name string) {
 		if dir := os.Getenv("OWNESTO_SCREENSHOTS"); dir != "" {
@@ -178,7 +189,16 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	fill("field:Phone number", testPhone(email))
 	tap(find("Continue with verification", false))
 	find("Verify code", false)
-	previous := p.freshCode(email, "")
+	waitCode := func(address, old string) string {
+		t.Helper()
+		var code string
+		eventually(t, 60*time.Second, "fresh verification code delivered to the exact Android test recipient", func() bool {
+			code = p.lastCode(address)
+			return code != "" && code != old
+		})
+		return code
+	}
+	previous := waitCode(email, "")
 	fill("email OTP", previous)
 	tap(find("Verify code", false))
 	tap(find("Get setup key", false))
@@ -200,7 +220,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	fill("account identifier", email)
 	tap(find("Send sign-in code", false))
 	find("Verify code", false)
-	fill("email OTP", p.freshCode(email, previous))
+	fill("email OTP", waitCode(email, previous))
 	tap(find("Verify code", false))
 	find("Verify security code", false)
 	fill("authenticator code", user.code(t))
@@ -271,6 +291,39 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	fill("company name", "Ownesto Android Test Company")
 	tap(find("Create company", false))
 	find("Company created. Check its verification status below.", false)
+	tap(find("Verify company · Ownesto Android Test Company", false))
+	find("Save company details", false)
+	fill("registered name", "Ownesto Android Test Company Limited")
+	fill("company registration", "RC9021200")
+	fill("company country", "NG")
+	tap(find("Save company details", false))
+	find("Open verification case", false)
+	tap(find("Set up initial team", false))
+	find("Reload team", false)
+	tap(find("Choose a role to invite staff", false))
+	find("Next", false)
+	capture("company-roles")
+	tap(find("Invitations", false))
+	find("No visible records on this page.", false)
+	tap(find("Back to verification", false))
+	tap(find("Confirm recent sign-in", false))
+	fill("company TOTP", user.code(t))
+	tap(find("Confirm security code", false))
+	find("Security check confirmed. Retry your previous action.", false)
+	tap(find("Open verification case", false))
+	tap(find("Certificate of incorporation", false))
+	tap(find("ownesto-title.pdf", false))
+	tap(find("Check certificate status", false))
+	tap(find("Attach certificate", false))
+	find("Certificate attached. Submit the case when your evidence is complete.", false)
+	tap(find("Submit company for review", false))
+	tap(find("Refresh company decision", false))
+	find("Company verified. Return to your workspaces to check access.", false)
+	capture("company-reviewed")
+	tap(find("Back to workspaces", false))
+	tap(find("Ownesto Android Test Company", false))
+	find("Business operations", false)
+	t.Log("Native company registration, certificate review and business workspace entry passed")
 	tap(find("Sign out", false))
 	find("Sign in to Ownesto", false)
 	t.Log("Android emulator passwordless sign-in, session restoration, company creation and sign-out passed through the signed gateway")
@@ -282,7 +335,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Send verification code", false))
 	find("Verify code", false)
 	tap(find("Save this request securely on this device", false))
-	fill("recovery OTP", p.freshCode(next, ""))
+	fill("recovery OTP", waitCode(next, ""))
 	tap(find("Verify code", false))
 	find("Identity document", false)
 	adb("shell", "am", "force-stop", pkg)

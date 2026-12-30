@@ -73,12 +73,13 @@ class PortfolioHome extends StatefulWidget {
     required this.guide,
     required this.open,
     required this.settings,
+    required this.team,
   });
   final SessionController session;
   final Gateway api;
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
-  final VoidCallback settings;
+  final VoidCallback settings, team;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
 }
@@ -556,6 +557,13 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               icon: const Icon(Icons.tune),
             ),
           ],
+          if (!personal && w.role == 'REPRESENTATIVE')
+            ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: const Text('Team and access'),
+              subtitle: const Text('Employees, roles and invitations'),
+              onTap: widget.team,
+            ),
           if (!personal)
             ListTile(
               leading: const Icon(Icons.groups_outlined),

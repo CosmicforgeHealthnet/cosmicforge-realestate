@@ -176,6 +176,7 @@ extension EvidenceGateway on Gateway {
     Session account,
     String id, {
     String? completion,
+    String? company,
   }) async {
     if (!uuidV7.hasMatch(id)) throw Problem.invalid;
     final result = await _request(
@@ -183,7 +184,9 @@ extension EvidenceGateway on Gateway {
       method: completion == null ? 'GET' : 'POST',
       key: completion,
       body: completion == null ? null : {},
-      bearer: await _ownerBearer(account),
+      bearer: company == null
+          ? await _ownerBearer(account)
+          : await _companyAccess(account, company),
     );
     if (_id(result, 'media_id') != id) throw Problem.contract;
     return (
@@ -199,9 +202,12 @@ extension EvidenceGateway on Gateway {
     ProofFile file,
     String intent,
     CancelToken cancel,
-    ProgressCallback progress,
-  ) async {
-    final bearer = await _ownerBearer(account);
+    ProgressCallback progress, {
+    String? company,
+  }) async {
+    final bearer = company == null
+        ? await _ownerBearer(account)
+        : await _companyAccess(account, company);
     if (cancel.isCancelled) throw Problem.network;
     final result = await _request(
       '/api/v1/media/uploads',

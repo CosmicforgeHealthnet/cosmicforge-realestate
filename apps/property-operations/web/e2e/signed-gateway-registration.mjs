@@ -53,6 +53,13 @@ async function newCode(previous = "", purpose = "") {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
+  page.on("response", async (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith("/api/ownesto/") && !response.ok()) {
+      const code = (await response.json().catch(() => null))?.error?.code;
+      console.error("Ownesto action", path, response.status(), code);
+    }
+  });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const wait = (locator) => locator.waitFor({ timeout: 15_000 });
@@ -80,6 +87,7 @@ try {
   await authenticator.click();
   const secret = await page.locator("code.panel").textContent();
   if (Date.now() % 30_000 > 27_000) await delay(3200);
+  const enrollmentWindow = Math.floor(Date.now() / 30_000);
   await enterCode(authenticatorCode(secret.trim()));
   const backup = button("I’ve saved my codes");
   await wait(backup.or(heading("Your workspaces")));
@@ -180,6 +188,78 @@ try {
   await wait(company);
   assert.ok(await company.isDisabled(), "Company verification must precede workspace entry");
 
+  await button("Verify company · Ownesto Browser Test Company").click();
+  await wait(heading("Company verification"));
+  await page.getByLabel("Registered company name").fill("Ownesto Browser Test Company Limited");
+  await page.getByLabel("Registration number").fill("RC1000391");
+  await page.getByLabel("Registration country code").fill("NG");
+  await button("Save company details").click();
+  await wait(button("Open verification case"));
+  await button("Confirm recent sign-in").click();
+  // Never reuse the authenticator time step consumed by enrollment.
+  if (Math.floor(Date.now() / 30_000) === enrollmentWindow) await delay(30_500 - Date.now() % 30_000);
+  if (Date.now() % 30_000 > 26_000) await delay(4300);
+  await page.getByLabel("One-time code").fill(authenticatorCode(secret.trim()));
+  await button("Confirm security code").click();
+  await wait(page.getByText(/Security check confirmed/));
+  await button("Set up initial team").click();
+  await button("Choose a role to invite staff").click();
+  const staffRole = page.getByRole("button", { name: /^Invite as / }).first();
+  await wait(staffRole);
+  await staffRole.click();
+  const invitee = "team-" + email;
+  await page.getByLabel("Employee email").fill(invitee);
+  const grant = page.getByRole("group", { name: /Company permissions/ }).getByRole("checkbox", { name: / · read$/ }).first();
+  await grant.check();
+  await page.getByLabel("Reason for this access decision").fill("Read-only fixture for staff onboarding");
+  await button("Send staff invitation").click();
+  await wait(page.getByText(/Invitation created/));
+  await wait(page.getByText(invitee, { exact: true }));
+  await button("Revoke invitation").click();
+  await page.getByLabel("Reason for this access decision").fill("End isolated invitation test");
+  await button("Confirm revocation").click();
+  await wait(page.getByText("Invitation revoked.", { exact: true }));
+  await wait(page.getByText(/REVOKED/));
+  await button("Back to verification").click();
+  await button("Open verification case").click();
+  await page.getByLabel("Certificate of incorporation").setInputFiles({
+    name: "test-company.pdf", mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n" + "Synthetic certificate of incorporation ".repeat(120)),
+  });
+  const certificate = button("Attach certificate");
+  await wait(certificate);
+  for (let attempt = 0; attempt < 20 && await certificate.isDisabled(); attempt++) {
+    await button("Check certificate status").click();
+    await delay(800);
+  }
+  await certificate.click();
+  await wait(page.getByText(/Certificate attached/));
+  await button("Submit company for review").click();
+  const verified = page.getByText(/Company verified/);
+  for (let attempt = 0; attempt < 15 && !await verified.isVisible(); attempt++) {
+    await delay(900);
+    await button("Refresh company decision").click();
+  }
+  await wait(verified);
+  await button("Back to workspaces").click();
+  await wait(page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }));
+
+  await page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }).click();
+  await button("Team and access").click();
+  await wait(heading("Team and access"));
+  await button("Choose a role to invite staff").click();
+  const activeRole = page.getByRole("button", { name: /^Invite as / }).first();
+  await wait(activeRole);
+  await activeRole.click();
+
+  await page.getByLabel("Employee email").fill("post-" + email);
+  const activeGrant = page.getByRole("group", { name: /Company permissions/ }).getByRole("checkbox", { name: / · read$/ }).first();
+  await activeGrant.check();
+  await page.getByLabel("Reason for this access decision").fill("Read-only fixture for staff onboarding");
+  const denied = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/team-invite");
+  await button("Send staff invitation").click();
+  assert.equal((await denied).status(), 403, "Staff changes after activation require an independent approval");
+  await button("Cancel").click();
   const signOut = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/ownesto/logout");
   await button("Sign out").click();

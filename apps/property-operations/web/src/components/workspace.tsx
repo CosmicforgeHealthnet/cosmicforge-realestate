@@ -5,6 +5,7 @@ import { Building2, ChevronRight, House, Plus, Mail } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import type { WorkspaceSource, Workspace, Property } from "@/lib/contracts";
+import { CompanyReview } from "./company-review";
 import { Button, Field, Problem } from "./ui";
 
 export function WorkspacePicker({ accountId, select, verify }: { accountId: string; select: (workspace: Workspace) => void; verify: () => void }) {
@@ -16,6 +17,7 @@ export function WorkspacePicker({ accountId, select, verify }: { accountId: stri
   const [problem, setProblem] = useState<unknown>();
   const [notice, setNotice] = useState("");
   const [mode, setMode] = useState<"company" | "invitation">();
+  const [review, setReview] = useState<WorkspaceSource>();
   const lock = useRef(false);
   const companyIntent = useRef<{ name: string; key: string } | undefined>(undefined);
 
@@ -28,6 +30,13 @@ export function WorkspacePicker({ accountId, select, verify }: { accountId: stri
     try { await task(); } catch (error) { setProblem(error); }
     finally { lock.current = false; setBusy(false); }
   }
+
+  if (review?.organisation_id) return <CompanyReview key={accountId + review.organisation_id}
+    org={review.organisation_id} name={review.name} close={() => {
+      setReview(undefined);
+      setNotice("");
+      void sources.refetch();
+    }} />;
 
   return (
     <div className="two-columns">
@@ -64,6 +73,9 @@ export function WorkspacePicker({ accountId, select, verify }: { accountId: stri
             );
           })}
         </div>
+        {sources.data?.items.map((item) => item.origin === "BUSINESS" && item.role === "REPRESENTATIVE" && item.organisation_id &&
+          <div key={item.organisation_id}><Button variant="secondary" disabled={busy || sources.isFetching}
+            onClick={() => setReview(item)}>{item.verified ? "Review verification for " : "Verify company · "}{item.name}</Button></div>)}
         {sources.data?.items.some((item) => item.origin === "OWNER" && !item.verified) && (
           <div><Button onClick={verify}>Verify my identity</Button></div>
         )}

@@ -55,6 +55,7 @@ ThemeData ownestoTheme(Brightness brightness) {
         fontWeight: FontWeight.w700,
       ),
       headlineMedium: base.textTheme.headlineMedium?.copyWith(
+        fontFamily: 'Ownesto Fraunces',
         fontWeight: FontWeight.w700,
       ),
     ),

@@ -56,11 +56,17 @@ test("switches between personal and two company scopes", async ({ page }) => {
   await page.getByRole("button", { name: "Personal Personal" }).click();
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Switch workspace" }).click();
-  await page.getByRole("button", { name: /Iroko Estates/ }).click();
+  await page.getByRole("button", { name: /^Iroko Estates Company/ }).click();
+  await page.getByRole("button", { name: "Team and access" }).click();
+  await expect(page.getByText("Fixture employee", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back to overview" }).click();
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Portfolio" }).click();
   await expect(page.locator("code").filter({ hasText: "0193bc5e-f780-7000-8000-000000000007" })).toBeVisible();
   await page.getByRole("button", { name: "Switch workspace" }).click();
   await page.getByRole("button", { name: /Lagoon Homes/ }).click();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Team and access" })).toHaveCount(0);
+  await expect(page.getByText("Fixture employee", { exact: true })).toHaveCount(0);
   await expect(page.locator("code").filter({ hasText: "0193bc5e-f780-7000-8000-000000000007" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Portfolio" }).click();
   await expect(page.locator("code").filter({ hasText: "0193bc5e-f780-7000-8000-000000000008" })).toBeVisible();

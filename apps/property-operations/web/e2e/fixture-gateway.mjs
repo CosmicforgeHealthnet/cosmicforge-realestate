@@ -98,8 +98,16 @@ createServer(async (req, res) => {
     }
     if (path === root + "/auth/origin-access") {
       assert.equal(auth, "Bearer fixture-account-token");
+      if (input.origin === "BUSINESS" && input.organisation_id === uuid(101)) {
+        return output(200, { access_token: "fixture-company-token", origin: "BUSINESS", organisation_id: uuid(101) });
+      }
       assert.equal(input.origin, "OWNER");
       return output(200, { access_token: "fixture-owner-token" });
+    }
+    if (path === "/api/v1/business/staff") {
+      assert.equal(auth, "Bearer fixture-company-token");
+      return output(200, { items: [{ staff_id: uuid(36), display_name: "Fixture employee", email: "fixture@example.test",
+        role_name: "Operations", scope_kind: "COMPANY", status: "ACTIVE", grants: [] }], offset: 0, limit: 20, next_offset: 1 });
     }
     if (path === "/api/v1/owner/dashboard") {
       assert.equal(auth, "Bearer fixture-owner-token");

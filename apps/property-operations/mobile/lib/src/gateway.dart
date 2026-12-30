@@ -9,6 +9,8 @@ import 'canonical_models.dart';
 import 'models.dart';
 
 part 'dashboard_data.dart';
+part 'company_gateway.dart';
+part 'staff_gateway.dart';
 part 'identity_link.dart';
 part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';
@@ -108,6 +110,7 @@ class Gateway
     int? offset,
     Map<String, Object?>? filters,
     bool paginated = false,
+    bool allowMissingCompanyReview = false,
     String? canonicalProperty,
     bool requireCanonicalHeader = false,
     int? requiredStatus,
@@ -138,6 +141,13 @@ class Gateway
         final data = response.data;
         final err = data is _Json ? data['error'] : null;
         final code = err is _Json ? err['code'] : null;
+        if (allowMissingCompanyReview &&
+            status == 404 &&
+            code == 'RESOURCE_NOT_FOUND' &&
+            path == '/api/v1/business/organisation/verification' &&
+            method == 'GET') {
+          return {};
+        }
         if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
         if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
