@@ -730,9 +730,36 @@ class _SuppliersState extends State<_Suppliers> {
     );
   }
 
+  final pages = <String>[];
+  Widget paged(Widget list, String? next) => Column(
+    children: [
+      list,
+      Wrap(
+        children: [
+          if (pages.isNotEmpty)
+            OutlinedButton(
+              onPressed: () => setState(() {
+                pages.removeLast();
+                revision++;
+              }),
+              child: const Text("Previous offers"),
+            ),
+          if (next != null && !pages.contains(next))
+            OutlinedButton(
+              onPressed: () => setState(() {
+                pages.add(next);
+                revision++;
+              }),
+              child: const Text("More offers"),
+            ),
+        ],
+      ),
+    ],
+  );
   Widget directory() {
     final query = {
       ...scope,
+      if (pages.isNotEmpty) 'cursor': pages.last,
       'region': region,
       if (search.isNotEmpty) 'q': search,
     };
@@ -790,19 +817,16 @@ class _SuppliersState extends State<_Suppliers> {
         () => sdk.p261(query: P261Query(query)),
         (d) => d.mandate_id != widget.log.x.mandate_id
             ? const Text('Check the assignment.')
-            : records(
-                d.items.map(
-                  (a) => ListTile(
-                    title: Text(
-                      a['name'] ??
-                          a['display_name'] ??
-                          a['store_name'] ??
-                          a['title'] ??
-                          'Vendor',
+            : paged(
+                records(
+                  d.items.map(
+                    (a) => ListTile(
+                      title: Text(a.title),
+                      subtitle: Text(a.region),
                     ),
-                    subtitle: Text(a['region'] ?? ''),
                   ),
                 ),
+                d.next_cursor,
               ),
       );
     }
@@ -815,7 +839,12 @@ class _SuppliersState extends State<_Suppliers> {
       () => sdk.p259(query: P259Query({...query, 'kind': kind})),
       (d) => d.kind != kind || d.mandate_id != widget.log.x.mandate_id
           ? const Text('Check the selected offer.')
-          : records(d.items.map((a) => offer(a, d.source_version, kind))),
+          : paged(
+              records(
+                d.items.map((a) => offer(a.data, d.source_version, kind)),
+              ),
+              d.next_cursor,
+            ),
     );
   }
 
@@ -861,6 +890,7 @@ class _SuppliersState extends State<_Suppliers> {
                 selected: tab == mode,
                 onSelected: (_) => setState(() {
                   tab = mode;
+                  pages.clear();
                   region = code = term = search = '';
                   matches = null;
                   revision++;
@@ -903,6 +933,7 @@ class _SuppliersState extends State<_Suppliers> {
               setState(() {
                 region = code;
                 search = term;
+                pages.clear();
                 matches = null;
                 revision++;
               });

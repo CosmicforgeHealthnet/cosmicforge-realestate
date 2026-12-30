@@ -15805,12 +15805,85 @@ class P259Query {
   String? get region => data['region'] == null ? null : data['region'] as String;
   String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
 }
+class P259ResultItemsItemTerms {
+  final Json data;
+  const P259ResultItemsItemTerms(this.data);
+  String get collection_terms => data['collection_terms'] as String;
+  String get currency => data['currency'] as String;
+  int get deposit_minor => data['deposit_minor'] as int;
+  int get maximum_units => data['maximum_units'] as int;
+  int get minimum_units => data['minimum_units'] as int;
+  int get rate_minor => data['rate_minor'] as int;
+  String get rate_unit => data['rate_unit'] as String;
+  String? get site_delivery_terms => data['site_delivery_terms'] == null ? null : data['site_delivery_terms'] as String;
+}
+class P259ResultItemsItemVariantsItem {
+  final Json data;
+  const P259ResultItemsItemVariantsItem(this.data);
+  String get id => data['id'] as String;
+  bool get in_stock => data['in_stock'] as bool;
+  String get label => data['label'] as String;
+  int get price_minor => data['price_minor'] as int;
+}
+class P259ResultItemsItem {
+  final Json data;
+  const P259ResultItemsItem(this.data);
+  bool? get allow_warranty_handover => data['allow_warranty_handover'] == null ? null : data['allow_warranty_handover'] as bool;
+  bool? get allow_warranty_transfer => data['allow_warranty_transfer'] == null ? null : data['allow_warranty_transfer'] as bool;
+  int? get approximate_distance_km => data['approximate_distance_km'] == null ? null : data['approximate_distance_km'] as int;
+  bool? get assessment_required => data['assessment_required'] == null ? null : data['assessment_required'] as bool;
+  String? get booking_conditions => data['booking_conditions'] == null ? null : data['booking_conditions'] as String;
+  String? get brand => data['brand'] == null ? null : data['brand'] as String;
+  int? get capacity => data['capacity'] == null ? null : data['capacity'] as int;
+  String? get category_key => data['category_key'] == null ? null : data['category_key'] as String;
+  String? get category_type_id => data['category_type_id'] == null ? null : data['category_type_id'] as String;
+  String? get condition => data['condition'] == null ? null : data['condition'] as String;
+  int? get crew_size => data['crew_size'] == null ? null : data['crew_size'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get delivery_terms => data['delivery_terms'] == null ? null : data['delivery_terms'] as String;
+  String? get description => data['description'] == null ? null : data['description'] as String;
+  bool? get dispatch_area_required => data['dispatch_area_required'] == null ? null : data['dispatch_area_required'] as bool;
+  int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
+  String? get exclusions => data['exclusions'] == null ? null : data['exclusions'] as String;
+  String? get id => data['id'] == null ? null : data['id'] as String;
+  String? get incident => data['incident'] == null ? null : data['incident'] as String;
+  String? get inspected_until => data['inspected_until'] == null ? null : data['inspected_until'] as String;
+  List<String>? get listing_modes => data['listing_modes'] == null ? null : (data['listing_modes'] as List).map<String>((item) => item as String).toList();
+  String? get materials => data['materials'] == null ? null : data['materials'] as String;
+  bool? get materials_included => data['materials_included'] == null ? null : data['materials_included'] as bool;
+  String? get mode => data['mode'] == null ? null : data['mode'] as String;
+  String? get name => data['name'] == null ? null : data['name'] as String;
+  String? get pack_quantity => data['pack_quantity'] == null ? null : data['pack_quantity'] as String;
+  String? get price_model => data['price_model'] == null ? null : data['price_model'] as String;
+  String? get product_id => data['product_id'] == null ? null : data['product_id'] as String;
+  List<String>? get property_type => data['property_type'] == null ? null : (data['property_type'] as List).map<String>((item) => item as String).toList();
+  String? get public_emergency_guidance => data['public_emergency_guidance'] == null ? null : data['public_emergency_guidance'] as String;
+  int? get rate_minor => data['rate_minor'] == null ? null : data['rate_minor'] as int;
+  String? get region => data['region'] == null ? null : data['region'] as String;
+  int? get response_target_minutes => data['response_target_minutes'] == null ? null : data['response_target_minutes'] as int;
+  String? get return_terms => data['return_terms'] == null ? null : data['return_terms'] as String;
+  int? get return_window_days => data['return_window_days'] == null ? null : data['return_window_days'] as int;
+  int? get schema_version => data['schema_version'] == null ? null : data['schema_version'] as int;
+  String? get scope => data['scope'] == null ? null : data['scope'] as String;
+  String? get scope_unit => data['scope_unit'] == null ? null : data['scope_unit'] as String;
+  List<String>? get service_areas => data['service_areas'] == null ? null : (data['service_areas'] as List).map<String>((item) => item as String).toList();
+  String? get service_type_id => data['service_type_id'] == null ? null : data['service_type_id'] as String;
+  P259ResultItemsItemTerms? get terms => data['terms'] == null ? null : P259ResultItemsItemTerms(data['terms'] as Json);
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  String? get unit => data['unit'] == null ? null : data['unit'] as String;
+  List<P259ResultItemsItemVariantsItem>? get variants => data['variants'] == null ? null : (data['variants'] as List).map<P259ResultItemsItemVariantsItem>((item) => P259ResultItemsItemVariantsItem(item as Json)).toList();
+  String? get vendor_ref => data['vendor_ref'] == null ? null : data['vendor_ref'] as String;
+  int get version => data['version'] as int;
+  int? get warranty_days => data['warranty_days'] == null ? null : data['warranty_days'] as int;
+  String? get warranty_terms => data['warranty_terms'] == null ? null : data['warranty_terms'] as String;
+}
 class P259Result {
   final Json data;
   const P259Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P259ResultItemsItem> get items => (data['items'] as List).map<P259ResultItemsItem>((item) => P259ResultItemsItem(item as Json)).toList();
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
   String get source => data['source'] as String;
   int get source_version => data['source_version'] as int;
 }
@@ -15944,12 +16017,22 @@ class P261Query {
   String? get region => data['region'] == null ? null : data['region'] as String;
   String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
 }
+class P261ResultItemsItem {
+  final Json data;
+  const P261ResultItemsItem(this.data);
+  String get product_id => data['product_id'] as String;
+  String get region => data['region'] as String;
+  String get title => data['title'] as String;
+  String get vendor_ref => data['vendor_ref'] as String;
+  int get version => data['version'] as int;
+}
 class P261Result {
   final Json data;
   const P261Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P261ResultItemsItem> get items => (data['items'] as List).map<P261ResultItemsItem>((item) => P261ResultItemsItem(item as Json)).toList();
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
   String get source => data['source'] as String;
   int get source_version => data['source_version'] as int;
 }

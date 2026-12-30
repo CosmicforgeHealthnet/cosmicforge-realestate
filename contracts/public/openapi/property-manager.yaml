@@ -71776,6 +71776,12 @@
             "name": "kind",
             "required": false,
             "schema": {
+              "enum": [
+                "GOODS",
+                "SERVICE",
+                "RENTAL",
+                "VENDORS"
+              ],
               "type": "string"
             }
           },
@@ -71800,6 +71806,7 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -71814,6 +71821,309 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "allow_warranty_handover": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "allow_warranty_transfer": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approximate_distance_km": {
+                                "type": "integer"
+                              },
+                              "assessment_required": {
+                                "type": "boolean"
+                              },
+                              "booking_conditions": {
+                                "type": "string"
+                              },
+                              "brand": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "capacity": {
+                                "type": "integer"
+                              },
+                              "category_key": {
+                                "type": "string"
+                              },
+                              "category_type_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "condition": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "crew_size": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "delivery_terms": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "dispatch_area_required": {
+                                "type": "boolean"
+                              },
+                              "duration_minutes": {
+                                "type": "integer"
+                              },
+                              "exclusions": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "incident": {
+                                "type": "string"
+                              },
+                              "inspected_until": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "listing_modes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "materials": {
+                                "type": "string"
+                              },
+                              "materials_included": {
+                                "type": "boolean"
+                              },
+                              "mode": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "pack_quantity": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "price_model": {
+                                "type": "string"
+                              },
+                              "product_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "public_emergency_guidance": {
+                                "type": "string"
+                              },
+                              "rate_minor": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "region": {
+                                "type": "string"
+                              },
+                              "response_target_minutes": {
+                                "type": "integer"
+                              },
+                              "return_terms": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "return_window_days": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "schema_version": {
+                                "type": "integer"
+                              },
+                              "scope": {
+                                "type": "string"
+                              },
+                              "scope_unit": {
+                                "type": "string"
+                              },
+                              "service_areas": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "service_type_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "terms": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "collection_terms": {
+                                    "type": "string"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "deposit_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "maximum_units": {
+                                    "type": "integer"
+                                  },
+                                  "minimum_units": {
+                                    "type": "integer"
+                                  },
+                                  "rate_minor": {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  "rate_unit": {
+                                    "type": "string"
+                                  },
+                                  "site_delivery_terms": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "rate_unit",
+                                  "rate_minor",
+                                  "minimum_units",
+                                  "maximum_units",
+                                  "deposit_minor",
+                                  "currency",
+                                  "collection_terms"
+                                ],
+                                "type": "object"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unit": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "variants": {
+                                "items": {
+                                  "properties": {
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "in_stock": {
+                                      "type": "boolean"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "price_minor": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "in_stock",
+                                    "label",
+                                    "price_minor"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "vendor_ref": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "warranty_days": {
+                                "type": "integer"
+                              },
+                              "warranty_terms": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -71831,7 +72141,14 @@
                           "format": "uuid",
                           "type": "string"
                         },
+                        "next_cursor": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
                         "source": {
+                          "enum": [
+                            "artisan-service"
+                          ],
                           "type": "string"
                         },
                         "source_version": {
@@ -72626,6 +72943,7 @@
             "name": "cursor",
             "required": false,
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -72640,15 +72958,37 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "product_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "region": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "vendor_ref": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "region",
+                              "title",
+                              "vendor_ref",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         },
                         "kind": {
                           "enum": [
-                            "GOODS",
-                            "SERVICE",
-                            "RENTAL",
                             "VENDORS"
                           ],
                           "type": "string"
@@ -72657,7 +72997,14 @@
                           "format": "uuid",
                           "type": "string"
                         },
+                        "next_cursor": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
                         "source": {
+                          "enum": [
+                            "artisan-service"
+                          ],
                           "type": "string"
                         },
                         "source_version": {

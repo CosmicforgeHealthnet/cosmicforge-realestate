@@ -61,6 +61,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            apps/property-manager/mobile/android/**/*.gradle.kts
+            apps/property-manager/mobile/android/gradle/wrapper/gradle-wrapper.properties
+            apps/property-manager/mobile/pubspec.lock
       - name: Install Flutter
         run: |
           git clone --quiet --depth 1 --branch 3.44.2 https://github.com/flutter/flutter.git "$RUNNER_TEMP/pm-flutter"
@@ -83,11 +88,25 @@ jobs:
           done
           echo "::error::Android SDK manager could not install a usable NDK $ndk"
           exit 1
-      - if: runner.os == 'Linux'
-        run: flutter build apk --debug --no-pub
-      - name: Compile Android release with an unreachable gateway
+      - name: Build Android debug and compile release with an unreachable release gateway
         if: runner.os == 'Linux'
-        run: flutter build apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          build_apk() {
+            local log="$RUNNER_TEMP/pm-gradle.log"
+            for attempt in 1 2 3; do
+              if flutter build apk "$@" 2>&1 | tee "$log"; then
+                return 0
+              fi
+              if (( attempt == 3 )) || ! grep -Eq 'Received status code (429|50[0234]) from server' "$log"; then
+                return 1
+              fi
+              sleep "$((attempt * 60))"
+            done
+          }
+          build_apk --debug --no-pub
+          build_apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
       - if: runner.os == 'macOS'
         run: flutter build ios --simulator --debug --no-pub
       - name: Archive simulator app before runtime verification

@@ -44,6 +44,14 @@ func parameterSchema(name, path string) schema {
 			return schema{"type": "string", "pattern": "^[a-z]{2}$"}
 		}
 	}
+	if path == "/supply-offers" || path == "/vendors" {
+		switch name {
+		case "cursor":
+			return api.UUID
+		case "kind":
+			return api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS")
+		}
+	}
 	if path == "/field-tasks" {
 		switch name {
 		case "open", "overdue":
@@ -587,7 +595,29 @@ func success(rt api.Route) schema {
 	case "/reconciliation-tasks":
 		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "payload": schema{"type": "object"}, "state": str, "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)}))})
 	case "/vendors", "/supply-offers":
-		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
+		item := obj(schema{"product_id": id, "version": n, "vendor_ref": str, "title": str, "region": str})
+		kind := api.Enum("VENDORS")
+		if path == "/supply-offers" {
+			kind = api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS")
+			// Kind selects one record shape. Preserve shared service fields
+			// alongside rental terms and the available goods variants.
+			fields := model(domainkit.PublicService{})["properties"].(schema)
+			for k, v := range item["properties"].(schema) {
+				fields[k] = v
+			}
+			for k, v := range (schema{
+				"id": id, "description": str, "brand": nullable(str), "category_type_id": id, "listing_modes": array(str), "unit": nullable(str), "condition": nullable(str), "pack_quantity": nullable(str),
+				"delivery_terms": nullable(str), "return_terms": nullable(str), "return_window_days": nullable(n), "allow_warranty_transfer": nullable(boolean), "allow_warranty_handover": nullable(boolean),
+				"variants": array(obj(schema{"id": id, "label": str, "price_minor": n, "in_stock": boolean})),
+				"terms":    model(domainkit.EquipmentRates{}), "inspected_until": timestamp,
+			}) {
+				fields[k] = v
+			}
+			item = schema{"type": "object", "properties": fields, "required": []string{"version"}}
+		}
+		result := obj(schema{"mandate_id": id, "source": api.Enum("artisan-service"), "source_version": n, "kind": kind, "items": array(item)})
+		result["properties"].(schema)["next_cursor"] = id
+		return result
 	case "/professionals":
 		item := obj(schema{"account_id": id, "profession": providerProfession(), "display_name": str,
 			"regions": array(str), "languages": nullable(array(str)), "fee_from_minor": nullable(schema{"type": "integer", "format": "int64", "minimum": 1}),

@@ -933,8 +933,19 @@ test.beforeAll(async () => {
     }
     if (path === "approval-requests/" + leaseApproval)
       return send({ ...renewal, id: leaseApproval, state: "APPROVED" });
+    if (
+      path === "supply-offers" &&
+      new URL(req.url!, "http://local").searchParams.get("cursor") === pumpId
+    )
+      return send({
+        kind: "GOODS",
+        source_version: 8,
+        mandate_id: mandate,
+        items: [],
+      });
     if (path === "supply-offers")
       return send({
+        next_cursor: pumpId,
         kind: "GOODS",
         source_version: 8,
         mandate_id: mandate,
@@ -1910,6 +1921,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await materials.click();
   await page.getByLabel("Region code", { exact: true }).fill("NG-LA");
   await page.getByRole("button", { name: "Search materials" }).click();
+  await page.getByRole("button", { name: "More offers" }).click();
+  await expect(
+    page.getByRole("button", { name: "Previous offers" }),
+  ).toBeVisible();
+  await expect(page.getByText("Drain pump", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous offers" }).click();
   await page.locator("summary").filter({ hasText: "Request purchase" }).click();
   await page.getByLabel("Quantity", { exact: true }).fill("2");
   await page.getByLabel("Tax quoted by supplier in NGN").fill("54.23");

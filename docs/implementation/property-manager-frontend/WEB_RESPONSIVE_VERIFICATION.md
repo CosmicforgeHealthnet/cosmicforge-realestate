@@ -37,3 +37,5 @@ pm-hotel-web2 passed nine gateway fixture tests across Chromium, Firefox and Web
 [Survey report readback](evidence/pm-survey-report.png) from the signed Chromium journey. pm-survey-web2 passed all nine fixture checks across the three browser engines.
 
 pm-load-web2 passed production build, lint and all nine browser fixture cases in 2.3 minutes. Chromium, Firefox and WebKit selected the named assignee and unassigned bars, checked the server filter and completed the guide check. Firefox previously missed a click immediately after spotlight focus moved. Focus now scrolls instantly to avoid moving the target. pm-load-signed separately verified the named firm chart and review in signed Chromium.
+
+pm-sup-web passed all nine cases on Chromium, Firefox and WebKit including an empty next supplier page, returning to the pump offer and reviewing the exact amount.

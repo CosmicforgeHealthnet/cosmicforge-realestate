@@ -68,7 +68,11 @@ func (d *pendingSupply) Do(ctx context.Context, req httpx.Request, out any) erro
 			d.t.Error("missing scoped pump search")
 		}
 		product := map[string]any{"id": d.id, "title": "Replacement water pump", "version": 1, "unit": "PIECE", "region": "NG-LA", "currency": "NGN", "variants": []any{map[string]any{"id": d.variant, "label": "Submersible pump", "price_minor": 4500000, "in_stock": true}}}
-		raw, err := json.Marshal(map[string]any{"data": map[string]any{"items": []any{product}}})
+		data := map[string]any{"items": []any{product}, "next_cursor": d.id}
+		if req.Query.Get("cursor") != "" {
+			data = map[string]any{"items": []any{}}
+		}
+		raw, err := json.Marshal(map[string]any{"data": data})
 		if err != nil {
 			return err
 		}
@@ -129,6 +133,16 @@ func exerciseManagerSupply(t *testing.T, revoke bool) {
 		t.Fatalf("offers %d %s", r.Status, r.Raw)
 	}
 	item := offers.Items()[0].(map[string]any)
+	if offers.Data()["next_cursor"] != item["id"] {
+		t.Fatal("missing supplier cursor")
+	}
+	next := k.Actor(mgr, "GET", "/supply-offers"+q+"&q=pump&region=NG-LA&cursor="+item["id"].(string), "", nil)
+	if next.Status != 200 || len(next.Items()) != 0 || next.Data()["next_cursor"] != nil {
+		t.Fatal("supplier page did not end")
+	}
+	if r := k.Actor(mgr, "GET", "/supply-offers"+q+"&cursor=invalid", "", nil); r.Status != 400 {
+		t.Fatal("invalid cursor accepted")
+	}
 	sku := item["variants"].([]any)[0].(map[string]any)
 	terms := map[string]any{"listing_id": item["id"], "listing_version": item["version"], "variant_id": sku["id"], "unit": item["unit"], "quantity": "1", "source_version": offers.Data()["source_version"], "amount_minor": sku["price_minor"], "currency": item["currency"], "deadline": time.Now().UTC().Add(5 * time.Minute)}
 	approval := k.Actor(mgr, "POST", "/approval-requests", "ap-supply", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "SUPPLY_PURCHASE", "payload": terms, "amount_minor": sku["price_minor"], "currency": item["currency"], "summary": "Replacement water pump"})

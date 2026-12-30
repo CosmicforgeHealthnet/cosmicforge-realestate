@@ -81,6 +81,24 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
     [search, find] = useState<{ region: string; q: string }>(),
     [selected, select] = useState("");
   const [matches, setMatches] = useState<Result<"P232">>();
+  const [pages, setPages] = useState<string[]>([]);
+  const cursor = pages.at(-1);
+  function pager(next?: string) {
+    return (
+      <div className="actions">
+        {pages.length > 0 && (
+          <button onClick={() => setPages((p) => p.slice(0, -1))}>
+            Previous offers
+          </button>
+        )}
+        {next && !pages.includes(next) && (
+          <button onClick={() => setPages((p) => [...p, next])}>
+            More offers
+          </button>
+        )}
+      </div>
+    );
+  }
   const query = {
     mandate_source: x.mandate_source as "OWNER" | "BUSINESS",
     mandate_id: x.mandate_id,
@@ -459,6 +477,7 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
             onClick={() => {
               choose(tab === n ? "" : n);
               find(undefined);
+              setPages([]);
               select("");
               setMatches(undefined);
             }}
@@ -475,6 +494,7 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               setMatches(undefined);
+              setPages([]);
               find({
                 region: String(f.get("region")).trim().toUpperCase(),
                 q: String(f.get("term")).trim(),
@@ -573,42 +593,44 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               <Panel
                 ctx={ctx}
                 op="P261"
-                args={{ query: { ...query, ...search } }}
+                key={cursor || "vendors"}
+                args={{ query: { ...query, ...search, cursor } }}
                 title="Vendor directory"
               >
                 {(d) =>
                   d.mandate_id === x.mandate_id && (
-                    <Rows items={d.items}>
-                      {(a) => (
-                        <Row
-                          key={text(a.id) || text(a.account_id)}
-                          title={
-                            text(a.name) ||
-                            text(a.display_name) ||
-                            text(a.title) ||
-                            text(a.store_name)
-                          }
-                          sub={text(a.region) || text(a.description)}
-                        />
-                      )}
-                    </Rows>
+                    <>
+                      <Rows items={d.items}>
+                        {(a) => (
+                          <Row
+                            key={a.product_id}
+                            title={a.title}
+                            sub={a.region}
+                          />
+                        )}
+                      </Rows>
+                      {pager(d.next_cursor)}
+                    </>
                   )
                 }
               </Panel>
             ) : (
               <Panel
-                key={kind}
+                key={kind + cursor}
                 ctx={ctx}
                 op="P259"
-                args={{ query: { ...query, ...search, kind } }}
+                args={{ query: { ...query, ...search, kind, cursor } }}
                 title="Available offers"
               >
                 {(d) =>
                   d.kind === kind &&
                   d.mandate_id === x.mandate_id && (
-                    <Rows items={d.items}>
-                      {(a) => offer(a, d.source_version)}
-                    </Rows>
+                    <>
+                      <Rows items={d.items}>
+                        {(a) => offer(a, d.source_version)}
+                      </Rows>
+                      {pager(d.next_cursor)}
+                    </>
                   )
                 }
               </Panel>
