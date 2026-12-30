@@ -153,6 +153,7 @@ func Compose(rt *domainkit.Runtime, legacy domainkit.App) (domainkit.App, error)
 	e := core.NewEnv(rt)
 	app := legacy
 	rt.EnableRecovery(accounts.Recovered)
+	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")
 	app.Oversight = []oversight.Source{{Pool: rt.Pool, Views: views}}
 	mods := build(nil, rt.Cfg.Loader)
 	system := func(f func(*core.C) error) func(context.Context) error {

@@ -116,11 +116,43 @@
           "access": "Account",
           "handler": "revokeProviderSession"
         },
+        "GET /api/v1/vendor-artisan/account-links": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "GET /api/v1/vendor-artisan/account-links/history": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "GET /api/v1/vendor-artisan/account-links/notices": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
         "GET /api/v1/vendor-artisan/auth/sessions": {
           "access": "Account",
           "handler": "listProviderSessions"
         },
+        "GET /api/v1/vendor-artisan/link-requests": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
         "GET /api/v1/vendor-artisan/me": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "GET /api/v1/vendor-artisan/me/ownesto-id": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/account-links/{id}/report": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/account-links/{id}/restore": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/account-links/{id}/revoke": {
           "access": "Account",
           "handler": "Shared domain runtime"
         },
@@ -211,6 +243,34 @@
         "POST /api/v1/vendor-artisan/auth/step-up/verify": {
           "access": "Account",
           "handler": "verifyProviderStepUp"
+        },
+        "POST /api/v1/vendor-artisan/link-requests": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/contact-codes": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/contact-codes/verify": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/{id}/approve": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/{id}/cancel": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/{id}/reject": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
+        },
+        "POST /api/v1/vendor-artisan/link-requests/{id}/report": {
+          "access": "Account",
+          "handler": "Shared domain runtime"
         }
       },
       "provider_tables_and_first_migrations": {

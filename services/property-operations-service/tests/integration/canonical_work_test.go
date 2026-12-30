@@ -223,6 +223,11 @@ type call struct {
 
 func (f *fixture) call(actor serviceauth.Delegation, method, path string, body any) call {
 	f.t.Helper()
+	return f.keyed(actor, ids.New().String(), method, path, body)
+}
+
+func (f *fixture) keyed(actor serviceauth.Delegation, key, method, path string, body any) call {
+	f.t.Helper()
 	var raw []byte
 	if s, ok := body.(string); ok {
 		raw = []byte(s)
@@ -236,7 +241,9 @@ func (f *fixture) call(actor serviceauth.Delegation, method, path string, body a
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	req.Header.Set("Idempotency-Key", ids.New().String())
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
 	token, err := f.gateway.TokenFor(string(platform.PropertyOperationsService), actor)
 	if err != nil {
 		f.t.Fatal(err)

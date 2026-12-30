@@ -53,11 +53,12 @@ func testPhone(email string) string {
 // the real notification-service delivery capture.
 func (p *platformEnv) codeSignUp(prefix, email string) (string, ids.ID) {
 	p.t.Helper()
+	old := p.lastCode(email) // the address may have an account in another application
 	r := send(p.t, "POST", p.gateway+prefix+"/auth/register", "", "", map[string]any{"email": email, "phone": testPhone(email), "display_name": "E2E " + strings.Split(email, "@")[0]}, "reg-"+ids.New().String())
 	if r.status != 202 {
 		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
 	}
-	return p.enterCode(prefix, r, p.capturedCode(email))
+	return p.enterCode(prefix, r, p.freshCode(email, old))
 }
 
 // codeSignIn signs in to an existing account with a fresh code.
@@ -107,6 +108,7 @@ func (p *platformEnv) enterCode(prefix string, r response, code string) (string,
 func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
 	p.t.Helper()
 	base := p.gateway + "/api/v1/property-manager"
+	old := p.lastCode(email) // the address may have an account in another application
 	r := send(p.t, "POST", base+"/auth/register", "", "", map[string]any{"email": email, "phone": testPhone(email), "display_name": "E2E " + strings.Split(email, "@")[0], "account_type": "INDEPENDENT_MANAGER"}, "")
 	if r.status != 202 {
 		p.t.Fatalf("register %s %d %s", email, r.status, r.body)
@@ -115,7 +117,7 @@ func (p *platformEnv) managerSignUp(email string) (string, ids.ID) {
 		ChallengeID ids.ID `json:"challenge_id"`
 	}
 	r.data(p.t, &ch)
-	v := send(p.t, "POST", base+"/auth/otp/verify", "", "", map[string]any{"challenge_id": ch.ChallengeID, "code": p.capturedCode(email)}, "")
+	v := send(p.t, "POST", base+"/auth/otp/verify", "", "", map[string]any{"challenge_id": ch.ChallengeID, "code": p.freshCode(email, old)}, "")
 	if v.status != 200 {
 		p.t.Fatalf("verify %s %d %s", email, v.status, v.body)
 	}

@@ -35,6 +35,12 @@ func TestBuildAndMatch(t *testing.T) {
 	if a.CategoryFor("GET", "/api/v1/artisan/jobs", true) != CategoryAuthenticated || a.CategoryFor("GET", "/api/v1/artisan/jobs", false) != CategoryPublic {
 		t.Fatal("public/auth category")
 	}
+	for _, path := range []string{"/api/v1/artisan/link-requests", "/api/v1/vendor-artisan/link-requests/contact-codes/verify"} {
+		l, _ := Match(routes, path)
+		if l.CategoryFor("POST", path, true) != CategoryAuthSensitive || l.CategoryFor("GET", path, true) != CategoryAuthenticated {
+			t.Fatalf("%s: searching for accounts must be limited, reading must not", path)
+		}
+	}
 	w, ok := Match(routes, "/webhooks/v1/sandbox-kyc/callbacks")
 	if !ok || w.Auth != AuthNone || w.Category != CategoryWebhook {
 		t.Fatal("webhook")

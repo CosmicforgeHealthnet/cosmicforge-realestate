@@ -30,6 +30,12 @@ All events use the platform event envelope and UUIDv7 event_id.
 - verification.verified.v1
 - verification.rejected.v1
 - verification.expired.v1
+- verification.ownesto_id_assigned.v1
+- verification.ownesto_id_retired.v1
+- verification.account_link_approved.v1
+- verification.account_link_suspended.v1
+- verification.account_link_restored.v1
+- verification.account_link_revoked.v1
 
 ### Media/document
 - media.upload_completed.v1

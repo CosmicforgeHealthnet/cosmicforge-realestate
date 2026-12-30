@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-86 tables across 29 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+88 tables across 30 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `ownesto_contact_codes`, `ownesto_profiles`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -169,7 +169,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ### Identifiers
 
-73 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
+74 tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:
 
 - `account_preferences`: keyed by the account id
 - `account_profiles`: keyed by the account id
@@ -181,6 +181,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 - `manager_guide_progress`: keyed by account, workspace, role and tutorial version
 - `manager_supply_dispatch`: keyed by the delegated command id (one delivery state per command)
 - `outbox_events`: platform baseline: event_id from the envelope
+- `ownesto_profiles`: keyed by the account id (what still has to be reported to the Ownesto ID registry)
 - `processed_events`: platform baseline: keyed by consumer + event
 - `report_documents`: keyed by the report id (one rendered document per submitted report)
 - `report_schedule_runs`: keyed by mandate, kind and period (one scheduled draft per period)

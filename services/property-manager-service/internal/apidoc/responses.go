@@ -273,6 +273,14 @@ func success(rt api.Route) schema {
 	id, str, n := api.UUID, api.Str, api.Int
 	period := obj(schema{"from": timestamp, "to": timestamp})
 	subject := obj(schema{"type": str, "id": id})
+	for _, o := range domainkit.LinkRoutes {
+		if o.Method == rt.Method && o.Path == path {
+			if o.List {
+				return array(model(o.Out))
+			}
+			return model(o.Out)
+		}
+	}
 	switch path {
 	case "/auth/register", "/auth/otp/request", "/auth/step-up/challenge", "/auth/email-change/request", "/auth/phone-change/request":
 		return model(identity.ChallengeView{})

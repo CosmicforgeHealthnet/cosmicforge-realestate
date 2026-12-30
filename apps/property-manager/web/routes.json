@@ -2101,5 +2101,124 @@
     "query": [
       "firm_id"
     ]
+  },
+  "P271": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "ended",
+      "before",
+      "limit"
+    ]
+  },
+  "P272": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links/history",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "before",
+      "limit"
+    ]
+  },
+  "P273": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links/notices",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "before",
+      "limit"
+    ]
+  },
+  "P274": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/report",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P275": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/restore",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P276": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/revoke",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P277": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/link-requests",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "direction",
+      "before",
+      "limit"
+    ]
+  },
+  "P278": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P279": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/contact-codes",
+    "auth": true,
+    "keyed": false,
+    "query": []
+  },
+  "P280": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/contact-codes/verify",
+    "auth": true,
+    "keyed": false,
+    "query": []
+  },
+  "P281": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/approve",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P282": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/cancel",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P283": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/reject",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P284": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/report",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P285": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/me/ownesto-id",
+    "auth": true,
+    "keyed": false,
+    "query": []
   }
 }

@@ -25,7 +25,9 @@ REMOVED = {
 }
 ADDED = {
     "owner": {"internal/usecases/company_link.go", "migrations/00042_passwordless.sql",
-              "internal/usecases/account_recovery.go", "migrations/00043_account_recovery.sql"},
+              "internal/usecases/account_recovery.go", "migrations/00043_account_recovery.sql",
+              "migrations/00044_account_changes.sql", "internal/usecases/verification_subjects.go"},
     "business": {"internal/auth/factor.go", "migrations/00059_one_identity.sql",
-                 "internal/http/platform_administration.go", "migrations/00060_platform_holds.sql", "tests/integration/platform_hold_test.go"},
+                 "internal/http/platform_administration.go", "migrations/00060_platform_holds.sql", "tests/integration/platform_hold_test.go",
+                 "internal/workers/verification_subjects.go"},
 }

@@ -47,7 +47,7 @@ func propertyOperationsRoutes() []Route {
 			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},
 		})
 	}
-	for _, view := range []string{"account", "companies", "workspaces", "properties", "personal", "business"} {
+	for _, view := range []string{"account", "me", "account-links", "link-requests", "companies", "workspaces", "properties", "personal", "business"} {
 		prefix := propertyOperationsPrefix + view + "/"
 		routes = append(routes, Route{
 			Name: "property-operations-" + view, Prefix: prefix,
@@ -57,6 +57,7 @@ func propertyOperationsRoutes() []Route {
 			Rules: []Rule{
 				{Prefix: prefix + "auth/", Category: CategoryAuthSensitive},
 				{Prefix: prefix + "staff/invitations/accept", Category: CategoryAuthSensitive},
+				{Method: "POST", Prefix: propertyOperationsPrefix + "link-requests", Category: CategoryAuthSensitive},
 			},
 		})
 	}

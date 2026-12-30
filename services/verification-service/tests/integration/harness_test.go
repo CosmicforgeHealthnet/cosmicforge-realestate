@@ -139,7 +139,7 @@ func (c *clock) advance(d time.Duration) {
 
 var callers = []platform.Service{
 	platform.APIGateway, platform.IndividualOwnerService, platform.ArtisanService, platform.AdminService,
-	platform.MarketplaceService, platform.PropertyManagerService, platform.NotificationService, platform.BusinessOperationsService, platform.PropertyOperationsService,
+	platform.MarketplaceService, platform.PropertyManagerService, platform.NotificationService, platform.BusinessOperationsService, platform.PropertyOperationsService, platform.ProfessionalServicesService,
 }
 
 func newHarness(t *testing.T) *harness { return newHarnessWith(t, providers.SandboxName) }
@@ -176,7 +176,7 @@ func newHarnessWith(t *testing.T, defaultProvider string, extra ...providers.Pro
 	cfg := &config.Config{
 		Environment: "test", DatabaseURL: security.NewSecret(h.db.URL), DBMaxConns: 10,
 		Identity:        &serviceauth.Identity{Signer: selfSigner, Verifier: verifier},
-		MediaServiceURL: mediaSrv.URL, MediaTimeout: 2 * time.Second, SubjectPrefix: "realestate",
+		MediaServiceURL: mediaSrv.URL, MediaTimeout: 2 * time.Second, SubjectPrefix: "realestate", LookupKey: security.NewSecret("test-lookup-key-of-at-least-32-characters"),
 		Providers: []string{providers.SandboxName, "fake-kyc"}, DefaultProvider: defaultProvider,
 		Validity: domain.DefaultValidity, ProviderTimeout: 2 * time.Second, MaxSubmitTries: 4, MaxPollTries: 5, PollInterval: time.Second,
 	}

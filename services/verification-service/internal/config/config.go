@@ -50,6 +50,9 @@ type Config struct {
 	Providers       []string
 	DefaultProvider string
 	SandboxSecret   security.Secret
+	// LookupKey makes the digests by which a linked account is found from a
+	// confirmed email address or phone number.
+	LookupKey security.Secret
 
 	Validity        domain.Validity
 	ProviderTimeout time.Duration
@@ -88,6 +91,7 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	c.Providers = l.List("VERIFICATION_PROVIDERS", []string{providers.SandboxName})
 	c.DefaultProvider = l.String("VERIFICATION_DEFAULT_PROVIDER", "")
 	c.SandboxSecret = l.Secret("SANDBOX_KYC_CALLBACK_SECRET", false)
+	c.LookupKey = l.Secret("OWNESTO_LOOKUP_KEY", false)
 	c.ProviderTimeout = l.Duration("PROVIDER_TIMEOUT", 20*time.Second)
 	c.MaxSubmitTries = l.Int("PROVIDER_MAX_SUBMIT_TRIES", 8)
 	c.MaxPollTries = l.Int("PROVIDER_MAX_POLL_TRIES", 60)
@@ -130,6 +134,9 @@ func Load(l *sharedcfg.Loader, mode Mode) (*Config, error) {
 	}
 	if len(c.Providers) == 0 {
 		problems = append(problems, "VERIFICATION_PROVIDERS must enable at least one provider")
+	}
+	if n := len(c.LookupKey.Reveal()); n > 0 && n < 32 || n == 0 && c.Environment == sharedcfg.EnvProduction {
+		problems = append(problems, "OWNESTO_LOOKUP_KEY must hold at least 32 characters and is required in production")
 	}
 	for t, d := range c.Validity {
 		if d <= 0 {

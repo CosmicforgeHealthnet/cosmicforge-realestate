@@ -235,6 +235,32 @@
       "no_body": false
     },
     {
+      "id": "links.decide",
+      "module": "verification",
+      "title": "Clear or end a link between accounts that was reported or held",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/account-links/{id}/decision",
+      "target": "/internal/v1/ownesto/reviews/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "links.message.retry",
+      "module": "verification",
+      "title": "Send a message about a linked account again",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "verification-service",
+      "method": "POST",
+      "path": "/account-links/messages/{id}/retry",
+      "target": "/internal/v1/ownesto/alerts/{id}/retry",
+      "two_people": false,
+      "no_body": true
+    },
+    {
       "id": "documents.view",
       "module": "documents",
       "title": "A document's record",
@@ -2526,6 +2552,30 @@
       "name": "event-deliveries",
       "module": "operations",
       "permission": "operations.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "ownesto-accounts",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "ownesto-alerts",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "ownesto-link-requests",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "verification-service",
+      "name": "ownesto-links",
+      "module": "verification",
+      "permission": "verification.read"
     },
     {
       "service": "verification-service",

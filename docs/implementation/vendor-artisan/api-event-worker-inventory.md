@@ -4,12 +4,15 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-536 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+551 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
 |---|---|---|---|---|
 | DELETE /auth/sessions/{id} | Account | [revokeProviderSession](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |
+| GET /account-links | Account | Shared domain runtime | 200 | Absent |
+| GET /account-links/history | Account | Shared domain runtime | 200 | Absent |
+| GET /account-links/notices | Account | Shared domain runtime | 200 | Absent |
 | GET /artisan/analytics | Account | [dashboard](../../../services/vendor-artisan-service/internal/usecases/reporting.go) | 200 | Absent |
 | GET /artisan/assets/{id}/service-history | Account | [assetHistory](../../../services/vendor-artisan-service/internal/usecases/asset_service.go) | 200 | Absent |
 | GET /artisan/bookings | Account | [listBookings](../../../services/vendor-artisan-service/internal/usecases/service_bookings.go) | 200 | Absent |
@@ -75,7 +78,9 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /finance/wallet-readback | Account | [walletReadback](../../../services/vendor-artisan-service/internal/usecases/invoice_payment.go) | 200 | Absent |
 | GET /insurance/claims/{id} | Account | [readClaim](../../../services/vendor-artisan-service/internal/usecases/insurance_claims.go) | 200 | Absent |
 | GET /insurance/policies | Account | [ownCover](../../../services/vendor-artisan-service/internal/usecases/insurance.go) | 200 | Absent |
+| GET /link-requests | Account | Shared domain runtime | 200 | Absent |
 | GET /me | Account | Shared domain runtime | 200 | Absent |
+| GET /me/ownesto-id | Account | Shared domain runtime | 200 | Absent |
 | GET /memberships | Account | [staffList](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 200 | Absent |
 | GET /memberships/{id} | Account | [staffOverview](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 200 | Absent |
 | GET /memberships/{id}/performance | Account | [fieldPerformance](../../../services/vendor-artisan-service/internal/usecases/workforce_performance.go) | 200 | Absent |
@@ -202,6 +207,9 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | PATCH /vendor/suppliers/{id} | Account | [supplierPrivacy](../../../services/vendor-artisan-service/internal/usecases/crm_supplier_privacy.go) | 200 | Required |
 | PATCH /vendor/warehouses/{id} | Account | [changeWarehouse](../../../services/vendor-artisan-service/internal/usecases/warehouse_lifecycle.go) | 200 | Required |
 | PATCH /workspaces/{id} | Account | [saveProviderWorkspace](../../../services/vendor-artisan-service/internal/usecases/workspaces.go) | 200 | Required |
+| POST /account-links/{id}/report | Account | Shared domain runtime | 200 | Required |
+| POST /account-links/{id}/restore | Account | Shared domain runtime | 200 | Required |
+| POST /account-links/{id}/revoke | Account | Shared domain runtime | 200 | Required |
 | POST /analytics/recommendations | Account | [recommendations](../../../services/vendor-artisan-service/internal/usecases/reporting_suggestions.go) | 200 | Required |
 | POST /artisan/assignments/{id}/arrive | Account | [teamAttendance](../../../services/vendor-artisan-service/internal/usecases/crew_attendance.go) | 200 | Required |
 | POST /artisan/assignments/{id}/depart | Account | [teamAttendance](../../../services/vendor-artisan-service/internal/usecases/crew_attendance.go) | 200 | Required |
@@ -326,6 +334,13 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /insurance/policies | Account | [registerCover](../../../services/vendor-artisan-service/internal/usecases/insurance.go) | 202 | Required |
 | POST /invitations/{id}/accept | Account | [staffDecision](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 200 | Required |
 | POST /invitations/{id}/decline | Account | [staffDecision](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 200 | Required |
+| POST /link-requests | Account | Shared domain runtime | 202 | Required |
+| POST /link-requests/contact-codes | Account | Shared domain runtime | 202 | Declared |
+| POST /link-requests/contact-codes/verify | Account | Shared domain runtime | 200 | Declared |
+| POST /link-requests/{id}/approve | Account | Shared domain runtime | 200 | Required |
+| POST /link-requests/{id}/cancel | Account | Shared domain runtime | 200 | Required |
+| POST /link-requests/{id}/reject | Account | Shared domain runtime | 200 | Required |
+| POST /link-requests/{id}/report | Account | Shared domain runtime | 200 | Required |
 | POST /memberships/{id}/qualifications | Account | [qualifyWorker](../../../services/vendor-artisan-service/internal/usecases/worker_checks.go) | 202 | Required |
 | POST /memberships/{id}/revoke | Account | [staffDecision](../../../services/vendor-artisan-service/internal/usecases/staff.go) | 200 | Required |
 | POST /memberships/{id}/shifts | Account | [offerShift](../../../services/vendor-artisan-service/internal/usecases/worker_checks.go) | 201 | Required |

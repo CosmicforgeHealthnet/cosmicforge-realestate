@@ -238,6 +238,38 @@ func Plain[In, Out any](method, path, permission, summary string, fn func(*C, In
 	return r
 }
 
+// Links are the operations of linked accounts, which the platform's shared
+// account code serves in every application alike.
+func Links() []Route {
+	var out []Route
+	for _, o := range domainkit.LinkRoutes {
+		r := Route{Method: o.Method, Path: o.Path, Summary: o.Summary, Audience: Actor, Status: o.Status, NoKey: !o.Keyed && o.Method != http.MethodGet, Out: reflect.TypeOf(o.Out)}
+		if o.In != nil {
+			r.In = reflect.TypeOf(o.In)
+		}
+		if o.List {
+			r.Out = reflect.SliceOf(r.Out)
+		}
+		for _, q := range o.Query {
+			r.Query = append(r.Query, Param{Name: q, Description: domainkit.LinkQuery[q]})
+		}
+		r.handler = func(e *Env, r Route) http.HandlerFunc {
+			return func(w http.ResponseWriter, req *http.Request) {
+				c, err := e.begin(req, r)
+				if err != nil {
+					httpx.WriteError(w, req, dbError(err))
+					return
+				}
+				o.Serve(e.RT.Links, func(*http.Request) (domainkit.LinkActor, error) {
+					return domainkit.LinkActor{Account: c.P.Account, Session: c.P.Session}, nil
+				})(w, req.WithContext(c))
+			}
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
 // Tagged sets the documentation tag of a module's routes.
 func Tagged(tag string, routes ...Route) []Route {
 	for i := range routes {

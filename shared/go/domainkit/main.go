@@ -192,6 +192,9 @@ func run(svc platform.Service, mode Mode, build func(rt *Runtime) (App, error)) 
 		if rt.Recovery != nil {
 			app.WorkerLoops = append(app.WorkerLoops, rt.Recovery.Run)
 		}
+		if rt.Links != nil {
+			app.WorkerLoops = append(app.WorkerLoops, rt.Links.Run)
+		}
 		return rt.RunWorker(ctx, app.Consumers, app.WorkerLoops...)
 	}
 	return httpx.ListenAndServe(ctx, httpx.ServerConfig{Addr: cfg.HTTPAddr, Handler: rt.Handler(app), Logger: log, ShutdownTimeout: cfg.ShutdownTimeout, BeforeShutdown: rt.Health.SetShuttingDown})

@@ -379,6 +379,30 @@ func (a *Accounts) ProveStepUp(ctx context.Context, account, session, challenge 
 	})
 }
 
+// stepUpRequest and stepUpVerify confirm who is using a session before a
+// sensitive action, without signing in again.
+func (a *Accounts) stepUpRequest(w http.ResponseWriter, r *http.Request) {
+	v, err := a.StepUp(r.Context(), ActorID(r.Context()), actorSession(r.Context()))
+	answer(w, r, v, err)
+}
+
+func (a *Accounts) stepUpVerify(w http.ResponseWriter, r *http.Request) {
+	var in codeAnswer
+	err := httpx.DecodeJSON(w, r, &in, 16<<10)
+	session := actorSession(r.Context())
+	if err == nil {
+		err = a.ProveStepUp(r.Context(), ActorID(r.Context()), session, in.Challenge, in.Code)
+	}
+	if err == nil {
+		_, err = a.rt.Pool.Exec(r.Context(), `UPDATE auth_sessions SET step_up_at=$2 WHERE id=$1 AND revoked_at IS NULL`, session, a.rt.Now())
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func actorSession(ctx context.Context) ids.ID {
 	p, _ := serviceauth.PrincipalFrom(ctx)
 	return p.Delegation.ActorSessionID

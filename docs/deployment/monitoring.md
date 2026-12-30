@@ -248,6 +248,29 @@ Warning after 1h. Assign it in Admin, or take it over from the colleague who hol
 Critical after 15m. The expiry task or the message to Payment does not get through. Use is refused by date in any case.
 
 
+### Ownesto IDs and linked accounts
+
+#### AccountReportsLate
+
+Critical after 10m. New accounts have no Ownesto ID and a suspended account may still share with its links. Is verification-service up, and does the worker of the named application run? Its log says "not reported to the registry". It catches up by itself.
+
+#### LinkMessagesLate
+
+Critical after 10m. People are not told that an account was linked. The worker of the recipient's own application sends it: is it up, and is notification-service?
+
+#### LinkMessagesFailing
+
+Warning after 15m. List them in Admin under `ownesto-alerts`, put the cause right (often an email or SMS provider) and send them again with "Send a message about a linked account again".
+
+#### LinkReviewsLate
+
+Warning after 1h. Nothing is shared meanwhile. Look at it in Admin under `ownesto-links` and clear or end it.
+
+#### LinkReportsMany
+
+Warning after 15m. Somebody may be asking strangers to link. Look for the same requester under `ownesto-link-requests` and suspend that account.
+
+
 ### Files
 
 #### FilesWaiting

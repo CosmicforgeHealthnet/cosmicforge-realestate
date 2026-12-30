@@ -88,7 +88,7 @@ type ConsumerSpec struct {
 // Consumers lists the §10.1 consumers.
 func (s *Service) Consumers(prefix string) []ConsumerSpec {
 	return []ConsumerSpec{
-		{Name: ConsumerVerification, Stream: "verification", Filters: []string{prefix + ".verification.>"}, Handle: s.ApplyVerificationEvent},
+		{Name: ConsumerVerification, Stream: "verification", Filters: verificationSubjects(prefix), Handle: s.ApplyVerificationEvent},
 		{Name: ConsumerMedia, Stream: "media", Filters: []string{prefix + ".media.ready.v1", prefix + ".media.rejected.v1", prefix + ".media.deleted.v1"},
 			Handle: s.ApplyMediaEvent},
 		{Name: ConsumerPayment, Stream: "finance", Filters: filters(prefix, ConsumerPayment), Handle: s.ApplyPaymentEvent},

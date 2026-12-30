@@ -117,6 +117,11 @@ func DomainPrefix(d platform.Domain) string {
 	return domainPrefixes[d]
 }
 
+// authRules bound guesses at codes and at who has an account.
+func authRules(prefix string) []Rule {
+	return []Rule{{Prefix: prefix + "auth/", Category: CategoryAuthSensitive}, {Method: "POST", Prefix: prefix + "link-requests", Category: CategoryAuthSensitive}}
+}
+
 // Build assembles the registry from configured upstream URLs.
 //
 // upstreams maps service -> base URL; webhooks maps provider name -> service.
@@ -146,7 +151,7 @@ func Build(upstreams map[platform.Service]*url.URL, webhooks map[string]platform
 	// User-domain services: reserved, mounted only once deployed.
 	for d, prefix := range domainPrefixes {
 		svc, _ := platform.ServiceForDomain(d)
-		rules := []Rule{{Prefix: prefix + "auth/", Category: CategoryAuthSensitive}}
+		rules := authRules(prefix)
 		if d == platform.DomainBusinessOperations {
 			rules = append(rules, Rule{Prefix: prefix + "staff/invitations/accept", Category: CategoryAuthSensitive})
 		}
@@ -158,7 +163,7 @@ func Build(upstreams map[platform.Service]*url.URL, webhooks map[string]platform
 	_ = add(Route{Name: "vendor-artisan", Prefix: platform.VendorArtisanAPIPrefix + "/", Service: platform.ArtisanService,
 		Auth: AuthOptional, Category: CategoryPublic,
 		ActorDomains: []platform.Domain{platform.DomainArtisan}, ForwardUserToken: true,
-		Rules: []Rule{{Prefix: platform.VendorArtisanAPIPrefix + "/auth/", Category: CategoryAuthSensitive}}})
+		Rules: authRules(platform.VendorArtisanAPIPrefix + "/")})
 
 	// Section 3 canonical business contract. The previously reserved prefix
 	// remains available with identical authentication and rate-limit policy.

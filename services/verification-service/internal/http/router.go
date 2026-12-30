@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/domain"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/ownesto"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
@@ -70,6 +71,8 @@ type Handler struct {
 	svc    *usecases.Service
 	idem   *idempotency.Store
 	policy *serviceauth.Policy
+	// registry keeps the Ownesto IDs and account links (nil: not served).
+	registry *ownesto.Registry
 }
 
 // Config configures the router.
@@ -81,11 +84,12 @@ type Config struct {
 	Verifier    *serviceauth.Verifier
 	Health      *health.Handler
 	Logger      *slog.Logger
+	Registry    *ownesto.Registry
 }
 
 // NewRouter builds the HTTP handler.
 func NewRouter(cfg Config) http.Handler {
-	h := &Handler{svc: cfg.Service, idem: cfg.Idempotency, policy: Policy()}
+	h := &Handler{svc: cfg.Service, idem: cfg.Idempotency, policy: Policy(), registry: cfg.Registry}
 	r := chi.NewRouter()
 	r.Use(observability.HTTPMiddleware("verification-service"), requestcontext.Middleware, httpx.WithLogger(cfg.Logger),
 		httpx.Recoverer, httpx.AccessLog, security.Headers(security.HeadersConfig{}))
@@ -93,11 +97,17 @@ func NewRouter(cfg Config) http.Handler {
 	r.MethodNotAllowed(httpx.MethodNotAllowedHandler().ServeHTTP)
 	cfg.Health.Register(r)
 	if cfg.Pool != nil {
-		oversight.Mount(r, cfg.Verifier, oversight.Source{Pool: cfg.Pool, Views: views})
+		oversight.Mount(r, cfg.Verifier, oversight.Source{Pool: cfg.Pool, Views: append(ownestoViews, views...)})
 	}
 
 	r.Route("/internal/v1", func(r chi.Router) {
-		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderAuthorization), requireOriginDelegation)
+		r.Use(serviceauth.Authenticate(cfg.Verifier, serviceauth.HeaderAuthorization))
+		if h.registry != nil {
+			// A Property Operations account has its own identifier, so its actor
+			// is accepted here and only here.
+			h.mountOwnesto(r)
+		}
+		r = r.With(requireOriginDelegation)
 		r.With(serviceauth.Require(h.policy, CapCreate)).Post("/verifications", h.create)
 		r.With(serviceauth.Require(h.policy, CapRead)).Get("/verifications", h.listBySubject)
 		r.With(serviceauth.Require(h.policy, CapRead)).Get("/verifications/{verification_id}", h.get)

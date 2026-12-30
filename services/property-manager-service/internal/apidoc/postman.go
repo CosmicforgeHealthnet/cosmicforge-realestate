@@ -189,7 +189,7 @@ var Folders = []string{"00 Auth & Security", "01 Profile & Verification", "02 Fi
 
 // folderOfSegment maps an actor/public route's first path segment to its folder.
 var folderOfSegment = map[string]int{
-	"auth": 0, "me": 0, "sessions": 0, "security-events": 0, "devices": 0,
+	"auth": 0, "me": 0, "account-links": 0, "link-requests": 0, "sessions": 0, "security-events": 0, "devices": 0,
 	"profile": 1, "verification-cases": 1,
 	"firms": 2, "memberships": 2, "staff-invitations": 2, "scope-grants": 2, "shifts": 2,
 	"directory": 3,

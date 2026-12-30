@@ -142,7 +142,7 @@ func (m *Module) Routes() []api.Route {
 		{Method: http.MethodDelete, Path: "/devices/{id}", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Handler: m.revokeDevice, Summary: "Revoke a device and every session on it."},
 		{Method: http.MethodGet, Path: "/security-events", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSecurityEvents, Query: []api.Param{{Name: "before"}, {Name: "limit"}}, Summary: "The account's security log, newest first (query: before, limit)."},
 		{Method: http.MethodPost, Path: "/accounts/{id}/status", Audience: api.Internal, Tag: "_Internal", Summary: "Suspend or reactivate a manager account (business-operations-service, admin-service).", Req: statusInput{}, Status: 200, Handler: m.internalAccountStatus, Callers: "business-operations-service, admin-service"},
-	}, m.recoveryRoutes()...)
+	}, append(m.recoveryRoutes(), m.linkRoutes()...)...)
 }
 
 // Events declares the event types the module produces.

@@ -54,7 +54,10 @@ type Runtime struct {
 	// Recovery gives accounts back after an identity check (nil: not offered).
 	Recovery    *Recovery
 	recoveryErr error
-	Business    *httpx.Client
+	// Links gives accounts their Ownesto IDs and links them across the
+	// applications (nil: not offered).
+	Links    *AccountLinks
+	Business *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
 	// Media is media-document-service (nil when not configured).
@@ -127,6 +130,9 @@ func (rt *Runtime) Close() {
 	if rt.Recovery != nil {
 		rt.Recovery.Drain()
 	}
+	if rt.Links != nil {
+		rt.Links.Drain()
+	}
 	rt.Pool.Close()
 }
 
@@ -182,6 +188,13 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 				r.Post("/auth/logout", rt.Accounts.logout)
 				r.Post("/auth/contact", rt.Accounts.contactRequest)
 				r.Post("/auth/contact/verify", rt.Accounts.contactVerify)
+				if rt.Links != nil {
+					rt.Links.Mount(r, "", SignedIn)
+					if !rt.Accounts.OwnEmail {
+						r.Post("/auth/step-up/challenge", rt.Accounts.stepUpRequest)
+						r.Post("/auth/step-up", rt.Accounts.stepUpVerify)
+					}
+				}
 			}
 			r.Group(mount)
 		})

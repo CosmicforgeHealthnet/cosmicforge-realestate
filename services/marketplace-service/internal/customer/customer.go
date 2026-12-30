@@ -119,6 +119,7 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
 	rt.EnableRecovery(nil)
+	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")
 	if rt.Accounts != nil {
 		rt.Accounts.DefaultRoles = []string{Role}
 	}

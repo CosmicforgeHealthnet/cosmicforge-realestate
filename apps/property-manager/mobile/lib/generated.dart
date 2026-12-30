@@ -2105,6 +2105,125 @@ const routes = {
     "query": [
       "firm_id"
     ]
+  },
+  "P271": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "ended",
+      "before",
+      "limit"
+    ]
+  },
+  "P272": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links/history",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "before",
+      "limit"
+    ]
+  },
+  "P273": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/account-links/notices",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "before",
+      "limit"
+    ]
+  },
+  "P274": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/report",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P275": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/restore",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P276": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/account-links/{id}/revoke",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P277": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/link-requests",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "direction",
+      "before",
+      "limit"
+    ]
+  },
+  "P278": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P279": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/contact-codes",
+    "auth": true,
+    "keyed": false,
+    "query": []
+  },
+  "P280": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/contact-codes/verify",
+    "auth": true,
+    "keyed": false,
+    "query": []
+  },
+  "P281": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/approve",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P282": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/cancel",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P283": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/reject",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P284": {
+    "method": "POST",
+    "path": "/api/v1/property-manager/link-requests/{id}/report",
+    "auth": true,
+    "keyed": true,
+    "query": []
+  },
+  "P285": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/me/ownesto-id",
+    "auth": true,
+    "keyed": false,
+    "query": []
   }
 };
 class P001Body {
@@ -14588,6 +14707,519 @@ class P270Result {
   String get status => data['status'] as String;
   int get version => data['version'] as int;
 }
+class P271Query {
+  final Json data;
+  const P271Query(this.data);
+  String? get ended => data['ended'] == null ? null : data['ended'] as String;
+  String? get before => data['before'] == null ? null : data['before'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P271ResultItem {
+  final Json data;
+  const P271ResultItem(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P272Query {
+  final Json data;
+  const P272Query(this.data);
+  String? get before => data['before'] == null ? null : data['before'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P272ResultItem {
+  final Json data;
+  const P272ResultItem(this.data);
+  String get action => data['action'] as String;
+  String get by => data['by'] as String;
+  String get id => data['id'] as String;
+  String? get link_id => data['link_id'] == null ? null : data['link_id'] as String;
+  String get occurred_at => data['occurred_at'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String get request_id => data['request_id'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+}
+class P273Query {
+  final Json data;
+  const P273Query(this.data);
+  String? get before => data['before'] == null ? null : data['before'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P273ResultItem {
+  final Json data;
+  const P273ResultItem(this.data);
+  String get action => data['action'] as String;
+  String get id => data['id'] as String;
+  String? get link_id => data['link_id'] == null ? null : data['link_id'] as String;
+  String get message => data['message'] as String;
+  String get occurred_at => data['occurred_at'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get request_id => data['request_id'] as String;
+}
+class P274Path {
+  final Json data;
+  const P274Path(this.data);
+  String get id => data['id'] as String;
+}
+class P274Body {
+  final Json data;
+  const P274Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P274ResultLink {
+  final Json data;
+  const P274ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P274ResultRequest {
+  final Json data;
+  const P274ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P274Result {
+  final Json data;
+  const P274Result(this.data);
+  P274ResultLink? get link => data['link'] == null ? null : P274ResultLink(data['link'] as Json);
+  P274ResultRequest? get request => data['request'] == null ? null : P274ResultRequest(data['request'] as Json);
+}
+class P275Path {
+  final Json data;
+  const P275Path(this.data);
+  String get id => data['id'] as String;
+}
+class P275Body {
+  final Json data;
+  const P275Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P275ResultLink {
+  final Json data;
+  const P275ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P275ResultRequest {
+  final Json data;
+  const P275ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P275Result {
+  final Json data;
+  const P275Result(this.data);
+  P275ResultLink? get link => data['link'] == null ? null : P275ResultLink(data['link'] as Json);
+  P275ResultRequest? get request => data['request'] == null ? null : P275ResultRequest(data['request'] as Json);
+}
+class P276Path {
+  final Json data;
+  const P276Path(this.data);
+  String get id => data['id'] as String;
+}
+class P276Body {
+  final Json data;
+  const P276Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P276ResultLink {
+  final Json data;
+  const P276ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P276ResultRequest {
+  final Json data;
+  const P276ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P276Result {
+  final Json data;
+  const P276Result(this.data);
+  P276ResultLink? get link => data['link'] == null ? null : P276ResultLink(data['link'] as Json);
+  P276ResultRequest? get request => data['request'] == null ? null : P276ResultRequest(data['request'] as Json);
+}
+class P277Query {
+  final Json data;
+  const P277Query(this.data);
+  String? get direction => data['direction'] == null ? null : data['direction'] as String;
+  String? get before => data['before'] == null ? null : data['before'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P277ResultItem {
+  final Json data;
+  const P277ResultItem(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P278Body {
+  final Json data;
+  const P278Body(this.data);
+  String? get contact_challenge_id => data['contact_challenge_id'] == null ? null : data['contact_challenge_id'] as String;
+  String? get email => data['email'] == null ? null : data['email'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String? get phone => data['phone'] == null ? null : data['phone'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String> get scopes => (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get target_product => data['target_product'] as String;
+}
+class P278Result {
+  final Json data;
+  const P278Result(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P279Body {
+  final Json data;
+  const P279Body(this.data);
+  String? get email => data['email'] == null ? null : data['email'] as String;
+  String? get phone => data['phone'] == null ? null : data['phone'] as String;
+}
+class P279Result {
+  final Json data;
+  const P279Result(this.data);
+  String get challenge_id => data['challenge_id'] as String;
+  String get channel => data['channel'] as String;
+  String get expires_at => data['expires_at'] as String;
+  int get resend_after_seconds => data['resend_after_seconds'] as int;
+}
+class P280Body {
+  final Json data;
+  const P280Body(this.data);
+  String get challenge_id => data['challenge_id'] as String;
+  String get code => data['code'] as String;
+}
+class P280Result {
+  final Json data;
+  const P280Result(this.data);
+  String get contact_challenge_id => data['contact_challenge_id'] as String;
+  String get expires_at => data['expires_at'] as String;
+}
+class P281Path {
+  final Json data;
+  const P281Path(this.data);
+  String get id => data['id'] as String;
+}
+class P281Body {
+  final Json data;
+  const P281Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P281ResultLink {
+  final Json data;
+  const P281ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P281ResultRequest {
+  final Json data;
+  const P281ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P281Result {
+  final Json data;
+  const P281Result(this.data);
+  P281ResultLink? get link => data['link'] == null ? null : P281ResultLink(data['link'] as Json);
+  P281ResultRequest? get request => data['request'] == null ? null : P281ResultRequest(data['request'] as Json);
+}
+class P282Path {
+  final Json data;
+  const P282Path(this.data);
+  String get id => data['id'] as String;
+}
+class P282Body {
+  final Json data;
+  const P282Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P282ResultLink {
+  final Json data;
+  const P282ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P282ResultRequest {
+  final Json data;
+  const P282ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P282Result {
+  final Json data;
+  const P282Result(this.data);
+  P282ResultLink? get link => data['link'] == null ? null : P282ResultLink(data['link'] as Json);
+  P282ResultRequest? get request => data['request'] == null ? null : P282ResultRequest(data['request'] as Json);
+}
+class P283Path {
+  final Json data;
+  const P283Path(this.data);
+  String get id => data['id'] as String;
+}
+class P283Body {
+  final Json data;
+  const P283Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P283ResultLink {
+  final Json data;
+  const P283ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P283ResultRequest {
+  final Json data;
+  const P283ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P283Result {
+  final Json data;
+  const P283Result(this.data);
+  P283ResultLink? get link => data['link'] == null ? null : P283ResultLink(data['link'] as Json);
+  P283ResultRequest? get request => data['request'] == null ? null : P283ResultRequest(data['request'] as Json);
+}
+class P284Path {
+  final Json data;
+  const P284Path(this.data);
+  String get id => data['id'] as String;
+}
+class P284Body {
+  final Json data;
+  const P284Body(this.data);
+  String? get consent_hash => data['consent_hash'] == null ? null : data['consent_hash'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  int get version => data['version'] as int;
+}
+class P284ResultLink {
+  final Json data;
+  const P284ResultLink(this.data);
+  String get approved_at => data['approved_at'] as String;
+  bool get can_restore => data['can_restore'] as bool;
+  String get id => data['id'] as String;
+  String get masked_name => data['masked_name'] as String;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get sharing => data['sharing'] as String;
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P284ResultRequest {
+  final Json data;
+  const P284ResultRequest(this.data);
+  String get consent_hash => data['consent_hash'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
+  String get direction => data['direction'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get lookup_kind => data['lookup_kind'] as String;
+  String? get masked_name => data['masked_name'] == null ? null : data['masked_name'] as String;
+  String? get ownesto_id => data['ownesto_id'] == null ? null : data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get purpose => data['purpose'] as String;
+  List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
+  String get state => data['state'] as String;
+  int get version => data['version'] as int;
+}
+class P284Result {
+  final Json data;
+  const P284Result(this.data);
+  P284ResultLink? get link => data['link'] == null ? null : P284ResultLink(data['link'] as Json);
+  P284ResultRequest? get request => data['request'] == null ? null : P284ResultRequest(data['request'] as Json);
+}
+class P285Result {
+  final Json data;
+  const P285Result(this.data);
+  bool get can_link => data['can_link'] as bool;
+  String get ownesto_id => data['ownesto_id'] as String;
+  String get product => data['product'] as String;
+  String get status => data['status'] as String;
+}
 class ManagerClient {
   final Send send;
   const ManagerClient(this.send);
@@ -14861,4 +15493,19 @@ class ManagerClient {
   Future<P268Result> p268({P268Query? query}) async => P268Result(await send('P268', query: query?.data));
   Future<P269Result> p269({P269Query? query}) async => P269Result(await send('P269', query: query?.data));
   Future<P270Result> p270({P270Query? query, P270Body? body, required String key}) async => P270Result(await send('P270', query: query?.data, body: body?.data, key: key));
+  Future<Json> p271({P271Query? query}) => send('P271', query: query?.data);
+  Future<Json> p272({P272Query? query}) => send('P272', query: query?.data);
+  Future<Json> p273({P273Query? query}) => send('P273', query: query?.data);
+  Future<P274Result> p274({P274Path? path, P274Body? body, required String key}) async => P274Result(await send('P274', path: path?.data, body: body?.data, key: key));
+  Future<P275Result> p275({P275Path? path, P275Body? body, required String key}) async => P275Result(await send('P275', path: path?.data, body: body?.data, key: key));
+  Future<P276Result> p276({P276Path? path, P276Body? body, required String key}) async => P276Result(await send('P276', path: path?.data, body: body?.data, key: key));
+  Future<Json> p277({P277Query? query}) => send('P277', query: query?.data);
+  Future<P278Result> p278({P278Body? body, required String key}) async => P278Result(await send('P278', body: body?.data, key: key));
+  Future<P279Result> p279({P279Body? body}) async => P279Result(await send('P279', body: body?.data));
+  Future<P280Result> p280({P280Body? body}) async => P280Result(await send('P280', body: body?.data));
+  Future<P281Result> p281({P281Path? path, P281Body? body, required String key}) async => P281Result(await send('P281', path: path?.data, body: body?.data, key: key));
+  Future<P282Result> p282({P282Path? path, P282Body? body, required String key}) async => P282Result(await send('P282', path: path?.data, body: body?.data, key: key));
+  Future<P283Result> p283({P283Path? path, P283Body? body, required String key}) async => P283Result(await send('P283', path: path?.data, body: body?.data, key: key));
+  Future<P284Result> p284({P284Path? path, P284Body? body, required String key}) async => P284Result(await send('P284', path: path?.data, body: body?.data, key: key));
+  Future<P285Result> p285() async => P285Result(await send('P285'));
 }

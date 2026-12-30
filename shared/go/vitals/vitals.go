@@ -64,6 +64,7 @@ var common = []struct {
  UNION ALL SELECT 'events','outbox_oldest_seconds','PENDING',coalesce(extract(epoch FROM now()-min(occurred_at)),0)::float8 FROM outbox_events WHERE published_at IS NULL AND dead_at IS NULL`},
 	{"sign_in_codes", `SELECT 'sign_in','codes_1h','SENT',count(*)::float8 FROM sign_in_codes WHERE id>':hour'::uuid
  UNION ALL SELECT 'sign_in','codes_1h','WRONG_5_TIMES',count(*)::float8 FROM sign_in_codes WHERE id>':hour'::uuid AND attempts>=5`},
+	{"ownesto_profiles", `SELECT 'linking','reports_oldest_seconds','PENDING',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM ownesto_profiles WHERE synced_revision<revision`},
 	{"", `SELECT 'database','lock_waiters','WAITING',count(*)::float8 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'
  UNION ALL SELECT 'database','oldest_transaction_seconds','OPEN',greatest(coalesce(extract(epoch FROM now()-min(xact_start)),0),0)::float8 FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'
  UNION ALL SELECT 'database','server_connections_ratio','USED',(SELECT sum(numbackends) FROM pg_stat_database)::float8/current_setting('max_connections')::float8
