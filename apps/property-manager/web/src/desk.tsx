@@ -19,6 +19,7 @@ import type { Operations, Result } from "./models";
 type Context = {
   me: Me;
   manageFirm: boolean;
+  capabilities: string[];
   epoch: number;
   area: Area;
   route: string;
@@ -99,7 +100,7 @@ function Row({
     <div className="line">{inner}</div>
   );
 }
-function Action({
+export function Action({
   name,
   children,
   run,
@@ -2375,46 +2376,7 @@ export function Desk(ctx: Context) {
       {area === "finance" && <Finance ctx={ctx} id={id} filter={filter} />}
       {area === "team" &&
         (workspace ? (
-          <>
-            <Panel
-              ctx={ctx}
-              op="P095"
-              args={{ path: { firm_id: workspace } }}
-              title="Staff"
-            >
-              {(d) => (
-                <Rows items={d.items}>
-                  {(m) => (
-                    <Row
-                      key={m.id}
-                      title={m.display_name}
-                      state={m.state}
-                      sub={label(m.role_key)}
-                    />
-                  )}
-                </Rows>
-              )}
-            </Panel>
-            <Panel
-              ctx={ctx}
-              op="P255"
-              args={{ query: { firm_id: workspace } }}
-              title="Shifts"
-            >
-              {(d) => (
-                <Rows items={d.items}>
-                  {(s) => (
-                    <Row
-                      key={s.id}
-                      title={label(s.kind)}
-                      sub={date(s.starts_at) + " – " + date(s.ends_at)}
-                      state={s.state}
-                    />
-                  )}
-                </Rows>
-              )}
-            </Panel>
-          </>
+          <Company key={workspace} ctx={ctx} />
         ) : (
           <section>
             <h2>Register a management company</h2>
@@ -4108,4 +4070,807 @@ function available(c: Result<"P072">["obligation"]["collection"]) {
   )
     ? r - s
     : null;
+}
+
+const teamPermissions: Record<string, string> = {
+  "firm.manage": "Manage company details and payouts",
+  "staff.manage": "Invite staff and manage access",
+  "roles.manage": "Create team roles",
+  "capacity.manage": "Edit capacity",
+  "catalogue.publish": "Publish packages and pricing",
+  "finance.view": "Review finance and request fees",
+  "mandate.respond": "Respond to appointments",
+  "shifts.manage": "Schedule staff",
+  "listing.manage": "Manage listings",
+  "viewing.coordinate": "Arrange viewings",
+  "inspection.perform": "Perform inspections",
+  "maintenance.coordinate": "Coordinate maintenance",
+  "tenancy.coordinate": "Coordinate tenancies",
+  "shortlet.operate": "Operate short stays",
+  "dispatch.assign": "Assign field work",
+  "report.submit": "Submit reports",
+};
+function Permissions({ caps }: { caps: string[] }) {
+  return (
+    <fieldset>
+      <legend>Permissions</legend>
+      {caps.length ? (
+        caps.map((k) => (
+          <label key={k}>
+            <input type="checkbox" name={k} />
+            {teamPermissions[k] || label(k)}
+          </label>
+        ))
+      ) : (
+        <p>No shared permissions for this selection.</p>
+      )}
+    </fieldset>
+  );
+}
+const pickCaps = (caps: string[], v: Record<string, string>) =>
+  caps.filter((c) => v[c] === "on");
+const iso = (value: string) =>
+  value ? new Date(value).toISOString() : undefined;
+type Staff = Result<"P095">["items"][number];
+const activeMember = (m: Staff) =>
+  m.state === "ACTIVE" &&
+  Date.parse(m.effective_from) <= Date.now() &&
+  (!m.effective_to || Date.parse(m.effective_to) > Date.now());
+function Company({ ctx }: { ctx: Context }) {
+  const path = { firm_id: ctx.workspace };
+  const [tab, open] = useState("Members");
+  const change = ctx.refresh;
+  const can = (permission: string) => ctx.capabilities.includes(permission);
+  const staff = can("staff.manage");
+  const sections = [
+    "Members",
+    "Company",
+    "Roles",
+    "Schedule",
+    ...(staff ? ["Invitations", "Property access"] : []),
+  ];
+  const details = useRead("P091", { path }, ctx.epoch),
+    members = useRead("P095", { path }, ctx.epoch),
+    roles = useRead("P098", { path }, ctx.epoch),
+    branches = useRead("P093", { path }, ctx.epoch),
+    teams = useRead("P105", { path }, ctx.epoch);
+  for (const read of [details, members, roles, branches, teams])
+    if (!read.data) return <Loading {...read} />;
+  const firm = details.data!;
+  const live = members.data!.items.filter(activeMember);
+  const who = (id: string) =>
+    members.data!.items.find((m) => m.id === id)?.display_name ||
+    "Former member";
+  const assignable = roles.data!.items.filter((r) =>
+    r.capabilities?.every(can),
+  );
+  const rolePicker = (required: boolean) => (
+    <label>
+      Role
+      <select required={required} name="role">
+        <option value="">
+          {required ? "Select role" : "Keep current role"}
+        </option>
+        {assignable.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const branchPicker = (
+    <label>
+      Branch
+      <select name="branch">
+        <option value="">No change</option>
+        {branches
+          .data!.items.filter((b) => b.active)
+          .map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name} · {b.city}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+  const teamPicker = (
+    <label>
+      Team
+      <select name="team">
+        <option value="">No change</option>
+        {teams
+          .data!.items.filter((b) => b.active)
+          .map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+  const staffOptions = (exclude?: string) =>
+    live
+      .filter((m) => m.id !== exclude)
+      .map((m) => (
+        <option key={m.id} value={m.id}>
+          {m.display_name} · {label(m.role_key)}
+        </option>
+      ));
+  return (
+    <>
+      <section>
+        <Row
+          title={firm.legal_name}
+          sub={firm.trading_name || firm.country_code}
+          state={firm.state}
+        />
+        <StepUp />
+        <div className="actions">
+          {sections.map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              className={tab === t ? "primary" : ""}
+              onClick={() => open(t)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </section>
+      {tab === "Company" && (
+        <>
+          <section>
+            <h2>Company profile</h2>
+            <p>
+              {firm.country_code} · Registration {firm.registration_number}
+            </p>
+            {ctx.manageFirm && (
+              <Action
+                name="Save trading name"
+                done={change}
+                run={(v, key) =>
+                  call("P092", {
+                    key,
+                    path,
+                    body: { trading_name: v.name, version: firm.version },
+                  })
+                }
+              >
+                <label>
+                  Trading name
+                  <input
+                    name="name"
+                    defaultValue={firm.trading_name}
+                    maxLength={120}
+                    required
+                  />
+                </label>
+              </Action>
+            )}
+          </section>
+          <section>
+            <h2>Branches</h2>
+            <Rows items={branches.data!.items}>
+              {(b) => (
+                <Row
+                  key={b.id}
+                  title={b.name}
+                  sub={[b.city, b.region_code].filter(Boolean).join(" · ")}
+                  state={b.active ? "Active" : "Inactive"}
+                />
+              )}
+            </Rows>
+            {ctx.manageFirm && (
+              <details>
+                <summary>Add a branch</summary>
+                <Action
+                  name="Create branch"
+                  done={change}
+                  run={(v, key) =>
+                    call("P094", {
+                      key,
+                      path,
+                      body: {
+                        name: v.name,
+                        city: v.city || undefined,
+                        region_code: v.region.toUpperCase(),
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Branch name
+                    <input name="name" required />
+                  </label>
+                  <label>
+                    Region code
+                    <input name="region" placeholder="NG-LA" required />
+                  </label>
+                  <label>
+                    City
+                    <input name="city" />
+                  </label>
+                </Action>
+              </details>
+            )}
+          </section>
+          <section>
+            <h2>Teams</h2>
+            <Rows items={teams.data!.items}>
+              {(t) => (
+                <Row
+                  key={t.id}
+                  title={t.name}
+                  sub={
+                    branches.data!.items.find((b) => b.id === t.branch_id)?.name
+                  }
+                  state={t.active ? "Active" : "Inactive"}
+                />
+              )}
+            </Rows>
+            {ctx.manageFirm && (
+              <details>
+                <summary>Add a team</summary>
+                <Action
+                  name="Create team"
+                  done={change}
+                  run={(v, key) =>
+                    call("P106", {
+                      key,
+                      path,
+                      body: { name: v.name, branch_id: v.branch || undefined },
+                    })
+                  }
+                >
+                  <label>
+                    Team name
+                    <input name="name" required />
+                  </label>
+                  {branchPicker}
+                </Action>
+              </details>
+            )}
+          </section>
+        </>
+      )}
+      {tab === "Roles" && (
+        <section>
+          <h2>Team roles</h2>
+          <Rows items={roles.data!.items}>
+            {(r) => (
+              <details key={r.id}>
+                <summary>
+                  {r.name} ·{" "}
+                  {r.all_mandates ? "All mandates" : "Assigned properties"}
+                </summary>
+                <ul>
+                  {r.capabilities?.map((c) => (
+                    <li key={c}>{teamPermissions[c] || label(c)}</li>
+                  ))}
+                </ul>
+                {r.currency && r.approval_limit_minor !== null && (
+                  <p>
+                    Approval limit {money(r.approval_limit_minor, r.currency)}
+                  </p>
+                )}
+              </details>
+            )}
+          </Rows>
+          {can("roles.manage") && (
+            <details>
+              <summary>Create a role</summary>
+              <Action
+                name="Create role"
+                confirm
+                done={change}
+                run={(v, key) =>
+                  call("P099", {
+                    key,
+                    path,
+                    body: {
+                      key: v.code.toUpperCase(),
+                      name: v.name,
+                      capabilities: pickCaps(ctx.capabilities, v),
+                      ...(v.limit
+                        ? {
+                            approval_limit_minor: feeValue(
+                              v.limit,
+                              v.currency.toUpperCase(),
+                            ),
+                            currency: v.currency.toUpperCase(),
+                          }
+                        : {}),
+                    },
+                  })
+                }
+              >
+                <label>
+                  Role name
+                  <input name="name" minLength={2} maxLength={120} required />
+                </label>
+                <label>
+                  Short code
+                  <input
+                    name="code"
+                    pattern="[A-Za-z][A-Za-z0-9_]{1,63}"
+                    required
+                  />
+                </label>
+                <Permissions caps={ctx.capabilities} />
+                <label>
+                  Approval limit, if applicable
+                  <input name="limit" inputMode="decimal" />
+                </label>
+                <label>
+                  Currency
+                  <input
+                    name="currency"
+                    defaultValue="NGN"
+                    pattern="[a-zA-Z]{3}"
+                    required
+                  />
+                </label>
+              </Action>
+            </details>
+          )}
+        </section>
+      )}
+      {tab === "Members" && (
+        <section>
+          <h2>Staff</h2>
+          <Rows items={members.data!.items}>
+            {(m) => (
+              <details key={m.id}>
+                <summary>
+                  {m.display_name} · {label(m.role_key)} ·{" "}
+                  {activeMember(m) ? "Active" : "Outside active term"}
+                </summary>
+                <p>{m.email}</p>
+                <p>
+                  From {date(m.effective_from)}{" "}
+                  {m.effective_to && "until " + date(m.effective_to)}
+                </p>
+                <p>
+                  {[
+                    branches.data!.items.find((b) => b.id === m.branch_id)
+                      ?.name,
+                    teams.data!.items.find((t) => t.id === m.team_id)?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {staff && m.account_id !== ctx.me.id && (
+                  <>
+                    <Action
+                      name="Update membership"
+                      confirm
+                      done={change}
+                      run={(v, key) =>
+                        call("P096", {
+                          path: { ...path, member_id: m.id },
+                          key,
+                          body: {
+                            role_id: v.role || undefined,
+                            branch_id: v.branch || undefined,
+                            team_id: v.team || undefined,
+                            effective_to: iso(v.end),
+                            version: m.version,
+                          },
+                        })
+                      }
+                    >
+                      {rolePicker(false)}
+                      {branchPicker}
+                      {teamPicker}
+                      <label>
+                        End date and time
+                        <input name="end" type="datetime-local" />
+                      </label>
+                    </Action>
+                    <details>
+                      <summary>Remove member</summary>
+                      <p>
+                        Access ends immediately. Review custody and open tasks
+                        before continuing.
+                      </p>
+                      <Action
+                        name={"Remove " + m.display_name}
+                        confirm
+                        done={change}
+                        run={(v, key) =>
+                          call("P097", {
+                            path: { ...path, member_id: m.id },
+                            key,
+                            body: {
+                              reason: v.reason,
+                              successor_member_id: v.next || undefined,
+                            },
+                          })
+                        }
+                      >
+                        <label>
+                          Successor
+                          <select name="next">
+                            <option value="">No successor</option>
+                            {staffOptions(m.id)}
+                          </select>
+                        </label>
+                        <label>
+                          Reason
+                          <textarea
+                            name="reason"
+                            minLength={3}
+                            maxLength={500}
+                            required
+                          />
+                        </label>
+                      </Action>
+                    </details>
+                  </>
+                )}
+              </details>
+            )}
+          </Rows>
+        </section>
+      )}
+      {tab === "Schedule" && (
+        <>
+          <section>
+            <h2>Shift schedule</h2>
+            <p>Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+            {can("shifts.manage") && (
+              <details>
+                <summary>Schedule a shift</summary>
+                <Action
+                  name="Schedule shift"
+                  done={change}
+                  run={(v, key) =>
+                    call("P256", {
+                      key,
+                      body: {
+                        ...path,
+                        membership_id: v.member,
+                        kind: v.kind as Operations["P256"]["body"]["kind"],
+                        starts_at: iso(v.start)!,
+                        ends_at: iso(v.end)!,
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Staff member
+                    <select name="member" required>
+                      <option value="">Choose a member</option>
+                      {staffOptions()}
+                    </select>
+                  </label>
+                  <label>
+                    Shift type
+                    <select name="kind">
+                      {["REGULAR", "ON_CALL", "BACKUP", "EMERGENCY"].map(
+                        (t) => (
+                          <option key={t} value={t}>
+                            {label(t)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Starts
+                    <input name="start" type="datetime-local" required />
+                  </label>
+                  <label>
+                    Ends within 24 hours
+                    <input name="end" type="datetime-local" required />
+                  </label>
+                </Action>
+              </details>
+            )}
+          </section>
+          <Panel
+            ctx={ctx}
+            op="P255"
+            args={{ query: path }}
+            title="Upcoming shifts"
+          >
+            {(d) => (
+              <Rows items={d.items}>
+                {(s) => (
+                  <Row
+                    key={s.id}
+                    title={who(s.membership_id) + " · " + label(s.kind)}
+                    sub={date(s.starts_at) + " – " + date(s.ends_at)}
+                    state={s.state}
+                  />
+                )}
+              </Rows>
+            )}
+          </Panel>
+        </>
+      )}
+      {staff && tab === "Invitations" && (
+        <>
+          <section>
+            <h2>Invite a colleague</h2>
+            {firm.state === "ACTIVE" ? (
+              <Action
+                name="Send staff invitation"
+                done={change}
+                confirm
+                run={(v, key) =>
+                  call("P103", {
+                    key,
+                    path,
+                    body: {
+                      email: v.email,
+                      role_id: v.role,
+                      team_id: v.team || undefined,
+                      branch_id: v.branch || undefined,
+                    },
+                  })
+                }
+              >
+                <label>
+                  Work email
+                  <input type="email" name="email" required />
+                </label>
+                {rolePicker(true)}
+                {branchPicker}
+                {teamPicker}
+              </Action>
+            ) : (
+              <p>The company must be active before you can invite staff.</p>
+            )}
+          </section>
+          <Panel op="P102" ctx={ctx} args={{ path }} title="Invitation history">
+            {(d) => (
+              <Rows items={d.items}>
+                {(r) => (
+                  <article key={r.id}>
+                    <Row
+                      title={r.email}
+                      state={r.state}
+                      sub={
+                        roles.data!.items.find((role) => role.id === r.role_id)
+                          ?.name +
+                        " · Expires " +
+                        date(r.expires_at)
+                      }
+                    />
+                    {r.state === "PENDING" && (
+                      <Action
+                        name="Withdraw invitation"
+                        done={change}
+                        confirm
+                        run={(_, key) =>
+                          call("P104", {
+                            key,
+                            path: { ...path, invitation_id: r.id },
+                          })
+                        }
+                      />
+                    )}
+                  </article>
+                )}
+              </Rows>
+            )}
+          </Panel>
+        </>
+      )}
+      {staff && tab === "Property access" && (
+        <>
+          <Panel op="P100" ctx={ctx} args={{ path }} title="Assignments">
+            {(d) => (
+              <Rows items={d.items}>
+                {(r) => (
+                  <article key={r.id}>
+                    <Row
+                      title={
+                        who(r.membership_id) + " · " + label(r.assignment_type)
+                      }
+                      sub={[
+                        label(r.mandate_source) + " " + short(r.mandate_id),
+                        ...(r.capabilities?.map(
+                          (c) => teamPermissions[c] || label(c),
+                        ) || []),
+                      ].join(" · ")}
+                      state={r.state}
+                    />
+                    {r.state === "ACTIVE" && (
+                      <Action
+                        name="Revoke assignment"
+                        confirm
+                        done={change}
+                        run={(_, key) =>
+                          call("P248", { key, path: { grant_id: r.id } })
+                        }
+                      />
+                    )}
+                  </article>
+                )}
+              </Rows>
+            )}
+          </Panel>
+          <GrantAccess ctx={ctx} members={live} roles={roles.data!.items} />
+        </>
+      )}
+    </>
+  );
+}
+function GrantAccess({
+  ctx,
+  members,
+  roles,
+}: {
+  ctx: Context;
+  members: Staff[];
+  roles: Result<"P098">["items"];
+}) {
+  const [id, select] = useState(""),
+    [assignment, change] = useState("PRIMARY"),
+    [page, move] = useState(0);
+  const role = roles.find(
+    (r) => r.id === members.find((m) => m.id === id)?.role_id,
+  );
+  const caps = (role?.capabilities || []).filter(
+    (c) =>
+      ctx.capabilities.includes(c) &&
+      [
+        "listing.manage",
+        "viewing.coordinate",
+        "inspection.perform",
+        "maintenance.coordinate",
+        "tenancy.coordinate",
+        "shortlet.operate",
+        "dispatch.assign",
+        "report.submit",
+      ].includes(c) &&
+      (assignment !== "INSPECTION_ONLY" ||
+        ["inspection.perform", "report.submit"].includes(c)) &&
+      (assignment !== "VIEWING_ONLY" ||
+        ["viewing.coordinate", "report.submit"].includes(c)),
+  );
+  return (
+    <Panel
+      ctx={ctx}
+      op="P167"
+      args={{
+        query: {
+          firm_id: ctx.workspace,
+          freshness: "FRESH",
+          limit: 25,
+          offset: page * 25,
+        },
+      }}
+      title="Assign a property"
+    >
+      {(p) => (
+        <>
+          <label>
+            Staff member
+            <select value={id} onChange={(e) => select(e.target.value)}>
+              <option value="">Choose a colleague</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.display_name} · {label(m.role_key)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {role?.all_mandates ? (
+            <p>This role already includes every mandate.</p>
+          ) : (
+            !!role && (
+              <>
+                <label>
+                  Assignment
+                  <select
+                    value={assignment}
+                    onChange={(e) => change(e.target.value)}
+                  >
+                    {[
+                      "PRIMARY",
+                      "BACKUP",
+                      "TEMPORARY",
+                      "INSPECTION_ONLY",
+                      "VIEWING_ONLY",
+                      "EMERGENCY",
+                    ].map((t) => (
+                      <option key={t} value={t}>
+                        {label(t)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Rows
+                  items={p.items.filter(
+                    (m) =>
+                      m.firm_id === ctx.workspace && m.freshness === "FRESH",
+                  )}
+                >
+                  {(m) => (
+                    <details
+                      key={m.mandate_source + m.mandate_id + id + assignment}
+                    >
+                      <summary>
+                        Property {short(m.property_id)} ·{" "}
+                        {label(m.mandate_source)}
+                      </summary>
+                      <p>
+                        Access is limited by the live source permissions for
+                        this property.
+                      </p>
+                      <Action
+                        name="Grant access"
+                        confirm
+                        done={ctx.refresh}
+                        run={(v, key) =>
+                          call("P101", {
+                            key,
+                            path: { firm_id: ctx.workspace },
+                            body: {
+                              membership_id: id,
+                              mandate_id: m.mandate_id,
+                              mandate_source: m.mandate_source as
+                                "OWNER" | "BUSINESS",
+                              assignment_type:
+                                assignment as Operations["P101"]["body"]["assignment_type"],
+                              capabilities: pickCaps(caps, v),
+                              reason: v.reason || undefined,
+                              effective_to: iso(v.end),
+                            },
+                          })
+                        }
+                      >
+                        <Permissions caps={caps} />
+                        <label>
+                          Access ends{" "}
+                          {assignment === "EMERGENCY"
+                            ? "within 72 hours"
+                            : assignment === "TEMPORARY"
+                              ? "within 90 days"
+                              : ""}
+                          <input
+                            name="end"
+                            type="datetime-local"
+                            required={["TEMPORARY", "EMERGENCY"].includes(
+                              assignment,
+                            )}
+                          />
+                        </label>
+                        <label>
+                          Reason
+                          <textarea
+                            name="reason"
+                            minLength={3}
+                            required={assignment === "EMERGENCY"}
+                            maxLength={500}
+                          />
+                        </label>
+                      </Action>
+                    </details>
+                  )}
+                </Rows>
+                <div className="actions">
+                  {page > 0 && (
+                    <button onClick={() => move(page - 1)}>
+                      Earlier properties
+                    </button>
+                  )}
+                  {p.has_more && (
+                    <button onClick={() => move(page + 1)}>
+                      More properties
+                    </button>
+                  )}
+                </div>
+              </>
+            )
+          )}
+        </>
+      )}
+    </Panel>
+  );
 }

@@ -67,6 +67,7 @@ void main() {
           },
           'me' => {
             'id': 'one',
+            'account_type': 'INDEPENDENT_MANAGER',
             'status': 'ACTIVE',
             'display_name': 'Ada Okafor',
             'email': 'ada@example.test',

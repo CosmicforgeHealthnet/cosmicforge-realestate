@@ -71,7 +71,7 @@ const mediaInput = z.strictObject({
     "ID_DOCUMENT_FRONT",
     "ID_DOCUMENT_BACK",
     "PHOTO_WITH_DOCUMENT",
-    "CERTIFICATE_OF_INCORPORATION",
+    "CAC_CERTIFICATE",
     "PROFESSIONAL_CERTIFICATE",
     "INSURANCE_POLICY",
   ]),
@@ -244,15 +244,13 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         destination.password
       )
         return fail(502, "INVALID_UPLOAD");
-      return res
-        .status(r.status)
-        .json({
-          data: {
-            id: media.media_id,
-            url: destination.href,
-            headers: upload.headers || {},
-          },
-        });
+      return res.status(r.status).json({
+        data: {
+          id: media.media_id,
+          url: destination.href,
+          headers: upload.headers || {},
+        },
+      });
     }
     if (ref === "mediaStatus" || ref === "mediaFinish") {
       const { media_id, status, scan_status } = payload.data;

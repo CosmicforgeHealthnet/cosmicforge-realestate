@@ -11,3 +11,5 @@ Staging update 992f5819 increases public routes to 285 with shared identity. The
 35c425ef integrates the shared identity routes into both clients. All eight cross-service linking scenarios passed locally. Coverage has 121 referenced web and 47 referenced Flutter operations, with 25 signed browser operations and zero operations independently certified on all three platforms. Neither the 61 delegated actions nor the 30 complete user acceptance journeys are certified across all clients.
 
 After the finance increment 129 public operations are referenced on web and 47 in Flutter. Signed Android verification covers registration, OTP, account restoration and dashboard with restart after logout. No successful iOS runtime proof yet. All 285 require further verification at full scope. See the latest checkpoint in PROGRESS.md.
+
+After the company and financial increment the evidence counts are 41 web, four Android and zero iOS signed operations out of 285. 43 service-only operations remain excluded. No operation has complete three-platform acceptance. INTERNAL_BLOCKER_REMAINS.

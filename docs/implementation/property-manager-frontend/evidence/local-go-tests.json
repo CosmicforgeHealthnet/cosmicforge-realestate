@@ -2357,5 +2357,54 @@
     "Test": "TestPropertyManagerAndroidRealProcess",
     "Action": "pass",
     "Elapsed": 179.44
+  },
+  {
+    "run": "pm-firm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestFirmCatalogueNeedsCataloguePublish",
+    "Action": "pass",
+    "Elapsed": 1.62
+  },
+  {
+    "run": "pm-firm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestFirmKYBStaffInvitationAndNoSelfEscalation",
+    "Action": "pass",
+    "Elapsed": 1.33
+  },
+  {
+    "run": "pm-firm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestStaffScopeGrantsAndImmediateRevocation",
+    "Action": "pass",
+    "Elapsed": 1.53
+  },
+  {
+    "run": "pm-firm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestShiftsRefuseOverlap",
+    "Action": "pass",
+    "Elapsed": 1.78
+  },
+  {
+    "run": "pm-firm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerPendingSupplyRevoked",
+    "Action": "pass",
+    "Elapsed": 2.67
+  },
+  {
+    "run": "pm-company",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "fail",
+    "Elapsed": 151.37
+  },
+  {
+    "run": "pm-company2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 129.36
   }
 ]

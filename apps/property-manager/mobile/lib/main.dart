@@ -9,6 +9,8 @@ import 'field_queue.dart';
 import 'field_views.dart';
 
 part 'links.dart';
+part 'company.dart';
+part 'finance.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -205,6 +207,9 @@ class _EntryState extends State<Entry> {
           }),
         );
         await widget.g.remember(t.data);
+        if (register && type == 'STAFF' && staffLink(invite.text) != null) {
+          widget.g.staffInvite = invite.text.trim();
+        }
         if (mounted) widget.ready();
         return;
       }
@@ -223,7 +228,9 @@ class _EntryState extends State<Entry> {
                   'phone': phone.text.trim(),
                   'display_name': name.text.trim(),
                   'account_type': type,
-                  if (type == 'STAFF') 'invitation_token': invite.text.trim(),
+                  if (type == 'STAFF')
+                    'invitation_token':
+                        staffLink(invite.text)?.token ?? invite.text.trim(),
                 }),
               )).data,
             )
@@ -328,8 +335,13 @@ class _EntryState extends State<Entry> {
                       if (type == 'STAFF')
                         TextField(
                           controller: invite,
+                          obscureText: true,
+                          enableSuggestions: false,
+                          autocorrect: false,
                           decoration: const InputDecoration(
                             labelText: 'Invitation token',
+                            helperText:
+                                'Paste the link or token from your email.',
                           ),
                         ),
                       TextField(
@@ -442,6 +454,7 @@ class Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   late final FieldQueue visits = FieldQueue(widget.g, widget.me.id);
+  String? firm;
   int tab = 0;
   int epoch = 0;
   String filter = '';
@@ -498,6 +511,44 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final g = widget.g;
     final sdk = g.sdk;
+    if (firm != null) {
+      return Material(
+        child: Load(
+          key: ValueKey('scope-$firm-$epoch'),
+          () => readScope(sdk, firm!),
+          (scope) {
+            if (scope == null) {
+              return Scaffold(
+                body: SafeArea(
+                  child: Center(
+                    child: FilledButton(
+                      onPressed: () => switchFirm(null),
+                      child: const Text('Workspace unavailable · Return home'),
+                    ),
+                  ),
+                ),
+              );
+            }
+            return content(wide, g, sdk, scope);
+          },
+        ),
+      );
+    }
+    return content(wide, g, sdk, null);
+  }
+
+  void switchFirm(String? id) => setState(() {
+    firm = id;
+    epoch++;
+    tab = 0;
+    filter = '';
+    replay = false;
+  });
+  Widget content(bool wide, Gateway g, ManagerClient sdk, FirmScope? scope) {
+    final type = firm == null ? 'IDENTITY' : 'BUSINESS';
+    final canVerify = firm == null
+        ? widget.me.account_type != 'STAFF'
+        : scope!.can('firm.manage');
     return Scaffold(
       appBar: AppBar(
         title: Text(names[tab]),
@@ -557,7 +608,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(18),
                   children: [
+                    if (tab == 0 || tab == 4)
+                      WorkspacePicker(g, scope, switchFirm),
                     if (tab == 0) ...[
+                      if (g.staffInvite != null) JoinCompany(g, switchFirm),
+
                       Text(
                         'Today, ${widget.me.display_name.split(' ').first}',
                         style: const TextStyle(
@@ -568,7 +623,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       const Text('All visible work'),
                       const SizedBox(height: 18),
                       Load(
-                        () => sdk.p269(query: const P269Query({'version': 1})),
+                        () => sdk.p269(
+                          query: P269Query({'version': 1, 'firm_id': ?firm}),
+                        ),
                         (progress) => progress.status == 'ACTIVE' || replay
                             ? Card(
                                 child: Padding(
@@ -597,6 +654,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                             onPressed: () async {
                                               try {
                                                 await sdk.p270(
+                                                  query: P270Query({
+                                                    'firm_id': ?firm,
+                                                  }),
                                                   key: intent(),
                                                   body: P270Body({
                                                     ...progress.data,
@@ -609,7 +669,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                                   reload();
                                                 }
                                               } catch (e) {
-                                                if (context.mounted) {
+                                                if (mounted) {
                                                   ScaffoldMessenger.of(
                                                     context,
                                                   ).showSnackBar(
@@ -694,7 +754,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                     ],
                     if (tab == 1)
                       Load(
-                        () => sdk.p167(),
+                        () => sdk.p167(query: P167Query({'firm_id': ?firm})),
                         (p) => Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -731,7 +791,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                                 'mandate_id': x.mandate_id,
                                               }),
                                             );
-                                            if (context.mounted) {
+                                            if (mounted) {
                                               ScaffoldMessenger.of(
                                                 context,
                                               ).showSnackBar(
@@ -746,7 +806,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                               reload();
                                             }
                                           } catch (e) {
-                                            if (context.mounted) {
+                                            if (mounted) {
                                               ScaffoldMessenger.of(
                                                 context,
                                               ).showSnackBar(
@@ -870,81 +930,98 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         title: Text(widget.me.display_name),
                         subtitle: Text(widget.me.email),
                       ),
-                      const Text('Verification'),
-                      Load(
-                        () => sdk.p262(),
-                        (p) => Column(
-                          children: [
-                            if (widget.me.account_type != 'STAFF' &&
-                                !p.items.any(
-                                  (r) =>
-                                      r.verification_type == 'IDENTITY' &&
-                                      [
-                                        'DRAFT',
-                                        'VERIFIED',
-                                        'SUBMITTED',
-                                        'PROCESSING',
-                                        'MANUAL_REVIEW',
-                                      ].contains(r.status),
-                                ))
-                              NativeDecision('Open identity verification', (
-                                key,
-                              ) async {
-                                await sdk.p263(
-                                  key: key,
-                                  body: const P263Body({
-                                    'verification_type': 'IDENTITY',
-                                  }),
-                                );
-                              }, reload),
-                            for (final x in p.items)
-                              Card(
-                                child: ExpansionTile(
-                                  title: Text(title(x.verification_type)),
-                                  subtitle: Text(title(x.status)),
-                                  children: [
-                                    Load(
-                                      () => sdk.p264(
-                                        path: P264Path({'id': x.id}),
-                                      ),
-                                      (r) => Column(
-                                        children: [
-                                          Text(
-                                            'Last checked ${when(r.last_synced_at)}',
-                                          ),
-                                          if (r.reason_code != null)
-                                            Text(title(r.reason_code!)),
-                                          if (r.verification_type ==
-                                                  'IDENTITY' &&
-                                              r.status == 'DRAFT') ...[
-                                            AttachProof(g, record: r),
-                                            NativeDecision(
-                                              'Submit verification',
-                                              (key) async {
-                                                await sdk.p266(
-                                                  path: P266Path({'id': r.id}),
-                                                  key: key,
-                                                  body: P266Body({
-                                                    'version': r.version,
-                                                  }),
-                                                );
-                                              },
-                                              reload,
+                      if (scope == null &&
+                          widget.me.account_type == 'COMPANY_REPRESENTATIVE')
+                        NewFirm(g, switchFirm),
+                      if (scope == null) JoinCompany(g, switchFirm),
+                      if (scope != null) CompanyView(g, scope, reload),
+                      if (scope?.can('finance.view') ??
+                          widget.me.account_type != 'STAFF')
+                        FinancePanel(g, widget.me.id, firm, canVerify, reload),
+                      if (canVerify) const Text('Verification'),
+                      if (canVerify)
+                        Load(
+                          () => sdk.p262(),
+                          (p) => Column(
+                            children: [
+                              if (!p.items.any(
+                                (r) =>
+                                    r.firm_id == firm &&
+                                    r.verification_type == type &&
+                                    [
+                                      'DRAFT',
+                                      'VERIFIED',
+                                      'SUBMITTED',
+                                      'PROCESSING',
+                                      'MANUAL_REVIEW',
+                                    ].contains(r.status),
+                              ))
+                                NativeDecision(
+                                  firm == null
+                                      ? 'Open identity verification'
+                                      : 'Open company verification',
+                                  (key) async {
+                                    await sdk.p263(
+                                      key: key,
+                                      body: P263Body({
+                                        'firm_id': ?firm,
+                                        'verification_type': type,
+                                      }),
+                                    );
+                                  },
+                                  reload,
+                                ),
+                              for (final x in p.items.where(
+                                (x) => x.firm_id == firm,
+                              ))
+                                Card(
+                                  child: ExpansionTile(
+                                    title: Text(title(x.verification_type)),
+                                    subtitle: Text(title(x.status)),
+                                    children: [
+                                      Load(
+                                        () => sdk.p264(
+                                          path: P264Path({'id': x.id}),
+                                        ),
+                                        (r) => Column(
+                                          children: [
+                                            Text(
+                                              'Last checked ${when(r.last_synced_at)}',
+                                            ),
+                                            if (r.reason_code != null)
+                                              Text(title(r.reason_code!)),
+                                            if (r.verification_type == type &&
+                                                r.status == 'DRAFT') ...[
+                                              AttachProof(g, record: r),
+                                              NativeDecision(
+                                                'Submit verification',
+                                                (key) async {
+                                                  await sdk.p266(
+                                                    path: P266Path({
+                                                      'id': r.id,
+                                                    }),
+                                                    key: key,
+                                                    body: P266Body({
+                                                      'version': r.version,
+                                                    }),
+                                                  );
+                                                },
+                                                reload,
+                                              ),
+                                            ],
+                                            TextButton(
+                                              onPressed: reload,
+                                              child: const Text('Check status'),
                                             ),
                                           ],
-                                          TextButton(
-                                            onPressed: reload,
-                                            child: const Text('Check status'),
-                                          ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       Connections(g),
                       const Text('Active sessions'),
                       Load(
@@ -977,12 +1054,6 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     );
   }
 
-  Widget records(Iterable<Widget> items) => items.isEmpty
-      ? const Padding(
-          padding: EdgeInsets.symmetric(vertical: 20),
-          child: Text('No records to show.'),
-        )
-      : Column(children: items.map((w) => Card(child: w)).toList());
   Future<void> task(String id) async {
     final sdk = widget.g.sdk;
     await Navigator.of(context).push(
@@ -1127,7 +1198,7 @@ class _LoadState<T> extends State<Load<T>> {
         );
       }
       try {
-        return widget.render(s.requireData);
+        return widget.render(s.data as T);
       } catch (_) {
         return Retry(
           'These records could not be displayed.',
@@ -1195,3 +1266,10 @@ class _DecisionState extends State<NativeDecision> {
     ],
   );
 }
+
+Widget records(Iterable<Widget> items) => items.isEmpty
+    ? const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Text('No records to show.'),
+      )
+    : Column(children: items.map((w) => Card(child: w)).toList());

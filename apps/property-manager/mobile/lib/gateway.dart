@@ -41,6 +41,7 @@ class Gateway {
   Json? _session;
   Future<bool>? _rotating;
   bool picking = false;
+  String? staffInvite;
   int _generation = 0;
   Gateway({
     String url = defaultUrl,
@@ -72,6 +73,7 @@ class Gateway {
   Future<void> clear() async {
     _generation++;
     _session = null;
+    staffInvite = null;
     expired.value = true;
     await storage.delete(key: storageKey);
   }

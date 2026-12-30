@@ -1,0 +1,319 @@
+part of 'main.dart';
+
+String minorAmount(int value, String currency) {
+  final digits = NumberFormat.currency(name: currency).decimalDigits!;
+  final raw = value.toString().replaceFirst('-', '').padLeft(digits + 1, '0');
+  final split = raw.length - digits;
+  final format = NumberFormat.decimalPattern();
+  final major = format.format(int.parse(raw.substring(0, split)));
+  return '$currency ${value < 0 ? '-' : ''}$major${digits == 0 ? '' : format.symbols.DECIMAL_SEP + raw.substring(split)}';
+}
+
+int? payoutAvailable(P072ResultObligationCollection line) {
+  final r = line.released_minor,
+      s = line.reserved_minor,
+      p = line.paid_minor,
+      n = line.net_minor;
+  if (line.line_id == null ||
+      r == null ||
+      s == null ||
+      p == null ||
+      n == null ||
+      p < 0 ||
+      s < p ||
+      r < s ||
+      n < r ||
+      n <= 0) {
+    return null;
+  }
+  if (line.line_state == 'PAID_OUT') return 0;
+  return [
+        'RELEASED',
+        'AVAILABLE',
+        'WITHDRAWAL_RESERVED',
+      ].contains(line.line_state)
+      ? r - s
+      : null;
+}
+
+class FinancePanel extends StatefulWidget {
+  const FinancePanel(
+    this.gateway,
+    this.user,
+    this.firm,
+    this.manage,
+    this.reload, {
+    super.key,
+  });
+  final Gateway gateway;
+  final String user;
+  final String? firm;
+  final bool manage;
+  final VoidCallback reload;
+  @override
+  State<FinancePanel> createState() => _FinanceState();
+}
+
+class _FinanceState extends State<FinancePanel> {
+  DateTimeRange? range;
+  ManagerClient get sdk => widget.gateway.sdk;
+  Json get scope => {'firm_id': ?widget.firm};
+  Json get period => {
+    ...scope,
+    if (range != null) ...{
+      'from': range!.start.toUtc().toIso8601String(),
+      'to': DateTime(
+        range!.end.year,
+        range!.end.month,
+        range!.end.day + 1,
+      ).toUtc().toIso8601String(),
+    },
+  };
+  Future<void> choose() async {
+    final now = DateTime.now();
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 15),
+      lastDate: now,
+      initialDateRange: range,
+    );
+    if (mounted && r != null) setState(() => range = r);
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ExpansionTile(
+      leading: const Icon(Icons.account_balance_wallet_outlined),
+      title: const Text('Fees & earnings'),
+      children: [
+        if (widget.manage) _ConfirmIdentity(sdk),
+        ExpansionTile(
+          title: const Text('Earnings by currency'),
+          children: [
+            Load(
+              () => sdk.p068(query: P068Query(scope)),
+              (p) => Column(
+                children: [
+                  Text('Balance status · ${title(p.balances_status)}'),
+                  if (p.fees.isEmpty) const Text('No fee activity.'),
+                  for (final f in p.fees)
+                    ListTile(
+                      title: Text('${title(f.state)} · ${f.count}'),
+                      subtitle: Text(
+                        'Gross ${minorAmount(f.gross_minor, f.currency)}\nCommission ${minorAmount(f.commission_minor, f.currency)}\nNet ${minorAmount(f.net_minor, f.currency)}',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ExpansionTile(
+          title: const Text('Fee statements'),
+          children: [
+            TextButton.icon(
+              onPressed: choose,
+              icon: const Icon(Icons.date_range),
+              label: const Text('Choose dates'),
+            ),
+            Load(
+              key: ValueKey(range),
+              () => sdk.p069(query: P069Query(period)),
+              (p) => Column(
+                children: [
+                  Text(
+                    '${when(p.period.from)} – ${when(p.period.to)} (exclusive)',
+                  ),
+                  if (p.lines.isEmpty) const Text('No fees for this period.'),
+                  for (final l in p.lines)
+                    ListTile(
+                      title: Text('${title(l.charge_type)} · ${l.count}'),
+                      subtitle: Text(
+                        '${title(l.state)} · ${minorAmount(l.amount_minor, l.currency)}',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ExpansionTile(
+          title: const Text('Payout accounts'),
+          children: [
+            Load(
+              () => sdk.p162(query: P162Query(scope)),
+              (p) => records(
+                p.items.map(
+                  (w) => ListTile(
+                    title: Text('${w.currency} · ${title(w.state)}'),
+                    subtitle: Text(
+                      w.payout_account_id == null
+                          ? 'No destination verified'
+                          : 'Destination ending ${suffix(w.payout_account_id!)}',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        ExpansionTile(
+          title: const Text('Payout requests'),
+          children: [
+            Load(
+              () => sdk.p164(query: P164Query(scope)),
+              (p) => records(
+                p.items.map(
+                  (x) => ListTile(
+                    title: Text(minorAmount(x.amount_minor, x.currency)),
+                    subtitle: Text(
+                      '${title(x.state)} · ${when(x.created_at)}\n${x.reason_code == null ? '' : title(x.reason_code!)}',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Load(
+          () => sdk.p070(query: P070Query(scope)),
+          (p) => records(
+            p.items.map(
+              (f) => ExpansionTile(
+                key: ValueKey(f.id),
+                title: Text(minorAmount(f.amount_minor, f.currency)),
+                subtitle: Text('${title(f.state)} · due ${f.due_on}'),
+                children: [
+                  Load(
+                    () => sdk.p072(
+                      query: P072Query(scope),
+                      path: P072Path({'obligation_id': f.id}),
+                    ),
+                    detail,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  String suffix(String s) => s.length < 4 ? '••••' : s.substring(s.length - 4);
+  Widget detail(P072Result result) {
+    final f = result.obligation,
+        line = f.collection,
+        available = payoutAvailable(line);
+    return Column(
+      children: [
+        Text(f.description ?? title(f.charge_type)),
+        SelectableText(f.id),
+        for (final m in [
+          ('Net', line.net_minor),
+          ('Commission', line.commission_minor),
+          ('Released', line.released_minor),
+          ('Reserved including paid', line.reserved_minor),
+          ('Paid', line.paid_minor),
+          ('Refunded', line.refunded_minor),
+          ('Available', available),
+        ])
+          if (m.$2 != null)
+            ListTile(
+              title: Text(m.$1),
+              subtitle: Text(minorAmount(m.$2!, f.currency)),
+            ),
+        if (line.read_at != null) Text('Checked ${when(line.read_at!)}'),
+        if (line.allocation_id != null)
+          NativeDecision('Refresh payment status', (key) async {
+            await check(f.id, key);
+          }, widget.reload),
+        for (final event in result.history)
+          ListTile(
+            title: Text(title(event.to_state)),
+            subtitle: Text(when(event.created_at)),
+          ),
+        if (widget.manage &&
+            f.state == 'SETTLED' &&
+            available != null &&
+            available > 0)
+          Load(() => sdk.p164(query: P164Query(scope)), (p) {
+            final current = p.items
+                .where((x) => x.obligation_id == f.id)
+                .firstOrNull;
+            if (current != null) {
+              return Text('Payout · ${title(current.state)}');
+            }
+            return Load(() => sdk.p162(query: P162Query(scope)), (w) {
+              final account = w.items
+                  .where(
+                    (x) =>
+                        x.currency == f.currency &&
+                        x.state == 'PAYOUT_READY' &&
+                        x.payout_account_id != null,
+                  )
+                  .firstOrNull
+                  ?.payout_account_id;
+              if (account == null) {
+                return const Text('A verified payout account is required.');
+              }
+              return Column(
+                children: [
+                  const Text(
+                    'Requires separate approval. Check Payout requests before retrying.',
+                  ),
+                  NativeDecision(
+                    'Request ${minorAmount(available, f.currency)} to account ending ${suffix(account)}',
+                    (key) => request(f, account, available, key),
+                    widget.reload,
+                  ),
+                ],
+              );
+            });
+          }),
+      ],
+    );
+  }
+
+  Future<P073Result> check(String id, String key) => sdk.p073(
+    key: key,
+    query: P073Query(scope),
+    path: P073Path({'obligation_id': id}),
+  );
+  Future<void> request(
+    P072ResultObligation fee,
+    String account,
+    int amount,
+    String key,
+  ) async {
+    final g = widget.gateway;
+    final ref =
+        '${g.storageKey}.payout.${widget.user}.${widget.firm}.${fee.id}';
+    final saved = await g.storage.read(key: ref);
+    final stable = saved ?? key;
+    if (saved == null) await g.storage.write(key: ref, value: stable);
+    final read = await check(fee.id, intent());
+    final live = P072ResultObligationCollection(read.collection.data);
+    if (!mounted ||
+        read.state != 'SETTLED' ||
+        read.currency != fee.currency ||
+        live.line_id != fee.collection.line_id ||
+        payoutAvailable(live) != amount) {
+      throw const GatewayError(409, 'REVIEW_AGAIN');
+    }
+    final previous = await sdk.p164(query: P164Query(scope));
+    if (!mounted || previous.items.any((x) => x.obligation_id == fee.id)) {
+      throw const GatewayError(409, 'REVIEW_AGAIN');
+    }
+    await sdk.p165(
+      key: stable,
+      body: P165Body({
+        ...scope,
+        'obligation_id': fee.id,
+        'expected_line_id': live.line_id,
+        'expected_amount_minor': amount,
+        'expected_currency': fee.currency,
+        'expected_payout_account_id': account,
+      }),
+    );
+  }
+}

@@ -411,9 +411,9 @@ type memberPatch struct {
 }
 
 // admins counts live FIRM_ADMIN members other than except.
-func admins(ctx context.Context, tx pgx.Tx, firm, except ids.ID) (int, error) {
+func admins(ctx context.Context, tx pgx.Tx, firm, except ids.ID, at time.Time) (int, error) {
 	var n int
-	err := tx.QueryRow(ctx, `SELECT count(*) FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.firm_id=$1 AND s.state='ACTIVE' AND r.key='FIRM_ADMIN' AND s.id<>$2`, firm, except).Scan(&n)
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.firm_id=$1 AND s.state='ACTIVE' AND r.key='FIRM_ADMIN' AND s.id<>$2 AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3)`, firm, except, at).Scan(&n)
 	return n, err
 }
 
@@ -429,6 +429,11 @@ func (m *Module) patchMember(w http.ResponseWriter, r *http.Request) {
 	}
 	var in memberPatch
 	m.rt.Command(w, r, "firm.member.update", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		// Serialize changes that can remove the last administrator. Re-read
+		// actor authority only after any concurrent change has committed.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM manager_firms WHERE id=$1 FOR UPDATE`, firm); err != nil {
+			return domainkit.Change{}, err
+		}
 		actor, err := m.member(ctx, tx, firm, CapStaffManage)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -458,7 +463,7 @@ func (m *Module) patchMember(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			if cur.RoleKey == "FIRM_ADMIN" && role.Key != "FIRM_ADMIN" {
-				if n, err := admins(ctx, tx, firm, id); err != nil || n == 0 {
+				if n, err := admins(ctx, tx, firm, id, m.rt.Now()); err != nil || n == 0 {
 					if err == nil {
 						err = apperrors.Conflict("LAST_ADMIN", "The firm must keep at least one administrator.")
 					}
@@ -481,6 +486,13 @@ func (m *Module) patchMember(w http.ResponseWriter, r *http.Request) {
 			cur.TeamID, changes["team_id"] = in.TeamID, *in.TeamID
 		}
 		if in.EffectiveTo != nil {
+			if cur.RoleKey == "FIRM_ADMIN" {
+				if n, err := admins(ctx, tx, firm, id, *in.EffectiveTo); err != nil {
+					return domainkit.Change{}, err
+				} else if n == 0 {
+					return domainkit.Change{}, apperrors.Conflict("LAST_ADMIN", "Assign a continuing administrator before ending this membership.")
+				}
+			}
 			if !in.EffectiveTo.After(cur.EffectiveFrom) {
 				return domainkit.Change{}, apperrors.InvalidRequest("effective_to must be after effective_from.")
 			}
@@ -607,6 +619,11 @@ func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
 	}
 	var in reasonInput
 	m.rt.Command(w, r, "firm.member.revoke", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		// Serialize changes that can remove the last administrator. Re-read
+		// actor authority only after any concurrent change has committed.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM manager_firms WHERE id=$1 FOR UPDATE`, firm); err != nil {
+			return domainkit.Change{}, err
+		}
 		actor, err := m.member(ctx, tx, firm, CapStaffManage)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -620,7 +637,7 @@ func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		if cur.RoleKey == "FIRM_ADMIN" {
-			if n, err := admins(ctx, tx, firm, id); err != nil || n == 0 {
+			if n, err := admins(ctx, tx, firm, id, m.rt.Now()); err != nil || n == 0 {
 				if err == nil {
 					err = apperrors.Conflict("LAST_ADMIN", "The firm must keep at least one administrator.")
 				}
@@ -632,7 +649,7 @@ func (m *Module) revokeMember(w http.ResponseWriter, r *http.Request) {
 			if *in.SuccessorMemberID == id {
 				return domainkit.Change{}, apperrors.InvalidRequest("The successor must be another member.")
 			}
-			next, err := scanMember(tx.QueryRow(ctx, `SELECT `+memberCols+memberFrom+`WHERE s.id=$1 AND s.firm_id=$2 AND s.state='ACTIVE'`, *in.SuccessorMemberID, firm))
+			next, err := scanMember(tx.QueryRow(ctx, `SELECT `+memberCols+memberFrom+`WHERE s.id=$1 AND s.firm_id=$2 AND s.state='ACTIVE' AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3) FOR UPDATE OF s`, *in.SuccessorMemberID, firm, m.rt.Now()))
 			if err != nil {
 				return domainkit.Change{}, apperrors.Unprocessable("SUCCESSOR_NOT_LIVE", "The successor must be a live member of the firm.")
 			}

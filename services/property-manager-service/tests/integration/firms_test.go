@@ -476,6 +476,16 @@ func TestShiftsRefuseOverlap(t *testing.T) {
 	if s := shift("s-4", start, start.Add(30*time.Hour)); s != 400 {
 		t.Fatalf("over 24h %d", s)
 	}
+	if r := k.Actor(admin, "GET", "/shifts?firm_id="+firm+"&from=2028-03-01T00:00:00Z&to=2028-02-01T00:00:00Z", "", nil); r.Status != 400 {
+		t.Fatalf("inverted range %d", r.Status)
+	}
+	if got := shift("before-membership", start.Add(-96*time.Hour), start.Add(-92*time.Hour)); got != 404 {
+		t.Fatalf("before membership %d", got)
+	}
+	k.stepUp(admin, "dee@firm.test")
+	if r := k.Actor(admin, "PATCH", "/firms/"+firm+"/members/"+membership, "end-last-admin", map[string]any{"version": 1, "effective_to": start.Add(72 * time.Hour)}); r.Status != 409 || errCode(r) != "LAST_ADMIN" {
+		t.Fatalf("last admin term %d %s", r.Status, errCode(r))
+	}
 	if n := len(k.Actor(admin, "GET", "/shifts?firm_id="+firm, "", nil).Items()); n != 2 {
 		t.Fatalf("shifts %d", n)
 	}

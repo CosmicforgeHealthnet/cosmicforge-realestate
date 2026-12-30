@@ -27,7 +27,7 @@ async function media(ref: string, args: unknown) {
 }
 const kinds: Record<string, string[]> = {
   IDENTITY: ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "PHOTO_WITH_DOCUMENT"],
-  BUSINESS: ["CERTIFICATE_OF_INCORPORATION"],
+  BUSINESS: ["INCORPORATION_CERTIFICATE"],
   PROFESSIONAL_CREDENTIAL: ["PROFESSIONAL_CERTIFICATE"],
   INSURANCE_COVER: ["INSURANCE_POLICY"],
 };
@@ -83,7 +83,10 @@ export function Evidence({ record }: { record: Result<"P264"> }) {
                 body: {
                   filename: "evidence." + ext,
                   mime_type: file.type,
-                  document_type: kind,
+                  document_type:
+                    kind === "INCORPORATION_CERTIFICATE"
+                      ? "CAC_CERTIFICATE"
+                      : kind,
                   size_bytes: file.size,
                   checksum_sha256: Array.from(new Uint8Array(sum), (v) =>
                     v.toString(16).padStart(2, "0"),

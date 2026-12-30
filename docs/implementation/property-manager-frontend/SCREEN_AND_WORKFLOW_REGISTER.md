@@ -21,3 +21,5 @@ Practice supports verification evidence and submission, area, capacity, package,
 Account connections present the shared ID, authenticated step-up, request by ID or verified email or phone, explicit permission choices, inbound and outbound decisions, report, restore, revoke, alerts and history. The native entry is under More. No administrative client routes are included.
 
 Web Finance covers obligations, currency-grouped statements, history, readback, additional service requests for active agreements, net and gross earnings, beneficiary registration using existing verified references, payout requests and status. Browser evidence covers settled detail and a simulated payout request only.
+
+Team now covers company creation, membership, invitations, branches, teams and shifts on web and Flutter. Web also includes custom roles, grant and revocation forms and succession. Web consumes invitations in memory and removes the sensitive query. Native accepts pasted HTTPS links. Review the API rows for test status.
