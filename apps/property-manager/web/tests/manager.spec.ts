@@ -7,6 +7,9 @@ const user = randomUUID(),
   task = randomUUID(),
   mandate = randomUUID(),
   property = randomUUID();
+const rental = randomUUID(),
+  leaseApproval = randomUUID();
+let renewal: Record<string, unknown> = {};
 const now = new Date().toISOString();
 const account = {
   id: user,
@@ -418,9 +421,37 @@ test.beforeAll(async () => {
       t.inspection.finished_at = now;
       return send(t);
     }
+    if (path === "tenancies")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            tenant_display_name: "Lease 402",
+            status: "ACTIVE",
+            currency: "NGN",
+            rent_minor: 8500000,
+            frequency: "MONTHLY",
+            start_date: "2026-03-01",
+          },
+        ],
+      });
+    if (path === "approval-requests" && req.method === "POST") {
+      renewal = JSON.parse(body);
+      return send({ ...renewal, id: leaseApproval, state: "PENDING" });
+    }
+    if (path === "approval-requests/" + leaseApproval)
+      return send({ ...renewal, id: leaseApproval, state: "APPROVED" });
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "TENANCY_RENEW",
+            category: "TENANCY",
+            approval: "ALWAYS",
+          },
           {
             action: "MAINTENANCE_CREATE",
             category: "MAINTENANCE",
@@ -719,6 +750,41 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByRole("button", { name: "Requests", exact: true })
     .click();
+  await page.getByRole("button", { name: "Tenancies", exact: true }).click();
+  await page
+    .locator("summary")
+    .getByText("Propose renewal", { exact: true })
+    .or(page.locator("summary").filter({ hasText: "Propose renewal" }))
+    .first()
+    .click();
+  await page.getByLabel("Rent per payment cycle").fill("95400.01");
+  await page.getByLabel("Length in months").fill("12");
+  await page
+    .getByLabel("Terms and reasons")
+    .fill("Annual lease renewal with repairs included");
+  await page
+    .getByLabel("Summary for the owner")
+    .fill("Please review the annual renewal");
+  await page
+    .getByRole("button", { name: "Request approval", exact: true })
+    .click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Approved terms" }),
+  ).toBeVisible();
+  expect(renewal).toMatchObject({
+    action: "TENANCY_RENEW",
+    mandate_id: mandate,
+    mandate_source: "OWNER",
+    amount_minor: 9540001,
+    currency: "NGN",
+    payload: { tenancy_id: rental, rent_minor: 9540001, term_months: 12 },
+  });
+  await page.getByRole("button", { name: "Submit approved action" }).click();
+  await page.keyboard.press("Escape");
+  expect(commands).toBe(0);
+  await shot("renewal");
+  await page.getByRole("button", { name: "Tenancies", exact: true }).click();
   await page
     .locator("summary")
     .getByText("Request maintenance")

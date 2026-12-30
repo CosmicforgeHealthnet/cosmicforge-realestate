@@ -437,7 +437,9 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
-      "command_key"
+      "command_key",
+      "mandate_source",
+      "mandate_id"
     ]
   },
   "P059": {
@@ -5988,6 +5990,8 @@ class P058Query {
   final Json data;
   const P058Query(this.data);
   String? get command_key => data['command_key'] == null ? null : data['command_key'] as String;
+  String? get mandate_source => data['mandate_source'] == null ? null : data['mandate_source'] as String;
+  String? get mandate_id => data['mandate_id'] == null ? null : data['mandate_id'] as String;
 }
 class P058ResultItemsItem {
   final Json data;

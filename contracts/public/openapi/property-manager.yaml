@@ -18295,6 +18295,27 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": false,
+            "schema": {
+              "enum": [
+                "OWNER",
+                "BUSINESS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18473,7 +18494,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery."
+        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history."
       },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",

@@ -9,6 +9,7 @@ import 'field_queue.dart';
 import 'field_views.dart';
 
 part 'links.dart';
+part 'commands.dart';
 part 'company.dart';
 part 'finance.dart';
 part 'security.dart';
@@ -802,6 +803,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         sdk,
                                         x,
                                         widget.me.display_name,
+                                      ),
+                                    if (x.freshness == 'FRESH')
+                                      PropertyWork(
+                                        g,
+                                        widget.me.id,
+                                        x,
+                                        key: ValueKey(x.mandate_id),
                                       ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
