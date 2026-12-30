@@ -46,3 +46,5 @@ J08 continues from Marketplace acceptance to Agreements. Reconcile the accepted 
 ### J09 and J10 personal tenancy paths
 
 J09 starts with the effective agreement. Confirm possession after payment gates or cancel an unfunded tenancy. Record issued access items, a final return count, the arrival inspection, evidence and owner acknowledgement. Review each rent period and its payment history. Decisions require a reason and separate confirmation. J10 supports proposals, counteroffers, acceptance, decline, withdrawal, departure scheduling, inspection, key reconciliation and an explicit choice of property availability. The agreement workflow handles addenda. See 19 for which branches ran.
+
+J10 includes legal template discovery, draft creation, explicit issue, proof of service or delivery failure, reissue and incoming tenant notice acknowledgement. The tenant response and payment-service settlement are independent. Owners can surrender disputed deductions. Other splits require an operator.

@@ -1,6 +1,12 @@
 part of 'gateway.dart';
 
 enum LeaseTask {
+  draftNotice,
+  issueNotice,
+  delivery,
+  acknowledge,
+  settle,
+  concede,
   moveIn,
   cancel,
   issue,
@@ -14,7 +20,15 @@ enum LeaseTask {
   moveOut,
 }
 
-enum LeasePanel { access, arrival, renewals, moveOut, departure }
+enum LeasePanel {
+  notices,
+  deposit,
+  access,
+  arrival,
+  renewals,
+  moveOut,
+  departure,
+}
 
 class AccessRecord {
   AccessRecord(Map<String, dynamic> o)
@@ -221,13 +235,18 @@ extension TenancyGateway on Gateway {
     LeasePanel section,
   ) async {
     final suffix = switch (section) {
+      LeasePanel.notices => 'notices',
+      LeasePanel.deposit => 'deposit',
       LeasePanel.access => 'keys',
       LeasePanel.arrival => 'move-in-checklist',
       LeasePanel.departure => 'move-out-checklist',
       LeasePanel.renewals => 'renewals',
       LeasePanel.moveOut => 'move-out',
     };
-    final list = section == LeasePanel.access || section == LeasePanel.renewals;
+    final list =
+        section == LeasePanel.notices ||
+        section == LeasePanel.access ||
+        section == LeasePanel.renewals;
     final raw = await _request(
       '$base/tenancies/${lease.id}/$suffix',
       method: 'GET',
@@ -235,6 +254,10 @@ extension TenancyGateway on Gateway {
       paginated: list,
     );
     return switch (section) {
+      LeasePanel.notices => _leaseList(
+        raw['data'],
+      ).map((v) => TenancyNotice(v, lease.id)).toList(),
+      LeasePanel.deposit => HeldDeposit(raw, lease),
       LeasePanel.access => _leaseList(
         raw['data'],
       ).map(AccessRecord.new).toList(),
@@ -266,6 +289,29 @@ extension TenancyGateway on Gateway {
         lease.status != 'PENDING_MOVE_IN') {
       throw Problem.invalid;
     }
+    if (task == LeaseTask.settle || task == LeaseTask.concede) {
+      if (lease.depositHandling != 'PLATFORM' ||
+          !uuidV7.hasMatch(target ?? '')) {
+        throw Problem.invalid;
+      }
+      final deposit =
+          await tenancySection(s, lease, LeasePanel.deposit) as HeldDeposit;
+      if (deposit.id != target) throw Problem.contract;
+    }
+    final responds = [
+      LeaseTask.issueNotice,
+      LeaseTask.delivery,
+      LeaseTask.acknowledge,
+    ].contains(task);
+    if (responds) {
+      if (!uuidV7.hasMatch(target ?? '')) throw Problem.invalid;
+      final rows =
+          await tenancySection(s, lease, LeasePanel.notices)
+              as List<TenancyNotice>;
+      if (!rows.any((v) => v.id == target && v.permits(task))) {
+        throw Problem.invalid;
+      }
+    }
     if (task == LeaseTask.respond) {
       final rows =
           await tenancySection(s, lease, LeasePanel.renewals)
@@ -273,6 +319,12 @@ extension TenancyGateway on Gateway {
       if (!rows.any((v) => v.id == target)) throw Problem.invalid;
     }
     final suffix = switch (task) {
+      LeaseTask.draftNotice => 'notices',
+      LeaseTask.issueNotice => 'notices/$target/issue',
+      LeaseTask.delivery => 'notices/$target/delivery',
+      LeaseTask.acknowledge => 'notices/$target/acknowledge',
+      LeaseTask.settle => 'deposit/settlement',
+      LeaseTask.concede => 'deposit/concede',
       LeaseTask.moveIn => 'move-in',
       LeaseTask.cancel => 'cancel',
       LeaseTask.issue => 'keys',
@@ -285,7 +337,7 @@ extension TenancyGateway on Gateway {
       LeaseTask.respond => 'renewals/$target/response',
       LeaseTask.moveOut => 'move-out',
     };
-    final path = task == LeaseTask.respond
+    final path = responds || task == LeaseTask.respond
         ? '$base/$suffix'
         : '$base/tenancies/${lease.id}/$suffix';
     final raw = await _request(
@@ -295,6 +347,15 @@ extension TenancyGateway on Gateway {
       body: body,
     );
     switch (task) {
+      case LeaseTask.draftNotice:
+      case LeaseTask.issueNotice:
+      case LeaseTask.acknowledge:
+      case LeaseTask.delivery:
+        final n = TenancyNotice(raw, lease.id);
+        if (responds && n.id != target) throw Problem.contract;
+      case LeaseTask.settle:
+      case LeaseTask.concede:
+        if (HeldDeposit(raw, lease).id != target) throw Problem.contract;
       case LeaseTask.moveIn:
       case LeaseTask.cancel:
         final result = OwnerTenancy(raw);

@@ -47,8 +47,34 @@ export const renewal = z.object({id,tenancy_id:id,status:z.string(),respond_by:i
     change_explanation:z.string().nullish(),start_date:z.iso.date()}))});
 export const departure = z.object({id,tenancy_id:id,status:z.string(),move_out_date:z.iso.date(),inspection_at:instant.nullish(),
   inspected_at:instant.nullish(),keys_returned_at:instant.nullish(),return_to_market:z.boolean().nullish(),completed_at:instant.nullish()});
+const deduction=z.strictObject({code,description:z.string().trim().min(1).max(500),amount_minor:money.positive(),media_ids:z.array(id).min(1).max(10)});
+export const deposit=z.object({
+ id,currency,status:z.string(),amount_minor:money.nonnegative(),funded_minor:money.nonnegative(),
+ deduction_total_minor:money.nonnegative(),disputed_minor:money.nonnegative(),released_minor:money.nonnegative(),
+ deductions:z.array(deduction).nullish(),response_due_at:instant.nullish(),tenant_response:z.string().nullish(),
+ resolution_owner_minor:money.nullish(),release_due_days:z.int(),version:z.int().positive(),
+});
+export type Deposit=z.infer<typeof deposit>;
+export type Deduction=z.infer<typeof deduction>;
+export const noticeKinds=["GENERAL","RENT_REMINDER","ARREARS","RENT_REVIEW","RENEWAL","TERMINATION","ENTRY","BREACH"] as const;
+export const channels=["PLATFORM","EMAIL","POST","HAND_DELIVERY","COURIER"] as const;
+const draftNotice=z.strictObject({notice_type:z.enum(noticeKinds),template_id:id.optional(),summary:z.string().trim().min(1).max(2000),
+ document_media_id:id.optional(),requested_effective_date:z.iso.date().optional(),delivery_channel:z.enum(channels)});
+export const noticeTemplate=z.object({id,title:z.string(),version_no:z.int(),country:z.string(),status:z.literal("ACTIVE"),
+ min_notice_days:z.int(),notice_type:z.enum(noticeKinds),policy_version:z.string()});
+export const notice=z.object({...draftNotice.shape,id,tenancy_id:id,issued_by:z.enum(["OWNER","TENANT"]),status:z.string(),
+ requested_effective_date:z.iso.date().nullish(),document_media_id:id.nullish(),template_id:id.nullish(),effective_date:z.iso.date().nullish(),
+ issued_at:instant.nullish(),delivered_at:instant.nullish(),acknowledged_at:instant.nullish(),delivery_ref:z.string().nullish(),
+ dispute_reason:z.string().nullish(),failure_reason:z.string().nullish(),policy_version:z.string().nullish(),delivery_evidence_media_id:id.nullish()});
+export type Notice=z.infer<typeof notice>;
+export type NoticeTemplate=z.infer<typeof noticeTemplate>;
 const empty = z.strictObject({});
 export const leaseCommands = {
+  draft:draftNotice,issue:empty,acknowledge:empty,
+  delivery:z.union([z.strictObject({outcome:z.literal("FAILED"),failure_reason:z.string().trim().min(1).max(500)}),
+    z.strictObject({outcome:z.literal("DELIVERED"),evidence_media_id:id.optional(),delivery_ref:z.string().trim().min(1).max(200).optional()})
+      .refine(v=>!!(v.delivery_ref||v.evidence_media_id))]),
+  settlement:z.strictObject({deductions:z.array(deduction).max(50)}),concede:empty,
   "move-in":empty, cancel:z.strictObject({reason_code:code,note:notes}),
   "issue-key":z.strictObject({...keyFields,access_grant_ref:id.optional(),notes}),
   "return-key":z.strictObject({returned_quantity:quantity,notes}),

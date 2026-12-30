@@ -14,6 +14,8 @@ part 'listing_controls.dart';
 part 'rental_controls.dart';
 part 'agreement_controls.dart';
 part 'tenancy_controls.dart';
+part 'deposit_controls.dart';
+part 'notice_controls.dart';
 part 'agreement_editor.dart';
 part 'viewing_controls.dart';
 part 'inquiry_controls.dart';

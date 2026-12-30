@@ -143,3 +143,7 @@ The signed browser rerun at the 0cf4f89d integration baseline passed in 89.89 s.
 ### Milestone 5 · Personal tenancy operations
 
 Parent 0898c7a6. Resolve this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/tenancy_gateway.dart`. Both clients implement possession, cancellation, access inventory, both inspections, rent history and decisions, renewal rounds and departure. Signed local browser passed in 104.49 s, 40 Chromium fixture tests and 105 Flutter tests passed. See 19 for exact branches. Reconciled 4,868 operations, with 18 additional client mappings. Next connect deposit review, deductions, concessions and notices. Continue buyer claims and the remaining modules. Hardware, full hosted checks, payment and company workflows remain open.
+
+### Milestone 5 · Deposit and notice delivery
+
+The handover changes reached staging at 8e1110dc2b8fb8f966e97a8dc424c228075ed9b8. Find this increment with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/deposit.dart`. Personal deposits and notices are connected on both clients. Local signed browser 137.35 s, 40 fixture browser tests, 107 Flutter tests and both inventory checks passed. Details and exclusions are in 19 and 21. Next integrate property claims for buyers and sellers with account-owned evidence and workspace checks, then continue remaining personal and company workflows including policy-based late fees. Monitor hosted checks, obtain native gateway evidence and keep payment testing isolated.

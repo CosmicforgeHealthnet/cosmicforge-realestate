@@ -531,9 +531,11 @@ class _TenancyState extends State<_TenancyControls> {
     final pending = lease.status == 'PENDING_MOVE_IN',
         ended = lease.status == 'ENDED';
     final options = {
+      if (lease.depositHandling == "PLATFORM") LeasePanel.deposit: "Deposit",
       LeasePanel.access: 'Access inventory',
       if (!pending) ...{
         LeasePanel.arrival: 'Arrival inspection',
+        LeasePanel.notices: 'Notices',
         LeasePanel.renewals: 'Renewals',
         LeasePanel.moveOut: 'Move-out',
       },
@@ -616,6 +618,21 @@ class _TenancyState extends State<_TenancyControls> {
               ] else if (panel == LeasePanel.moveOut &&
                   lease.status == 'RENEWAL_PENDING')
                 const Text('Close the open renewal before starting move-out.')
+              else if (data case final List<TenancyNotice> records)
+                _NoticePanel(
+                  host: widget,
+                  records: records,
+                  send: (task, body, title, note, id) =>
+                      save(task, body, title, note, target: id),
+                )
+              else if (data case final HeldDeposit deposit)
+                _DepositPanel(
+                  host: widget,
+                  deposit: deposit,
+                  save: (task, body, title, note) =>
+                      save(task, body, title, note, target: deposit.id),
+                  refresh: () => select(LeasePanel.deposit),
+                )
               else if (data case final List<AccessRecord> rows)
                 ...access(rows)
               else if (data case final InspectionRecord row)

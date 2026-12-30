@@ -3,7 +3,7 @@
 import {useRef,useState,type ReactNode} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {call} from "@/lib/browser-api";
-import {conditions,keyTypes,leaseCommands,type LeaseCommand,type Tenancy,type AccessItem,type Checklist,type Renewal,type Departure,type Obligation} from "@/lib/tenancy-contracts";
+import {conditions,keyTypes,leaseCommands,type LeaseCommand,type Tenancy,noticeKinds,channels,type Notice,type NoticeTemplate,type Deposit,type Deduction,type AccessItem,type Checklist,type Renewal,type Departure,type Obligation} from "@/lib/tenancy-contracts";
 import {AgreementFile} from "./agreements";
 import {words} from "./dashboard";
 import {money} from "./listing-market";
@@ -63,7 +63,7 @@ export function LeaseActions({scope,lease}:Props){
  const [view,setView]=useState("");
  const pending=lease.status==="PENDING_MOVE_IN";
  const ended=lease.status==="ENDED";
- const choices=["Access inventory",...(!pending?["Arrival inspection","Renewals","Move-out"]:[]),
+ const choices=["Access inventory",...(lease.deposit_handling==="PLATFORM"?["Deposit"]:[]),...(!pending?["Arrival inspection","Renewals","Notices","Move-out"]:[]),
   ...(lease.status==="MOVE_OUT_PENDING"||ended?["Departure inspection"]:[])];
  return <section className="panel stack">
   <h2>Handover & term</h2>
@@ -79,6 +79,8 @@ export function LeaseActions({scope,lease}:Props){
    </details>
   </>}
   <div className="cluster">{choices.map(v=><Button variant={view===v?"primary":"secondary"} key={v} aria-pressed={view===v} onClick={()=>setView(v===view?"":v)}>{v}</Button>)}</div>
+  {view==="Notices"&&<Notices scope={scope} lease={lease}/>}
+  {view==="Deposit"&&lease.deposit_handling==="PLATFORM"&&<DepositReview scope={scope} lease={lease}/>}
   {view==="Access inventory"&&<Keys scope={scope} lease={lease}/>}
   {view==="Renewals"&&<Renewals scope={scope} lease={lease}/>}
   {view==="Move-out"&&<MoveOut scope={scope} lease={lease}/>}
@@ -261,4 +263,152 @@ function DepartureCase({scope}:{scope:Scope}){
    </Save>}
   </>}
  </>;
+}
+
+function DepositReview({scope,lease}:Props){
+ const query=useRecord<Deposit>(scope,"deposit");
+ const row=query.data;
+ if(!row)return query.error?<Problem value={query.error}/>:<p role="status">Loading deposit…</p>;
+ if(row.currency!==lease.currency)return <p role="alert">Check the deposit currency against the lease before continuing.</p>;
+ const format=(n:number)=>money(row.currency,n);
+ return <>
+  <div className="split"><h3>Deposit · {words(row.status)}</h3><Button variant="ghost" onClick={()=>query.refetch()}>Refresh deposit</Button></div>
+  <Problem value={query.error}/>
+  <dl className="stack">
+   <div className="split"><dt>Agreed deposit</dt><dd>{format(row.amount_minor)}</dd></div>
+   <div className="split"><dt>Funding confirmed</dt><dd>{format(row.funded_minor)}</dd></div>
+   <div className="split"><dt>Deductions proposed</dt><dd>{format(row.deduction_total_minor)}</dd></div>
+   <div className="split"><dt>Disputed</dt><dd>{format(row.disputed_minor)}</dd></div>
+   <div className="split"><dt>Release confirmed</dt><dd>{format(row.released_minor)}</dd></div>
+  </dl>
+  <p>Release window · {row.release_due_days} days after move-out</p>
+  {row.deductions?.map((d,i)=><p key={i}>{words(d.code)} · {d.description} · {format(d.amount_minor)} · {d.media_ids.length} attached</p>)}
+  {row.response_due_at&&<p>Tenant response due {display(row.response_due_at)}</p>}
+  {row.tenant_response&&<p>Tenant response · {words(row.tenant_response)}</p>}
+  {row.resolution_owner_minor!=null&&<p>Owner award on dispute · {format(row.resolution_owner_minor)}</p>}
+  {row.status==="DISPUTED"&&row.resolution_owner_minor==null&&
+   <Save scope={{...scope,target:row.id}} action="concede" label="Concede disputed deductions" blocked={!!query.error}
+    confirm={"Give up the disputed "+format(row.disputed_minor)+" for "+lease.tenant_display_name+". This decision is final."}/>}
+  {row.status==="HELD"&&lease.status==="MOVE_OUT_PENDING"&&!query.error&&
+    <Settlement key={row.id+"/"+row.version} row={row} lease={lease} scope={scope}/>}
+ </>;
+}
+function Settlement({scope,row,lease}:Props & {row:Deposit}){
+ const move=useRecord<Departure>(scope,"departure");
+ const [lines,setLines]=useState<Deduction[]>([]);
+ const [adding,setAdding]=useState(false);
+ const [proof,setProof]=useState<string>();
+ const [error,setError]=useState("");
+ const total=lines.reduce((n,d)=>n+d.amount_minor,0);
+ const format=(n:number)=>money(row.currency,n);
+ if(move.error)return <Problem value={move.error}/>;
+ if(!move.data)return <p role="status">Checking inspection…</p>;
+ if(move.data.status!=="INSPECTED")return <p>Finish the departure inspection before proposing settlement.</p>;
+ return <>
+  <h3>Review settlement</h3>
+  <p>The payment service confirms the final release. The tenant may dispute deductions.</p>
+  {lines.map((d,i)=><div className="split" key={i}><span>{words(d.code)} · {d.description} · {format(d.amount_minor)}</span>
+    <Button variant="ghost" onClick={()=>setLines(lines.filter((_,k)=>k!==i))}>Remove deduction {i+1}</Button></div>)}
+  {adding?<form className="stack" onSubmit={e=>{
+    e.preventDefault();
+    const data=new FormData(e.currentTarget);
+    const raw=text(data,"amount")??"";
+    const [whole,fraction=""]=raw.split(".");
+    const digits=new Intl.NumberFormat("en-NG",{style:"currency",currency:row.currency}).resolvedOptions().maximumFractionDigits!;
+    const amount=Number(whole+fraction.padEnd(digits,"0"));
+    if(!/^\d+(\.\d+)?$/.test(raw)||fraction.length>digits||!Number.isSafeInteger(amount)||amount<1||amount>row.amount_minor-total){
+     setError("Enter a positive amount within the remaining deposit.");return;
+    }
+    const description=text(data,"description");
+    if(!description||!proof){setError("Describe this item and attach evidence that has passed scanning.");return;}
+    setLines([...lines,{code:String(data.get("code")),amount_minor:amount,description,media_ids:[proof]}]);
+    setAdding(false);setProof(undefined);setError("");
+  }}>
+    <label className="field">Reason<select name="code">{options(["DAMAGE","MISSING_ITEM","CLEANING","UNPAID_RENT","UTILITY_BALANCE","OTHER"])}</select></label>
+    <Field label="Deduction description" name="description" maxLength={500} required/>
+    <Field label={"Amount · "+row.currency} name="amount" inputMode="decimal" required/>
+    <AgreementFile kind="TENANCY" workspaceId={scope.workspaceId} label="Deduction evidence" onFile={setProof}/>
+    {error&&<p role="alert">{error}</p>}
+    <Button type="submit" disabled={!proof}>Include deduction</Button>
+    <Button variant="ghost" onClick={()=>{setAdding(false);setProof(undefined);setError("");}}>Discard item</Button>
+  </form>:<>
+   {lines.length<50&&total<row.amount_minor&&<Button variant="secondary" onClick={()=>setAdding(true)}>Add deduction</Button>}
+   <Save key={JSON.stringify(lines)} scope={{...scope,target:row.id}} action="settlement" label="Propose settlement"
+     body={()=>({deductions:lines})} confirm={"Personal workspace · "+lease.tenant_display_name+" · Deductions "+format(total)+" · Proposed return "+format(row.amount_minor-total)}>
+     <p>Agreement {lease.agreement_id} · Deposit {row.id}</p>
+   </Save>
+  </>}
+ </>;
+}
+
+function Notices({scope,lease}:Props){
+ const query=useRecord<Notice[]>(scope,"notices");
+ const [country,setCountry]=useState("NG");
+ const [kind,setKind]=useState("GENERAL");
+ const [file,setFile]=useState<string>();
+ const [adding,setAdding]=useState(false);
+ const templates=useQuery({queryKey:["notice-templates",scope.workspaceId,country,kind],enabled:/^[A-Z]{2}$/.test(country),
+   queryFn:({signal})=>call<NoticeTemplate[]>("lease-templates",{...scope,country,kind},signal)});
+ return <>
+  <Problem value={query.error}/>
+  {query.isLoading&&<p role="status">Loading notices…</p>}
+  {query.data?.length===0&&<p>No notices have been recorded.</p>}
+  {query.data?.map(row=><NoticeRecord key={row.id+"/"+row.status} scope={scope} row={row}/>)}
+  {query.data&&lease.status!=="ENDED"&&<Save action="draft" scope={scope} label="Save notice draft" key={query.data.length}
+   blocked={adding&&!file} done={()=>{setFile(undefined);setAdding(false);}}
+   body={f=>({notice_type:kind,summary:text(f,"summary"),template_id:text(f,"template"),delivery_channel:f.get("channel"),
+    requested_effective_date:text(f,"effective"),document_media_id:file})}>
+   <h3>Draft a notice</h3>
+   <label className="field">Notice type<select value={kind} onChange={e=>setKind(e.target.value)}>{options(noticeKinds)}</select></label>
+   <Field label="Property country code" required pattern="[A-Z]{2}" maxLength={2} value={country} onChange={e=>setCountry(e.target.value.toUpperCase())}/>
+   <Problem value={templates.error}/>
+   <label className="field">Legal template<select name="template" key={kind+country}>
+    <option value="">No template where policy allows</option>
+    {templates.data?.map(t=><option key={t.id} value={t.id}>{t.title} · v{t.version_no} · Minimum {t.min_notice_days} days</option>)}
+   </select></label>
+   <label className="field">Notice summary<textarea name="summary" maxLength={2000} required/></label>
+   <Field label="Requested effective date" name="effective" type="date"/>
+   <label className="field">Delivery channel<select name="channel">{options(lease.customer_ref_id?channels:channels.slice(1))}</select></label>
+   <AgreementFile workspaceId={scope.workspaceId} label="Notice document" kind="TENANCY" onFile={id=>{setAdding(true);setFile(id);}}/>
+   {adding&&!file&&<Button variant="ghost" onClick={()=>setAdding(false)}>Continue without attachment</Button>}
+  </Save>}
+ </>;
+}
+function NoticeRecord({scope,row}:{scope:Scope;row:Notice}){
+ const ctx={...scope,target:row.id};
+ const [proof,setProof]=useState<string>();
+ const [pending,setPending]=useState(false);
+ return <article className="stack">
+  <h3>{words(row.notice_type)} · {words(row.status)}</h3>
+  <span>{words(row.issued_by)} · {words(row.delivery_channel)} · {row.id}</span>
+  <p>{row.summary}</p>
+  {row.document_media_id&&<p>Document · {row.document_media_id}</p>}
+  {row.requested_effective_date&&<p>Requested · {row.requested_effective_date}</p>}
+  {row.effective_date&&<p>Effective · {row.effective_date} · {row.policy_version}</p>}
+  {row.issued_at&&<p>Issued · {display(row.issued_at)}</p>}
+  {row.delivered_at&&<p>Delivered · {display(row.delivered_at)} {row.delivery_ref}</p>}
+  {row.acknowledged_at&&<p>Acknowledged · {display(row.acknowledged_at)}</p>}
+  {row.dispute_reason&&<p>Dispute · {row.dispute_reason}</p>}
+  {row.failure_reason&&<p>Delivery failure · {row.failure_reason}</p>}
+  {row.issued_by==="TENANT"&&row.status==="DELIVERED"&&<Save action="acknowledge" scope={ctx} label="Acknowledge notice" confirm="Confirm receipt of this tenant notice."/>}
+  {row.issued_by==="OWNER"&&["DRAFT","DELIVERY_FAILED"].includes(row.status)&&<Save action="issue" scope={ctx} label="Issue notice"
+    confirm="I reviewed this notice and authorise issue under the applicable policy.">
+    <p>Policy sets the effective date on issue. Delivery is recorded separately.</p>
+    {row.notice_type==="TERMINATION"&&<p role="alert">Issuing a termination notice can close an open renewal and start termination.</p>}
+  </Save>}
+  {row.status==="ISSUED"&&row.issued_by==="OWNER"&&(row.delivery_channel==="PLATFORM"?
+    <p>Delivery is confirmed when the tenant views this notice in Marketplace.</p>:<>
+   <Save action="delivery" scope={ctx} label="Record delivery" blocked={pending&&!proof}
+    confirm="This notice reached the tenant." body={f=>({outcome:"DELIVERED",delivery_ref:text(f,"ref"),evidence_media_id:proof})}>
+    <Field label="Delivery reference" name="ref" maxLength={200} required={!proof}/>
+    <AgreementFile workspaceId={scope.workspaceId} label="Proof of service" kind="TENANCY" onFile={id=>{setPending(true);setProof(id);}}/>
+    {pending&&!proof&&<Button variant="ghost" onClick={()=>setPending(false)}>Use reference only</Button>}
+   </Save>
+   <details><summary>Delivery failed</summary>
+    <Save action="delivery" scope={ctx} label="Record delivery failure" body={f=>({outcome:"FAILED",failure_reason:text(f,"reason")})}>
+     <Field label="Reason for failed delivery" name="reason" maxLength={500} required/>
+    </Save>
+   </details>
+  </>)}
+ </article>;
 }

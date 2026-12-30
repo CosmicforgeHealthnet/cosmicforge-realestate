@@ -172,12 +172,16 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:status && status!=="NEW"?[]:[lead],page:{has_more:false,next_cursor:null}}));
     }
+    if(path==="/api/v1/owner/notice-templates"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return output(200,[]);
+    }
     if(path.startsWith("/api/v1/owner/tenancies")||path.startsWith("/api/v1/owner/rent-obligations/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
       const tenant={id:uuid(120),property_id:draft.id,agreement_id:uuid(121),customer_ref_id:uuid(122),
         tenant_display_name:"Imani Bello",status:"ACTIVE",start_date:"2026-02-01",end_date:"2027-01-31",
-        frequency:"MONTHLY",currency:"NGN",rent_minor:24000000,recurring_fees_minor:0,rent_collection:"PLATFORM",deposit_handling:"NONE",
+        frequency:"MONTHLY",currency:"NGN",rent_minor:24000000,recurring_fees_minor:0,rent_collection:"PLATFORM",deposit_handling:"PLATFORM",
         outstanding:{outstanding_minor:4000000,open_obligations:1}};
       const due={id:uuid(123),tenancy_id:tenant.id,status:"OVERDUE",currency:"NGN",amount_minor:24000000,paid_minor:20000000,
         refunded_minor:0,kind:"RENT",period_start:"2026-12-01",period_end:"2026-12-31",due_date:"2026-12-01"};
@@ -192,6 +196,10 @@ export const fixture=createServer(async (req, res) => {
         {from_status:"DUE",to_status:"PARTIAL",source:"PAYMENT_SERVICE",paid_minor:20000000,occurred_at:"2026-12-01T10:00:00Z"}]});
       if(path.endsWith("/keys"))return list([{id:uuid(124),item_type:"KEY",label:"Garden entrance",quantity:2,
         issued_at:"2026-02-01T11:00:00Z",returned_at:"2026-03-01T11:00:00Z",returned_quantity:1}]);
+      if(path.endsWith("/deposit"))return output(200,{id:uuid(127),amount_minor:40000000,currency:"NGN",status:"HELD",
+        funded_minor:40000000,disputed_minor:0,deduction_total_minor:0,released_minor:0,release_due_days:14,version:2,deductions:[]});
+      if(path.endsWith("/notices"))return list([{id:uuid(129),tenancy_id:tenant.id,notice_type:"GENERAL",summary:"Sample handover notice",
+        status:"ISSUED",issued_by:"OWNER",delivery_channel:"PLATFORM",effective_date:"2026-12-10"}]);
       if(path.endsWith("/renewals"))return list([]);
       if(path.endsWith("/move-in-checklist"))return output(200,{id:uuid(125),phase:"MOVE_IN",tenancy_id:tenant.id,status:"SUBMITTED",
         items:[{id:uuid(126),room:"Kitchen",item:"Hob",condition:"GOOD",recorded_by_party:"OWNER",addendum:false,recorded_at:"2026-02-01T11:00:00Z"}]});

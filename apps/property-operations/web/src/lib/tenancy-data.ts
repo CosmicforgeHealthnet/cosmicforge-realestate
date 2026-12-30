@@ -2,10 +2,10 @@ import { z } from "zod";
 import { id } from "./contracts";
 import { checked, gateway, GatewayError } from "./gateway";
 
-import { obligation, tenancy, tenancyStatus, leaseCommands, accessItem, checklist, renewal, departure, type LeaseCommand } from "./tenancy-contracts";
+import { notice,noticeTemplate,noticeKinds,deposit, obligation, tenancy, tenancyStatus, leaseCommands, accessItem, checklist, renewal, departure, type LeaseCommand } from "./tenancy-contracts";
 
 const commands = Object.keys(leaseCommands).map(v=>"lease-"+v);
-export const tenancyActions = new Set([...commands, "lease-history","lease-keys","lease-checklist","lease-renewals","lease-departure","owner-tenancies", "owner-tenancy", "owner-tenancy-rent"]);
+export const tenancyActions = new Set([...commands, "lease-notices","lease-templates","lease-deposit","lease-history","lease-keys","lease-checklist","lease-renewals","lease-departure","owner-tenancies", "owner-tenancy", "owner-tenancy-rent"]);
 
 export async function tenancyData(action: string, value: unknown, bearer: string) {
   const request = z.object({
@@ -44,6 +44,13 @@ async function leaseAction(action:string,value:unknown,bearer:string,path:string
   const inspection=()=>scope.shape.phase.unwrap().parse(phase)==="MOVE_IN"?"/move-in-checklist":"/move-out-checklist";
   const sheet=checklist.refine(v=>bound(v)&&v.phase===phase);
   switch(action){
+    case "lease-notices":return checked(z.array(notice.refine(bound)),await read("/notices"));
+    case "lease-templates":{
+      const {country,kind}=scope.extend({country:z.string().regex(/^[A-Z]{2}$/),kind:z.enum(noticeKinds)}).parse(value);
+      return checked(z.array(noticeTemplate.refine(t=>t.country===country&&t.notice_type===kind)),
+        await gateway("/api/v1/owner/notice-templates?"+new URLSearchParams({country,notice_type:kind}),"GET",undefined,bearer));
+    }
+    case "lease-deposit":return checked(deposit,await read("/deposit"));
     case "lease-history":return readDue();
     case "lease-keys":return checked(z.array(accessItem),await read("/keys"));
     case "lease-checklist":return checked(sheet,await read(inspection()));
@@ -55,6 +62,17 @@ async function leaseAction(action:string,value:unknown,bearer:string,path:string
   const {intent,change}=scope.extend({intent:id,change:leaseCommands[cmd]}).parse(value);
   const post=(route:string)=>gateway(route,"POST",change,bearer,{idempotencyKey:intent});
   switch(cmd){
+    case "draft":return checked(notice.refine(bound),await post(path+"/notices"));
+    case "issue":case "delivery":case "acknowledge":{
+      const records=checked(z.array(notice.refine(bound)),await read("/notices"));
+      if(!records.some(r=>r.id===target))throw new GatewayError(409,"NOTICE_NOT_FOUND");
+      return checked(notice.refine(r=>bound(r)&&r.id===target),await post("/api/v1/owner/notices/"+id.parse(target)+"/"+cmd));
+    }
+    case "settlement":case "concede":{
+      const current=checked(deposit,await read("/deposit"));
+      if(current.id!==target)throw new GatewayError(409,"DEPOSIT_CHANGED");
+      return checked(deposit.refine(v=>v.id===current.id&&v.currency===current.currency),await post(path+"/deposit/"+cmd));
+    }
     case "move-in":case "cancel":
       return checked(tenancy.refine(v=>v.id===tenancyId&&v.status===(cmd==="cancel"?"ENDED":"ACTIVE")),await post(path+"/"+cmd));
     case "issue-key":return checked(accessItem,await post(path+"/keys"));

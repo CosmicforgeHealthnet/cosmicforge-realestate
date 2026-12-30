@@ -63,3 +63,7 @@ From Agreements, filter the queue by lifecycle status or start a direct agreemen
 ### Personal tenancy lifecycle
 
 Tenancies → Open tenancy shows possession, access inventory, rent history and decisions. Active tenancies add arrival inspection, renewals and move-out. Starting departure unlocks the departure inspection. Issued and returned quantities are separate. Ended records retain inspection history. Web components live in `tenancies.tsx` and `tenancy-actions.tsx`. Flutter uses `owner_operations.dart` and `tenancy_controls.dart`.
+
+### Deposit and notice records
+
+Personal → Tenancies → Deposit shows platform funding, held amounts, release status and dispute details. After move-out inspection it supports either a full return proposal or up to 50 itemised deductions with scanned proof. Notices shows the effective date, delivery status and tenant response, plus a separate draft, issue and service process.

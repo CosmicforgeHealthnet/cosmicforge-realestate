@@ -405,6 +405,13 @@ test("tenancy handovers, inspection state and partly paid rent decisions",async(
   await page.getByRole("button",{name:/Open tenancy Imani Bello/}).click();
   await button("Access inventory").click();
   await expect(page.getByText(/^Returned 1 of 2/)).toBeVisible();
+  await button("Deposit").click();
+  await expect(page.getByText("Funding confirmed")).toBeVisible();
+  await expect(button("Propose settlement")).toHaveCount(0);
+  await button("Notices").click();
+  await expect(page.getByText(/Delivery is confirmed when the tenant views/)).toBeVisible();
+  await expect(button("Record delivery")).toHaveCount(0);
+  await expect(button("Acknowledge notice")).toHaveCount(0);
   await button("Arrival inspection").click();
   await expect(page.getByText(/Waiting for the tenant to review/)).toBeVisible();
   await expect(button("Submit inspection")).toHaveCount(0);

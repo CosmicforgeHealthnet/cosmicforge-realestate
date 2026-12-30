@@ -39,7 +39,7 @@ enum WorkspaceTool {
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",
-    "lease rent due arrears tenants renewals move-in move-out keys handover inspections payment history",
+    "lease rent due arrears tenants renewals move-in move-out keys handover inspections payment history deposits deductions notices",
     "personal",
   ),
   stays(

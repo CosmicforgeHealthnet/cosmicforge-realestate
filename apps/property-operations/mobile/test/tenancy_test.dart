@@ -152,4 +152,117 @@ void main() {
       expect(reads, 1);
     },
   );
+  test(
+    'Deposit deductions require evidence and stay inside the held balance',
+    () {
+      final holder = OwnerTenancy({
+        ...raw,
+        'deposit_handling': 'PLATFORM',
+        'status': 'MOVE_OUT_PENDING',
+      });
+      const receipt = {
+        'id': other,
+        'amount_minor': 90000,
+        'currency': 'NGN',
+        'status': 'HELD',
+        'funded_minor': 90000,
+        'disputed_minor': 0,
+        'released_minor': 0,
+        'deduction_total_minor': 0,
+        'release_due_days': 14,
+      };
+      final deposit = HeldDeposit(receipt, holder);
+      expect(deposit.canConcede, isFalse);
+      expect(deposit.proposal([]), {'deductions': []});
+      expect(
+        () => DepositLine('DAMAGE', 'Window', 1200, []),
+        throwsA(isA<Problem>()),
+      );
+      final line = DepositLine('DAMAGE', 'Window', 50000, [id]);
+      expect(
+        deposit.proposal([line])['deductions'].single['amount_minor'],
+        50000,
+      );
+      expect(() => deposit.proposal([line, line]), throwsA(isA<Problem>()));
+      expect(
+        () => HeldDeposit({...receipt, 'currency': 'USD'}, holder),
+        throwsA(isA<Problem>()),
+      );
+      expect(() => HeldDeposit(receipt, lease), throwsA(isA<Problem>()));
+      final disputed = HeldDeposit({
+        ...receipt,
+        'status': 'DISPUTED',
+        'disputed_minor': 50000,
+      }, holder);
+      expect(disputed.canConcede, isTrue);
+      expect(() => disputed.proposal([line]), throwsA(isA<Problem>()));
+      expect(
+        HeldDeposit({
+          ...receipt,
+          'status': 'DISPUTED',
+          'resolution_owner_minor': 0,
+        }, holder).canConcede,
+        isFalse,
+      );
+    },
+  );
+  test(
+    'Tenant notices and provider delivery cannot be issued or attested by the owner',
+    () {
+      const n = {
+        'id': other,
+        'tenancy_id': id,
+        'issued_by': 'TENANT',
+        'notice_type': 'GENERAL',
+        'status': 'DELIVERED',
+        'summary': 'Test',
+        'delivery_channel': 'PLATFORM',
+      };
+      final received = TenancyNotice(n, id);
+      expect(received.permits(LeaseTask.acknowledge), isTrue);
+      expect(received.permits(LeaseTask.delivery), isFalse);
+      expect(() => TenancyNotice(n, other), throwsA(isA<Problem>()));
+      final owner = {...n, 'issued_by': 'OWNER', 'status': 'ISSUED'};
+      expect(TenancyNotice(owner, id).permits(LeaseTask.delivery), isFalse);
+      expect(
+        TenancyNotice({
+          ...owner,
+          'delivery_channel': 'POST',
+        }, id).permits(LeaseTask.delivery),
+        isTrue,
+      );
+      expect(
+        TenancyNotice({
+          ...owner,
+          'status': 'DELIVERY_FAILED',
+        }, id).permits(LeaseTask.issueNotice),
+        isTrue,
+      );
+      expect(
+        TenancyNotice({
+          ...owner,
+          'status': 'DRAFT',
+        }, id).permits(LeaseTask.acknowledge),
+        isFalse,
+      );
+      const template = {
+        'id': other,
+        'title': 'General notice',
+        'version_no': 1,
+        'country': 'NG',
+        'notice_type': 'GENERAL',
+        'status': 'ACTIVE',
+        'min_notice_days': 1,
+      };
+      expect(NoticeTemplate(template, 'NG', 'GENERAL').days, 1);
+      expect(
+        () => NoticeTemplate(template, 'GH', 'GENERAL'),
+        throwsA(isA<Problem>()),
+      );
+      expect(
+        () => NoticeTemplate(template, 'NG', 'TERMINATION'),
+        throwsA(isA<Problem>()),
+      );
+    },
+  );
 }
