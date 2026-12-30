@@ -12,18 +12,21 @@ QUOTES = "2190fa395490440a60d54af29e10e7ec3ea091ae"
 TARGETS = "87093147257b9e4df8388c3cfdbf5233061a0d30"
 VISITS = "d587980c81e6265ced1436c0a9a050cf7652ed46"
 EXPIRY = "bec4556991e1fa6fc44a3114d9bad3e9293f55d8"
+SALE_ADVICE = "13647c87bc386ff623fe8ffff61b62c7a2763175"
 CONTROLS = "258536a9ca415e581235c206fbcc71350894389d"
 BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 CHANGES = {
     # CapShortletBookings, seven projected fields and a 100-row maximum.
-    "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS),
-    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS),
+    "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS, SALE_ADVICE),
+    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE),
     # Manager-only access and policy projections, stale versions and redacted receipts.
     "tests/integration/shortlet_test.go": (CONTROLS,),
     "tests/integration/maintenance_payers_test.go": (CONTROLS,),
+    # Manager advice cannot move sale stages or decide an offer.
+    "tests/integration/sale_test.go": (SALE_ADVICE,),
     # Bind the reviewed provider, quote, amount, currency and mandate on assignment.
     "internal/usecases/field_records.go": (QUOTES, TARGETS, VISITS),
-    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY, BUDGETS, CONTROLS),
+    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY, BUDGETS, CONTROLS, SALE_ADVICE),
     "tests/integration/manager_limits_test.go": (QUOTES,),
     # Sale visits require an open data room and a scoped, expiring grant.
     "internal/usecases/professionals.go": (VISITS,),
