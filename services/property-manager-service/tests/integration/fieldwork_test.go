@@ -135,9 +135,13 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := k.Actor(ada, "POST", path+"/inspection/responses", "r-0", map[string]any{"item_key": "roof", "result": "FAIL"}); r.Status != 400 {
 		t.Fatalf("failed item needs severity: %d", r.Status)
 	}
-	k.Actor(ada, "POST", path+"/inspection/responses", "r-1", map[string]any{"item_key": "roof", "result": "FAIL", "severity": "HIGH", "note": "Blocked gutter", "evidence_media": []ids.ID{ids.New()}})
+	photo := ids.New()
+	k.Actor(ada, "POST", path+"/inspection/responses", "r-1", map[string]any{"item_key": "roof", "result": "FAIL", "severity": "HIGH", "note": "Blocked gutter", "evidence_media": []ids.ID{photo}})
 	if r := k.Actor(ada, "POST", path+"/submit", "sub-0", map[string]any{"version": ver()}); r.Status != 422 || errCode(r) != "INSPECTION_INCOMPLETE" {
 		t.Fatalf("incomplete inspection: %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection/finish", "f-incomplete", nil); r.Status != 422 || errCode(r) != "INSPECTION_INCOMPLETE" {
+		t.Fatalf("premature finish must leave checklist editable %d %s", r.Status, r.Raw)
 	}
 	offline := func(key, item, result string) map[string]any {
 		return map[string]any{"op": "INSPECTION_RESPONSE", "task_id": tid, "expected_version": ver(), "client_op_id": key, "recorded_at": time.Now().UTC(), "payload": map[string]any{"item_key": item, "result": result}}
@@ -164,6 +168,9 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("separation of duties: %d", r.Status)
 	}
 	k.Actor(admin, "POST", path+"/review-start", "rv-1", map[string]any{"version": ver()})
+	if r := k.Actor(ada, "POST", path+"/inspection/responses", "under-review", map[string]any{"item_key": "roof", "result": "PASS"}); r.Status < 400 || r.Status >= 500 {
+		t.Fatalf("changing a finding under review must fail %d", r.Status)
+	}
 	if r := k.Actor(admin, "POST", path+"/review", "rw-0", map[string]any{"version": ver(), "decision": "REWORK"}); r.Status != 400 {
 		t.Fatalf("rework needs a note: %d", r.Status)
 	}
@@ -171,6 +178,18 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("rework %s", r.Raw)
 	}
 	k.Actor(ada, "POST", path+"/start", "s-2", map[string]any{"version": ver()})
+	if r := k.Actor(ada, "POST", path+"/inspection/responses", "roof-correction", map[string]any{"item_key": "roof", "result": "FAIL", "severity": "HIGH", "note": "North gutter blocked"}); r.Status != 200 || k.scalar(`SELECT evidence_media[1]::text FROM checklist_responses r JOIN inspections i ON i.id=r.inspection_id WHERE i.task_id=$1 AND item_key='roof'`, tid) != photo.String() {
+		t.Fatalf("omitting attachments must keep original evidence %s", r.Raw)
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection/responses", "r-rework", map[string]any{"item_key": "meter", "result": "FAIL", "severity": "CRITICAL", "note": "Exposed live wire"}); r.Status != 200 {
+		t.Fatalf("correct observation %s", r.Raw)
+	}
+	if s := k.scalar(`SELECT finished_at IS NULL AND overall_severity IS NULL FROM inspections WHERE task_id=$1`, tid); s != true {
+		t.Fatal("correction left an out-of-date summary")
+	}
+	if r := k.Actor(ada, "POST", path+"/inspection/finish", "f-corrected", nil); r.Status != 200 || k.scalar(`SELECT overall_severity FROM inspections WHERE task_id=$1`, tid) != "CRITICAL" {
+		t.Fatalf("summary after rework %s", r.Raw)
+	}
 	if r := k.Actor(ada, "POST", path+"/evidence", "e-future", map[string]any{"media_id": ids.New(), "kind": "PHOTO", "captured_at": time.Now().UTC().Add(time.Hour)}); r.Status != 400 {
 		t.Fatalf("no future capture times: %d", r.Status)
 	}

@@ -289,7 +289,6 @@ class _ObservationState extends State<Observation> {
                     'severity': severity,
                     'note': note.text,
                     'value': value.text,
-                    'evidence_media': previous?.evidence_media ?? [],
                   });
                 } catch (e) {
                   if (mounted) {
@@ -367,7 +366,12 @@ class _LiveInspectionState extends State<LiveInspection> {
               await sdk.p081(key: key, path: P081Path(path), body: body);
             }),
           )
-        else if (check.finished_at == null) ...[
+        else if (check.finished_at == null ||
+            (t.history?.any((h) => h.to_state == 'REWORK') ?? false)) ...[
+          if (t.state == 'REWORK')
+            const Text(
+              'Review the requested changes in task history. Finish the inspection again if you change an observation.',
+            ),
           for (final item in check.items)
             Observation(
               item,
@@ -381,10 +385,12 @@ class _LiveInspectionState extends State<LiveInspection> {
               }),
               key: ValueKey(item.key),
             ),
-          if (check.items.every(
-            (i) =>
-                !i.required || check.responses.any((r) => r.item_key == i.key),
-          ))
+          if (check.finished_at == null &&
+              check.items.every(
+                (i) =>
+                    !i.required ||
+                    check.responses.any((r) => r.item_key == i.key),
+              ))
             FilledButton(
               onPressed: busy
                   ? null

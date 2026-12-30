@@ -193,6 +193,79 @@ func startPMBrowser(t *testing.T, addr, origin, web, gateway string) context.Con
 	return ctx
 }
 
+// Grant a single inspection, assign it to staff and require a second
+// authenticated actor to review the resulting work.
+func TestPropertyManagerStaffBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "staff-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	addr := freeAddr(t)
+	firmJourney(t, startCrossPlatformWithStorage(t, true, "http://"+addr), addr)
+}
+
+func checkStaffVisit(t *testing.T, p *crossEnv, addr string, m managedAgreement, admin, employee, staffToken, firm string) {
+	t.Helper()
+	base := "/api/v1/property-manager"
+	assigned := func() []fields {
+		var d struct{ Items []fields }
+		mustStatus(t, p.as(staffToken, "GET", base+"/portfolio?firm_id="+firm, nil), 200).data(t, &d)
+		return d.Items
+	}
+	if len(assigned()) != 0 {
+		t.Fatal("unassigned employee can view the property")
+	}
+	before := map[string]string{"/representative": p.lastCode(admin), "/inspector": p.lastCode(employee)}
+	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		email, ok := map[string]string{"/representative": admin, "/inspector": employee}[r.URL.Path]
+		if !ok || r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if code := p.lastCode(email); code != before[r.URL.Path] {
+			fmt.Fprint(w, code)
+		}
+	}))
+	defer inbox.Close()
+	web, err := filepath.Abs(filepath.Join("..", "..", "apps", "property-manager", "web"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin := "http://" + addr
+	ctx := startPMBrowser(t, addr, origin, web, p.gateway)
+	cmd := exec.CommandContext(ctx, "node", "staff-browser.mjs")
+	cmd.Dir = web
+	cmd.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_OTP="+inbox.URL, "PM_TEST_REP="+admin, "PM_TEST_STAFF="+employee, "PM_TEST_PROPERTY="+m.propertyID)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("staff visit failed: %v\n%s", err, out)
+	}
+	t.Log(string(out))
+	visible := assigned()
+	if len(visible) != 1 || visible[0]["property_id"] != m.propertyID {
+		t.Fatal("expected only the granted assignment")
+	}
+	task := firstItem(t, m.pm("GET", "/field-tasks?firm_id="+firm, nil))
+	if task == nil || task["state"] != "COMPLETED" || task["property_id"] != m.propertyID || task["assignee_id"] == task["reviewer_id"] || task["reviewer_id"] != m.mgrID.String() {
+		t.Fatal("inspector and reviewer must be distinct and task completed")
+	}
+}
+
+func TestPropertyManagerAppointmentBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "appointment-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
+	p.managerFeePolicy(t)
+	p.createManagedAgreement(t, "appointment", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000}, true)
+}
+
 // Exercise the manager side of the isolated J15 payment and J21 handover.
 func TestPropertyManagerFinanceBrowserRealProcess(t *testing.T) {
 	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {

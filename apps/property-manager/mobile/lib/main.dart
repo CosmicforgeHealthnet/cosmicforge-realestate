@@ -1517,7 +1517,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           },
                         ),
                       if (t.assignee_id == widget.me.id &&
-                          t.state == 'IN_PROGRESS' &&
+                          ['IN_PROGRESS', 'REWORK'].contains(t.state) &&
                           t.kind == 'INSPECTION')
                         LiveInspection(sdk, t),
                       if (t.scheduled_start != null)

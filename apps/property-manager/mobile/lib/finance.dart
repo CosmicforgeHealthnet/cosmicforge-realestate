@@ -518,3 +518,35 @@ class _FinanceState extends State<FinancePanel> {
     );
   }
 }
+
+// Preserve the original signed formula. Older versions omit the unit label.
+String priceFormula(String? formula, String code) {
+  if (formula == null || formula.isEmpty) return '';
+  String amount(String raw) {
+    final value = int.tryParse(raw);
+    return value == null ? 'Unavailable' : minorAmount(value, code);
+  }
+
+  final fixed = RegExp(
+    r'^((?:\d+ × )?\d+(?: \+ (?:\d+ × )?\d+)*) = (\d+) ([A-Z]{3})(?: minor units)?$',
+  ).firstMatch(formula);
+  if (fixed != null) {
+    if (fixed[3] != code) return 'Currency mismatch';
+    final terms = fixed[1]!
+        .split(' + ')
+        .map(
+          (part) =>
+              part.replaceFirstMapped(RegExp(r'\d+$'), (m) => amount(m[0]!)),
+        );
+    return '${terms.join(' + ')} = ${amount(fixed[2]!)}';
+  }
+  if (RegExp(r'^\d+ bp × ').hasMatch(formula)) {
+    return formula.replaceAllMapped(
+      RegExp(r'(minimum|cap) (\d+)(?: ([A-Z]{3}) minor units)?'),
+      (v) => v[3] != null && v[3] != code
+          ? 'Currency mismatch'
+          : '${v[1]!} ${amount(v[2]!)}',
+    );
+  }
+  return formula;
+}

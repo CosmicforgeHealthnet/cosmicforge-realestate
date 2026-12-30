@@ -123,6 +123,37 @@ void main() {
       await waitFor(find.textContaining(RegExp(r'Created · [0-9-]+ UTC')));
       await waitFor(find.text('No records to show.'));
       await tap('More');
+      Future<void> read(String name, String operation) async {
+        await tap(name);
+        for (var i = 0; i < 80 && !seen.contains(operation); i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+        expect(seen, contains(operation), reason: name);
+      }
+
+      await scroll('Fees & earnings');
+      await read('Fees & earnings', 'P070');
+      await read('Earnings by currency', 'P068');
+      await waitFor(find.text('No fee activity.'));
+      await read('Fee statements', 'P069');
+      await waitFor(find.text('No fees for this period.'));
+      await read('Payout accounts', 'P162');
+      await read('Payout requests', 'P164');
+      await scroll('Security & privacy');
+      await tap('Security & privacy');
+      await read('Recognised devices', 'P062');
+      await read('Recent security events', 'P249');
+      await read('Delivery preferences', 'P169');
+      await waitFor(find.text('Quiet hours for email'));
+      await read('Consent', 'P054');
+      await scroll('Ownesto ID & linked accounts');
+      await read('Ownesto ID & linked accounts', 'P285');
+      await waitFor(find.text('Link another account'));
+      await waitFor(find.text('No entries yet.'));
+      expect(seen, contains('P277'));
+      await read('Linked accounts', 'P271');
+      await read('Alerts', 'P273');
+      await read('History', 'P272');
       await scroll('Sign out');
       await tap('Sign out');
       await waitFor(find.text('Welcome back'));

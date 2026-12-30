@@ -98,3 +98,11 @@ After c715af37, the signed J15 and J21 browser path reached settlement, requeste
 The pm-firm-regression run passed 107 Go tests and subtests for the service and gateway, requiring local PostgreSQL. The client contract test was rerun separately after adding limits to the parameter schemas. Web production build, ESLint and nine Chromium, Firefox and WebKit fixtures passed with payment paging and fee-specific duplicate prevention.
 
 pm-sharing4 passed with the built web server, independent PM and Marketplace accounts and a separate company and employee. P255, P256, P276 and P281 bring the browser count to 133. The prior failures caught two list refresh defects and a selector problem. Next run the extended signed Android suite, check the signed iOS jobs, and cover a real staff mandate assignment through supervisor review.
+
+After 82146877 the expanded Android journey pm-native5 passed. Inspection corrections passed the full PM service and gateway suite pm-corrections2 and 61 Flutter tests. The staff browser scenario correctly refused a grant without recent step-up proof. Retest through the security challenge and both staff sessions before crediting that workflow.
+
+pm-finance-check passed signed appointment, finance and handover, and J02 with a fresh company. The signed pm-agreement-money2 run checked the corrected amount presentation through consent and activation. Browser evidence now includes 139 distinct successful operations. Android has 27 and iOS still needs authenticated evidence. The latest Flutter run passed 62 tests including legacy and current calculations, cap and minimum amounts and zero-decimal currencies.
+
+pm-staff-visit5 passed on two signed Chromium sessions through the local gateway. Web evidence reaches 145 distinct successful public operation identifiers after adding the agreement and staff journeys. Android remains at 27. The authenticated iOS job is still pending. The next open checks are in JOURNEY_CHECKPOINT.md and the platform registers.
+
+pm-corrections3 passed 107 PM and gateway tests and subtests with PostgreSQL after the restart correction. The web production build, ESLint, nine cases across Chromium, Firefox and WebKit, Flutter analysis and 62 Flutter tests passed. The legacy fixture and current signed scenario cover formatting minor amounts without changing the consent digest.

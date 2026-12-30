@@ -24,7 +24,15 @@ import { Professionals } from "./professionals";
 import { useState, useRef, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { Loading, StepUp, Row, Rows, Panel, Action, type Context } from "./ui";
-import { call, Problem, useRead, label, date, money } from "./api";
+import {
+  call,
+  Problem,
+  useRead,
+  label,
+  date,
+  money,
+  priceFormula,
+} from "./api";
 import { execute, uncertain, acknowledge } from "./intent";
 import { Evidence } from "./evidence";
 import type { Operations, Result } from "./models";
@@ -1605,76 +1613,83 @@ function Inspection({
                 {r.value} {r.note} · {label(r.severity)} · {date(r.recorded_at)}
               </p>
             )}
-            {editable && (!current.finished_at || t.state === "REWORK") && (
-              <Action
-                name="Save observation"
-                done={ctx.refresh}
-                run={(v, key) =>
-                  call("P083", {
-                    path,
-                    key,
-                    body: {
-                      item_key: item.key,
-                      result: v.result as Operations["P083"]["body"]["result"],
-                      severity:
-                        v.severity as Operations["P083"]["body"]["severity"],
-                      note: v.note,
-                      value: v.value,
-                      evidence_media: r?.evidence_media || [],
-                    },
-                  })
-                }
-              >
-                <label>
-                  Result
-                  <select
-                    aria-label="Result"
-                    required
-                    name="result"
-                    defaultValue={r?.result || ""}
-                  >
-                    <option value="" disabled>
-                      Choose an outcome
-                    </option>
-                    {["PASS", "FAIL", "OBSERVATION", "NOT_APPLICABLE"].map(
-                      (v) => (
-                        <option key={v} value={v}>
-                          {label(v)}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <label>
-                  Severity (required for failures)
-                  <select name="severity" defaultValue={r?.severity || "NONE"}>
-                    {["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map((v) => (
-                      <option key={v} value={v}>
-                        {label(v)}
+            {editable &&
+              (!current.finished_at ||
+                t.history?.some((h) => h.to_state === "REWORK")) && (
+                <Action
+                  name="Save observation"
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P083", {
+                      path,
+                      key,
+                      body: {
+                        item_key: item.key,
+                        result:
+                          v.result as Operations["P083"]["body"]["result"],
+                        severity:
+                          v.severity as Operations["P083"]["body"]["severity"],
+                        note: v.note,
+                        value: v.value,
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Result
+                    <select
+                      aria-label="Result"
+                      required
+                      name="result"
+                      defaultValue={r?.result || ""}
+                    >
+                      <option value="" disabled>
+                        Choose an outcome
                       </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {item.type === "READING"
-                    ? "Meter reading and units"
-                    : "Observed value"}
-                  <input
-                    name="value"
-                    defaultValue={r?.value || ""}
-                    maxLength={200}
-                  />
-                </label>
-                <label>
-                  Notes
-                  <textarea
-                    name="note"
-                    defaultValue={r?.note || ""}
-                    maxLength={1000}
-                  />
-                </label>
-              </Action>
-            )}
+                      {["PASS", "FAIL", "OBSERVATION", "NOT_APPLICABLE"].map(
+                        (v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Severity (required for failures)
+                    <select
+                      name="severity"
+                      defaultValue={r?.severity || "NONE"}
+                    >
+                      {["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map(
+                        (v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    {item.type === "READING"
+                      ? "Meter reading and units"
+                      : "Observed value"}
+                    <input
+                      name="value"
+                      defaultValue={r?.value || ""}
+                      maxLength={200}
+                    />
+                  </label>
+                  <label>
+                    Notes
+                    <textarea
+                      name="note"
+                      defaultValue={r?.note || ""}
+                      maxLength={1000}
+                    />
+                  </label>
+                </Action>
+              )}
           </details>
         );
       })}
@@ -1739,7 +1754,32 @@ function Work({
               </p>
               <DownloadVisit ctx={ctx} t={t} />
               <TaskActions ctx={ctx} t={t} />
-              {t.blocked_reason && <p>{t.blocked_reason}</p>}{" "}
+              {t.blocked_reason && <p>{t.blocked_reason}</p>}
+              {t.state === "REWORK" && (
+                <p role="status">
+                  Review requested changes ·{" "}
+                  {
+                    t.history?.filter((h) => h.to_state === "REWORK").at(-1)
+                      ?.reason
+                  }
+                  {t.kind === "INSPECTION" &&
+                    " You can correct an observation before resubmitting. Finish the inspection again after any changes."}
+                </p>
+              )}
+              {t.history?.length ? (
+                <details>
+                  <summary>Task history</summary>
+                  {t.history.map((h, index) => (
+                    <Row
+                      key={index}
+                      title={label(h.to_state)}
+                      sub={[date(h.created_at), h.reason]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
+                  ))}
+                </details>
+              ) : null}
               {t.kind === "INSPECTION" && (
                 <Inspection task={t} ctx={ctx} mine={mine} />
               )}
@@ -2122,7 +2162,7 @@ function ReviewTerms({ terms: t }: { terms: Result<"P003">["terms"] }) {
           money(p.tax_minor, p.currency)
         }
       />
-      <p>{p.formula}</p>
+      <p>{priceFormula(p.formula, p.currency)}</p>
       <p>{p.addons?.map(label).join(", ")}</p>
       <p>
         {t.fees} {t.cancellation}
@@ -2408,7 +2448,7 @@ function Appointment({ ctx, id }: { ctx: Context; id: string }) {
               ))}
               <p>
                 Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
-                {a.quote.formula}
+                {priceFormula(a.quote.formula, a.quote.currency)}
               </p>
               <QuoteDetail ctx={ctx} quote={a.quote} />
               {a.quote.scope?.map((s) => (
@@ -3291,7 +3331,7 @@ function Pricing({
                       " units · " +
                       money(p.gross_minor, preview.body.rule.currency!)
                     }
-                    sub={p.formula}
+                    sub={priceFormula(p.formula, preview.body.rule.currency!)}
                   />
                 ))}
                 {preview.response.valid && (

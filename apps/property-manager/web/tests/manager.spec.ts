@@ -129,6 +129,7 @@ const agreement = {
       total_minor: 250099,
       tax_minor: 99,
       gross_minor: 250000,
+      formula: "2 × 100000 + 50000 = 250000 NGN",
     },
     obligations: { manager: "Report monthly" },
     permissions: {},
@@ -1393,6 +1394,13 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     .click();
   await expect(page.getByText("Lettings support")).toBeVisible();
   await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
+  await expect(
+    page
+      .locator("p:visible")
+      .filter({
+        hasText: /2 × NGN\s*1,000\.00 \+ NGN\s*500\.00 = NGN\s*2,500\.00/,
+      }),
+  ).toHaveCount(1);
   const accept = page.getByRole("button", { name: "Accept agreement" });
   await shot("agreement");
   await accept.click();

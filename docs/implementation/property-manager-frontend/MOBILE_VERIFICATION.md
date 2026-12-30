@@ -69,3 +69,5 @@ pm-native4 passed the revised home, signed-in day drill-down, guide, same-accoun
 The report build passed analysis and 58 Flutter tests. Both the local debug APK and release-mode build signed with the local Android debug key passed apksigner verification. The release-mode artifact points at gateway.invalid and is for build inspection only. No distribution signature, real staging session or release-mode device verification is implied.
 
 The 61-test run includes a simulated foreground role revocation while an open task is on the navigation stack, firm-bound saved visits, a leap-day statement window, and integer payout safeguards. These are Flutter suite results, separate from the signed emulator workflows.
+
+The expanded Android API 35 integration test pm-native5 passed in 557 seconds against the local gateway and PostgreSQL. It confirmed 26 distinct operation identifiers during the session, including fee statements, payout accounts and requests, security events, channel preferences, consents and account linking history. Earlier signed performance evidence adds P166. The device read account views and did not initiate a payout or change account links.

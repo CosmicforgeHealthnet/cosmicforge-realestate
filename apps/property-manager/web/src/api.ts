@@ -174,3 +174,31 @@ export function money(value: number, code: string) {
       .join("")
   );
 }
+
+// Signed versions can predate explicit minor-unit labels. Format only the
+// service's known calculation grammar, keeping the underlying digest intact.
+export function priceFormula(formula: string | undefined, code: string) {
+  if (!formula) return "";
+  const fixed =
+    /^((?:\d+ × )?\d+(?: \+ (?:\d+ × )?\d+)*) = (\d+) ([A-Z]{3})(?: minor units)?$/.exec(
+      formula,
+    );
+  if (fixed) {
+    if (fixed[3] !== code) return "Currency mismatch";
+    const terms = fixed[1]
+      .split(" + ")
+      .map((part) =>
+        part.replace(/\d+$/, (value) => money(Number(value), code)),
+      );
+    return terms.join(" + ") + " = " + money(Number(fixed[2]), code);
+  }
+  if (/^\d+ bp × /.test(formula))
+    return formula.replace(
+      /(minimum|cap) (\d+)(?: ([A-Z]{3}) minor units)?/g,
+      (_, kind, value, currency) =>
+        currency && currency !== code
+          ? "Currency mismatch"
+          : kind + " " + money(Number(value), code),
+    );
+  return formula;
+}

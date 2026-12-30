@@ -11,8 +11,8 @@ The separate web client uses a browser session server. The native Flutter client
 |Measure|Web|Android|iOS|
 |---|---:|---:|---:|
 |Public operation references|290|290|290|
-|Operations observed succeeding through a signed process journey|133|13|0|
-|Without that evidence|157|277|290|
+|Operations observed succeeding through a signed process journey|145|27|0|
+|Without that evidence|145|263|290|
 |Operations fully verified across all three clients|0|0|0|
 
 These are distinct operation identifiers across runs. A read may return an empty collection. A successful response proves neither every error branch nor the full business outcome. The 290 operations comprise 282 workflow and eight lifecycle entries. [Operation register](API_COVERAGE_MATRIX.csv) · [Web](WEB_COVERAGE.csv) · [Android](ANDROID_COVERAGE.csv) · [iOS](IOS_COVERAGE.csv) · [Backend only](BACKEND_ONLY.csv).
@@ -24,8 +24,8 @@ The [screen register](SCREEN_AND_WORKFLOW_REGISTER.md) lists current workflows. 
 ## Evidence and limits
 
 - [Backend changes](BACKEND_CORRECTIONS.md) include source parameters, generated responses, professional proxy binding, authority and mandate checks, scoped dashboard queries, tutorial progress, payout safeguards and inspection validation. The fee and workspace regression passed 107 Go tests and subtests with a real PostgreSQL server. See [process evidence](END_TO_END_ACCEPTANCE.md). External delivery, scanning and payment providers are simulated in the process harness.
-- [Browser checks](WEB_RESPONSIVE_VERIFICATION.md) include the Vite production build, type checking, lint and nine fixture cases across Chromium, Firefox and WebKit. [Desktop](evidence/chromium-1440.png) · [Tablet](evidence/chromium-820.png) · [Phone](evidence/chromium-390.png) · [Dark](evidence/chromium-activity-dark.png) · [Guide](evidence/chromium-guided.png) · [Signed offline queue](evidence/business-offline.png) · [Inspection report](evidence/business-report.png) · [Payout awaiting approval](evidence/pm-finance-signed.png) · [Handover](evidence/pm-handover-signed.png).
-- [Native checks](MOBILE_VERIFICATION.md) include 61 Flutter tests and analysis. [Android signed session](evidence/android-device-home.png) · [iOS simulator launch](evidence/ios-simulator-login.png). Apple launch evidence predates the new authenticated device workflow.
+- [Browser checks](WEB_RESPONSIVE_VERIFICATION.md) include the Vite production build, type checking, lint and nine fixture cases across Chromium, Firefox and WebKit. [Desktop](evidence/chromium-1440.png) · [Tablet](evidence/chromium-820.png) · [Phone](evidence/chromium-390.png) · [Dark](evidence/chromium-activity-dark.png) · [Guide](evidence/chromium-guided.png) · [Signed offline queue](evidence/business-offline.png) · [Inspection report](evidence/business-report.png) · [Completed staff visit](evidence/pm-supervision.png) · [Agreement review](evidence/pm-terms.png) · [Payout awaiting approval](evidence/pm-finance-signed.png) · [Handover](evidence/pm-handover-signed.png).
+- [Native checks](MOBILE_VERIFICATION.md) include 62 Flutter tests and analysis. [Android signed session](evidence/android-device-home.png) · [iOS simulator launch](evidence/ios-simulator-login.png). Apple launch evidence predates the new authenticated device workflow.
 - [Dashboard](DASHBOARD_METRICS.md) includes task activity over complete UTC days. [Guidance](GUIDED_ONBOARDING.md) follows working controls, with only some steps verified using live state. Ownesto ID request, cancellation, approval and revocation were tested with the browser and a signed Marketplace account. Two Chromium sessions verified guide restore and a stale-write conflict. Shared service linking tests do not establish device receipt of alerts.
 - [Security](SECURITY_REVIEW.md), [accessibility](ACCESSIBILITY_REPORT.md) and [performance](PERFORMANCE_REPORT.md) are partial. The browser performance sample was taken locally with fixture data. It cannot certify field performance or WCAG compliance.
 - [Earlier green PM workflow](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52782644844) · [First signed simulator workflow](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52788953684). A green earlier build does not verify subsequent commits.

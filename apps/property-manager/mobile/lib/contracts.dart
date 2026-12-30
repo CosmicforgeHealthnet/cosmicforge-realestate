@@ -74,7 +74,7 @@ Widget _charges(Json p) {
         ),
       _fact('Before tax', minorAmount(p['gross_minor'], c)),
       _fact('Tax', minorAmount(p['tax_minor'], c)),
-      _fact('Calculation', p['formula']),
+      _fact('Calculation', priceFormula(p['formula'], c)),
       _fact('Additions', (p['addons'] as List?)?.join(', ')),
     ],
   );

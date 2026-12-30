@@ -1,0 +1,225 @@
+import { chromium, expect } from "@playwright/test";
+const {
+  PM_TEST_ORIGIN: origin,
+  PM_TEST_OTP: delivery,
+  PM_TEST_REP: rep,
+  PM_TEST_STAFF: staff,
+  PM_TEST_PROPERTY: property,
+} = process.env;
+for (const target of [origin, delivery])
+  if (new URL(target).hostname !== "127.0.0.1")
+    throw Error("Loopback fixture only");
+const browser = await chromium.launch();
+const seen = [];
+let step = "sign in";
+const btn = (page, name) => page.getByRole("button", { name, exact: true });
+const click = (page, name) => btn(page, name).click();
+async function action(page, op, name, confirm = false) {
+  step = name;
+  const done = page.waitForResponse((r) => r.url().endsWith("/session/" + op));
+  await click(page, name);
+  if (confirm)
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm", exact: true })
+      .click();
+  const response = await done;
+  expect(response.ok()).toBe(true);
+}
+const prior = new Map();
+async function login(email, role) {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 960 },
+  });
+  page.setDefaultTimeout(20000);
+  page.on("response", (response) => {
+    if (response.url().includes("/session/"))
+      seen.push([response.url().split("/").pop(), response.status()]);
+  });
+  await page.goto(origin + "/manager/home");
+  await page.getByLabel("Email or verified phone").fill(email);
+  await click(page, "Send code");
+  await page.getByLabel("Verification code").waitFor();
+  let code = "";
+  await expect
+    .poll(
+      async () => {
+        code = await (await fetch(delivery + "/" + role)).text();
+        return /^\d{6}$/.test(code);
+      },
+      { timeout: 60000 },
+    )
+    .toBe(true);
+  prior.set(role, code);
+  await page.getByLabel("Verification code").fill(code);
+  await click(page, "Verify code");
+  await action(page, "P270", "Skip tour");
+  await expect(btn(page, "Skip tour")).toHaveCount(0);
+  const choose = page.getByLabel("Workspace", { exact: true });
+  await expect(choose.locator("option")).toHaveCount(2);
+  await choose.selectOption({ index: 1 });
+  await action(page, "P270", "Skip tour");
+  await expect(btn(page, "Skip tour")).toHaveCount(0);
+  return page;
+}
+const row = (page) =>
+  page.getByText("Property · " + property.slice(-8).toUpperCase(), {
+    exact: true,
+  });
+const chooseEmployee = async (select) => {
+  const option = await select
+    .locator("option")
+    .filter({ hasText: staff })
+    .getAttribute("value");
+  if (!option) throw Error("employee not listed");
+  await select.selectOption(option);
+};
+const title = "Check balcony lighting";
+try {
+  const lead = await login(rep, "representative");
+  const inspector = await login(staff, "inspector");
+  await expect(btn(inspector, "Team")).toHaveCount(0);
+  await expect(btn(inspector, "Finance")).toHaveCount(0);
+  step = "grant";
+  await click(lead, "Team");
+  await click(lead, "Property access");
+  await lead.getByText("Confirm your identity for sensitive changes").click();
+  await action(lead, "P040", "Request a security code");
+  let nextCode = "";
+  await expect
+    .poll(
+      async () => {
+        nextCode = await (await fetch(delivery + "/representative")).text();
+        return (
+          /^\d{6}$/.test(nextCode) && prior.get("representative") !== nextCode
+        );
+      },
+      { timeout: 60000 },
+    )
+    .toBe(true);
+  await lead.getByLabel(/Code sent to/).fill(nextCode);
+  await action(lead, "P041", "Verify security code");
+  const section = lead
+    .locator("section")
+    .filter({ has: lead.getByRole("heading", { name: "Assign a property" }) })
+    .last();
+  await chooseEmployee(section.locator("select").first());
+  await section.locator("select").nth(1).selectOption("INSPECTION_ONLY");
+  await section
+    .locator("summary")
+    .filter({ hasText: property.slice(-8).toUpperCase() })
+    .click();
+  await section.getByLabel("Perform inspections").check();
+  await action(lead, "P101", "Grant access", true);
+  step = "checklist";
+  await click(lead, "Work");
+  await click(lead, "Manage checklists");
+  await lead.getByText("New checklist", { exact: true }).click();
+  await lead.getByLabel("Checklist name").fill("Evening check");
+  await lead.getByLabel("What should be checked?").fill("Light and timer");
+  await action(lead, "P115", "Create checklist", true);
+  step = "assigned portfolio";
+  await click(inspector, "Portfolio");
+  await row(inspector).waitFor();
+  await click(lead, "Portfolio");
+  await row(lead).click();
+  await lead.getByLabel("Task title").fill(title);
+  await lead.getByLabel("Visit type").selectOption("INSPECTION");
+  await lead
+    .getByLabel("Inspection template")
+    .selectOption({ label: "Evening check" });
+  const next = new Date(Date.now() + 3600000);
+  await lead
+    .getByLabel("Starts in your local time")
+    .fill(
+      new Date(+next - next.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await action(lead, "P075", "Create task");
+  await lead.getByText(title, { exact: true }).first().click();
+  await lead.getByText("Assign work", { exact: true }).click();
+  await chooseEmployee(lead.locator("select[name=member]:visible"));
+  await action(lead, "P077", "Confirm assignment", true);
+  await click(inspector, "Work");
+  await inspector.getByText(title, { exact: true }).first().click();
+  await action(inspector, "P086", "Start work");
+  await action(inspector, "P081", "Open inspection");
+  await inspector
+    .locator("summary")
+    .filter({ hasText: "Light and timer" })
+    .click();
+  await inspector
+    .getByRole("combobox", { name: "Result" })
+    .selectOption("PASS");
+  await inspector
+    .getByRole("textbox", { name: "Notes", exact: true })
+    .fill("Timer turns the light on at dusk.");
+  await action(inspector, "P083", "Save observation");
+  await action(inspector, "P082", "Finish inspection", true);
+  await action(inspector, "P087", "Submit for review", true);
+  await inspector
+    .getByText("Evidence submitted", { exact: true })
+    .first()
+    .waitFor();
+  await expect(btn(inspector, "Start review")).toHaveCount(0);
+  await click(lead, "Refresh");
+  await action(lead, "P085", "Start review");
+  await lead.locator('select[name="decision"]').selectOption("REWORK");
+  await lead
+    .getByLabel("Review note")
+    .fill("Include the timer setting in the report");
+  await action(lead, "P084", "Record decision", true);
+  await click(inspector, "Refresh");
+  await inspector
+    .getByRole("status")
+    .filter({ hasText: "Include the timer setting" })
+    .waitFor();
+  await inspector
+    .locator("summary")
+    .filter({ hasText: "Light and timer" })
+    .click();
+  await inspector
+    .getByRole("combobox", { name: "Result" })
+    .selectOption("PASS");
+  step = "update observation";
+  const revision = inspector.getByRole("textbox", {
+    name: "Notes",
+    exact: true,
+  });
+  await expect(revision).toHaveValue("Timer turns the light on at dusk.");
+  await revision.fill("Timer turns the light on at 18:30.");
+  await action(inspector, "P083", "Save observation");
+  await action(inspector, "P082", "Finish inspection", true);
+  await action(inspector, "P086", "Start work");
+  await action(inspector, "P087", "Submit for review", true);
+  await click(lead, "Refresh");
+  await action(lead, "P085", "Start review");
+  await lead.locator("summary").filter({ hasText: "Light and timer" }).click();
+  await lead.getByText(/Timer turns the light on at 18:30/).waitFor();
+  await lead.locator('select[name="decision"]').selectOption("COMPLETE");
+  await lead.getByLabel("Review note").fill("Checked the submitted checklist.");
+  await action(lead, "P084", "Record decision", true);
+  await lead.getByText("Completed", { exact: true }).first().waitFor();
+  await click(inspector, "Refresh");
+  await inspector.getByText("Completed", { exact: true }).first().waitFor();
+  if (process.env.PM_REVIEW_DIR)
+    await lead.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-supervision.png",
+      fullPage: true,
+    });
+  for (const page of [lead, inspector]) await click(page, "Sign out");
+  console.log(JSON.stringify(seen));
+} catch (error) {
+  console.error(JSON.stringify(seen));
+  throw new Error(
+    "Firm inspection failed at " +
+      step +
+      " " +
+      error.name +
+      " " +
+      error.stack?.split("staff-browser.mjs:").pop()?.split(")")[0].slice(0, 8),
+  );
+} finally {
+  await browser.close();
+}

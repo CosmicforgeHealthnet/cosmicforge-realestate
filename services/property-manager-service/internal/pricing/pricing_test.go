@@ -22,7 +22,7 @@ func TestSpecExampleMarginalAndAllUnits(t *testing.T) {
 	if len(res.Lines) != 4 || res.Lines[3].Quantity != 2 || res.Lines[3].UnitAmountMinor != 17_500_00 {
 		t.Fatalf("marginal lines %+v", res.Lines)
 	}
-	if res.Formula != "1 × 2500000 + 4 × 2200000 + 5 × 2000000 + 2 × 1750000 = 24800000 NGN" {
+	if res.Formula != "1 × 2500000 + 4 × 2200000 + 5 × 2000000 + 2 × 1750000 = 24800000 NGN minor units" {
 		t.Fatalf("formula %q", res.Formula)
 	}
 	all := marginal

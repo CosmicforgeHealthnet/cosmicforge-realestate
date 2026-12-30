@@ -6,11 +6,11 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |---:|---|---|---|
 |1|Independent practice|pm-catalogue2, verification and publication|Repeat with both native clients, correction and resubmission|
 |2|Company|pm-company2, company application and approved workspace|Native KYB and rejection recovery|
-|3|Staff|pm-company2, invitation and role restrictions|Grant access to a specific assignment and verify assignee-only visibility|
-|4|Owner mandate|pm-controls-live, incoming appointment through property work|Signature and amendment boundaries from both parties|
+|3|Staff|pm-company2 and pm-staff-visit5, invitation, role restrictions, zero before grant and one authorised property afterwards|Repeat on native devices with more than one assignment and an expired grant|
+|4|Owner mandate|pm-agreement-money2, quote and signature through owner countersignature and activation. pm-controls-live covers property work|Exercise changes in consent and amendments on both native clients|
 |5|Business mandate|pm-bizorders, acceptance and property work|Rejection, stale authority and refreshed capabilities|
 |6|Repricing|Publication browser and agreement fixtures|Move an existing agreement between live price versions|
-|7|Inspection|pm-controls-live, checklist through evidence submission|Separate authorised reviewer, rework and completion|
+|7|Inspection|pm-staff-visit5, two staff sessions with returned work, corrected answer, re-submission and completed review|Repeat on native devices with photo and notice delivery|
 |8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
 |9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
 |10|Listing|pm-controls-live pauses a seeded published listing|Create and publish through the approved path|

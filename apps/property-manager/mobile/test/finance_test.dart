@@ -4,6 +4,26 @@ import 'package:property_manager/main.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    'signed fee calculations preserve quantities and scale every minor amount',
+    () {
+      for (final suffix in ['', ' minor units']) {
+        expect(
+          priceFormula('500 + 2 × 100 = 700 NGN$suffix', 'NGN'),
+          'NGN 5.00 + 2 × NGN 1.00 = NGN 7.00',
+        );
+      }
+      expect(
+        priceFormula(
+          '50 bp × rent, minimum 100, cap 200 NGN minor units',
+          'NGN',
+        ),
+        '50 bp × rent, minimum NGN 1.00, cap NGN 2.00',
+      );
+      expect(priceFormula('1 × 100 = 100 USD', 'NGN'), 'Currency mismatch');
+      expect(priceFormula('2 × 5 = 10 JPY', 'JPY'), '2 × JPY 5 = JPY 10');
+    },
+  );
   test('single day statements do not cross UTC date or month boundaries', () {
     final end = DateTime(2028, 2, 29);
     expect(statementDates(DateTimeRange(start: end, end: end)), {
