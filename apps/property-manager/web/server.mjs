@@ -1,4 +1,5 @@
 import express from "express";
+import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import routes from "./routes.json" with { type: "json" };
@@ -25,6 +26,56 @@ for (const u of [origin, gateway]) {
 }
 const secure = origin.protocol === "https:",
   cookie = secure ? "__Host-pm" : "pm_local";
+const storage = process.env.PM_MEDIA_ORIGIN
+  ? new URL(process.env.PM_MEDIA_ORIGIN)
+  : null;
+if (
+  storage &&
+  (storage.protocol !== "https:" ||
+    storage.origin !== process.env.PM_MEDIA_ORIGIN)
+)
+  throw Error("Use a single HTTPS media origin");
+const uploads = {
+  mediaStart: {
+    path: "/api/v1/media/uploads",
+    method: "POST",
+    auth: true,
+    keyed: true,
+    query: [],
+  },
+  mediaFinish: {
+    path: "/api/v1/media/{id}/complete",
+    method: "POST",
+    auth: true,
+    keyed: true,
+    query: [],
+  },
+  mediaStatus: {
+    path: "/api/v1/media/{id}",
+    method: "GET",
+    auth: true,
+    keyed: false,
+    query: [],
+  },
+};
+const mediaInput = z.strictObject({
+  filename: z.string().regex(/^evidence[.](pdf|jpg|png)$/),
+  mime_type: z.enum(["application/pdf", "image/jpeg", "image/png"]),
+  size_bytes: z
+    .number()
+    .int()
+    .min(1)
+    .max(15 * 1024 * 1024),
+  checksum_sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  document_type: z.enum([
+    "ID_DOCUMENT_FRONT",
+    "ID_DOCUMENT_BACK",
+    "PHOTO_WITH_DOCUMENT",
+    "CERTIFICATE_OF_INCORPORATION",
+    "PROFESSIONAL_CERTIFICATE",
+    "INSURANCE_POLICY",
+  ]),
+});
 const opts = { path: "/", secure, httpOnly: true, sameSite: "strict" };
 const sessions = new Map();
 setInterval(() => {
@@ -38,7 +89,8 @@ app.use((req, res, next) => {
   if (!dev)
     res.set(
       "Content-Security-Policy",
-      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; connect-src 'self'",
+      "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; connect-src 'self' " +
+        (storage?.origin || (secure ? "" : "http://127.0.0.1:*")),
     );
   next();
 });
@@ -52,10 +104,25 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
   )
     return fail(403, "ORIGIN_DENIED");
   const ref = req.params.ref;
-  if (!Object.hasOwn(routes, ref) || ref === "P038")
+  if (
+    (!Object.hasOwn(routes, ref) && !Object.hasOwn(uploads, ref)) ||
+    ref === "P038"
+  )
     return fail(404, "UNKNOWN_OPERATION");
-  const op = routes[ref],
+  const op = routes[ref] ?? uploads[ref],
     { body, path = {}, query = {}, key } = req.body || {};
+  let outgoing = body;
+  if (ref === "mediaStart") {
+    const parsed = mediaInput.safeParse(body);
+    if (!parsed.success) return fail(400, "INVALID_DOCUMENT");
+    if (secure && !storage) return fail(503, "MEDIA_ORIGIN_REQUIRED");
+    outgoing = {
+      ...parsed.data,
+      media_class: "VERIFICATION_DOCUMENT",
+      access_classification: "DOMAIN_RESTRICTED",
+    };
+  }
+  if (ref === "mediaFinish") outgoing = {};
   const handle = req.headers.cookie
     ?.split(/;\s*/)
     .find((v) => v.startsWith(cookie + "="))
@@ -141,7 +208,7 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     if (op.auth && session.expires < Date.now() + 15000 && !(await refresh()))
       return fail(401, "SIGN_IN_REQUIRED");
     const token = op.auth ? session.access : undefined;
-    let r = await send(target, op.method, body, token, key);
+    let r = await send(target, op.method, outgoing, token, key);
     if (
       r.status === 401 &&
       op.auth &&
@@ -161,6 +228,35 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       if (r.headers.has("retry-after"))
         res.set("Retry-After", r.headers.get("retry-after"));
       return fail(r.status, payload.error?.code || "REQUEST_FAILED");
+    }
+    if (ref === "mediaStart") {
+      const { upload, media } = payload.data;
+      const destination = new URL(upload.url);
+      const approved = storage
+        ? destination.origin === storage.origin
+        : !secure &&
+          destination.protocol === "http:" &&
+          destination.hostname === "127.0.0.1";
+      if (
+        !approved ||
+        upload.method !== "PUT" ||
+        destination.username ||
+        destination.password
+      )
+        return fail(502, "INVALID_UPLOAD");
+      return res
+        .status(r.status)
+        .json({
+          data: {
+            id: media.media_id,
+            url: destination.href,
+            headers: upload.headers || {},
+          },
+        });
+    }
+    if (ref === "mediaStatus" || ref === "mediaFinish") {
+      const { media_id, status, scan_status } = payload.data;
+      return res.json({ data: { media_id, status, scan_status } });
     }
     if (ref === "P035") {
       const state = {};

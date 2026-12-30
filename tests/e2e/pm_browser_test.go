@@ -38,7 +38,7 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 		fmt.Fprint(w, p.lastCode(email))
 	}))
 	defer otp.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
 	defer cancel()
 	_, port, _ := net.SplitHostPort(addr)
 	server := exec.CommandContext(ctx, "node", "server.mjs")

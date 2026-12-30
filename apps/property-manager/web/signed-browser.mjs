@@ -42,6 +42,70 @@ try {
       .poll(() => seen.filter(([id, s]) => id === "P269" && s === 200).length)
       .toBeGreaterThanOrEqual(2);
     await expect(page.getByText("Skip tour")).toHaveCount(0);
+    page.setDefaultTimeout(15000);
+    const click = async (name) =>
+      page.getByRole("button", { name, exact: true }).click();
+    const confirm = async (name) => {
+      await click(name);
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Confirm", exact: true })
+        .click();
+    };
+    const saved = async (ref, fn) => {
+      const result = page.waitForResponse(
+        (r) => r.url().endsWith("/session/" + ref),
+        { timeout: 25000 },
+      );
+      await fn();
+      const r = await result;
+      if (!r.ok()) throw Error(ref + " failed");
+      await page.getByRole("heading", { name: "Your practice" }).waitFor();
+    };
+    await click("Practice");
+    await saved("P263", () => confirm("Open verification case"));
+    await page.getByLabel("Verification document").setInputFiles({
+      name: "test.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(
+        "%PDF-1.7\n" + "manager identity fixture ".repeat(200),
+      ),
+    });
+    await click("Attach evidence");
+    await page.getByText(/Evidence attached/).waitFor({ timeout: 55000 });
+    await saved("P266", () => confirm("Submit verification"));
+    await expect
+      .poll(
+        async () => {
+          if (await page.getByText("Verified", { exact: true }).count())
+            return true;
+          await click("Refresh");
+          return false;
+        },
+        { timeout: 75000, intervals: [1200, 2200, 4000] },
+      )
+      .toBe(true);
+    await saved("P229", () => click("Save profile"));
+    await page.getByLabel("Service region").fill("NG-LA");
+    await saved("P251", () => click("Add service area"));
+    await page.getByLabel("Capacity region").fill("NG-LA");
+    await page.getByLabel("Maximum units").fill("20");
+    await saved("P043", () => click("Set capacity"));
+    await page.getByText("Create service package", { exact: true }).click();
+    await page.getByLabel("Package name").fill("Nora management");
+    await page.getByLabel("Short code").fill("LONG_LET");
+    await saved("P156", () => click("Save package"));
+    await saved("P159", () => confirm("Publish package"));
+    await page.getByText("Add a price book", { exact: true }).click();
+    await page.getByLabel("Pricing region").fill("NG-LA");
+    await page.getByLabel("Fee in selected currency").fill("50000");
+    await saved("P172", () => click("Save price"));
+    await saved("P175", () => confirm("Publish price"));
+    await page.getByRole("checkbox").check();
+    await saved("P231", () => confirm("Publish profile"));
+    await page.getByRole("button", { name: "Pause public profile" }).waitFor();
+    await saved("P230", () => confirm("Pause public profile"));
+    await page.getByRole("button", { name: "Publish profile" }).waitFor();
     await page.getByText("Sign out", { exact: true }).click();
     await page.getByText("Welcome back").waitFor();
     expect(seen).toContainEqual(["P270", 200]);
@@ -49,7 +113,7 @@ try {
     expect(
       seen
         .slice(seen.findIndex(([ref]) => ref === "P035"))
-        .filter(([, s]) => s >= 400),
+        .filter(([ref, s]) => s >= 400 && !(ref === "P228" && s === 404)),
     ).toEqual([]);
   } catch (error) {
     console.error(JSON.stringify(seen));

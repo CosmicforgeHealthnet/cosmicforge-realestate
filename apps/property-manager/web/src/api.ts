@@ -72,6 +72,7 @@ export function useRead<K extends Exclude<Ref, "P035">>(
   const [state, save] = useState<{
     id: string;
     data?: Result<K>;
+    code?: string;
     error?: string;
   }>({ id: "" });
   useEffect(() => {
@@ -82,7 +83,12 @@ export function useRead<K extends Exclude<Ref, "P035">>(
         if (!c.signal.aborted) save({ id, data: data as Result<K> });
       })
       .catch((e) => {
-        if (!c.signal.aborted) save({ id, error: message(e) });
+        if (!c.signal.aborted)
+          save({
+            id,
+            error: message(e),
+            code: e instanceof Problem ? e.code : undefined,
+          });
       });
     return () => c.abort();
   }, [id, ref, key, active]);

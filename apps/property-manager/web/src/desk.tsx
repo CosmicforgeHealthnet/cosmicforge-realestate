@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { Loading, type Go, type Area, type Me } from "./main";
 import {
   call,
+  Problem,
   useRead,
   label,
   date,
@@ -12,6 +13,7 @@ import {
   type Args,
 } from "./api";
 import { execute, uncertain, acknowledge } from "./intent";
+import { Evidence } from "./evidence";
 import type { Operations, Result } from "./models";
 
 type Context = {
@@ -2458,83 +2460,683 @@ export function Desk(ctx: Context) {
         ))}
       {area === "setup" && (
         <>
-          <Panel ctx={ctx} op="P262" title="Verification">
+          <Verification ctx={ctx} />
+          <Catalogue ctx={ctx} />
+        </>
+      )}
+    </>
+  );
+}
+
+function Verification({ ctx }: { ctx: Context }) {
+  const [chosen, set] = useState("");
+  const firm = { firm_id: ctx.workspace || undefined };
+  return (
+    <Panel ctx={ctx} op="P262" title="Verification">
+      {(d) => (
+        <>
+          <Rows
+            items={d.items.filter((c) => (c.firm_id || "") === ctx.workspace)}
+            empty="No verification cases submitted."
+          >
+            {(x) => (
+              <Row
+                key={x.id}
+                title={label(x.verification_type)}
+                state={x.status}
+                sub={x.reason_code || date(x.created_at)}
+                open={() => set(x.id)}
+              />
+            )}
+          </Rows>
+          <Action
+            name="Open verification case"
+            confirm
+            done={() => {}}
+            run={async (v, key) => {
+              const r = await call("P263", {
+                key,
+                body: {
+                  ...firm,
+                  verification_type:
+                    v.type as Operations["P263"]["body"]["verification_type"],
+                  reference: v.ref || undefined,
+                },
+              });
+              set(r.id);
+            }}
+          >
+            <label>
+              Verification type
+              <select name="type">
+                {[
+                  ctx.workspace ? "BUSINESS" : "IDENTITY",
+                  "PROFESSIONAL_CREDENTIAL",
+                  "INSURANCE_COVER",
+                ].map((k) => (
+                  <option key={k} value={k}>
+                    {label(k)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Credential reference if applicable
+              <input name="ref" />
+            </label>
+          </Action>
+          {chosen && (
+            <Panel
+              key={chosen}
+              ctx={ctx}
+              op="P264"
+              args={{ path: { id: chosen } }}
+              title="Case details"
+            >
+              {(c) => (
+                <>
+                  <Row
+                    title={label(c.verification_type)}
+                    sub={
+                      c.reason_code || "Last checked " + date(c.last_synced_at)
+                    }
+                    state={c.status}
+                  />
+                  {c.status === "DRAFT" && (
+                    <>
+                      <Evidence record={c} />
+                      <Action
+                        name="Submit verification"
+                        confirm
+                        done={ctx.refresh}
+                        run={(_, key) =>
+                          call("P266", {
+                            key,
+                            path: { id: c.id },
+                            body: { version: c.version },
+                          })
+                        }
+                      />
+                    </>
+                  )}
+                  {c.status !== "VERIFIED" && (
+                    <button onClick={() => ctx.refresh()}>
+                      Check review status
+                    </button>
+                  )}
+                </>
+              )}
+            </Panel>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}
+function feeValue(amount: string, currency: string) {
+  const digits =
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  const [whole, fraction = ""] = amount.split(".");
+  if (!/^[0-9]+([.][0-9]+)?$/.test(amount) || fraction.length > digits)
+    throw new Problem(400, "INVALID_AMOUNT");
+  const value = Number(whole + fraction.padEnd(digits, "0"));
+  if (!Number.isSafeInteger(value) || value < 0)
+    throw new Problem(400, "INVALID_AMOUNT");
+  return value;
+}
+function Pricing({
+  ctx,
+  pkg,
+}: {
+  ctx: Context;
+  pkg: Result<"P155">["items"][number];
+}) {
+  const [model, set] = useState("FIXED_PER_UNIT");
+  const field = (name: string, text: string) => (
+    <label>
+      {text}
+      <input inputMode="decimal" name={name} required maxLength={16} />
+    </label>
+  );
+  const region = (
+    <label>
+      Pricing region
+      <input required name="region" placeholder="NG-LA" />
+    </label>
+  );
+  return (
+    <Panel
+      op="P171"
+      ctx={ctx}
+      args={{ query: { package_id: pkg.id } }}
+      title="Price books"
+    >
+      {(d) => (
+        <>
+          <Rows items={d.items}>
+            {(b) => (
+              <article key={b.id}>
+                <Row
+                  title={b.region_code + " · " + b.currency}
+                  state={b.state}
+                />
+                <Panel
+                  ctx={ctx}
+                  title="Prices and versions"
+                  op="P173"
+                  args={{ path: { price_book_id: b.id } }}
+                >
+                  {(book) => (
+                    <>
+                      <Rows items={book.versions || []}>
+                        {(v) => (
+                          <Row
+                            key={v.id}
+                            title={
+                              "Version " +
+                              v.number +
+                              " · " +
+                              label(v.rule.model || "")
+                            }
+                            sub={
+                              (v.from_price_minor != null
+                                ? "From " +
+                                  money(v.from_price_minor, b.currency)
+                                : "Variable fee") +
+                              " · " +
+                              label(v.rule.interval || "")
+                            }
+                            state={v.state}
+                          />
+                        )}
+                      </Rows>
+                      {book.versions?.some((v) => v.state === "DRAFT") && (
+                        <Action
+                          name="Publish price"
+                          confirm
+                          done={ctx.refresh}
+                          run={(_, key) =>
+                            call("P175", { key, path: { price_book_id: b.id } })
+                          }
+                        />
+                      )}
+                    </>
+                  )}
+                </Panel>
+                {b.state !== "RETIRED" && (
+                  <Action
+                    name="Retire price book"
+                    confirm
+                    done={ctx.refresh}
+                    run={(_, key) =>
+                      call("P176", { key, path: { price_book_id: b.id } })
+                    }
+                  />
+                )}
+              </article>
+            )}
+          </Rows>
+          <details>
+            <summary>Add a price book</summary>
+            <Action
+              name="Save price"
+              done={ctx.refresh}
+              run={(v, key) => {
+                const currency = v.currency.toUpperCase();
+                const unit = (name: string) => feeValue(v[name], currency);
+                const rate =
+                  model === "PERCENTAGE"
+                    ? {
+                        percent: {
+                          basis: v.basis,
+                          basis_points: Number(v.points),
+                        },
+                      }
+                    : model === "VOLUME"
+                      ? {
+                          mode: v.mode,
+                          tiers: [
+                            {
+                              from: 1,
+                              to: Number(v.threshold),
+                              amount_minor: unit("amount"),
+                            },
+                            {
+                              from: Number(v.threshold) + 1,
+                              amount_minor: unit("next"),
+                            },
+                          ],
+                        }
+                      : model === "PORTFOLIO_BUNDLE"
+                        ? {
+                            bundle: {
+                              amount_minor: unit("amount"),
+                              included_units: Number(v.included),
+                              overflow: "PER_UNIT",
+                              overflow_unit_minor: unit("next"),
+                            },
+                          }
+                        : { unit_amount_minor: unit("amount") };
+                return call("P172", {
+                  key,
+                  body: {
+                    package_id: pkg.id,
+                    region_code: v.region,
+                    rule: {
+                      model,
+                      currency,
+                      interval: model === "ONE_OFF" ? "ONE_TIME" : v.interval,
+                      ...rate,
+                    },
+                  },
+                });
+              }}
+            >
+              {region}
+              <label>
+                Currency
+                <input
+                  name="currency"
+                  defaultValue="NGN"
+                  pattern="[A-Z]{3}"
+                  required
+                />
+              </label>
+              <label>
+                Pricing method
+                <select value={model} onChange={(e) => set(e.target.value)}>
+                  {[
+                    "FIXED_PER_UNIT",
+                    "WHOLE_PROPERTY",
+                    "ONE_OFF",
+                    "PERCENTAGE",
+                    "VOLUME",
+                    "PORTFOLIO_BUNDLE",
+                  ].map((k) => (
+                    <option key={k} value={k}>
+                      {label(k)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {model !== "ONE_OFF" && (
+                <label>
+                  Billing cycle
+                  <select name="interval">
+                    {["MONTHLY", "QUARTERLY", "ANNUAL"].map((k) => (
+                      <option key={k} value={k}>
+                        {label(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {model === "PERCENTAGE" ? (
+                <>
+                  <label>
+                    Revenue basis
+                    <select name="basis">
+                      <option value="VERIFIED_COLLECTED_RENT">
+                        Verified collected rent
+                      </option>
+                      <option value="SETTLED_BOOKING_REVENUE">
+                        Settled booking revenue
+                      </option>
+                    </select>
+                  </label>
+                  <label>
+                    Basis points (100 equals 1%)
+                    <input
+                      type="number"
+                      min={1}
+                      max={10000}
+                      required
+                      name="points"
+                    />
+                  </label>
+                </>
+              ) : (
+                field(
+                  "amount",
+                  model === "VOLUME"
+                    ? "First tier rate"
+                    : "Fee in selected currency",
+                )
+              )}
+              {model === "VOLUME" && (
+                <>
+                  <label>
+                    Tier calculation
+                    <select name="mode">
+                      <option value="MARGINAL">Marginal</option>
+                      <option value="ALL_UNITS">All units</option>
+                    </select>
+                  </label>
+                  <label>
+                    Last unit of first tier
+                    <input type="number" min={1} required name="threshold" />
+                  </label>
+                  {field("next", "Next tier rate")}
+                </>
+              )}
+              {model === "PORTFOLIO_BUNDLE" && (
+                <>
+                  <label>
+                    Units included
+                    <input name="included" type="number" min={1} required />
+                  </label>
+                  {field("next", "Each additional unit")}
+                </>
+              )}
+            </Action>
+          </details>
+        </>
+      )}
+    </Panel>
+  );
+}
+function Catalogue({ ctx }: { ctx: Context }) {
+  const firm = { firm_id: ctx.workspace || undefined };
+  const profile = useRead("P228", { query: firm }, ctx.epoch);
+  if (!profile.data && profile.code !== "PROFILE_NOT_FOUND")
+    return <Loading {...profile} />;
+  const p = profile.data;
+  const choices = (
+    <>
+      <label>
+        Service
+        <select name="service">
+          {[
+            "LONG_LET_MANAGEMENT",
+            "SHORT_LET_MANAGEMENT",
+            "COMMERCIAL_MANAGEMENT",
+            "LAND_MANAGEMENT",
+            "HOSPITALITY_OPERATIONS",
+            "INSPECTION",
+          ].map((k) => (
+            <option key={k} value={k}>
+              {label(k)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Property category
+        <select name="category">
+          {["RESIDENTIAL", "COMMERCIAL", "LAND", "HOSPITALITY", "MIXED"].map(
+            (k) => (
+              <option key={k} value={k}>
+                {label(k)}
+              </option>
+            ),
+          )}
+        </select>
+      </label>
+    </>
+  );
+  const scope = (v: Values) => ({
+    service_code: v.service as Operations["P043"]["body"]["service_code"],
+    property_category:
+      v.category as Operations["P043"]["body"]["property_category"],
+  });
+  return (
+    <>
+      <section>
+        <h2>Professional profile</h2>
+        <p>
+          <ShieldCheck /> {p ? label(p.state) : "Create your public profile"}
+        </p>
+        <Action
+          name="Save profile"
+          done={ctx.refresh}
+          run={(v, key) =>
+            call("P229", {
+              key,
+              body: {
+                ...firm,
+                version: p?.version,
+                display_name: v.name,
+                bio: v.bio,
+                languages: v.languages
+                  .split(",")
+                  .map((x) => x.trim())
+                  .filter(Boolean),
+              },
+            })
+          }
+        >
+          <label>
+            Public name
+            <input
+              name="name"
+              required
+              defaultValue={p?.display_name || ctx.me.display_name}
+              minLength={2}
+              maxLength={120}
+            />
+          </label>
+          <label>
+            Professional introduction
+            <textarea name="bio" defaultValue={p?.bio} maxLength={2000} />
+          </label>
+          <label>
+            Language codes, separated by commas
+            <input
+              required
+              name="languages"
+              defaultValue={p?.languages?.join(", ") || "en"}
+            />
+          </label>
+        </Action>
+        {p && p.state === "PUBLISHED" ? (
+          <Action
+            name="Pause public profile"
+            confirm
+            done={ctx.refresh}
+            run={(_, key) => call("P230", { key, body: firm })}
+          />
+        ) : (
+          p &&
+          ["DRAFT", "PAUSED"].includes(p.state) && (
+            <Action
+              name="Publish profile"
+              confirm
+              done={ctx.refresh}
+              run={(_, key) =>
+                call("P231", {
+                  key,
+                  body: { ...firm, version: p.version, consent: true },
+                })
+              }
+            >
+              <label>
+                <input type="checkbox" required style={{ width: 22 }} /> I
+                consent to public directory visibility for this profile and its
+                published services.
+              </label>
+            </Action>
+          )
+        )}
+      </section>
+      {p && (
+        <>
+          <Panel
+            op="P250"
+            ctx={ctx}
+            title="Service areas"
+            args={{ query: firm }}
+          >
             {(d) => (
               <>
-                <Rows
-                  empty="No verification cases submitted."
-                  items={d.items.filter((v) => (v.firm_id || "") === workspace)}
-                >
-                  {(x) => (
+                <Rows items={d.items}>
+                  {(a) => (
                     <Row
-                      key={x.id}
-                      title={label(x.verification_type)}
-                      state={x.status}
-                      sub={x.reason_code || date(x.created_at)}
+                      key={a.id}
+                      title={a.region_code}
+                      sub={a.city}
+                      state={a.active ? "ACTIVE" : "INACTIVE"}
                     />
                   )}
                 </Rows>
                 <Action
-                  name={
-                    workspace
-                      ? "Open business verification"
-                      : "Open identity verification"
-                  }
-                  confirm
-                  run={(_, key) =>
-                    call("P263", {
-                      key,
-                      body: {
-                        ...firm,
-                        verification_type: workspace ? "BUSINESS" : "IDENTITY",
-                      },
-                    })
-                  }
-                  done={refresh}
-                />
-              </>
-            )}
-          </Panel>
-          <Panel
-            ctx={ctx}
-            op="P228"
-            args={{ query: firm }}
-            title="Professional profile"
-          >
-            {(p) => (
-              <>
-                <p>
-                  <ShieldCheck /> {label(p.state)}
-                </p>
-                <Action
-                  name="Save profile"
-                  done={refresh}
+                  name="Add service area"
+                  done={ctx.refresh}
                   run={(v, key) =>
-                    call("P229", {
+                    call("P251", {
                       key,
                       body: {
                         ...firm,
-                        version: p.version,
-                        display_name: v.name,
-                        bio: v.bio,
+                        region_code: v.region,
+                        city: v.city || undefined,
                       },
                     })
                   }
                 >
                   <label>
-                    Public name
-                    <input
-                      name="name"
-                      defaultValue={p.display_name}
-                      required
-                      minLength={2}
-                    />
+                    Service region
+                    <input name="region" required placeholder="NG-LA" />
                   </label>
                   <label>
-                    Professional introduction
-                    <textarea name="bio" defaultValue={p.bio} />
+                    City (optional)
+                    <input name="city" />
                   </label>
                 </Action>
+              </>
+            )}
+          </Panel>
+          <Panel op="P042" ctx={ctx} title="Capacity" args={{ query: firm }}>
+            {(d) => (
+              <>
+                <Rows items={d.items}>
+                  {(c) => (
+                    <Row
+                      key={c.id}
+                      title={label(c.service_code) + " · " + c.region_code}
+                      sub={
+                        c.units_in_use + " of " + c.max_units + " units in use"
+                      }
+                    />
+                  )}
+                </Rows>
+                <Action
+                  name="Set capacity"
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P043", {
+                      key,
+                      body: {
+                        ...firm,
+                        ...scope(v),
+                        region_code: v.region,
+                        max_units: Number(v.units),
+                      },
+                    })
+                  }
+                >
+                  {choices}
+                  <label>
+                    Capacity region
+                    <input required name="region" placeholder="NG-LA" />
+                  </label>
+                  <label>
+                    Maximum units
+                    <input name="units" required type="number" min={1} />
+                  </label>
+                </Action>
+              </>
+            )}
+          </Panel>
+          <Panel
+            op="P155"
+            ctx={ctx}
+            title="Service packages"
+            args={{ query: firm }}
+          >
+            {(d) => (
+              <>
+                <Rows items={d.items}>
+                  {(pkg) => (
+                    <article key={pkg.id}>
+                      <Row
+                        title={pkg.current_version?.name || label(pkg.key)}
+                        state={pkg.state}
+                        sub={pkg.current_version?.description}
+                      />
+                      {pkg.current_version?.state === "DRAFT" && (
+                        <Action
+                          name="Publish package"
+                          confirm
+                          done={ctx.refresh}
+                          run={(_, key) =>
+                            call("P159", { key, path: { package_id: pkg.id } })
+                          }
+                        />
+                      )}
+                      {pkg.state === "PUBLISHED" && (
+                        <>
+                          <Pricing ctx={ctx} pkg={pkg} />
+                          <Action
+                            name="Retire package"
+                            confirm
+                            done={ctx.refresh}
+                            run={(_, key) =>
+                              call("P160", {
+                                key,
+                                path: { package_id: pkg.id },
+                              })
+                            }
+                          />
+                        </>
+                      )}
+                    </article>
+                  )}
+                </Rows>
+                <details>
+                  <summary>Create service package</summary>
+                  <Action
+                    name="Save package"
+                    done={ctx.refresh}
+                    run={(v, key) =>
+                      call("P156", {
+                        key,
+                        body: {
+                          ...firm,
+                          ...scope(v),
+                          key: v.code,
+                          name: v.name,
+                          description: v.description,
+                          terms: v.terms,
+                        },
+                      })
+                    }
+                  >
+                    {choices}
+                    <label>
+                      Package name
+                      <input name="name" required minLength={3} />
+                    </label>
+                    <label>
+                      Short code
+                      <input
+                        name="code"
+                        required
+                        placeholder="LONG_LET"
+                        pattern="[A-Z][A-Z0-9_]{1,63}"
+                      />
+                    </label>
+                    <label>
+                      Service description
+                      <textarea name="description" />
+                    </label>
+                    <label>
+                      Package terms
+                      <textarea name="terms" />
+                    </label>
+                  </Action>
+                </details>
               </>
             )}
           </Panel>

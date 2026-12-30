@@ -4,7 +4,11 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>CFBundleDevelopmentRegion</key>
+	<key>NSCameraUsageDescription</key>
+ <string>Take a photo to document work on your assigned property.</string>
+ <key>NSPhotoLibraryUsageDescription</key>
+ <string>Attach photos you choose to your assigned property task.</string>
+ <key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Ownesto Manager</string>

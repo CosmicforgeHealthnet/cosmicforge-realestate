@@ -37,6 +37,7 @@ class Gateway {
   late final sdk = ManagerClient(send);
   Json? _session;
   Future<bool>? _rotating;
+  bool picking = false;
   int _generation = 0;
   Gateway({
     String url = defaultUrl,
@@ -111,7 +112,29 @@ class Gateway {
     Json? body,
     String? key,
   }) async {
-    final route = routes[ref]!;
+    const media = {
+      'mediaStart': {
+        'method': 'POST',
+        'path': '/api/v1/media/uploads',
+        'auth': true,
+        'keyed': true,
+        'query': [],
+      },
+      'mediaFinish': {
+        'method': 'POST',
+        'path': '/api/v1/media/{id}/complete',
+        'auth': true,
+        'keyed': true,
+        'query': [],
+      },
+      'mediaStatus': {
+        'method': 'GET',
+        'path': '/api/v1/media/{id}',
+        'auth': true,
+        'query': [],
+      },
+    };
+    final route = routes[ref] ?? media[ref]!;
     final auth = route['auth'] == true;
     if (auth && _session == null) throw const GatewayError(401, 'SIGNED_OUT');
     if (route['keyed'] == true && key == null) {

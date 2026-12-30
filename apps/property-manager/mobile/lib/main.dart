@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'generated.dart';
 import 'gateway.dart';
+import 'media.dart';
 import 'field_queue.dart';
 import 'field_views.dart';
 
@@ -467,7 +468,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (state == AppLifecycleState.resumed && mounted && !widget.g.picking) {
       reload();
       if (visits.records.isNotEmpty) {
         unawaited(visits.sync());
@@ -870,13 +871,76 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       const Text('Verification'),
                       Load(
                         () => sdk.p262(),
-                        (p) => records(
-                          p.items.map(
-                            (x) => ListTile(
-                              title: Text(title(x.verification_type)),
-                              subtitle: Text(title(x.status)),
-                            ),
-                          ),
+                        (p) => Column(
+                          children: [
+                            if (widget.me.account_type != 'STAFF' &&
+                                !p.items.any(
+                                  (r) =>
+                                      r.verification_type == 'IDENTITY' &&
+                                      [
+                                        'DRAFT',
+                                        'VERIFIED',
+                                        'SUBMITTED',
+                                        'PROCESSING',
+                                        'MANUAL_REVIEW',
+                                      ].contains(r.status),
+                                ))
+                              NativeDecision('Open identity verification', (
+                                key,
+                              ) async {
+                                await sdk.p263(
+                                  key: key,
+                                  body: const P263Body({
+                                    'verification_type': 'IDENTITY',
+                                  }),
+                                );
+                              }, reload),
+                            for (final x in p.items)
+                              Card(
+                                child: ExpansionTile(
+                                  title: Text(title(x.verification_type)),
+                                  subtitle: Text(title(x.status)),
+                                  children: [
+                                    Load(
+                                      () => sdk.p264(
+                                        path: P264Path({'id': x.id}),
+                                      ),
+                                      (r) => Column(
+                                        children: [
+                                          Text(
+                                            'Last checked ${when(r.last_synced_at)}',
+                                          ),
+                                          if (r.reason_code != null)
+                                            Text(title(r.reason_code!)),
+                                          if (r.verification_type ==
+                                                  'IDENTITY' &&
+                                              r.status == 'DRAFT') ...[
+                                            AttachProof(g, record: r),
+                                            NativeDecision(
+                                              'Submit verification',
+                                              (key) async {
+                                                await sdk.p266(
+                                                  path: P266Path({'id': r.id}),
+                                                  key: key,
+                                                  body: P266Body({
+                                                    'version': r.version,
+                                                  }),
+                                                );
+                                              },
+                                              reload,
+                                            ),
+                                          ],
+                                          TextButton(
+                                            onPressed: reload,
+                                            child: const Text('Check status'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       const Text('Active sessions'),
@@ -938,6 +1002,20 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       Text('${title(t.kind)} · ${title(t.state)}'),
                       Text(t.description),
+                      if (t.assignee_id == widget.me.id &&
+                          ['IN_PROGRESS', 'REWORK'].contains(t.state))
+                        AttachProof(widget.g, task: t),
+                      if (t.assignee_id == widget.me.id &&
+                          t.state == 'IN_PROGRESS' &&
+                          (t.kind != 'INSPECTION' ||
+                              t.inspection?.finished_at != null))
+                        NativeDecision('Submit for review', (key) async {
+                          await sdk.p087(
+                            path: P087Path({'task_id': t.id}),
+                            key: key,
+                            body: P087Body({'version': t.version}),
+                          );
+                        }, () => Navigator.pop(context)),
                       if (t.assignee_id == widget.me.id &&
                           [
                             'ASSIGNED',
@@ -1054,5 +1132,63 @@ class _LoadState<T> extends State<Load<T>> {
         );
       }
     },
+  );
+}
+
+class NativeDecision extends StatefulWidget {
+  const NativeDecision(this.label, this.apply, this.done, {super.key});
+  final String label;
+  final Future<void> Function(String) apply;
+  final VoidCallback done;
+  @override
+  State<NativeDecision> createState() => _DecisionState();
+}
+
+class _DecisionState extends State<NativeDecision> {
+  final key = intent();
+  bool busy = false;
+  String? error;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (error != null) Text(error!),
+      FilledButton(
+        onPressed: busy
+            ? null
+            : () async {
+                final yes = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text('${widget.label}?'),
+                    content: const Text('Check the details before proceeding.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Go back'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('Confirm'),
+                      ),
+                    ],
+                  ),
+                );
+                if (yes != true || !mounted) return;
+                setState(() {
+                  busy = true;
+                  error = null;
+                });
+                try {
+                  await widget.apply(key);
+                  if (mounted) widget.done();
+                } catch (e) {
+                  if (mounted) setState(() => error = describe(e));
+                } finally {
+                  if (mounted) setState(() => busy = false);
+                }
+              },
+        child: Text(busy ? 'Checking…' : widget.label),
+      ),
+    ],
   );
 }
