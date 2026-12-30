@@ -1,4 +1,4 @@
-"""Apply only the reviewed manager changes to the retained Owner source.
+"""Apply only the reviewed manager changes to the retained Owner and Business sources.
 
 The preimage must still agree byte for byte with the previous port transforms.
 The postimage comes from immutable staging history, never from the working tree.
@@ -31,12 +31,22 @@ CHANGES = {
 }
 
 
-def apply(path, expected):
+HOTEL = "bd17d39cbb67fb03420605ff73705479e042dfb0"
+BUSINESS_CHANGES = {
+    # Assignment options use active reservations and actionable inspected rooms.
+    "internal/http/commercial_manager_records.go": (HOTEL,),
+    "tests/integration/pms_test.go": (HOTEL,),
+}
+
+
+def apply(path, expected, origin="owner"):
+    changes = {"owner": CHANGES, "business": BUSINESS_CHANGES}[origin]
+
     def blob(ref):
-        name = f"{ref}:services/property-operations-service/origins/owner/{path}"
+        name = f"{ref}:services/property-operations-service/origins/{origin}/{path}"
         return subprocess.check_output(["git", "cat-file", "blob", name], cwd=ROOT).replace(b"\r\n", b"\n")
 
-    for commit in CHANGES.get(path, ()):
+    for commit in changes.get(path, ()):
         if expected != blob(commit + "^"):
             raise ValueError(f"review the preimage for {path} before applying {commit}")
         expected = blob(commit)

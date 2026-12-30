@@ -443,13 +443,19 @@ class _RegisterState extends State<PropertyRegisterPanel> {
         icon: const Icon(Icons.arrow_back),
         label: Text(view == _View.info ? 'My properties' : 'Property details'),
       ),
-      if (busy) const LinearProgressIndicator(),
-      if (cancelTransfer != null)
-        TextButton(
-          onPressed: cancelTransfer,
-          child: const Text('Cancel upload'),
-        ),
-      if (error != null) Semantics(liveRegion: true, child: Text(error!)),
+      // Status changes must not move stateful editors between sliver slots.
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (busy) const LinearProgressIndicator(),
+          if (cancelTransfer != null)
+            TextButton(
+              onPressed: cancelTransfer,
+              child: const Text('Cancel upload'),
+            ),
+          if (error != null) Semantics(liveRegion: true, child: Text(error!)),
+        ],
+      ),
       if (profile case final row?) ...[
         Text(row.title, style: Theme.of(context).textTheme.headlineMedium),
         Text('${displayWords(row.type)} · ${displayWords(row.status)}'),

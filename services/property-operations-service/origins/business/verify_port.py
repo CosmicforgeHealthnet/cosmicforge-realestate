@@ -273,6 +273,9 @@ def main():
                     if expected.count(old) != 1:
                         raise ValueError("review the business manager approval expiry check")
                     expected = expected.replace(old, new)
+            if name == "internal/http/commercial_manager_records.go":
+                manager = runpy.run_path(str(HERE.parent / "owner_manager_changes.py"))
+                expected = manager["apply"](name, expected, "business")
             if args.seed and not dest.exists():
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 with dest.open("xb") as f:
