@@ -723,16 +723,17 @@ type Approval struct {
 	Summary       string          `json:"summary"`
 	State         string          `json:"state"`
 	CreatedAt     time.Time       `json:"created_at"`
+	property      ids.ID
 	assignment    ids.ID
 	manager       ids.ID
 	organisation  *ids.ID
 }
 
-const approvalCols = `id,mandate_source,mandate_id,action,payload,digest,amount_minor,currency,summary,state,created_at,source_assignment_id,manager_account_id,organisation_id`
+const approvalCols = `id,mandate_source,mandate_id,action,payload,digest,amount_minor,currency,summary,state,created_at,source_assignment_id,manager_account_id,organisation_id,property_id`
 
 func scanApproval(row pgx.Row) (Approval, error) {
 	var a Approval
-	err := row.Scan(&a.ID, &a.MandateSource, &a.MandateID, &a.Action, &a.Payload, &a.Digest, &a.AmountMinor, &a.Currency, &a.Summary, &a.State, &a.CreatedAt, &a.assignment, &a.manager, &a.organisation)
+	err := row.Scan(&a.ID, &a.MandateSource, &a.MandateID, &a.Action, &a.Payload, &a.Digest, &a.AmountMinor, &a.Currency, &a.Summary, &a.State, &a.CreatedAt, &a.assignment, &a.manager, &a.organisation, &a.property)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, apperrors.NotFound("APPROVAL_NOT_FOUND", "Approval request not found.")
 	}
@@ -744,8 +745,12 @@ func (a Approval) command() Command {
 }
 
 type sourceApproval struct {
-	ID    ids.ID `json:"id"`
-	State string `json:"state"`
+	Digest       string     `json:"digest"`
+	AssignmentID ids.ID     `json:"assignment_id"`
+	PropertyID   ids.ID     `json:"property_id"`
+	ExpiresAt    *time.Time `json:"expires_at"`
+	ID           ids.ID     `json:"id"`
+	State        string     `json:"state"`
 }
 
 // createApproval asks the source to approve one exact action: the source
@@ -793,21 +798,19 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ap := Approval{ID: ids.New(), MandateSource: md.Source, MandateID: md.ID, Action: a.Key, Digest: Digest(a.Key, md.AssignmentID, in.Payload), AmountMinor: in.AmountMinor,
-		Summary: summary, State: "REQUESTED", assignment: md.AssignmentID, manager: md.ManagerAccountID, organisation: md.OrganisationID}
+		Summary: summary, State: "REQUESTED", property: md.PropertyID, assignment: md.AssignmentID, manager: md.ManagerAccountID, organisation: md.OrganisationID}
 	if in.Currency != "" {
 		ap.Currency = &in.Currency
 	}
 	ap.Payload, _ = json.Marshal(in.Payload)
-	if _, err = m.rt.Pool.Exec(ctx, `INSERT INTO source_approval_refs(id,actor_account_id,manager_account_id,mandate_source,mandate_id,source_assignment_id,organisation_id,property_id,action,payload,digest,amount_minor,currency,summary,state)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'REQUESTED')`, ap.ID, domainkit.ActorID(ctx), md.ManagerAccountID, md.Source, md.ID, md.AssignmentID, md.OrganisationID, md.PropertyID,
-		ap.Action, []byte(ap.Payload), ap.Digest, ap.AmountMinor, ap.Currency, ap.Summary); err != nil {
+	if err = m.rt.Pool.QueryRow(ctx, `INSERT INTO source_approval_refs(id,actor_account_id,manager_account_id,mandate_source,mandate_id,source_assignment_id,organisation_id,property_id,action,payload,digest,amount_minor,currency,summary,state)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'REQUESTED') RETURNING created_at`, ap.ID, domainkit.ActorID(ctx), md.ManagerAccountID, md.Source, md.ID, md.AssignmentID, md.OrganisationID, md.PropertyID,
+		ap.Action, []byte(ap.Payload), ap.Digest, ap.AmountMinor, ap.Currency, ap.Summary).Scan(&ap.CreatedAt); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	var src sourceApproval
-	err = m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests", "pm-approval:"+ap.ID.String(), map[string]any{"approval_request_id": ap.ID,
-		"assignment_id": md.AssignmentID, "property_id": md.PropertyID, "action": ap.Action, "payload": in.Payload, "digest": ap.Digest, "amount_minor": ap.AmountMinor,
-		"currency": ap.Currency, "summary": ap.Summary, "account_id": md.ManagerAccountID, "performed_by": domainkit.ActorID(ctx)}, &src)
+	err = m.postApproval(ctx, ap, &src)
 	ap, err = m.settleApproval(ctx, ap, src, err)
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -816,8 +819,34 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusCreated, ap)
 }
 
+// Always reconstruct the same source envelope and idempotency key from the
+// stored record. In particular do not replace the staff actor with a firm.
+func (m *Module) postApproval(ctx context.Context, ap Approval, src *sourceApproval) error {
+	var payload map[string]any
+	if err := json.Unmarshal(ap.Payload, &payload); err != nil {
+		return err
+	}
+	return m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests", "pm-approval:"+ap.ID.String(), map[string]any{
+		"approval_request_id": ap.ID, "assignment_id": ap.assignment, "property_id": ap.property, "action": ap.Action, "payload": payload, "digest": ap.Digest,
+		"amount_minor": ap.AmountMinor, "currency": ap.Currency, "summary": ap.Summary, "account_id": ap.manager, "performed_by": domainkit.ActorID(ctx)}, src)
+}
+
 func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceApproval, callErr error) (Approval, error) {
 	state := src.State
+	if callErr == nil {
+		if src.ID != ap.ID || (src.AssignmentID != ids.Nil && src.AssignmentID != ap.assignment) || (src.PropertyID != ids.Nil && src.PropertyID != ap.property) || (src.Digest != "" && src.Digest != ap.Digest) {
+			state = "UNKNOWN_PENDING_READBACK"
+		}
+		switch state {
+		case "PENDING", "APPROVED":
+			if src.ExpiresAt != nil && !src.ExpiresAt.After(m.rt.Now()) {
+				state = "EXPIRED"
+			}
+		case "USED", "EXPIRED", "WITHDRAWN", "REJECTED":
+		default:
+			state = "UNKNOWN_PENDING_READBACK"
+		}
+	}
 	var ae *apperrors.Error
 	switch {
 	case callErr == nil:
@@ -828,13 +857,12 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	default:
 		state = "UNKNOWN_PENDING_READBACK"
 	}
-	if state == "" {
-		state = "PENDING"
-	}
-	if _, err := m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state=$2,source_state_at=now(),updated_at=now() WHERE id=$1`, ap.ID, state); err != nil {
+	// A delayed response must not reactivate an expired or consumed grant.
+	if err := m.rt.Pool.QueryRow(ctx, `UPDATE source_approval_refs SET state=CASE
+  WHEN state IN ('EXPIRED','USED','WITHDRAWN','REJECTED') THEN state
+  ELSE $2 END,source_state_at=now(),updated_at=now() WHERE id=$1 RETURNING state`, ap.ID, state).Scan(&ap.State); err != nil {
 		return ap, err
 	}
-	ap.State = state
 	return ap, nil
 }
 
@@ -871,6 +899,25 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	if slices.Contains([]string{"EXPIRED", "USED", "WITHDRAWN", "REJECTED"}, ap.State) {
+		domainkit.Data(w, http.StatusOK, ap)
+		return
+	}
+	action, ok := Lookup(ap.Action)
+	if !ok {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown approval action."))
+		return
+	}
+	md, err := m.resolve(ctx, m.rt.Pool, ap.MandateSource, ap.MandateID, action.FirmCapability)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if !md.Live || md.AssignmentID != ap.assignment || md.PropertyID != ap.property || md.ManagerAccountID != ap.manager {
+		domainkit.Fail(w, r, apperrors.PermissionDenied("This assignment is no longer available."))
+		return
+	}
 	var src sourceApproval
 	callErr := m.callSource(ctx, ap.command(), http.MethodGet, "/manager-approval-requests/"+ap.ID.String(), "", nil, &src)
 	var ae *apperrors.Error
@@ -880,18 +927,21 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 			domainkit.Fail(w, r, err)
 			return
 		}
-	case errors.As(callErr, &ae) && ae.Status == http.StatusNotFound && ap.State == "UNKNOWN_PENDING_READBACK":
+	case errors.As(callErr, &ae) && ae.Status == http.StatusNotFound && (ap.State == "UNKNOWN_PENDING_READBACK" || ap.State == "REQUESTED"):
+		var payload map[string]any
+		if json.Unmarshal(ap.Payload, &payload) != nil || m.rt.Now().Sub(md.SyncedAt) > FreshFor || check(action, md, payload) != nil {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("Refresh authority before retrying this approval."))
+			return
+		}
 		var again sourceApproval
-		e := m.callSource(ctx, ap.command(), http.MethodPost, "/manager-approval-requests", "pm-approval:"+ap.ID.String(), map[string]any{"approval_request_id": ap.ID,
-			"assignment_id": ap.assignment, "action": ap.Action, "payload": json.RawMessage(ap.Payload), "digest": ap.Digest, "amount_minor": ap.AmountMinor, "currency": ap.Currency,
-			"summary": ap.Summary, "account_id": ap.manager}, &again)
+		e := m.postApproval(ctx, ap, &again)
 		if ap, err = m.settleApproval(ctx, ap, again, e); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 	default:
-		// Live state unavailable: report the stored state as stale.
-		w.Header().Set("Warning", `110 - "source unavailable; stored state"`)
+		// Do not return a cached APPROVED as a current source decision.
+		ap.State = "UNKNOWN_PENDING_READBACK"
 	}
 	domainkit.Data(w, http.StatusOK, ap)
 }
@@ -941,7 +991,7 @@ func (m *Module) cancelApproval(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if src.State != "WITHDRAWN" {
+	if src.ID != ap.ID || src.State != "WITHDRAWN" {
 		domainkit.Fail(w, r, apperrors.Conflict("APPROVAL_DECIDED", "The source has the request "+src.State+"."))
 		return
 	}

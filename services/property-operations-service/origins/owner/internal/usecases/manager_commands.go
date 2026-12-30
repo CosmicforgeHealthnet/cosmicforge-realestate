@@ -896,7 +896,7 @@ type ManagerApprovalView struct {
 }
 
 const approvalCols = `id,assignment_id,property_id,manager_ref_id,action,payload,digest,amount_minor,currency,summary,
-	CASE WHEN state='PENDING' AND expires_at<=now() THEN 'EXPIRED' ELSE state END,decided_at,expires_at,created_at,version`
+	CASE WHEN state IN ('PENDING','APPROVED') AND expires_at<=now() THEN 'EXPIRED' ELSE state END,decided_at,expires_at,created_at,version`
 
 func scanApprovalRequest(row interface{ Scan(...any) error }) (ManagerApprovalView, error) {
 	var v ManagerApprovalView
@@ -1020,7 +1020,7 @@ func (s *Service) useApproval(ctx context.Context, in DelegatedCommandInput, a d
 		return err
 	}
 	switch {
-	case v.State != "APPROVED":
+	case v.State != "APPROVED" || !v.ExpiresAt.After(s.now()):
 		return conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
 	case v.Digest != in.Digest || v.Action != in.Action:
 		return conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")

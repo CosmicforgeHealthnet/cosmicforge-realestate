@@ -37,3 +37,5 @@ After 97c6c571, 289 public operations and 43 internal. 68 operations observed in
 Owner quote controls increased partial editor coverage to 51 web and 44 native, in addition to two related workflows per client. Eight actions still lack web editors and 15 lack native editors. No end-to-end approval was made by a client.
 
 Both clients now have 51 partial editors plus two related workflows. Eight actions remain without a dedicated editor. Professional data-room control changes have source coverage, with live signed client grant execution pending.
+
+There are now 32 PM migrations and no change to the 289 public and 43 internal operations. pm-grants3 passed 147 Go test and subtest records. iOS launch evidence remains revision-specific.

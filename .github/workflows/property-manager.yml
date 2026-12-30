@@ -78,7 +78,7 @@ jobs:
           retention-days: 7
       - name: Launch the iOS simulator app and capture the sign-in screen
         if: runner.os == 'macOS'
-        timeout-minutes: 24
+        timeout-minutes: 33
         run: |
           set -euxo pipefail
           device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for rt,devices in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in rt for d in devices if d["name"].startswith("iPhone")))')
@@ -86,8 +86,15 @@ jobs:
           python3 tool/simctl.py 90 boot "$device"
           python3 tool/simctl.py 360 bootstatus "$device" -b
           app="$PWD/build/ios/iphonesimulator/Runner.app"
-          python3 tool/simctl.py 240 install "$device" "$app"
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          # CoreSimulator can finish installing after the client times out.
+          # Accept only the app built by this job, then require the OCR check below.
+          if ! python3 tool/simctl.py 300 install "$device" "$app"; then
+            installed=$(python3 tool/simctl.py 60 get_app_container "$device" "$bundle" app || true)
+            if [[ -z "$installed" ]] || ! cmp -s "$installed/Frameworks/App.framework/flutter_assets/kernel_blob.bin" "$app/Frameworks/App.framework/flutter_assets/kernel_blob.bin"; then
+              python3 tool/simctl.py 300 install "$device" "$app"
+            fi
+          fi
           xcrun swiftc tool/check_sign_in.swift -o "$RUNNER_TEMP/pm-screen"
           for attempt in 1 2 3; do
             if [[ "$attempt" != 1 ]]; then

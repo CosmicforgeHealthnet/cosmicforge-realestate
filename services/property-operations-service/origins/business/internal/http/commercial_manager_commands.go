@@ -498,7 +498,7 @@ func (h *Handler) useManagerApproval(ctx context.Context, tx pgx.Tx, org ids.ID,
 		return err
 	}
 	switch {
-	case v.State != "APPROVED":
+	case v.State != "APPROVED" || !v.ExpiresAt.After(h.Auth.Service.Now()):
 		return apperrors.Conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
 	case v.Digest != in.Digest || v.Action != in.Action:
 		return apperrors.Conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
@@ -569,7 +569,7 @@ type ManagerApprovalRequest struct {
 }
 
 const managerApprovalCols = `id,assignment_id,property_id,manager_account_id,action,payload,digest,amount_minor,currency,summary,
-	CASE WHEN state='PENDING' AND expires_at<=now() THEN 'EXPIRED' ELSE state END,decided_at,expires_at,version,created_at`
+	CASE WHEN state IN ('PENDING','APPROVED') AND expires_at<=now() THEN 'EXPIRED' ELSE state END,decided_at,expires_at,version,created_at`
 
 func scanManagerApproval(row pgx.Row) (ManagerApprovalRequest, error) {
 	var v ManagerApprovalRequest

@@ -54,3 +54,5 @@ The repair comparison browser simulation covered three engines, one eligible pla
 pm-bizorders passed against signed gateway and PostgreSQL, including loading Work orders separately from Maintenance. No populated Business quote acceptance or fulfilment was tested. pm-workorders passed five focused tests, including wrong source and record kind. Flutter analysis, 47 tests, web build, lint and six browser simulations passed.
 
 The six browser simulations passed across Chromium, WebKit and Firefox with the sale-linked visit readback, grant scope and expiry, closed-room controls hidden, and cancelling a replacement before dispatch.
+
+pm-grantowner2 passed with a fresh owner login after the eight-day clock jump. pm-approval-recover passed with an outage covering all automatic transport retries, matching body and key after recovery, wrong source approval ID, unavailable source and used approval readback. These focused tests exercise real local PostgreSQL. PM source responses were simulated in the recovery test.

@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -283,6 +284,48 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if calls[len(calls)-1].Body["approval_request_id"] != approval {
 		t.Fatal("the source receives the approval to verify")
 	}
+	// A stale local approval cannot stand in for source readback.
+	for _, tc := range []struct {
+		status          int
+		id, state, want string
+	}{
+		{503, approval, "APPROVED", "UNKNOWN_PENDING_READBACK"}, {200, ids.New().String(), "APPROVED", "UNKNOWN_PENDING_READBACK"}, {200, approval, "USED", "USED"}, {200, approval, "APPROVED", "USED"},
+	} {
+		k.Owner.Reply = func(c domaintest.Call) (int, any) {
+			return tc.status, map[string]any{"id": tc.id, "state": tc.state, "code": "UNAVAILABLE", "message": "unavailable"}
+		}
+		g := k.Actor(admin, "GET", "/approval-requests/"+approval, "", nil)
+		if g.Status != 200 || g.Data()["state"] != tc.want {
+			t.Fatalf("expected %s, got %d %s", tc.want, g.Status, g.Raw)
+		}
+	}
+	var first domaintest.Call
+	var recovered bool
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Method == "GET" {
+			return 404, map[string]any{"code": "NOT_FOUND", "message": "unknown"}
+		}
+		if first.Key == "" {
+			first = c
+		}
+		if c.Key != first.Key || !reflect.DeepEqual(c.Body, first.Body) {
+			t.Error("approval recovery changed source request or key")
+		}
+		if !recovered {
+			return 503, map[string]any{"code": "UNAVAILABLE", "message": "connection lost"}
+		}
+		return src.reply(c)
+	}
+	lost := k.Actor(admin, "POST", "/approval-requests", "ap-recover", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "TENANCY_NOTICE", "payload": notice, "summary": "Recover the same approval"})
+	if lost.Status != 201 || lost.Data()["state"] != "UNKNOWN_PENDING_READBACK" {
+		t.Fatalf("ambiguous create %d %s", lost.Status, lost.Raw)
+	}
+	recovered = true
+	resumed := k.Actor(admin, "GET", "/approval-requests/"+lost.Data()["id"].(string), "", nil)
+	if resumed.Status != 200 || resumed.Data()["state"] != "PENDING" {
+		t.Fatalf("failed recovery %d %s", resumed.Status, resumed.Raw)
+	}
+	k.Owner.Reply = src.reply
 
 	// Live owner authorization readback.
 	if a := k.Actor(admin, "GET", "/owner-mandates/"+mandate+"/authorization?capability=maintenance.request", "", nil); a.Status != 200 || a.Data()["allowed"] != true {

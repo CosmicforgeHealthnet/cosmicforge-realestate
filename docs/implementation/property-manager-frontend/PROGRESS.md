@@ -58,3 +58,7 @@ P128 now carries provider, source and scope. The Owner source binds assignments 
 Signed Chromium Business repair and work-order readback passed. Cross-property source rejection passed. Next complete native listing, rate, agreement and professional editors. 51 web and 45 native partial editors, plus two related workflows per client.
 
 P183 now includes professional visits via a sale. Native listing draft and edit, short-let rates, Business agreement draft, professional visit requests and time-limited data room grant controls bring both platforms to 51 partial editors plus two related workflows. Eight actions without dedicated editors remain. Next implement scoped budget readback and service charge approval.
+
+Migration 32 permits USED approval readback. The source now enforces expiry even after approval. Repeated source approval creation uses an identical body and key. Baseline audit remains 28 migrations. Newly generated backend catalogues reflect all 32.
+
+pm-grants3 passed 147 test and subtest records across PM, Gateway and affected Property Operations packages. The first run exposed an overly brief simulated outage, then a rerun used the wrong temporary database path. The corrected run used the isolated PostgreSQL cluster on 55372.

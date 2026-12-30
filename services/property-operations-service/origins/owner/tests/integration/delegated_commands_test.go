@@ -175,6 +175,12 @@ func TestDelegatedCommandsReAuthorizedAtTheOwnerSource(t *testing.T) {
 		t.Fatal("a refused command does not consume the approval")
 	}
 
+	// After the approval window, even a previously approved digest cannot be used.
+	h.clock.advance(8 * 24 * time.Hour)
+	h.expect(send(mgr, cite(notice)), 409, "APPROVAL_NOT_APPROVED")
+	login, renewed := h.login(o, o.device)
+	h.expect(login, 200, "")
+	o.apply(renewed)
 	// Revocation stops commands at once.
 	h.expect(h.post(o, "/manager-assignments/"+as.ID.String()+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}), 200, "")
 	h.expect(send(mgr, envelope("MAINTENANCE_CREATE", "maintenance.request", map[string]any{"title": "Late", "description": "x", "category": "PLUMBING", "priority": "LOW"})), 403, "")
