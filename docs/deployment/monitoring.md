@@ -327,6 +327,13 @@ Warning after 30m. Marketplace cannot read Property Operations for them. Custome
 
 Warning after 1h. The Marketplace worker closes accounts after the waiting time. Look at its log. An obligation that began meanwhile holds the closure and is shown to the customer.
 
+#### PartnerNotRead
+
+Warning after 30m. `NOT_READ`: the state of a finance or insurance request could not be read from the partner. Check that the partner is in `MARKET_PARTNER_CONNECTIONS` of the Marketplace and that its host answers. The customer sees when the state was read last. `HOLDER_NOT_TOLD`: a customer took their consent back and Property Operations still shows the old status.
+
+#### RewardUseWaiting
+
+Warning after 1h. Decide the benefit in the staff module under rewards. Refusing returns the points.
 
 ### Property reviews and claims
 
@@ -342,6 +349,14 @@ Warning after 30m. CONFLICT names in `reason_code` what stops the move, for exam
 
 Warning after 10m. The canonical worker of Property Operations sends them. Look at its log and at Notification.
 
+
+#### PlaceAccessUnresolved
+
+Warning after 15m. `RESET_DUE`: a visit, stay or lease ended and the lock may still accept the old code or key; the owner or the company's operations staff must reset it and record `RESET_DONE`. `DEVICE_FAILED`: a lock lets nobody in; use the manual access and record `DEVICE_WORKS`. `NOT_ENDED`: the Property Operations worker does not end access; look at its log. See the staff view `access-passes`.
+
+#### DealRemedyLate
+
+Warning after 1h. `ASKED`: a customer asked for a remedy (delay, change, unmet condition, cancellation) and the owner or company did not answer in 14 days; the customer can now turn to the platform. `ACCEPTED`: a remedy was agreed and is past its date. Read the staff view `deal-remedies`, remind the holder, and open or follow the customer's case. The platform moves no money for a remedy: a refund runs in Payment and its reference is recorded with `DONE`.
 
 #### BuiltUnitsNotRecorded
 

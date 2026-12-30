@@ -47,7 +47,17 @@ func (s *shopper) items(path string) []any {
 // stepUp proves the customer again before a binding step.
 func (s *shopper) stepUp() {
 	s.p.t.Helper()
-	sent := s.call(202, "POST", "/auth/step-up/challenge", nil)
+	var sent fields
+	// An address receives one code a minute.
+	eventually(s.p.t, 75*time.Second, "another code", func() bool {
+		r := s.p.as(s.token, "POST", "/api/v1/marketplace/auth/step-up/challenge", nil)
+		if r.status == 429 {
+			time.Sleep(3 * time.Second)
+			return false
+		}
+		sent = s.p.checked(r, 202)
+		return true
+	})
 	s.code = s.p.freshCode(s.email, s.code)
 	s.p.t.Helper()
 	r := s.p.as(s.token, "POST", "/api/v1/marketplace/auth/step-up", fields{"challenge_id": sent["challenge_id"], "code": s.code})
@@ -184,10 +194,16 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	}
 	j := startProviderTest(t, []string{"VENDOR", "ARTISAN"}, "VENDOR_GOODS", "ARTISAN_TRADE", "PROFESSIONAL_SERVICE")
 	p := j.crossEnv
-	for _, env := range []map[string]string{p.apiEnv[platform.ProfessionalServicesService], p.env[platform.ProfessionalServicesService]} {
+	for _, env := range []map[string]string{p.apiEnv[platform.ProfessionalServicesService], p.env[platform.ProfessionalServicesService], p.apiEnv[platform.PropertyOperationsService], p.env[platform.PropertyOperationsService]} {
 		env["VENDOR_ARTISAN_SERVICE_URL"] = p.internal[platform.ArtisanService]
 	}
+	for _, env := range []map[string]string{p.apiEnv[platform.ArtisanService], p.env[platform.ArtisanService]} {
+		env["PROFESSIONAL_SERVICES_SERVICE_URL"] = p.internal[platform.ProfessionalServicesService]
+	}
 	p.startAPI(platform.ProfessionalServicesService)
+	p.startAPI(platform.PropertyOperationsService)
+	p.startAPI(platform.ArtisanService)
+	p.restartWorker(platform.ArtisanService)
 	trades := j.solarRules("ARTISAN")
 	company := j.solarCompany("SITE", j.solarRules("VENDOR"), trades)
 	fitting := company.quoted(trades)

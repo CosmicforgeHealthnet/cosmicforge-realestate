@@ -16,13 +16,13 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 29,
+      "marketplace-service": 30,
       "media-document-service": 3,
       "notification-service": 22,
       "payment-service": 15,
       "professional-services-service": 28,
       "property-manager-service": 32,
-      "property-operations-service": 15,
+      "property-operations-service": 16,
       "vendor-artisan-service": 215,
       "verification-service": 8
     }
@@ -1623,6 +1623,10 @@
       {
         "file": "00029_market_stays.sql",
         "sha256_lf": "5c3a95f448a834b4a3fb83175d8d17cfc8e37038af0f2c7ccf6727fc8ea0933e"
+      },
+      {
+        "file": "00030_market_benefits.sql",
+        "sha256_lf": "ab4b67a9adc524842bc03d9475b2be9bfbaa7970929a9a3fec9f250e49daaf60"
       }
     ],
     "media-document-service": [
@@ -2095,6 +2099,10 @@
       {
         "file": "00015_customer_relations.sql",
         "sha256_lf": "c6fb9e41983bb7d159ec03935a8df75eae805d43256226d53a8ec8f0cb3f4e6d"
+      },
+      {
+        "file": "00016_customer_access.sql",
+        "sha256_lf": "d795fde5178b2af00636cf0a2e4cfd56619b1ad7f3de4ec2b4a32dbe1726c790"
       }
     ],
     "vendor-artisan-service": [

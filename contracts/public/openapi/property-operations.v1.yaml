@@ -8346,6 +8346,481 @@
         "description": "A download link of a few minutes to one file of a message."
       }
     },
+    "/api/v1/property-operations/workspaces/{id}/customer-access": {
+      "get": {
+        "operationId": "listCustomerAccess",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccessList"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Codes, keys, cards and lockboxes that customers have for one property. No code is shown. Staff need `pms:read` there."
+      },
+      "post": {
+        "operationId": "giveCustomerAccess",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "201": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccess"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The purchase, the share, the account link or the workspace does not allow it now, or the version is old; `code` says which"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "record_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "viewing",
+                      "shortlet",
+                      "tenancy"
+                    ]
+                  },
+                  "property_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "VIEWING",
+                      "CHECK_IN",
+                      "OCCUPANCY",
+                      "MAINTENANCE",
+                      "MOVE_IN",
+                      "MOVE_OUT"
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "CODE",
+                      "DIGITAL_KEY",
+                      "KEY",
+                      "CARD",
+                      "LOCKBOX",
+                      "IN_PERSON"
+                    ]
+                  },
+                  "device": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "code": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Kept encrypted, and shown to the customer only while the access is valid."
+                  },
+                  "manual_fallback": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Needed for a code, a digital key and a lockbox."
+                  },
+                  "one_time": {
+                    "type": "boolean"
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "record_id",
+                  "kind",
+                  "property_id",
+                  "purpose",
+                  "method",
+                  "starts_at",
+                  "ends_at"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "description": "Gives the customer of a visit, stay or lease a way in. It ends with that record, also when it ends early. Staff need `pms:write` there."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/customer-access/{pass_id}": {
+      "get": {
+        "operationId": "getCustomerAccess",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccess"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pass_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "One access with its history."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/customer-access/{pass_id}/steps": {
+      "post": {
+        "operationId": "stepCustomerAccess",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccess"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The purchase, the share, the account link or the workspace does not allow it now, or the version is old; `code` says which"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "HANDED_OVER",
+                      "RETURNED",
+                      "COMPROMISED",
+                      "DEVICE_FAILED",
+                      "MANUAL_ACCESS",
+                      "DEVICE_WORKS",
+                      "REVOKE",
+                      "RESET_DONE"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "version",
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pass_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "description": "Records what happened. REVOKE needs a reason; after a reset record RESET_DONE."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/financing-statuses": {
+      "get": {
+        "operationId": "listFinancingStatuses",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/FinancingStatuses"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Whether the financing of a customer is pending, met or not, where the customer agreed to share it. No other financial information is held."
+      }
+    },
     "/api/v1/property-operations/workspaces/{id}/customer-reviews": {
       "get": {
         "operationId": "listCustomerReviews",
@@ -20230,6 +20705,231 @@
           "version",
           "created_at",
           "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerAccess": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_domain": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "VIEWING",
+              "CHECK_IN",
+              "OCCUPANCY",
+              "MAINTENANCE",
+              "MOVE_IN",
+              "MOVE_OUT"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "CODE",
+              "DIGITAL_KEY",
+              "KEY",
+              "CARD",
+              "LOCKBOX",
+              "IN_PERSON"
+            ]
+          },
+          "device": {
+            "type": "string"
+          },
+          "manual_fallback": {
+            "type": "string",
+            "description": "What to do when the device does not work."
+          },
+          "has_code": {
+            "type": "boolean"
+          },
+          "one_time": {
+            "type": "boolean"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_YET",
+              "VALID",
+              "USED",
+              "COMPROMISED",
+              "REVOKED",
+              "ENDED"
+            ]
+          },
+          "reset_due": {
+            "type": "boolean",
+            "description": "The lock may still accept what ended. Reset it, then record RESET_DONE."
+          },
+          "device_failed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "by",
+                "action",
+                "note",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "source_domain",
+          "kind",
+          "record_id",
+          "property_id",
+          "title",
+          "purpose",
+          "method",
+          "device",
+          "manual_fallback",
+          "has_code",
+          "one_time",
+          "starts_at",
+          "ends_at",
+          "state",
+          "reset_due",
+          "device_failed_at",
+          "version",
+          "created_at",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "CustomerAccessList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAccess"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "FinancingStatuses": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "request_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "source_domain": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "record_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "property_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "MET",
+                    "NOT_MET",
+                    "NO_LONGER_SHARED"
+                  ]
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "request_id",
+                "source_domain",
+                "kind",
+                "record_id",
+                "property_id",
+                "status",
+                "updated_at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
         ],
         "additionalProperties": false
       },

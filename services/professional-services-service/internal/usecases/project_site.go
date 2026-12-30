@@ -117,8 +117,9 @@ func (s *svc) siteReport(w http.ResponseWriter, r *http.Request) {
 			if err := s.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), files); err != nil {
 				return err
 			}
+			// Property Operations reads files as one of its two sides.
 			for _, f := range files {
-				if err := s.rt.ShareMediaWith(ctx, f, platform.MarketplaceService, platform.PropertyOperationsService); err != nil {
+				if err := s.rt.ShareMediaWith(ctx, f, platform.MarketplaceService, platform.IndividualOwnerService, platform.BusinessOperationsService); err != nil {
 					return err
 				}
 			}

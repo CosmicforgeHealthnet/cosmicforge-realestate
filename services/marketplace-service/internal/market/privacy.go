@@ -140,6 +140,10 @@ var exports = []struct{ name, sql string }{
 	{"groups", `SELECT jsonb_build_object('name',c.name,'kind',c.kind,'role',m.role,'state',m.state,'joined_at',m.joined_at) FROM market_circle_members m JOIN market_circles c ON c.id=m.circle_id WHERE m.account_id=$1`},
 	{"group_messages", `SELECT jsonb_build_object('body',body,'created_at',created_at) FROM market_circle_messages WHERE author_id=$1`},
 	{"utilities", `SELECT jsonb_build_object('id',id,'kind',kind,'supplier',supplier,'billing',billing,'created_at',created_at) FROM market_utilities WHERE account_id=$1`},
+	{"settings", `SELECT to_jsonb(x)-'account_id' FROM market_settings x WHERE account_id=$1`},
+	{"safety_shares", `SELECT to_jsonb(x)-'account_id'-'token_hash' FROM market_safety_shares x WHERE account_id=$1`},
+	{"partner_requests", `SELECT jsonb_build_object('id',r.id,'product',p.title,'amount_minor',r.amount_minor,'months',r.months,'scopes',r.scopes,'consent_version',r.consent_version,'consent_at',r.consent_at,'consent_ended_at',r.consent_ended_at,'state',r.state,'created_at',r.created_at) FROM market_partner_requests r JOIN market_partner_products p ON p.id=r.product_id WHERE r.account_id=$1`},
+	{"rewards", `SELECT jsonb_build_object('points',points,'kind',kind,'note',note,'created_at',created_at) FROM market_reward_entries WHERE account_id=$1`},
 	{"alerts", `SELECT jsonb_build_object('kind',kind,'title',title,'created_at',created_at,'read_at',read_at) FROM market_alerts WHERE account_id=$1`},
 }
 
@@ -199,7 +203,7 @@ var kept = []string{"Receipts, agreements and records of completed transactions,
 func (s *Service) obligations(ctx context.Context, q database.Querier, account ids.ID) ([]Obligation, error) {
 	rows, err := q.Query(ctx, `WITH r AS (SELECT * FROM market_records WHERE account_id=$1 AND ended_access_at IS NULL AND NOT state=ANY(`+closed+`))
  SELECT * FROM (
- SELECT CASE WHEN family IN ('INQUIRY','VIEWING','APPLICATION','RENTAL_OFFER','PURCHASE_OFFER','LETTER_OF_INTENT') THEN 'OPEN_REQUESTS' WHEN family IN ('TENANCY','AGREEMENT','COMMERCIAL_LEASE','DEPOSIT','MOVE_IN','MOVE_OUT','RENEWAL','NOTICE') THEN 'AGREEMENTS' WHEN family IN ('PURCHASE','LAND','RESERVATION','CONDITION','MILESTONE','DEFECT') THEN 'PURCHASES' WHEN family IN ('STAY','STAY_EXTENSION') THEN 'STAYS' ELSE 'DISPUTES_AND_REPAIRS' END AS kind,
+ SELECT CASE WHEN family IN ('INQUIRY','VIEWING','APPLICATION','RENTAL_OFFER','PURCHASE_OFFER','LETTER_OF_INTENT') THEN 'OPEN_REQUESTS' WHEN family IN ('TENANCY','AGREEMENT','COMMERCIAL_LEASE','DEPOSIT','MOVE_IN','MOVE_OUT','RENEWAL','NOTICE','RENT','ACCESS') THEN 'AGREEMENTS' WHEN family IN ('PURCHASE','LAND','RESERVATION','CONDITION','MILESTONE','DEFECT') THEN 'PURCHASES' WHEN family IN ('STAY','STAY_EXTENSION') THEN 'STAYS' ELSE 'DISPUTES_AND_REPAIRS' END AS kind,
   count(*) AS n,(array_agg(id ORDER BY changed_at DESC))[1] AS example FROM r GROUP BY 1
  UNION ALL SELECT 'STAYS_BOOKED',count(*),NULL FROM checkouts WHERE account_id=$1 AND state IN ('HELD','PAYMENT_PENDING','CONFIRMED') HAVING count(*)>0
  UNION ALL SELECT 'PAYMENTS_IN_PROGRESS',count(*),NULL FROM commerce_collections p JOIN commerce_checkouts k ON k.id=p.checkout_id WHERE k.account_id=$1 AND k.state='HELD' HAVING count(*)>0
@@ -349,7 +353,7 @@ func (s *Service) closeAccount(ctx context.Context, tx pgx.Tx, id, account ids.I
 	// What served only search and convenience is deleted. What proves a
 	// transaction, a consent or a decision stays for its period.
 	for _, sql := range []string{
-		`DELETE FROM market_recent WHERE account_id=$1`, `DELETE FROM market_preferences WHERE account_id=$1`, `DELETE FROM market_saved_properties WHERE account_id=$1`, `DELETE FROM market_saved_searches WHERE account_id=$1`,
+		`DELETE FROM market_recent WHERE account_id=$1`, `DELETE FROM market_preferences WHERE account_id=$1`, `DELETE FROM market_settings WHERE account_id=$1`, `DELETE FROM market_safety_shares WHERE account_id=$1`, `DELETE FROM market_referral_codes WHERE account_id=$1`, `DELETE FROM market_saved_properties WHERE account_id=$1`, `DELETE FROM market_saved_searches WHERE account_id=$1`,
 		`UPDATE market_applications SET state='DISCARDED',content='{}' WHERE account_id=$1 AND state='DRAFT'`,
 		`UPDATE market_trust_shares SET revoked_at=coalesce(revoked_at,now()) WHERE account_id=$1`,
 		`UPDATE market_trust_items SET state='WITHDRAWN',facts='{}',referee_answer='',referee_token=NULL WHERE account_id=$1 AND state NOT IN ('WITHDRAWN','CHALLENGED')`,

@@ -125,6 +125,8 @@ type ListingMediaView struct {
 	Position    int32  `json:"position"`
 	IsCover     bool   `json:"is_cover"`
 	MediaStatus string `json:"media_status"`
+	Kind        string `json:"kind"`
+	Text        string `json:"alternative_text"`
 }
 
 // AvailabilityView is the listing availability (§13.9).
@@ -183,7 +185,7 @@ func (s *Service) listingView(ctx context.Context, l db.Listing) (ListingView, e
 		return v, err
 	}
 	for _, m := range media {
-		v.Media = append(v.Media, ListingMediaView{MediaID: m.MediaID, Position: m.Position, IsCover: m.IsCover, MediaStatus: m.MediaStatus})
+		v.Media = append(v.Media, ListingMediaView{MediaID: m.MediaID, Position: m.Position, IsCover: m.IsCover, MediaStatus: m.MediaStatus, Kind: m.Kind, Text: m.AlternativeText})
 	}
 	if v.Pricing, _, err = s.activePricing(ctx, l); err != nil {
 		return v, err

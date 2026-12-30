@@ -417,6 +417,8 @@ func (h propertyClaims) mountHolderRelations(r chi.Router) {
 		list, err := relations.Threads(ctx, h.rt.Pool, p, property, 200)
 		return map[string]any{"items": list}, err
 	}))
+	h.mountHolderAccess(r, listed)
+	h.mountHolderDeals(r, listed)
 	const one = base + "/conversations/{thread_id}"
 	mountThreadSteps(r, h.rt, h.files, h.holderSpeaks, one)
 	r.Get(one+"/messages/{message_id}/files/{position}", func(w http.ResponseWriter, r *http.Request) {

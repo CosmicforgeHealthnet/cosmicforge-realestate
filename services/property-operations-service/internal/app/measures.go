@@ -9,6 +9,12 @@ var canonicalMeasures = []vitals.Measure{
  UNION ALL SELECT 'property','reviews_oldest_seconds','CLAIM',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.property_claims WHERE state IN ('UNDER_REVIEW','CONTESTED')
  UNION ALL SELECT 'property','reviews_oldest_seconds','CASE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.risk_cases WHERE state IN ('OPEN','APPEALED')
  UNION ALL SELECT 'property','reviews_oldest_seconds','PLACE_REVIEW',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.place_reviews WHERE state IN ('CHALLENGED','APPEALED')`,
+	// A lock that still accepts an ended code, and a device that lets nobody in.
+	`SELECT 'property','access_oldest_seconds','RESET_DUE',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.access_passes WHERE reset_due
+ UNION ALL SELECT 'property','access_oldest_seconds','DEVICE_FAILED',coalesce(extract(epoch FROM now()-min(device_failed_at)),0)::float8 FROM property_operations.access_passes WHERE device_failed_at IS NOT NULL AND state='ISSUED'
+ UNION ALL SELECT 'property','access_oldest_seconds','NOT_ENDED',greatest(coalesce(extract(epoch FROM now()-min(ends_at)),0),0)::float8 FROM property_operations.access_passes WHERE state='ISSUED'`,
+	// A holder who does not answer, or agreed and did not do it.
+	`SELECT 'property','remedies_late',state,count(*)::float8 FROM property_operations.remedies WHERE state='ASKED' AND answer_by<now() OR state='ACCEPTED' AND coalesce(due_on::timestamptz+interval '1 day',updated_at+interval '30 days')<now() GROUP BY state`,
 	`SELECT 'property','claim_conflicts',state,count(*)::float8 FROM property_operations.property_claims WHERE state='CONFLICT' OR state='APPROVED' AND updated_at<now()-interval '15 minutes' GROUP BY state`,
 	`SELECT 'property','notices_oldest_seconds','DUE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.claim_notices WHERE state='DUE'`,
 	// The place is held, the project ended, and its buildings are not in the

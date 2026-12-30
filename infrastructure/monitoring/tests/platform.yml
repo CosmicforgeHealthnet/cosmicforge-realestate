@@ -220,3 +220,39 @@ tests:
         exp_alerts:
           - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "units_not_recorded", "state": "BUILT", "job": "j", "instance": "i"}
             exp_annotations: {"summary": "6 finished buildings or units are missing in the property record of their owner.", "runbook": "docs/deployment/monitoring.md#builtunitsnotrecorded"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"partners_oldest_seconds\",state=\"NOT_READ\",job=\"j\",instance=\"i\"}", values: "43200x90"}
+    alert_rule_test:
+      - alertname: PartnerNotRead
+        eval_time: 80m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "customers", "database": "marketplace", "family": "customers", "kind": "partners_oldest_seconds", "state": "NOT_READ", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "A finance or insurance request (NOT_READ) has waited for six hours.", "runbook": "docs/deployment/monitoring.md#partnernotread"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"rewards_oldest_seconds\",state=\"REQUESTED\",job=\"j\",instance=\"i\"}", values: "518400x90"}
+    alert_rule_test:
+      - alertname: RewardUseWaiting
+        eval_time: 80m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "customers", "database": "marketplace", "family": "customers", "kind": "rewards_oldest_seconds", "state": "REQUESTED", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "A customer has waited three days for a benefit.", "runbook": "docs/deployment/monitoring.md#rewardusewaiting"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"access_oldest_seconds\",state=\"RESET_DUE\",job=\"j\",instance=\"i\"}", values: "14400x90"}
+    alert_rule_test:
+      - alertname: PlaceAccessUnresolved
+        eval_time: 80m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "access_oldest_seconds", "state": "RESET_DUE", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "Access to a place needs its operator: RESET_DUE for two hours.", "runbook": "docs/deployment/monitoring.md#placeaccessunresolved"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"remedies_late\",state=\"ASKED\",job=\"j\",instance=\"i\"}", values: "2x90"}
+    alert_rule_test:
+      - alertname: DealRemedyLate
+        eval_time: 80m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "remedies_late", "state": "ASKED", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "A seller did not answer or keep a remedy in time: 2 ASKED.", "runbook": "docs/deployment/monitoring.md#dealremedylate"}

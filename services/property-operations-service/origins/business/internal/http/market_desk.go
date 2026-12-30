@@ -580,6 +580,11 @@ func (h *Handler) customerAnswer(ctx context.Context, tx pgx.Tx, org, person ids
 // May says whether this member may do something at a property of the company.
 // Property Operations asks before it lets staff speak for the company.
 func (h *Handler) May(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error {
-	_, _, err := h.authorize(businessauth.WithMember(ctx, account, session, organisation), h.Auth.Service.Pool, capability, "PROPERTY", property, false)
+	// A development is a place of the company too.
+	kind := "PROPERTY"
+	err := h.Auth.Service.Pool.QueryRow(ctx, `SELECT kind FROM inventory_nodes WHERE organisation_id=$1 AND id=$2 AND kind IN ('DEVELOPMENT','PARCEL')`, organisation, property).Scan(&kind)
+	if err == nil || errors.Is(err, pgx.ErrNoRows) {
+		_, _, err = h.authorize(businessauth.WithMember(ctx, account, session, organisation), h.Auth.Service.Pool, capability, kind, property, false)
+	}
 	return err
 }

@@ -729,6 +729,136 @@
       "no_body": false
     },
     {
+      "id": "marketplace.partners.list",
+      "module": "marketplace",
+      "title": "Finance and insurance partners with their licences",
+      "kind": "READ",
+      "permission": "marketplace.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/partners",
+      "target": "/internal/v1/marketplace/partners",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.partners.record",
+      "module": "marketplace",
+      "title": "Record a partner whose licence was checked",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/partners",
+      "target": "/internal/v1/marketplace/partners",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.partners.decide",
+      "module": "marketplace",
+      "title": "Suspend a partner or bring it back",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/partners/{id}/state",
+      "target": "/internal/v1/marketplace/partners/{id}/state",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.partners.publish",
+      "module": "marketplace",
+      "title": "Publish the terms of a finance or insurance product",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/partner-products",
+      "target": "/internal/v1/marketplace/partner-products",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.partners.withdraw",
+      "module": "marketplace",
+      "title": "Withdraw a finance or insurance product",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/partner-products/{id}/withdraw",
+      "target": "/internal/v1/marketplace/partner-products/{id}/withdraw",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.rewards.start",
+      "module": "marketplace",
+      "title": "Start a reward programme with its terms",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/reward-programmes",
+      "target": "/internal/v1/marketplace/rewards/programmes",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.rewards.referrals",
+      "module": "fraud",
+      "title": "Referrals, to find abuse",
+      "kind": "READ",
+      "permission": "fraud.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/referrals",
+      "target": "/internal/v1/marketplace/rewards/referrals",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.rewards.reverse",
+      "module": "marketplace",
+      "title": "Take a fraudulent referral back with what it earned",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/referrals/{id}/reverse",
+      "target": "/internal/v1/marketplace/rewards/referrals/{id}/reverse",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.rewards.uses",
+      "module": "marketplace",
+      "title": "Benefits that wait for a decision",
+      "kind": "READ",
+      "permission": "marketplace.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/reward-uses",
+      "target": "/internal/v1/marketplace/rewards/uses",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.rewards.decide",
+      "module": "marketplace",
+      "title": "Give a benefit, or refuse it and return the points",
+      "kind": "ACTION",
+      "permission": "marketplace.enforce",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/reward-uses/{id}/decision",
+      "target": "/internal/v1/marketplace/rewards/uses/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
       "id": "providers.account.decide",
       "module": "providers",
       "title": "Suspend, reinstate or sign out a vendor or artisan",
@@ -2155,9 +2285,21 @@
     },
     {
       "service": "marketplace-service",
+      "name": "marketplace-partner-requests",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
       "name": "marketplace-properties",
       "module": "listings",
       "permission": "listings.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-reward-entries",
+      "module": "marketplace",
+      "permission": "marketplace.read"
     },
     {
       "service": "marketplace-service",
@@ -2557,6 +2699,12 @@
     },
     {
       "service": "property-operations-service",
+      "name": "access-passes",
+      "module": "bookings",
+      "permission": "bookings.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "account-recoveries",
       "module": "verification",
       "permission": "verification.read"
@@ -2704,6 +2852,12 @@
       "name": "customer-projects",
       "module": "projects",
       "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "deal-remedies",
+      "module": "disputes",
+      "permission": "disputes.read"
     },
     {
       "service": "property-operations-service",
@@ -2866,6 +3020,12 @@
       "name": "purchases",
       "module": "properties",
       "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "shared-deal-files",
+      "module": "bookings",
+      "permission": "bookings.read"
     },
     {
       "service": "property-operations-service",

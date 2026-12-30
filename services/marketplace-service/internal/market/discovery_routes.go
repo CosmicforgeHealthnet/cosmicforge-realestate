@@ -1,8 +1,10 @@
 package market
 
+import "slices"
+
 // Routes are all operations of this package.
 func (s *Service) Routes() []Route {
-	return append(append(s.discoveryRoutes(), s.customerRoutes()...), append(append(s.acquisitionRoutes(), s.projectRoutes()...), append(append(s.stayRoutes(), s.statementRoutes()...), s.relationRoutes()...)...)...)
+	return append(append(s.discoveryRoutes(), s.customerRoutes()...), append(append(s.acquisitionRoutes(), s.projectRoutes()...), append(append(s.stayRoutes(), s.statementRoutes()...), slices.Concat(s.relationRoutes(), s.partnerRoutes(), s.entryRoutes(), s.settingRoutes(), s.rewardRoutes(), s.dealRoutes())...)...)...)
 }
 
 func (s *Service) discoveryRoutes() []Route {

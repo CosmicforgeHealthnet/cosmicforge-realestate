@@ -14198,6 +14198,145 @@
           }
         },
         {
+          "name": "Access to places",
+          "item": [
+            {
+              "name": "GET /access",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/access",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "access"
+                  ]
+                },
+                "description": "My ways into places: codes, keys, cards and lockboxes, for which record and until when"
+              }
+            },
+            {
+              "name": "GET /access/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/access/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "access",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One way in with its history"
+              }
+            },
+            {
+              "name": "POST /access/{id}/code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/access/{{id}}/code",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "access",
+                    "{{id}}",
+                    "code"
+                  ]
+                },
+                "description": "Show the code while the access is valid. Every look is in the history"
+              }
+            },
+            {
+              "name": "POST /access/{id}/steps",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/access/{{id}}/steps",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "access",
+                    "{{id}}",
+                    "steps"
+                  ]
+                },
+                "description": "Say what happened. A lost key or a known code closes the access at once; for a failed device manual_fallback says what to do",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"USED\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Acquisitions",
           "item": [
             {
@@ -17187,6 +17326,217 @@
           ]
         },
         {
+          "name": "Financing",
+          "item": [
+            {
+              "name": "GET /finance/products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/finance/products",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "finance",
+                    "products"
+                  ]
+                },
+                "description": "Optional finance of licensed partners with complete terms"
+              }
+            },
+            {
+              "name": "POST /partner-products/illustrations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/partner-products/illustrations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "partner-products",
+                    "illustrations"
+                  ]
+                },
+                "description": "What one to six products would cost in full, side by side. A calculation and no offer",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount_minor\": 1,\n  \"months\": 1,\n  \"product_ids\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /partner-requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/partner-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "partner-requests"
+                  ]
+                },
+                "description": "My finance applications and policies"
+              }
+            },
+            {
+              "name": "POST /partner-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/partner-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "partner-requests"
+                  ]
+                },
+                "description": "Ask a partner. Only what scopes names is shared, under consent_version 2026-12-partner-request. The partner's decision stands apart from the owner's or seller's",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount_minor\": 1,\n  \"consent_version\": \"\",\n  \"months\": 1,\n  \"product_id\": \"{{id}}\",\n  \"scopes\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /partner-requests/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/partner-requests/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "partner-requests",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One application or policy as the partner sees it now, with instalments, claims and its history"
+              }
+            },
+            {
+              "name": "POST /partner-requests/{id}/actions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/partner-requests/{{id}}/actions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "partner-requests",
+                    "{{id}}",
+                    "actions"
+                  ]
+                },
+                "description": "One of next_actions. An incident is always referred to the insurer, also after the policy ended. Ending the consent works even when the partner does not answer",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"ANSWER\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Groups",
           "item": [
             {
@@ -17738,6 +18088,37 @@
           ]
         },
         {
+          "name": "Insurance and protection",
+          "item": [
+            {
+              "name": "GET /insurance/products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/insurance/products",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "insurance",
+                    "products"
+                  ]
+                },
+                "description": "Optional insurance of licensed partners: cover, price, what is excluded and who benefits"
+              }
+            }
+          ]
+        },
+        {
           "name": "Payments",
           "item": [
             {
@@ -17768,6 +18149,197 @@
                   ]
                 },
                 "description": "What I paid through the platform, what is pending or being checked, what came back and what is disputed, each apart. Sums I only noted stand separately"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preferences and help",
+          "item": [
+            {
+              "name": "POST /help-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/help-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "help-requests"
+                  ]
+                },
+                "description": "Ask a person for help with documents, an application, a signature, a payment or accessibility. They guide and never act in my name",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"about\": \"IDENTITY_DOCUMENTS\",\n  \"reach_me_by\": \"IN_APP\",\n  \"statement\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /settings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/settings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "settings"
+                  ]
+                },
+                "description": "Language, low-data view, accessibility needs, preferred name and photograph"
+              }
+            },
+            {
+              "name": "PUT /settings",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/settings",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "settings"
+                  ]
+                },
+                "description": "Save them. COMPACT and TEXT are for little data; needs stay private",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"language\": \"en\",\n  \"view\": \"FULL\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /settings/messages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/settings/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "settings",
+                    "messages"
+                  ]
+                },
+                "description": "Which messages arrive by push, email or SMS, and quiet hours"
+              }
+            },
+            {
+              "name": "PUT /settings/messages",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/settings/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "settings",
+                    "messages"
+                  ]
+                },
+                "description": "Change them. Security messages are always sent",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"preferences\": [],\n  \"quiet_hours\": {\n    \"end\": \"\",\n    \"start\": \"\",\n    \"timezone\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]
@@ -18685,6 +19257,146 @@
           ]
         },
         {
+          "name": "Purchases and remedies",
+          "item": [
+            {
+              "name": "GET /remedies",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/remedies",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "remedies"
+                  ]
+                },
+                "description": "What I asked for when a promise was not kept. Answer through the transaction"
+              }
+            },
+            {
+              "name": "POST /remedies",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/remedies",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "remedies"
+                  ]
+                },
+                "description": "Ask for a refund, compensation, another date, another unit or a repair. The recorded facts go with it; the other side has 14 days",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"DELAY\",\n  \"record_id\": \"{{id}}\",\n  \"statement\": \"\",\n  \"wanted\": \"REFUND\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /transactions/{id}/files/{file_id}/link",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/transactions/{{id}}/files/{{file_id}}/link",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "transactions",
+                    "{{id}}",
+                    "files",
+                    "{{file_id}}",
+                    "link"
+                  ]
+                },
+                "description": "A short-lived link to a document that the seller shared. The seller sees that it was read"
+              }
+            },
+            {
+              "name": "GET /transactions/{id}/progress",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/transactions/{{id}}/progress",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "transactions",
+                    "{{id}}",
+                    "progress"
+                  ]
+                },
+                "description": "Closing, conditions, building progress, approved changes, delay and shared documents of one deal"
+              }
+            }
+          ]
+        },
+        {
           "name": "Reviews of places",
           "item": [
             {
@@ -18827,6 +19539,342 @@
                   ]
                 },
                 "description": "What customers say after a deal that took place, with separate averages. Challenged reviews stay visible and are marked"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rewards",
+          "item": [
+            {
+              "name": "GET /rewards",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/rewards",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "rewards"
+                  ]
+                },
+                "description": "My points, what is offered, my referral code and who came with it. Reviews earn nothing"
+              }
+            },
+            {
+              "name": "POST /rewards/referral-code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/rewards/referral-code",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "rewards",
+                    "referral-code"
+                  ]
+                },
+                "description": "Make my referral code, once"
+              }
+            },
+            {
+              "name": "POST /rewards/referrals",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/rewards/referrals",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "rewards",
+                    "referrals"
+                  ]
+                },
+                "description": "Say who invited me. Only a new account without deals can",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /rewards/uses",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/rewards/uses",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "rewards",
+                    "uses"
+                  ]
+                },
+                "description": "Spend points on the benefit of a programme",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"programme_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Safe visits",
+          "item": [
+            {
+              "name": "GET /properties/{id}/viewing-slots",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/viewing-slots",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "viewing-slots"
+                  ]
+                },
+                "description": "Open times to visit, and whether another time can be asked"
+              }
+            },
+            {
+              "name": "GET /safety-shares",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/safety-shares",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "safety-shares"
+                  ]
+                },
+                "description": "Who knows about my visits"
+              }
+            },
+            {
+              "name": "POST /safety-shares",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/safety-shares",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "safety-shares"
+                  ]
+                },
+                "description": "Let somebody I trust follow a visit. The token is shown once and I send it myself",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contact_name\": \"\",\n  \"record_id\": \"{{id}}\",\n  \"safe_by\": \"2030-01-01T09:00:00Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /safety-shares/open",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/safety-shares/open",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "safety-shares",
+                    "open"
+                  ]
+                },
+                "description": "What the trusted person sees with the token",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /safety-shares/{id}/state",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/safety-shares/{{id}}/state",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "safety-shares",
+                    "{{id}}",
+                    "state"
+                  ]
+                },
+                "description": "Say that I am safe, ask for help, or end the link. HELP opens an urgent case; in danger call 112",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"state\": \"SAFE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]
@@ -825407,6 +826455,433 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marketplace/partners",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/partners",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "partners"
+              ]
+            },
+            "description": "Finance and insurance partners with their licences. Permission marketplace.read; decided by marketplace-service."
+          }
+        },
+        {
+          "name": "POST /marketplace/partners",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/partners",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "partners"
+              ]
+            },
+            "description": "Record a partner whose licence was checked. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": \"\",\n  \"country\": \"\",\n  \"gateway\": \"\",\n  \"licence_body\": \"\",\n  \"licence_checked_on\": \"\",\n  \"licence_number\": \"\",\n  \"licence_until\": \"\",\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /marketplace/partners/{id}/state",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/partners/{{id}}/state",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "partners",
+                "{{id}}",
+                "state"
+              ]
+            },
+            "description": "Suspend a partner or bring it back. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\",\n  \"state\": \"\",\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /marketplace/partner-products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/partner-products",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "partner-products"
+              ]
+            },
+            "description": "Publish the terms of a finance or insurance product. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"\",\n  \"kind\": \"\",\n  \"partner_id\": \"{{partner_id}}\",\n  \"terms\": \"\",\n  \"title\": \"\",\n  \"valid_until\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /marketplace/partner-products/{id}/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/partner-products/{{id}}/withdraw",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "partner-products",
+                "{{id}}",
+                "withdraw"
+              ]
+            },
+            "description": "Withdraw a finance or insurance product. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /marketplace/reward-programmes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/reward-programmes",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "reward-programmes"
+              ]
+            },
+            "description": "Start a reward programme with its terms. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"benefit\": \"\",\n  \"benefit_points\": 1,\n  \"ends_at\": \"\",\n  \"kind\": \"\",\n  \"newcomer_points\": 1,\n  \"points\": 1,\n  \"starts_at\": \"\",\n  \"terms\": \"\",\n  \"title\": \"\",\n  \"yearly_limit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marketplace/referrals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/referrals",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "referrals"
+              ]
+            },
+            "description": "Referrals, to find abuse. Permission fraud.read; decided by marketplace-service."
+          }
+        },
+        {
+          "name": "POST /marketplace/referrals/{id}/reverse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/referrals/{{id}}/reverse",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "referrals",
+                "{{id}}",
+                "reverse"
+              ]
+            },
+            "description": "Take a fraudulent referral back with what it earned. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /marketplace/reward-uses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/reward-uses",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "reward-uses"
+              ]
+            },
+            "description": "Benefits that wait for a decision. Permission marketplace.read; decided by marketplace-service."
+          }
+        },
+        {
+          "name": "POST /marketplace/reward-uses/{id}/decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/marketplace/reward-uses/{{id}}/decision",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "marketplace",
+                "reward-uses",
+                "{{id}}",
+                "decision"
+              ]
+            },
+            "description": "Give a benefit, or refuse it and return the points. Permission marketplace.enforce; decided by marketplace-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"\",\n  \"reference\": \"\",\n  \"version\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"

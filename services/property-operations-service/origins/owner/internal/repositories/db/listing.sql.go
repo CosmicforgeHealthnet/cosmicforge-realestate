@@ -833,16 +833,21 @@ func (q *Queries) ListFeeDefinitions(ctx context.Context, db DBTX, pricingVersio
 const listListingMedia = `-- name: ListListingMedia :many
 SELECT lm.listing_id, lm.media_id, lm.position, lm.is_cover,
        coalesce((SELECT pm.media_status FROM property_media_links pm JOIN listings l ON l.property_id = pm.property_id
-                  WHERE l.id = lm.listing_id AND pm.media_id = lm.media_id ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status
-  FROM listing_media_links lm WHERE lm.listing_id = $1 ORDER BY lm.position, lm.media_id
+                  WHERE l.id = lm.listing_id AND pm.media_id = lm.media_id ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status,
+       coalesce(shown.purpose, 'PHOTO')::text AS kind, coalesce(shown.caption, '')::text AS alternative_text
+  FROM listing_media_links lm LEFT JOIN LATERAL (SELECT pm.purpose, pm.caption FROM property_media_links pm JOIN listings l ON l.property_id = pm.property_id
+   WHERE l.id = lm.listing_id AND pm.media_id = lm.media_id AND pm.purpose IN ('PHOTO','FLOOR_PLAN','VIDEO','VIRTUAL_TOUR') ORDER BY pm.created_at LIMIT 1) shown ON true
+ WHERE lm.listing_id = $1 ORDER BY lm.position, lm.media_id
 `
 
 type ListListingMediaRow struct {
-	ListingID   ids.ID
-	MediaID     ids.ID
-	Position    int32
-	IsCover     bool
-	MediaStatus string
+	ListingID       ids.ID
+	MediaID         ids.ID
+	Position        int32
+	IsCover         bool
+	MediaStatus     string
+	Kind            string
+	AlternativeText string
 }
 
 func (q *Queries) ListListingMedia(ctx context.Context, db DBTX, listingID ids.ID) ([]ListListingMediaRow, error) {
@@ -860,6 +865,8 @@ func (q *Queries) ListListingMedia(ctx context.Context, db DBTX, listingID ids.I
 			&i.Position,
 			&i.IsCover,
 			&i.MediaStatus,
+			&i.Kind,
+			&i.AlternativeText,
 		); err != nil {
 			return nil, err
 		}

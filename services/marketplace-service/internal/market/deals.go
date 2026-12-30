@@ -386,7 +386,9 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 	if err = s.lend(ctx, c.Account, in.Evidence); err != nil {
 		return RecordPage{}, err
 	}
-	if r.Kind == "acquisition" {
+	if r.Kind == "remedy" {
+		err = s.call(ctx, holder, ids.Nil, http.MethodPost, deskPrefix+"/remedies/"+r.SourceID.String()+"/steps", key, map[string]any{"version": in.Version, "action": in.Action, "note": in.Statement}, nil)
+	} else if r.Kind == "acquisition" {
 		err = s.actOnPurchase(ctx, c, r, in.Action, key)
 	} else if r.Source == "COMPANY" {
 		err = s.call(ctx, holder, *r.Organisation, http.MethodPost, companyPrefix+"/customer-records/"+r.Kind+"/"+r.SourceID.String()+"/actions", key,
@@ -416,7 +418,7 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 // What binds the customer needs SIGN.
 func permissionFor(action string) string {
 	switch action {
-	case "ACCEPT", "ACCEPT_COUNTER", "APPROVE_REVIEW", "CONFIRM_SIGNATURE", "SIGN", "GIVE_NOTICE", "WITHDRAW", "CANCEL", "COUNTER", "EXTEND", "RELEASE", "DECLINE", "DECLINE_SIGNATURE", "CONFIRM_MILESTONE":
+	case "ACCEPT", "ACCEPT_COUNTER", "APPROVE_REVIEW", "CONFIRM_SIGNATURE", "SIGN", "GIVE_NOTICE", "WITHDRAW", "CANCEL", "COUNTER", "EXTEND", "RELEASE", "DECLINE", "DECLINE_SIGNATURE", "CONFIRM_MILESTONE", "CONFIRM", "ESCALATE":
 		return "SIGN"
 	}
 	return "ACT"
@@ -439,6 +441,16 @@ func (s *Service) acted(ctx context.Context, tx pgx.Tx, c *Call, in ActInput, pa
 	action := strings.ToUpper(in.Action)
 	if _, err := tx.Exec(ctx, `INSERT INTO market_record_actions(id,record_id,account_id,action) VALUES($1,$2,$3,$4)`, ids.New(), page.Record.ID, c.Account, action); err != nil {
 		return Done[RecordPage]{}, err
+	}
+	if page.Record.Kind == "remedy" && action == "ESCALATE" {
+		// A person of the platform looks at it from now on.
+		statement := in.Statement
+		if statement == "" {
+			statement = "The other side and I found no solution for the remedy that I asked for."
+		}
+		if _, err := s.openCase(ctx, tx, c.Account, newCase{area: "DISPUTE", category: "CONTRACT", record: &page.Record.ID, statement: statement}); err != nil {
+			return Done[RecordPage]{}, err
+		}
 	}
 	return done(page, "market.record."+strings.ToLower(action), "market_record", page.Record.ID, map[string]any{"family": page.Record.Family, "state": page.Record.State})
 }

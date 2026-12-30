@@ -125,6 +125,16 @@ HOOKS = {
         ],
     },
     "owner": {
+        "internal/repositories/db/listing.sql.go": [
+            (b"ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status\n",
+             b"ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status,\n       coalesce(shown.purpose, 'PHOTO')::text AS kind, coalesce(shown.caption, '')::text AS alternative_text\n"),
+            (b'  FROM listing_media_links lm WHERE lm.listing_id = $1 ORDER BY lm.position, lm.media_id\n',
+             b"  FROM listing_media_links lm LEFT JOIN LATERAL (SELECT pm.purpose, pm.caption FROM property_media_links pm JOIN listings l ON l.property_id = pm.property_id\n   WHERE l.id = lm.listing_id AND pm.media_id = lm.media_id AND pm.purpose IN ('PHOTO','FLOOR_PLAN','VIDEO','VIRTUAL_TOUR') ORDER BY pm.created_at LIMIT 1) shown ON true\n WHERE lm.listing_id = $1 ORDER BY lm.position, lm.media_id\n"),
+            (b'type ListListingMediaRow struct {\n\tListingID   ids.ID\n\tMediaID     ids.ID\n\tPosition    int32\n\tIsCover     bool\n\tMediaStatus string\n}',
+             b'type ListListingMediaRow struct {\n\tListingID       ids.ID\n\tMediaID         ids.ID\n\tPosition        int32\n\tIsCover         bool\n\tMediaStatus     string\n\tKind            string\n\tAlternativeText string\n}'),
+            (b'\t\tvar i ListListingMediaRow\n\t\tif err := rows.Scan(\n\t\t\t&i.ListingID,\n\t\t\t&i.MediaID,\n\t\t\t&i.Position,\n\t\t\t&i.IsCover,\n\t\t\t&i.MediaStatus,\n',
+             b'\t\tvar i ListListingMediaRow\n\t\tif err := rows.Scan(\n\t\t\t&i.ListingID,\n\t\t\t&i.MediaID,\n\t\t\t&i.Position,\n\t\t\t&i.IsCover,\n\t\t\t&i.MediaStatus,\n\t\t\t&i.Kind,\n\t\t\t&i.AlternativeText,\n'),
+        ],
         "internal/http/routes_listing.go": [
             (b'\t\tCommand("POST", "/listings/{listing_id}/publish", "publishListing", tagListings, "Publish (or resume) a listing", http.StatusOK,\n'
              b'\t\t\tfunc(c *Call, _ *Empty) (usecases.ListingView, error) {\n',
@@ -144,6 +154,11 @@ HOOKS = {
              b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n'),
         ],
         "internal/usecases/listing.go": [
+            # What kind of file it is, and words for who cannot see it.
+            (b'\tMediaStatus string `json:"media_status"`\n}\n\n// AvailabilityView',
+             b'\tMediaStatus string `json:"media_status"`\n\tKind        string `json:"kind"`\n\tText        string `json:"alternative_text"`\n}\n\n// AvailabilityView'),
+            (b'IsCover: m.IsCover, MediaStatus: m.MediaStatus})',
+             b'IsCover: m.IsCover, MediaStatus: m.MediaStatus, Kind: m.Kind, Text: m.AlternativeText})'),
             (b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n',
              b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"\n'
              b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n'),

@@ -433,6 +433,20 @@ groups:
         annotations:
           summary: '{{ $value }} accounts should have been closed already.'
           runbook: docs/deployment/monitoring.md#closureoverdue
+      - alert: PartnerNotRead
+        expr: 'cf_observation{family="customers",kind="partners_oldest_seconds"} > 21600'
+        for: 30m
+        labels: {severity: warning, area: customers}
+        annotations:
+          summary: 'A finance or insurance request ({{ $labels.state }}) has waited for six hours.'
+          runbook: docs/deployment/monitoring.md#partnernotread
+      - alert: RewardUseWaiting
+        expr: 'cf_observation{family="customers",kind="rewards_oldest_seconds"} > 259200'
+        for: 1h
+        labels: {severity: warning, area: customers}
+        annotations:
+          summary: 'A customer has waited three days for a benefit.'
+          runbook: docs/deployment/monitoring.md#rewardusewaiting
   - name: property
     rules:
       - alert: PropertyReviewsLate
@@ -463,6 +477,20 @@ groups:
         annotations:
           summary: '{{ $value }} finished buildings or units are missing in the property record of their owner.'
           runbook: docs/deployment/monitoring.md#builtunitsnotrecorded
+      - alert: PlaceAccessUnresolved
+        expr: 'cf_observation{family="property",kind="access_oldest_seconds"} > 7200'
+        for: 15m
+        labels: {severity: warning, area: property}
+        annotations:
+          summary: 'Access to a place needs its operator: {{ $labels.state }} for two hours.'
+          runbook: docs/deployment/monitoring.md#placeaccessunresolved
+      - alert: DealRemedyLate
+        expr: 'cf_observation{family="property",kind="remedies_late"} > 0'
+        for: 1h
+        labels: {severity: warning, area: property}
+        annotations:
+          summary: 'A seller did not answer or keep a remedy in time: {{ $value }} {{ $labels.state }}.'
+          runbook: docs/deployment/monitoring.md#dealremedylate
   - name: resources
     rules:
       - alert: MemoryNearLimit

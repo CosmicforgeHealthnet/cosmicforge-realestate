@@ -75,7 +75,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 15)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 16)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -130,12 +130,12 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		}
 		a.WorkerLoops = []func(context.Context) error{ownerWorker.Run, businessWorker.Run}
 		finishProfessionalPayments(rt, &a, ownerWorker, businessWorker)
-		purchases, before := sweepPurchases(rt), a.Sweep
+		purchases, access, before := sweepPurchases(rt), sweepAccess(rt), a.Sweep
 		a.Sweep = func(ctx context.Context) error {
 			if before == nil {
-				return purchases(ctx)
+				return errors.Join(purchases(ctx), access(ctx))
 			}
-			return errors.Join(before(ctx), purchases(ctx))
+			return errors.Join(before(ctx), purchases(ctx), access(ctx))
 		}
 		if a.SweepEvery == 0 {
 			a.SweepEvery = 15 * time.Second
@@ -199,6 +199,8 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		mount(r)
 		projectsAPI.mount(r)
 		mountCustomerRelations(r, rt)
+		mountCustomerAccess(r, rt, personal)
+		mountCustomerDeals(r, rt)
 		mountProfessionalWork(r, rt, personal, legacyview.Personal, authority.Owner)
 		mountProfessionalWork(r, rt, enterprise, legacyview.Business, authority.Business)
 		mountFeatureViews(r, rt, personal, enterprise)

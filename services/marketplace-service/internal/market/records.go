@@ -39,7 +39,7 @@ var families = map[string]string{
 	"deposit": "DEPOSIT", "deposit_obligation": "DEPOSIT", "renewal": "RENEWAL", "renewal_case": "RENEWAL", "notice": "NOTICE", "move_in_checklist": "MOVE_IN", "move_out_checklist": "MOVE_OUT", "move_out_case": "MOVE_OUT",
 	"loi": "LETTER_OF_INTENT", "commercial_loi": "LETTER_OF_INTENT", "commercial_deal": "COMMERCIAL_LEASE", "purchase_offer": "PURCHASE_OFFER", "sale_offer": "PURCHASE_OFFER", "sale": "PURCHASE", "sale_transaction": "PURCHASE", "land_transaction": "LAND",
 	"due_diligence_item": "CONDITION", "closing_milestone": "MILESTONE", "development_allocation": "RESERVATION", "snag_item": "DEFECT", "project": "PROJECT", "works_permission": "WORKS_PERMISSION", "dispute": "DISPUTE", "maintenance_request": "REPAIR",
-	"acquisition": "OWNERSHIP", "shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM", "conversation": "CONVERSATION",
+	"acquisition": "OWNERSHIP", "shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM", "conversation": "CONVERSATION", "access_pass": "ACCESS", "rent_obligation": "RENT", "remedy": "REMEDY",
 }
 
 func familyNames() string {
@@ -80,7 +80,7 @@ type Record struct {
 }
 
 // closed are the states in which nothing more is expected of anybody.
-const closed = `'{WITHDRAWN,DECLINED,REJECTED,EXPIRED,CANCELLED,CANCELED,ENDED,COMPLETED,CLOSED,LOST,RELEASED,REFUNDED,SETTLED,RESOLVED,NO_SHOW,TERMINATED,CHECKED_OUT,ATTENDED,HANDED_OVER,VERIFIED,SUPERSEDED,VOID,FULLY_REFUNDED}'::text[]`
+const closed = `'{WITHDRAWN,DECLINED,REJECTED,EXPIRED,CANCELLED,CANCELED,ENDED,COMPLETED,CLOSED,LOST,RELEASED,REFUNDED,SETTLED,RESOLVED,NO_SHOW,TERMINATED,CHECKED_OUT,ATTENDED,HANDED_OVER,VERIFIED,SUPERSEDED,VOID,FULLY_REFUNDED,PAID,WAIVED,REVOKED,USED,COMPROMISED}'::text[]`
 
 const recordFields = `r.id,r.family,r.source,r.kind,r.source_id,r.organisation_id,(SELECT p.id FROM market_records p WHERE p.account_id=r.account_id AND p.source=r.source AND p.source_id=r.parent_id LIMIT 1) AS parent_record_id,
  (SELECT p.id FROM market_properties p WHERE p.source=r.source AND p.listing_id=r.listing_id) AS property_id,r.state,(NOT r.state=ANY(` + closed + `) OR cardinality(r.next_actions)>0) AS open,r.title,r.starts_at,r.ends_at,r.respond_by,r.amount_minor,r.currency,r.next_actions,r.version,r.created_at,r.changed_at,r.synced_at`
@@ -265,7 +265,9 @@ func (s *Service) storeRecord(ctx context.Context, tx pgx.Tx, account ids.ID, x 
 	// The first reading of an account fills the list; it is no news. A new
 	// record that needs an answer always is.
 	// Neither is that the customer read or wrote a message.
-	if first || known && before == x.State && len(x.NextActions) <= len(beforeActions) || x.Kind == "conversation" && x.State == "OPEN" {
+	if first || known && before == x.State && len(x.NextActions) <= len(beforeActions) || x.Kind == "conversation" && x.State == "OPEN" ||
+		// Rent of later months is a plan, and a customer knows what they did.
+		x.Kind == "rent_obligation" && !slices.Contains([]string{"DUE", "PARTIAL", "OVERDUE"}, x.State) || x.Kind == "access_pass" && slices.Contains([]string{"USED", "COMPROMISED"}, x.State) {
 		return nil
 	}
 	kind, needs := "UPDATE", len(waiting(x.NextActions)) > 0

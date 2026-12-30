@@ -520,6 +520,343 @@
   ],
   "type": "object"
  },
+ "marketplace.partners.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 500,
+    "minLength": 5,
+    "type": "string"
+   },
+   "state": {
+    "enum": [
+     "ACTIVE",
+     "SUSPENDED"
+    ],
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "state",
+   "reason"
+  ],
+  "type": "object"
+ },
+ "marketplace.partners.publish": {
+  "additionalProperties": false,
+  "properties": {
+   "currency": {
+    "maxLength": 3,
+    "minLength": 3,
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "partner_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "terms": {
+    "additionalProperties": false,
+    "properties": {
+     "annual_rate_bps": {
+      "maximum": 20000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "beneficiary": {
+      "maxLength": 300,
+      "type": "string"
+     },
+     "cover_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "covers": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "documents": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "early_settlement": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "eligibility": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "excess_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "exclusions": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 30,
+      "type": "array"
+     },
+     "fee_bps": {
+      "maximum": 5000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "fee_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "how_to_claim": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "max_amount_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "max_months": {
+      "maximum": 480,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "min_amount_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "min_months": {
+      "maximum": 480,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "missed_payment": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "monthly_premium_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "required_deposit_bps": {
+      "maximum": 10000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "min_months",
+     "max_months"
+    ],
+    "type": "object"
+   },
+   "title": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   },
+   "valid_until": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "partner_id",
+   "kind",
+   "title",
+   "currency",
+   "terms",
+   "valid_until"
+  ],
+  "type": "object"
+ },
+ "marketplace.partners.record": {
+  "additionalProperties": false,
+  "properties": {
+   "area": {
+    "enum": [
+     "FINANCE",
+     "INSURANCE"
+    ],
+    "type": "string"
+   },
+   "country": {
+    "maxLength": 2,
+    "minLength": 2,
+    "type": "string"
+   },
+   "gateway": {
+    "maxLength": 40,
+    "type": "string"
+   },
+   "licence_body": {
+    "maxLength": 200,
+    "minLength": 2,
+    "type": "string"
+   },
+   "licence_checked_on": {
+    "type": "string"
+   },
+   "licence_number": {
+    "maxLength": 100,
+    "minLength": 2,
+    "type": "string"
+   },
+   "licence_until": {
+    "type": "string"
+   },
+   "name": {
+    "maxLength": 200,
+    "minLength": 2,
+    "type": "string"
+   }
+  },
+  "required": [
+   "name",
+   "country",
+   "area",
+   "licence_body",
+   "licence_number",
+   "licence_checked_on",
+   "licence_until"
+  ],
+  "type": "object"
+ },
+ "marketplace.partners.withdraw": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 500,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "marketplace.rewards.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "GIVEN",
+     "REFUSED"
+    ],
+    "type": "string"
+   },
+   "reference": {
+    "maxLength": 300,
+    "minLength": 3,
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "decision",
+   "reference"
+  ],
+  "type": "object"
+ },
+ "marketplace.rewards.reverse": {
+  "additionalProperties": false,
+  "properties": {
+   "reason": {
+    "maxLength": 500,
+    "minLength": 5,
+    "type": "string"
+   }
+  },
+  "required": [
+   "reason"
+  ],
+  "type": "object"
+ },
+ "marketplace.rewards.start": {
+  "additionalProperties": false,
+  "properties": {
+   "benefit": {
+    "maxLength": 300,
+    "minLength": 3,
+    "type": "string"
+   },
+   "benefit_points": {
+    "minimum": 1,
+    "type": "integer"
+   },
+   "ends_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "kind": {
+    "enum": [
+     "REFERRAL",
+     "RENEWAL",
+     "ON_TIME_PAYMENT",
+     "COMPLETED_STAY"
+    ],
+    "type": "string"
+   },
+   "newcomer_points": {
+    "maximum": 1000000,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "points": {
+    "maximum": 1000000,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "starts_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "terms": {
+    "maxLength": 4000,
+    "minLength": 20,
+    "type": "string"
+   },
+   "title": {
+    "maxLength": 200,
+    "minLength": 3,
+    "type": "string"
+   },
+   "yearly_limit": {
+    "maximum": 1000,
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "required": [
+   "kind",
+   "title",
+   "terms",
+   "points",
+   "yearly_limit",
+   "benefit",
+   "benefit_points",
+   "starts_at",
+   "ends_at"
+  ],
+  "type": "object"
+ },
  "notifications.retry": {
   "additionalProperties": false,
   "properties": {

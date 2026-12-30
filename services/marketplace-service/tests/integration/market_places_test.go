@@ -78,7 +78,8 @@ func newMarket(t *testing.T) *marketKit {
 		m.experts, experts = k.NewRecorder(platform.ProfessionalServicesService, func(domaintest.Call) (int, any) { return 200, map[string]any{} })
 		deps.Professionals = client(platform.ProfessionalServicesService, experts)
 		deps.Payment, deps.LegalEntity = client(platform.PaymentService, money), "cosmicforge-ng"
-		m.service = &market.Service{RT: k.RT, Properties: deps.Properties, Notifications: deps.Notifications, Verification: deps.Verification}
+		deps.Partners = map[string]market.Partner{}
+		m.service = &market.Service{Partners: deps.Partners, RT: k.RT, Properties: deps.Properties, Notifications: deps.Notifications, Verification: deps.Verification}
 	})
 	return m
 }

@@ -40,6 +40,9 @@ type Service struct {
 	Payments *httpx.Client
 	// Cashier knows the customer's wallet and the fees in force.
 	Cashier Cashier
+	// Partners are the connected finance and insurance partners by name. There
+	// is none until credentials are configured.
+	Partners map[string]Partner
 }
 
 const (

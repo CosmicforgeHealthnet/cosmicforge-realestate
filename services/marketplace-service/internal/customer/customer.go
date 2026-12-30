@@ -67,6 +67,8 @@ type Deps struct {
 	Properties *httpx.Client
 	// Verification checks the identity and the companies of customers.
 	Verification *httpx.Client
+	// Partners are connected finance and insurance partners; none by default.
+	Partners map[string]market.Partner
 }
 
 type svc struct {
@@ -81,6 +83,12 @@ func New(rt *domainkit.Runtime) domainkit.App { return newCustomer(rt, false) }
 func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 	d := Deps{personalStays: personalStays, Supply: &supply.Service{Pool: rt.Pool, TTL: 24 * time.Hour}, LegalEntity: "cosmicforge-ng"}
 	if l := rt.Cfg.Loader; l != nil {
+		partners, err := market.LoadPartners(l.Secret("MARKET_PARTNER_CONNECTIONS", false).Reveal())
+		if err != nil {
+			// Without a valid connection nothing is sent to any partner.
+			rt.Log.Error("finance and insurance partners are not connected", "error", err)
+		}
+		d.Partners = partners
 		d.Supply.TTL = l.Duration("SUPPLY_CONNECTION_VALIDATION_TTL", 24*time.Hour)
 		d.LegalEntity = l.String("PAYMENT_LEGAL_ENTITY", "cosmicforge-ng")
 		if u := l.String("PAYMENT_SERVICE_URL", ""); u != "" && rt.Cfg.Identity != nil && rt.Cfg.Identity.Signer != nil {
@@ -127,7 +135,10 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 // NewWith composes the service with explicit collaborators.
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
-	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification, Payments: d.Payment, Cashier: s}
+	if d.Partners == nil {
+		d.Partners = map[string]market.Partner{}
+	}
+	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification, Payments: d.Payment, Cashier: s, Partners: d.Partners}
 	s.places = places
 	if d.Supply != nil {
 		d.Supply.Project = market.OnSupply
@@ -1219,7 +1230,7 @@ func (s *svc) sweep(ctx context.Context) error {
 	if err != nil {
 		errs = append(errs, err)
 	}
-	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx), s.places.Backfill(ctx), s.places.SweepAlerts(ctx), s.places.SweepRecords(ctx), s.places.SweepChecks(ctx), s.places.SweepClosures(ctx), s.places.SweepPushes(ctx))
+	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx), s.places.Backfill(ctx), s.places.SweepAlerts(ctx), s.places.SweepRecords(ctx), s.places.SweepChecks(ctx), s.places.SweepClosures(ctx), s.places.SweepPartners(ctx), s.places.SweepRewards(ctx), s.places.SweepSafety(ctx), s.places.SweepPushes(ctx))
 	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx), s.professionals().Finish(ctx))
 	return errors.Join(errs...)
 }
