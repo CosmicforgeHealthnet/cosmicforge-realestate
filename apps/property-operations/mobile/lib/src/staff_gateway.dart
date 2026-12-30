@@ -161,6 +161,20 @@ extension StaffApi on Gateway {
       throw Problem.invalid;
     }
     final scope = await _teamScope(account, context);
+    final current = TeamRecord(
+      TeamSection.roles,
+      await _request(
+        '$_business/roles/${role.id}',
+        method: 'GET',
+        bearer: scope.bearer,
+      ),
+    );
+    if (current.id != role.id ||
+        current.status != 'ACTIVE' ||
+        current.subtitle != role.subtitle ||
+        !grants.every(current.permissions.contains)) {
+      throw Problem.conflict;
+    }
     final result = await _request(
       '$_business/staff',
       bearer: scope.bearer,

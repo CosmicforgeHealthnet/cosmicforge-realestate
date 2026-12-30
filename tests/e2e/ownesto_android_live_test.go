@@ -74,7 +74,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		attempts := 0
 		eventually(t, 35*time.Second, "Android Ownesto control "+description, func() bool {
 			attempts++
-			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "I’ve saved my codes" || description == "Confirm recent sign-in" || description == "Open verification case" || description == "Submit company for review") {
+			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "Save listing draft" || description == "I’ve saved my codes" || description == "Confirm recent sign-in" || description == "Open verification case" || description == "Submit company for review") {
 				adb("shell", "input", "swipe", "500", "1450", "500", "500", "350")
 			}
 			// Stream directly into this process. Never put recovery material on shared storage.
@@ -127,13 +127,17 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 					}
 				}
 
+				if description == "active staff role" && strings.Contains(candidate.Description, "Active · Version ") {
+					result = candidate
+					return true
+				}
 				input := candidate.Class == "android.widget.EditText"
 				if input {
 					index++
 				}
-				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5, "recovery contact": 2, "company registration": 2, "company country": 3}[description]
+				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5, "recovery contact": 2, "company registration": 2, "company country": 3, "listing copy": 2}[description]
 				if edit && input && (field == 0 || index == field) ||
-					!edit && (strings.HasPrefix(candidate.Description, description+"\n") || candidate.Description == description || candidate.Text == description) {
+					!edit && (strings.Contains("\n"+candidate.Description+"\n", "\n"+description+"\n") || candidate.Text == description) {
 					result = candidate
 					return true
 				}
@@ -251,7 +255,10 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	find("My portfolio", false)
 	t.Log("Native document picker, signed upload, review and personal workspace entry passed")
 	find("Welcome to Ownesto", false)
+	find("Listings", false)
+	adb("shell", "input", "swipe", "500", "1450", "500", "900", "350")
 	find("Properties by status", false)
+	adb("shell", "input", "swipe", "500", "700", "500", "1600", "350")
 	capture("personal-overview")
 	tap(find("Start my first task", false))
 	tap(find("Add property", false))
@@ -286,6 +293,27 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	adb("shell", "input", "keyevent", "KEYCODE_BACK")
 	find("Replay walkthrough", false)
 	t.Log("Native authority claim submission, decision and guide completion passed")
+	tap(find("Tenancies", false))
+	find("No tenancies match this view.", false)
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	tap(find("Reservations", false))
+	find("No reservations match this view.", false)
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	tap(find("Maintenance", false))
+	find("No maintenance requests match this view.", false)
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	tap(find("Listings", false))
+	find("No listings match this view.", false)
+	tap(find("Create listing", false))
+	tap(find("Ownesto Test Apartment", false))
+	fill("listing title", "Ikeja garden flat")
+	fill("listing copy", "Private garden apartment")
+	tap(find("Save listing draft", false))
+	find("Listing draft saved.", false)
+	capture("listing-draft")
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	find("Replay walkthrough", false)
+	t.Log("Native tenancy, short-let, maintenance and listing reads and listing draft passed")
 	tap(find("Switch workspace", false))
 	tap(find("Create a company", false))
 	fill("company name", "Ownesto Android Test Company")
@@ -301,7 +329,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Set up initial team", false))
 	find("Reload team", false)
 	tap(find("Choose a role to invite staff", false))
-	find("Next", false)
+	find("active staff role", false)
 	capture("company-roles")
 	tap(find("Invitations", false))
 	find("No visible records on this page.", false)
@@ -314,6 +342,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Certificate of incorporation", false))
 	tap(find("ownesto-title.pdf", false))
 	tap(find("Check certificate status", false))
+	find("File · Ready / Scan · Clean", false)
 	tap(find("Attach certificate", false))
 	find("Certificate attached. Submit the case when your evidence is complete.", false)
 	tap(find("Submit company for review", false))

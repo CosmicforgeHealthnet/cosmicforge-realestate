@@ -96,13 +96,14 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         const fields = new FormData(event.currentTarget);
         void perform(async () => {
           await call("owner-edit-listing", { workspaceId, listingId, version: listing.version,
-            draft: { title: fields.get("title"), description: fields.get("description") } });
+            draft: { title: fields.get("title"), description: fields.get("description"), details: listingTerms(fields, listing) } });
           setPreview(undefined);
           await detail.refetch();
           onChanged();
         });
       }}>
         <ListingFields listing={listing} />
+        <ListingTerms listing={listing} />
         <div><Button variant="secondary" type="submit" disabled={busy}>Save details</Button></div>
       </form>
       <hr className="separator" />
@@ -182,4 +183,69 @@ function ListingFields({ listing }: { listing?: ListingDetail }) {
       <textarea className="listing-description" name="description" rows={4} maxLength={10_000} defaultValue={listing?.description ?? ""} />
     </label>
   </>;
+}
+
+function listingTerms(fields: FormData, listing: ListingDetail) {
+  // PATCH replaces the complete details object. Retain all fields outside this form.
+  const values: Record<string, unknown> = { ...listing.details };
+  for (const [key, value] of fields) {
+    if (!key.startsWith("detail.") || typeof value !== "string") continue;
+    const field = key.slice(7);
+    if (!value.trim()) delete values[field];
+    else if (["max_guests", "min_nights", "min_term_months", "max_occupants", "parking_spaces"].includes(field))
+      values[field] = Number(value);
+    else if (["instant_book", "fenced", "pets_allowed", "smoking_allowed"].includes(field))
+      values[field] = value === "true";
+    else values[field] = value.trim();
+  }
+  return values;
+}
+
+function ListingTerms({ listing }: { listing: ListingDetail }) {
+  const type = listing.transaction_type;
+  const terms = listing.details ?? {};
+  const number = (name: keyof typeof terms, label: string, max: number, min = 1) =>
+    <Field type="number" label={label} name={"detail." + name} defaultValue={String(terms[name] ?? "")}
+      min={min} max={max} step={1} />;
+  const choice = (name: keyof typeof terms, label: string, choices = ["true", "false"]) =>
+    <label className="field">{label}
+      <select name={"detail." + name} defaultValue={String(terms[name] ?? "")}>
+        <option value="">Unspecified</option>
+        {choices.map((option) => <option key={option} value={option}>
+          {option === "true" ? "Yes" : option === "false" ? "No" : words(option)}
+        </option>)}
+      </select>
+    </label>;
+  return <fieldset className="stack">
+    <legend>{words(type ?? "")} details</legend>
+    {type === "RENT_LONG_TERM" && <div className="cluster">
+      {choice("furnishing", "Furnishing", ["UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"])}
+      {number("max_occupants", "Maximum occupants", 200)}
+    </div>}
+    {(type === "RENT_LONG_TERM" || type === "COMMERCIAL_LEASE" || type === "LAND_LEASE") &&
+      number("min_term_months", "Minimum term in months", 600)}
+    {type === "SHORT_LET" && <>
+      <div className="cluster">{number("max_guests", "Maximum guests", 100)}{number("min_nights", "Minimum nights", 365)}</div>
+      <div className="cluster">
+        <Field type="time" label="Check-in time" name="detail.check_in_time" defaultValue={terms.check_in_time} />
+        <Field type="time" label="Check-out time" name="detail.check_out_time" defaultValue={terms.check_out_time} />
+        {choice("instant_book", "Instant booking")}
+      </div>
+      <label className="field">House rules
+        <textarea name="detail.house_rules" rows={3} maxLength={4000} defaultValue={terms.house_rules} />
+      </label>
+    </>}
+    {type === "SALE" && <Field label="Title document type" name="detail.title_document_type"
+      pattern="[A-Z][A-Z0-9_]{1,39}" placeholder="CERTIFICATE_OF_OCCUPANCY" defaultValue={terms.title_document_type} />}
+    {(type === "LAND_LEASE" || type === "COMMERCIAL_LEASE") &&
+      <Field label="Permitted use" name="detail.permitted_use" defaultValue={terms.permitted_use} maxLength={200} />}
+    {type === "COMMERCIAL_LEASE" && choice("fit_out", "Fit-out", ["SHELL", "SEMI_FINISHED", "FINISHED"])}
+    {type === "LAND_LEASE" && choice("fenced", "Fenced")}
+    <div className="cluster">
+      {number("parking_spaces", "Parking spaces", 1000, 0)}
+      {(type === "SHORT_LET" || type === "RENT_LONG_TERM") && <>
+        {choice("smoking_allowed", "Smoking allowed")}{choice("pets_allowed", "Pets allowed")}
+      </>}
+    </div>
+  </fieldset>;
 }
