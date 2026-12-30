@@ -602,6 +602,26 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts") return send({ items: [topic] });
     if (path === "communication-contexts/" + topic.id) return send(topic);
+    if (path === "commercial") {
+      if (!req.url?.includes("section=BUDGETS")) return send({ items: [] });
+      return send({
+        mandate_source: "OWNER",
+        mandate_id: mandate,
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            record: "SERVICE_CHARGE_BUDGET",
+            version: 2,
+            status: "APPROVED",
+            currency: "NGN",
+            period_start: "2027-01-01",
+            period_end: "2027-12-31",
+            categories: [{ category: "SECURITY", expected_minor: 500000 }],
+          },
+        ],
+      });
+    }
     if (path === "professional-appointments") {
       const visit = {
         id: rental,
@@ -747,6 +767,11 @@ test.beforeAll(async () => {
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "COMMERCIAL_SERVICE_CHARGE",
+            category: "COMMERCIAL",
+            approval: "ALWAYS",
+          },
           {
             action: "PROFESSIONAL_DATA_ROOM_GRANT",
             category: "PROFESSIONAL",
@@ -1288,6 +1313,25 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     .getByLabel("Reason for cancellation")
     .selectOption("SAFETY_CONCERN");
   await expect(page.getByText(/Cancellation releases/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Service charges", exact: true })
+    .click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Request a billed item" })
+    .click();
+  await page.getByLabel("Budget category").selectOption("SECURITY");
+  await page.getByLabel("Billed amount").fill("112.34");
+  await page.getByLabel("Charge description").fill("Security invoice");
+  await page.getByLabel("Date incurred").fill("2027-02-01");
+  await page
+    .getByLabel("Summary for the owner")
+    .fill("Review security for February");
+  await page
+    .getByRole("button", { name: "Request approval", exact: true })
+    .click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(commands).toBe(0);
   await page.getByRole("button", { name: "Tenancies", exact: true }).click();
   await page
     .locator("summary")

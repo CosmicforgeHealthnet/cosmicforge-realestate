@@ -335,7 +335,8 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "section"
     ]
   },
   "P046": {
@@ -5650,6 +5651,7 @@ class P045Query {
   const P045Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get section => data['section'] == null ? null : data['section'] as String;
 }
 class P045Result {
   final Json data;

@@ -46,6 +46,7 @@ class _Proposal extends StatefulWidget {
     this.currency,
     this.needsDeadline = false,
     this.starts = false,
+    this.period,
     super.key,
   });
   final CommandJournal log;
@@ -56,13 +57,14 @@ class _Proposal extends StatefulWidget {
   final Map<String, List<String>> picks;
   final String? currency;
   final bool needsDeadline, starts;
+  final (DateTime, DateTime)? period;
   @override
   State<_Proposal> createState() => _ProposalState();
 }
 
 class _ProposalState extends State<_Proposal> {
   final values = <String, String>{};
-  DateTime? deadline, start;
+  DateTime? deadline, start, incurred;
   DateTimeRange? nights;
   String summary = '';
   Json? preview;
@@ -91,6 +93,8 @@ class _ProposalState extends State<_Proposal> {
       final body = widget.make({
         ...values,
         'deadline': ?deadline?.toUtc().toIso8601String(),
+        if (incurred != null)
+          'incurred_on': DateFormat('yyyy-MM-dd', 'en').format(incurred!),
         'starts_at': ?start?.toUtc().toIso8601String(),
         if (nights != null) ...{
           'start_date': DateFormat('yyyy-MM-dd', 'en').format(nights!.start),
@@ -129,6 +133,27 @@ class _ProposalState extends State<_Proposal> {
             values[e.key] = v;
             changed();
           }),
+        if (widget.period case final period?)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today),
+            label: Text(
+              incurred == null
+                  ? 'Choose date incurred'
+                  : DateFormat.yMMMd().format(incurred!),
+            ),
+            onPressed: () async {
+              final date = await showDatePicker(
+                context: context,
+                firstDate: period.$1,
+                lastDate: period.$2,
+                initialDate: incurred ?? period.$1,
+              );
+              if (date != null && mounted) {
+                incurred = date;
+                changed();
+              }
+            },
+          ),
         if (widget.action == 'SHORTLET_RATE')
           OutlinedButton.icon(
             icon: const Icon(Icons.calendar_today_outlined),
@@ -860,4 +885,30 @@ class _SuppliersState extends State<_Suppliers> {
       ],
     );
   }
+}
+
+Json billedItem(Json budget, Json values) {
+  final day = values['incurred_on'];
+  final amount = inputMinor(values['amount'], budget['currency']);
+  if (day is! String ||
+      DateTime.tryParse(day) == null ||
+      day.compareTo(budget['period_start']) < 0 ||
+      day.compareTo(budget['period_end']) > 0 ||
+      amount <= 0 ||
+      budget['status'] != 'APPROVED' ||
+      !(budget['categories'] as List).whereType<Json>().any(
+        (v) => v['category'] == values['category'],
+      )) {
+    throw const GatewayError(422, 'INVALID_BUDGET_ITEM');
+  }
+  return {
+    'budget_id': budget['id'],
+    'budget_version': budget['version'],
+    'category': values['category'],
+    'item_type': 'BILLED',
+    'currency': budget['currency'],
+    'amount_minor': amount,
+    'description': values['description'],
+    'incurred_on': day,
+  };
 }

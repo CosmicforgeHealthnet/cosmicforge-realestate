@@ -923,6 +923,44 @@ func (s *Service) insertApprovalRequest(ctx context.Context, a db.ManagerAssignm
 	return scanApprovalRequest(mustTx(ctx).QueryRow(ctx, `SELECT `+approvalCols+` FROM manager_approval_requests WHERE id=$1`, in.ApprovalRequestID))
 }
 
+// Read and lock the exact approved budget before asking for approval and
+// again when using it. Closure, currency, dates and amount cannot drift.
+func checkChargeRequest(ctx context.Context, property ids.ID, payload map[string]any, amount *int64, currency *string) error {
+	id, err := payloadID(payload, "budget_id")
+	if err != nil {
+		return err
+	}
+	var item struct {
+		ServiceChargeItemInput
+		Currency      string `json:"currency"`
+		BudgetVersion *int64 `json:"budget_version"`
+	}
+	if err = decodePayload(payload, &item); err != nil {
+		return err
+	}
+	if amount == nil || *amount <= 0 || *amount != item.AmountMinor || currency == nil || *currency != item.Currency {
+		return apperrors.InvalidRequest("Approval must match the service charge amount and currency.")
+	}
+	day, err := time.Parse(time.DateOnly, item.IncurredOn)
+	if err != nil {
+		return apperrors.InvalidRequest("Choose the date of the charge.")
+	}
+	var eligible bool
+	err = mustTx(ctx).QueryRow(ctx, `SELECT status='APPROVED' AND currency=$3 AND ($4::bigint IS NULL OR version=$4)
+ AND $5::date BETWEEN period_start AND period_end AND EXISTS(SELECT 1 FROM jsonb_array_elements(categories) category WHERE category->>'category'=$6)
+ FROM service_charge_budgets WHERE id=$1 AND property_id=$2 FOR SHARE`, id, property, *currency, item.BudgetVersion, day, item.Category).Scan(&eligible)
+	if isNoRows(err) {
+		return notFound(AggBudget)
+	}
+	if err != nil {
+		return err
+	}
+	if !eligible {
+		return conflict("BUDGET_CHANGED", "Review the open budget, period and category before submitting.")
+	}
+	return nil
+}
+
 // CreateManagerApprovalRequest records a manager's approval request (idempotent
 // on its id) for the owner side to decide.
 func (s *Service) CreateManagerApprovalRequest(ctx context.Context, subj authz.Subject, in ManagerApprovalRequestInput) (ManagerApprovalView, error) {
@@ -944,6 +982,11 @@ func (s *Service) CreateManagerApprovalRequest(ctx context.Context, subj authz.S
 		a, _, err := s.liveManagerAssignment(ctx, mustTx(ctx), manager, in.AssignmentID, in.PropertyID)
 		if err != nil {
 			return err
+		}
+		if in.Action == "COMMERCIAL_SERVICE_CHARGE" {
+			if err = checkChargeRequest(ctx, a.PropertyID, in.Payload, in.AmountMinor, in.Currency); err != nil {
+				return err
+			}
 		}
 		if out, err = s.insertApprovalRequest(ctx, a, in); err != nil {
 			return err
@@ -1024,6 +1067,11 @@ func (s *Service) useApproval(ctx context.Context, in DelegatedCommandInput, a d
 		return conflict("APPROVAL_NOT_APPROVED", "The approval request is "+v.State+".")
 	case v.Digest != in.Digest || v.Action != in.Action:
 		return conflict("APPROVAL_DIGEST_MISMATCH", "The approval covers a different action or payload.")
+	}
+	if in.Action == "COMMERCIAL_SERVICE_CHARGE" {
+		if err = checkChargeRequest(ctx, a.PropertyID, in.Payload, v.AmountMinor, v.Currency); err != nil {
+			return err
+		}
 	}
 	if domainkit.ManagedAction(in.Action) {
 		t, ok := domainkit.ParseManagedTerms(in.Action, in.Payload, s.now())

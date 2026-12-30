@@ -16393,6 +16393,19 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "TERMS by default. BUDGETS requires service charge authority and staff tenancy scope.",
+            "in": "query",
+            "name": "section",
+            "required": false,
+            "schema": {
+              "enum": [
+                "TERMS",
+                "BUDGETS"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {

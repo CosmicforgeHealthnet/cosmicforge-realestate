@@ -101,7 +101,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/professional-appointments", 200, nil, m.ownerOnlyList("professional-appointments", firms.CapMaintenance), "Professional appointments on a managed owner property, read live from the owner under its professionals capability (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/commercial", 200, nil, m.ownerOnlyList("commercial", firms.CapListing), "Commercial terms and letters of intent on a managed owner property, without applicant identities, read live (no PM copy).",
-			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "section", Description: "TERMS by default. BUDGETS requires service charge authority and staff tenancy scope."}),
 		a(g, "/land", 200, nil, m.ownerOnlyList("land", firms.CapInspection), "Land terms of a managed owner property, read live (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/sales", 200, nil, m.ownerOnlyList("sales", firms.CapListing), "Sale transactions of a managed owner property, without buyer identities, read live; sale authority stays the owner's (no PM copy).",
@@ -1084,7 +1084,15 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			return
 		}
 		ctx := r.Context()
-		md, err := m.resolve(ctx, m.rt.Pool, "OWNER", id, firmCap)
+		scope := firmCap
+		budgets := kind == "commercial" && q.Get("section") == "BUDGETS"
+		if budgets {
+			scope = firms.CapTenancy
+		} else if kind == "commercial" && q.Get("section") != "" && q.Get("section") != "TERMS" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose TERMS or BUDGETS."))
+			return
+		}
+		md, err := m.resolve(ctx, m.rt.Pool, "OWNER", id, scope)
 		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
@@ -1094,6 +1102,14 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			return
 		}
 		v := url.Values{"limit": {"100"}}
+		if budgets {
+			if !slices.Contains(md.Capabilities, "service_charges.manage") {
+				domainkit.Fail(w, r, apperrors.PermissionDenied("Service charge authority required."))
+				return
+			}
+			v.Set("section", "BUDGETS")
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
 		if kind == "supply-handovers" {
 			v.Set("assignment_id", md.AssignmentID.String())
 			w.Header().Set("Cache-Control", "private, no-store")

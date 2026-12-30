@@ -197,6 +197,10 @@ var managedRecordKinds = map[string]struct {
         LEFT JOIN data_rooms d ON d.sale_id=s.id AND d.property_id=$1
         LEFT JOIN data_room_grants g ON g.id=a.data_room_grant_id AND g.data_room_id=d.id AND g.revoked_at IS NULL
         WHERE coalesce(a.property_id,s.property_id)=$1 ORDER BY a.created_at DESC,a.id LIMIT 100`},
+	"service-charge-budgets": {authz.CapServiceCharges, `SELECT jsonb_build_object('record','SERVICE_CHARGE_BUDGET','id',id,'version',version,
+        'period_start',period_start,'period_end',period_end,'categories',categories,'currency',currency,
+        'total_expected_minor',total_expected_minor,'status',status) FROM service_charge_budgets
+        WHERE property_id=$1 AND status='APPROVED' ORDER BY period_start DESC,id LIMIT 100`},
 	"commercial": {authz.CapPropertyView, `SELECT jsonb_build_object('record','COMMERCIAL_TERMS','id',id,'unit_id',unit_id,'version_no',version_no,'permitted_uses',permitted_uses,'zoning_class',zoning_class,'terms',terms,'created_at',created_at)
 		FROM commercial_terms WHERE property_id=$1 UNION ALL
 		SELECT jsonb_build_object('record','LETTER_OF_INTENT','id',id,'unit_id',unit_id,'listing_id',listing_id,'status',status,'current_round',current_round,'respond_by',respond_by,'created_at',created_at)

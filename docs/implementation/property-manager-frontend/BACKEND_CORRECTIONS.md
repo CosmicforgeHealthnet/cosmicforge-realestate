@@ -48,3 +48,5 @@ P127 record_kind=WORK_ORDER now fetches Business work orders separately from req
 Sale-linked professional appointments are resolved through the property of the sale. Access controls use room status, grant expiry and shared categories. Closed rooms reject a new grant. Delegated grants require a category and 1–30 days. pm-room passed all four source tests, including a real sale, survey appointment and limited access readback.
 
 P019 now returns the stored creation time. P020 verifies the source reference and reuses property and performed_by on recovery. Migration 00032 permits USED in source_approval_refs. Rollback maps consumed approvals to EXPIRED. Both Owner and Business reject elapsed approvals before executing a command.
+
+P045 section BUDGETS requires staff tenancy scope, service_charges.manage and the source authorisation. Only approved budgets are returned. The owner checks the amount, currency, dates, version, category and property before the approval request and again at consumption. Existing terms and LOI reads are unchanged.

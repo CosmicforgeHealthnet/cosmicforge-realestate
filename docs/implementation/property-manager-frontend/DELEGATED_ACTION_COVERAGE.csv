@@ -36,7 +36,7 @@ C34,PROFESSIONAL_DATA_ROOM_GRANT,PROFESSIONAL,CapMaintenance,professionals.appoi
 C35,PROFESSIONAL_DATA_ROOM_REVOKE,PROFESSIONAL,CapMaintenance,professionals.appoint,,"appointment_id, version",appointment_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C36,COMMERCIAL_INSPECT,COMMERCIAL,CapInspection,property.view,,observations,,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C37,COMMERCIAL_FIT_OUT,COMMERCIAL,CapMaintenance,property.edit,,scope,,no,always,false,partial editor,partial editor,partial editor,"UI unverified, native approval unverified"
-C38,COMMERCIAL_SERVICE_CHARGE,COMMERCIAL,CapTenancy,service_charges.manage,,"budget_id, amount_minor",budget_id,no,always,true,open,open,open,unverified
+C38,COMMERCIAL_SERVICE_CHARGE,COMMERCIAL,CapTenancy,service_charges.manage,,"budget_id, amount_minor",budget_id,no,always,true,partial editor,partial editor,partial editor,Billed item only. Scoped Owner and PM budget tests. Client submission unverified.
 C39,COMMERCIAL_RENEWAL,COMMERCIAL,CapTenancy,agreements.manage,,tenancy_id,tenancy_id,yes,always,true,partial editor,partial editor,partial editor,"UI unverified, native approval unverified"
 C40,LAND_INSPECT,LAND,CapInspection,property.view,,observations,,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C41,LAND_ISSUE_REPORT,LAND,CapInspection,property.view,,"issue_type, description",,no,none,false,partial editor,partial editor,partial editor,UI unverified

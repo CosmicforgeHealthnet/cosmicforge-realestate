@@ -178,6 +178,9 @@ class _PropertyWorkState extends State<PropertyWork> {
       )).data,
       'Land' => (await sdk.p125(query: P125Query(q))).data,
       'Commercial' => (await sdk.p045(query: P045Query(q))).data,
+      'Service charges' => (await sdk.p045(
+        query: P045Query({...q, 'section': 'BUDGETS'}),
+      )).data,
       'Sales' => (await sdk.p247(query: P247Query(q))).data,
       'Visits' => (await sdk.p183(query: P183Query(q))).data,
       'Reservations' => (await sdk.p246(query: P246Query(q))).data,
@@ -243,6 +246,8 @@ class _PropertyWorkState extends State<PropertyWork> {
             if (!owner) 'Work orders': 'MAINTENANCE',
             'Land': 'LAND',
             'Commercial': 'COMMERCIAL',
+            if (owner && actions.containsKey('COMMERCIAL_SERVICE_CHARGE'))
+              'Service charges': 'COMMERCIAL',
             'Sales': 'SALE',
             'Visits': 'PROFESSIONAL',
             'Reservations': owner ? 'SHORTLET' : 'HOTEL',
@@ -324,6 +329,47 @@ class _PropertyWorkState extends State<PropertyWork> {
                       subtitle: Text(minorAmount(r[k], r['currency'])),
                     ),
                 if (id is String) ...[
+                  if (section == 'Service charges' &&
+                      r['record'] == 'SERVICE_CHARGE_BUDGET' &&
+                      state == 'APPROVED' &&
+                      version is int &&
+                      r['categories'] is List &&
+                      r['currency'] is String &&
+                      actions.containsKey('COMMERCIAL_SERVICE_CHARGE')) ...[
+                    _fact(
+                      'Period',
+                      "${r['period_start']} – ${r['period_end']}",
+                    ),
+                    for (final cat
+                        in (r['categories'] as List).whereType<Json>())
+                      if (cat['category'] is String &&
+                          cat['expected_minor'] is int)
+                        _fact(
+                          title(cat['category']),
+                          minorAmount(cat['expected_minor'], r['currency']),
+                        ),
+                    _Proposal(
+                      log,
+                      'COMMERCIAL_SERVICE_CHARGE',
+                      "Request a billed item · ${r['currency']}",
+                      (v) => billedItem(r, v),
+                      updated,
+                      fields: const ['amount', 'description'],
+                      picks: {
+                        'category': (r['categories'] as List)
+                            .whereType<Json>()
+                            .map((c) => c['category'])
+                            .whereType<String>()
+                            .toList(),
+                      },
+                      currency: r['currency'],
+                      period: (
+                        DateTime.parse(r['period_start']),
+                        DateTime.parse(r['period_end']),
+                      ),
+                      key: ValueKey("bill.$id.$version"),
+                    ),
+                  ],
                   if (section == 'Applications') ...[
                     action('APPLICATION_REVIEW', 'Start review', {
                       'application_id': id,

@@ -98,6 +98,26 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if n := len(k.Actor(admin, "GET", "/delegated-actions", "", nil).Items()); n < 55 {
 		t.Fatalf("registry %d actions", n)
 	}
+	budgetPath := "/commercial?mandate_source=OWNER&mandate_id=" + mandate + "&section="
+	if r := k.Actor(admin, "GET", budgetPath+"BUDGETS", "", nil); r.Status != 403 {
+		t.Fatalf("no charge authority %d", r.Status)
+	}
+	if r := k.Actor(admin, "GET", budgetPath+"OTHER", "", nil); r.Status != 400 {
+		t.Fatalf("invalid commercial view %d", r.Status)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET capabilities=array_append(capabilities,'service_charges.manage') WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Actor != admin || !strings.Contains(c.Query, "section=BUDGETS") || !strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/commercial") {
+			t.Error("wrong budget scope")
+		}
+		return 200, []map[string]any{{"record": "SERVICE_CHARGE_BUDGET", "status": "APPROVED"}}
+	}
+	if r := k.Actor(admin, "GET", budgetPath+"BUDGETS", "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("budget read %d %s", r.Status, r.Raw)
+	}
+	k.Owner.Reply = src.reply
 	scope := "/delegated-actions?mandate_source=OWNER&mandate_id=" + mandate
 	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) == 0 {
 		t.Fatalf("missing scoped actions %s", r.Raw)
