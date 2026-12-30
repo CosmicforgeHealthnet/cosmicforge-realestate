@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Problem, label, money } from "./api";
 import type { Result } from "./models";
 type Data = Record<string, unknown>;
@@ -118,6 +118,121 @@ const copy = (r: Data) => (
     {notes("description", "Property description", str(r.description), 5, 2000)}
   </>
 );
+const offers = [
+  "RENT_LONG_TERM",
+  "SALE",
+  "SHORT_LET",
+  "COMMERCIAL_LEASE",
+  "LAND_LEASE",
+];
+const termsInMonths = ["RENT_LONG_TERM", "COMMERCIAL_LEASE", "LAND_LEASE"];
+function ListingDraft() {
+  const [type, setType] = useState("");
+  return (
+    <>
+      {copy({})}
+      <label>
+        Offer
+        <select
+          name="transaction_type"
+          required
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+        >
+          <option disabled value="">
+            Choose an offer
+          </option>
+          {offers.map((t) => (
+            <option key={t} value={t}>
+              {label(t)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div key={type}>
+        {type === "RENT_LONG_TERM" &&
+          options("furnishing", "Furnishing", [
+            "UNFURNISHED",
+            "SEMI_FURNISHED",
+            "FURNISHED",
+          ])}
+        {termsInMonths.includes(type) &&
+          field(
+            "min_term_months",
+            "Minimum term in months",
+            "number",
+            "",
+            1,
+            600,
+          )}
+        {(type === "COMMERCIAL_LEASE" || type === "LAND_LEASE") &&
+          notes("permitted_use", "Permitted use", "", 1, 200)}
+        {type === "SALE" && (
+          <label>
+            Title document
+            <input
+              required
+              name="title_document_type"
+              pattern="[A-Za-z][A-Za-z0-9 _]{1,39}"
+              maxLength={40}
+              placeholder="Certificate of occupancy"
+            />
+          </label>
+        )}
+        {type === "SHORT_LET" && (
+          <>
+            {field("max_guests", "Maximum guests", "number", "", 1, 100)}
+            {field("min_nights", "Minimum nights", "number", "", 1, 365)}
+            {field("check_in_time", "Check-in time", "time")}
+            {field("check_out_time", "Check-out time", "time")}
+          </>
+        )}
+      </div>
+      <label>
+        Highlights, up to 10 lines
+        <textarea name="highlights" maxLength={500} />
+      </label>
+      <p>
+        The owner must select ready photos and confirm the price before
+        publication.
+      </p>
+    </>
+  );
+}
+function listingDetails(v: Values) {
+  const highlights = v.highlights
+    .split("\n")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (highlights.length > 10) throw new Problem(400, "TOO_MANY_HIGHLIGHTS");
+  const code = v.transaction_type;
+  return {
+    highlights,
+    ...(code === "RENT_LONG_TERM" ? { furnishing: v.furnishing } : {}),
+    ...(termsInMonths.includes(code)
+      ? { min_term_months: Number(v.min_term_months) }
+      : {}),
+    ...(["COMMERCIAL_LEASE", "LAND_LEASE"].includes(code)
+      ? { permitted_use: v.permitted_use.trim() }
+      : {}),
+    ...(code === "SALE"
+      ? {
+          title_document_type: v.title_document_type
+            .trim()
+            .replace(/\s+/g, "_")
+            .toUpperCase(),
+        }
+      : {}),
+    ...(code === "SHORT_LET"
+      ? {
+          max_guests: Number(v.max_guests),
+          min_nights: Number(v.min_nights),
+          check_in_time: v.check_in_time,
+          check_out_time: v.check_out_time,
+        }
+      : {}),
+  };
+}
 export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
   return (
     <>
@@ -130,27 +245,9 @@ export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
             title: v.title,
             description: v.description,
             transaction_type: v.transaction_type,
-            details: {
-              highlights: v.highlights
-                .split("\n")
-                .map((t) => t.trim())
-                .filter(Boolean),
-            },
+            details: listingDetails(v),
           }),
-          <>
-            {copy({})}
-            {options("transaction_type", "Offer", [
-              "RENT_LONG_TERM",
-              "SALE",
-              "SHORT_LET",
-              "COMMERCIAL_LEASE",
-              "LAND_LEASE",
-            ])}
-            <label>
-              Highlights, one per line
-              <textarea name="highlights" maxLength={500} />
-            </label>
-          </>,
+          <ListingDraft />,
         )}
       {actions.length > 0 &&
         edit(
@@ -894,6 +991,95 @@ export function recordTools(
       );
   }
 }
+export function publication(r: Data) {
+  const price = r.pricing as Data | null;
+  return price &&
+    str(price.pricing_version_id) &&
+    iso(price.currency) &&
+    Number.isSafeInteger(price.base_amount_minor)
+    ? { pricing_version_id: str(price.pricing_version_id) }
+    : undefined;
+}
+export function ListingSummary({ r }: { r: Data }) {
+  const price = r.pricing as Data | null,
+    availability = r.availability as Data | null,
+    facts = r.details as Data | null;
+  const code = iso(price?.currency);
+  const photos = Array.isArray(r.media)
+    ? r.media.filter((m) => m?.media_status === "READY").length
+    : null;
+  const fees = Array.isArray(price?.fees) ? (price.fees as Data[]) : [];
+  return (
+    <div className="listing-summary">
+      {r.description && typeof r.description === "string" ? (
+        <p>{r.description}</p>
+      ) : null}
+      <dl>
+        {price && publication(r) ? (
+          <>
+            <div>
+              <dt>Base price · {label(str(price.base_period))}</dt>
+              <dd>{money(Number(price.base_amount_minor), code)}</dd>
+            </div>
+            {Number.isSafeInteger(price.deposit_amount_minor) && (
+              <div>
+                <dt>Deposit</dt>
+                <dd>{money(Number(price.deposit_amount_minor), code)}</dd>
+              </div>
+            )}
+            {price.payment_cycle && typeof price.payment_cycle === "string" ? (
+              <div>
+                <dt>Payment cycle</dt>
+                <dd>{label(price.payment_cycle)}</dd>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <div>
+            <dt>Price</dt>
+            <dd>Awaiting owner pricing</dd>
+          </div>
+        )}
+        {photos !== null && (
+          <div>
+            <dt>Ready media</dt>
+            <dd>{photos}</dd>
+          </div>
+        )}
+        {availability && str(availability.status) && (
+          <div>
+            <dt>Availability</dt>
+            <dd>{label(str(availability.status))}</dd>
+          </div>
+        )}
+        {facts && str(facts.furnishing) && (
+          <div>
+            <dt>Furnishing</dt>
+            <dd>{label(str(facts.furnishing))}</dd>
+          </div>
+        )}
+        {facts && Number.isSafeInteger(facts.min_term_months) && (
+          <div>
+            <dt>Minimum term</dt>
+            <dd>{Number(facts.min_term_months)} months</dd>
+          </div>
+        )}
+      </dl>
+      {fees.map((f, i) => (
+        <p key={i}>
+          {str(f.label) || label(str(f.category))} ·{" "}
+          {f.mandatory ? "Required" : "Optional"} · {label(str(f.frequency))} ·{" "}
+          {f.calculation === "FIXED" && Number.isSafeInteger(f.amount_minor)
+            ? money(Number(f.amount_minor), code)
+            : f.calculation === "PERCENT_OF_BASE" &&
+                Number.isSafeInteger(f.rate_bps)
+              ? Number(f.rate_bps) / 100 + "% of base price"
+              : "Check charge with owner"}
+        </p>
+      ))}
+    </div>
+  );
+}
 export function recordFacts(r: Data) {
   return (
     <dl>
@@ -920,7 +1106,15 @@ export function recordFacts(r: Data) {
           ? code && Number.isSafeInteger(n)
             ? money(Number(n), code)
             : ""
-          : str(n);
+          : [
+                "record",
+                "transaction_type",
+                "kind",
+                "last_payment_status",
+                "frequency",
+              ].includes(k)
+            ? label(str(n))
+            : str(n);
         return value ? (
           <div key={k}>
             <dt>{label(k.replace("_minor", "").toUpperCase())}</dt>

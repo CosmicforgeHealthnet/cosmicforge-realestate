@@ -43,7 +43,7 @@ jobs:
   flutter:
     concurrency:
       group: pm-flutter-${{ github.ref }}-${{ matrix.os }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

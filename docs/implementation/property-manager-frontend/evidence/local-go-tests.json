@@ -19430,5 +19430,26 @@
     "Test": "TestPropertyManagerOwnerBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 63.47
+  },
+  {
+    "run": "pm-listing2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerListingBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 34.12
+  },
+  {
+    "run": "pm-listing-price",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestDelegatedCommandsReAuthorizedAtTheOwnerSource",
+    "Action": "pass",
+    "Elapsed": 2.61
+  },
+  {
+    "run": "pm-listing3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerListingBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 98.73
   }
 ]

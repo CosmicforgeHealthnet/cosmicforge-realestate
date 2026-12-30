@@ -13,7 +13,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |7|Inspection|pm-staff-visit5, two staff sessions with returned work, corrected answer, re-submission and completed review|Repeat on native devices with photo and notice delivery|
 |8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
 |9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
-|10|Listing|pm-controls-live pauses a seeded published listing|Create and publish through the approved path|
+|10|Listing|pm-listing3 creates, edits and publishes a draft after the owner supplies price and media, then confirms availability|Repeat through native clients and complete Business publishing|
 |11|Viewing and application|Source and form coverage only|Complete viewing, decision and applicant readback|
 |12|Tenancy|Renewal fixture|Start tenancy, issue notice, settle and move out|
 |13|Sale|pm-sales, recommendation safeguards at source|Authorised offer through closing and handover|
@@ -31,6 +31,6 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |25|Recovery|pm-access2, applicant through cancellation. Android relaunch|Approved recovery, prior-session expiry and restored access|
 |26|Staff removal|pm-sharing4, signed shift creation and staff view closed without interaction. Flutter widget covers open detail|Verify pending mutations and queue on both physical device platforms|
 |27|Scope isolation|pm-target and permission checks|Repeat across both sources and native workspaces|
-|28|Delayed commands|Browser and native idempotency fixtures|Retry lost response against a committed source command|
+|28|Delayed commands|pm-listing3 drops the committed draft response and proves one source record via original command recovery|Prove recovery after process termination on native clients|
 |29|Dashboard|pm-trends plus pm-controls-live chart drill-down|Compare totals and filters across populated workspaces and device sizes|
 |30|Guided completion|Registration readback and progress persistence|Complete the applicable guide against real records for each role|

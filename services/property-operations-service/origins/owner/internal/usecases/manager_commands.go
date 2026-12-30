@@ -369,7 +369,7 @@ func payloadID(payload map[string]any, key string) (ids.ID, error) {
 func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property ids.ID) error {
 	var table, field string
 	switch in.Action {
-	case "LISTING_EDIT", "LISTING_PUBLISH", "VIEWING_CREATE", "SHORTLET_RATE":
+	case "LISTING_EDIT", "LISTING_PUBLISH", "LISTING_PAUSE", "LISTING_AVAILABILITY_CONFIRM", "VIEWING_CREATE", "SHORTLET_RATE":
 		table, field = "listings", "listing_id"
 	case "VIEWING_CONFIRM", "VIEWING_RESCHEDULE", "VIEWING_CANCEL", "VIEWING_ATTEND", "VIEWING_COMPLETE":
 		table, field = "viewing_requests", "viewing_id"
@@ -424,7 +424,7 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	if !belongs {
 		return notFound("command_target")
 	}
-	if table == "access_grants" || table == "insurance_policies" {
+	if table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
 		if _, ok := in.Payload["version"]; ok {
 			var expected struct {
 				Version int64 `json:"version"`
@@ -439,6 +439,22 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 			if expected.Version != current {
 				return conflict("VERSION_CONFLICT", "The record changed. Review it again.")
 			}
+		}
+	}
+	// The price schedule is independently versioned. A listing update
+	// alone cannot establish that the reviewed rent is still current.
+	if _, present := in.Payload["pricing_version_id"]; present && in.Action == "LISTING_PUBLISH" {
+		version, err := payloadID(in.Payload, "pricing_version_id")
+		if err != nil {
+			return err
+		}
+		var current bool
+		e := mustTx(ctx).QueryRow(ctx, `SELECT coalesce(active_pricing_version_id=$2,false) FROM price_schedules WHERE listing_id=$1 FOR UPDATE`, id, version).Scan(&current)
+		if e != nil && !isNoRows(e) {
+			return e
+		}
+		if !current {
+			return conflict("VERSION_CONFLICT", "The listing price changed. Review it before publishing.")
 		}
 	}
 	return nil
@@ -467,13 +483,6 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		listing, err := payloadID(p, "listing_id")
 		if err != nil {
 			return nil, err
-		}
-		var belongs bool
-		if err = mustTx(ctx).QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM listings WHERE id=$1 AND property_id=$2)`, listing, a.PropertyID).Scan(&belongs); err != nil {
-			return nil, err
-		}
-		if !belongs {
-			return nil, notFound("listing")
 		}
 		if in.Action == "LISTING_PAUSE" {
 			var v ListingReasonInput

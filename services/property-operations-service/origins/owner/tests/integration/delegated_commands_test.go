@@ -40,7 +40,7 @@ func TestDelegatedCommandsReAuthorizedAtTheOwnerSource(t *testing.T) {
 	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: mgrID}
 	other := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
 	r := h.post(o, "/manager-proposals", map[string]any{"property_id": p.ID, "manager_domain": "property-manager", "manager_ref_id": mgrID, "manager_display_name": "Prime Managers",
-		"role_type": "FULL_MANAGEMENT", "fee_type": "PERCENT_OF_RENT", "fee_bps": 1000, "capabilities": []string{"property.view", "listing.manage", "listing.pause", "maintenance.request", "notices.issue"}})
+		"role_type": "FULL_MANAGEMENT", "fee_type": "PERCENT_OF_RENT", "fee_bps": 1000, "capabilities": []string{"property.view", "listing.manage", "listing.pause", "listing.publish", "maintenance.request", "notices.issue"}})
 	h.expect(r, 201, "")
 	var pr usecases.ProposalView
 	r.data(t, &pr)
@@ -76,6 +76,15 @@ func TestDelegatedCommandsReAuthorizedAtTheOwnerSource(t *testing.T) {
 	correct := envelope("LISTING_EDIT", "listing.manage", edit)
 	correct["assignment_id"], correct["property_id"], correct["digest"] = as2.ID, foreign.ID, digestOf("LISTING_EDIT", as2.ID, edit)
 	h.expect(send(mgr, correct), 201, "")
+	newPrice := envelope("LISTING_PUBLISH", "listing.publish", map[string]any{"listing_id": l.ID.String(), "version": h.listing(o, l.ID).Version, "pricing_version_id": ids.New().String()})
+	h.expect(send(mgr, newPrice), 409, "VERSION_CONFLICT")
+	// A prior read must not pause newer content. The original, unversioned
+	// request below remains supported for existing callers.
+	oldListing := envelope("LISTING_PAUSE", "listing.pause", map[string]any{"listing_id": l.ID.String(), "version": h.listing(o, l.ID).Version + 1, "reason_code": "VIEWINGS_FULL"})
+	h.expect(send(mgr, oldListing), 409, "VERSION_CONFLICT")
+	if h.listing(o, l.ID).Status != "PUBLISHED" {
+		t.Fatal("stale pause changed listing")
+	}
 	pause := envelope("LISTING_PAUSE", "listing.pause", map[string]any{"listing_id": l.ID.String(), "reason_code": "VIEWINGS_FULL"})
 	r = send(mgr, pause)
 	h.expect(r, 201, "")
