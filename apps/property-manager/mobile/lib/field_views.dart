@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'gateway.dart';
 import 'generated.dart';
 import 'field_queue.dart';
+import 'media.dart';
 
 class FieldDownloads extends StatelessWidget {
   final FieldQueue queue;
@@ -29,6 +30,7 @@ class FieldDownloads extends StatelessWidget {
           ),
         ),
         if (queue.busy) const LinearProgressIndicator(),
+        if (queue.progress.isNotEmpty) Text(queue.progress),
         if (queue.error != null) Text(queue.error!),
         for (final pair in queue.records.entries)
           visit(context, pair.key, pair.value),
@@ -36,6 +38,58 @@ class FieldDownloads extends StatelessWidget {
       ],
     ),
   );
+  Future<void> capture(BuildContext context, String id) async {
+    if (queue.busy || !queue.active || queue.gateway.picking) return;
+    queue.gateway.picking = true;
+    try {
+      final bytes = await chooseProof(true);
+      final at = queue.clock();
+      if (bytes == null || !context.mounted || !queue.active) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Save photo for sync?'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.memory(bytes, height: 200),
+                const Text(
+                  'Encrypted on this device. When you sync or resume, we will check the assignment before uploading.',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Save for sync'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true && context.mounted && queue.active) {
+        await queue.addPhoto(id, bytes, at);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save this photo. Check camera permission and storage.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      queue.gateway.picking = false;
+    }
+  }
+
   Widget visit(BuildContext context, String id, Json entry) {
     final t = P076Result(entry['task']);
     final valid = queue.usable(entry);
@@ -55,6 +109,25 @@ class FieldDownloads extends StatelessWidget {
             ),
           if (valid) ...[
             Text(t.description),
+            if (['IN_PROGRESS', 'REWORK'].contains(t.state) &&
+                !ops.any(
+                  (o) => o['op'] == 'TASK_SUBMIT' || o['op'] == 'TASK_START',
+                ))
+              OutlinedButton.icon(
+                onPressed: queue.busy ? null : () => capture(context, id),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: const Text('Capture offline photo'),
+              ),
+            for (final o in ops)
+              if (o['op'] == 'TASK_EVIDENCE')
+                ListTile(
+                  title: const Text('Visit photo'),
+                  subtitle: Text(
+                    o['sealed'] == null
+                        ? 'Uploaded · awaiting receipt'
+                        : 'Encrypted · awaiting upload',
+                  ),
+                ),
             if (['ASSIGNED', 'REWORK'].contains(t.state) && ops.isEmpty)
               FilledButton(
                 onPressed: queue.busy
@@ -93,6 +166,36 @@ class FieldDownloads extends StatelessWidget {
             const Text('Refresh the live task before continuing.')
           else
             const Text('Refresh the assignment online.'),
+          if (ops.isNotEmpty)
+            TextButton(
+              onPressed: queue.busy
+                  ? null
+                  : () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('Discard local changes?'),
+                          content: const Text(
+                            'Unsynced answers and photos will be lost. This cannot cancel work already received by the server.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('Keep'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('Discard'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true && queue.active) {
+                        await queue.discard(id);
+                      }
+                    },
+              child: const Text('Discard pending work'),
+            ),
           if (ops.isEmpty)
             TextButton(
               onPressed: queue.busy ? null : () => queue.remove(id),

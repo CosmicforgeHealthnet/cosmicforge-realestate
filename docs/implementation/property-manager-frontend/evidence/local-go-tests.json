@@ -6249,5 +6249,12 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 2.98
+  },
+  {
+    "run": "pm-scanned",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 191.14
   }
 ]

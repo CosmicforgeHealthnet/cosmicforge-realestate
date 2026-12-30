@@ -40,6 +40,8 @@ dependencies:
   crypto: 3.0.8
   file_picker: 13.1.0
   image_picker: 1.2.3
+  cryptography: ^2.9.0
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

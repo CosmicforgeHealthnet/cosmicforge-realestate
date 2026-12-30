@@ -34,3 +34,5 @@ The three browser fixtures verify the tenancy renewal target, exact minor-unit c
 Browser fixture in each engine now accepts an offered owner mandate using the displayed version and reopens it to verify the response and absence of an accept button. This does not certify owner activation through a live gateway.
 
 The custody fixture covers the current property only, returns a card at version 7, reads back RETURNED and verifies the repeated action is absent in all browser engines. PM integration tests with PostgreSQL reject invalid custody changes. Device capture and signed live key transfer are still outstanding.
+
+pm-scanned passed TestPropertyManagerBrowserRealProcess after the media change. Local signed service evidence is distinct from camera and offline fixtures.

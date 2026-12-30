@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'gateway.dart';
+import 'photo_store.dart';
+import 'media.dart';
 import 'generated.dart';
 
 /// Only records explicitly downloaded by the assigned user can be edited.
@@ -9,8 +11,14 @@ class FieldQueue extends ChangeNotifier {
   final Gateway gateway;
   final String actor;
   final DateTime Function() clock;
-  FieldQueue(this.gateway, this.actor, {DateTime Function()? now})
-    : clock = now ?? DateTime.now;
+  final VisitPhotos photos;
+  String progress = '';
+  FieldQueue(
+    this.gateway,
+    this.actor, {
+    DateTime Function()? now,
+    this.photos = const VisitPhotos(),
+  }) : clock = now ?? DateTime.now;
   String get storageKey => '${gateway.storageKey}.field.$actor';
   Json records = {};
   bool busy = false;
@@ -36,6 +44,7 @@ class FieldQueue extends ChangeNotifier {
           : 'Could not confirm changes. Check the connection and sync again.';
     } finally {
       busy = false;
+      progress = '';
       if (active) notifyListeners();
     }
   }
@@ -134,8 +143,9 @@ class FieldQueue extends ChangeNotifier {
             !inspection.items.any((i) => i.key == answer['item_key']) ||
             ops.any(
               (o) =>
-                  o['op'] != op ||
-                  o['payload']['item_key'] == answer['item_key'],
+                  o['op'] != 'TASK_EVIDENCE' &&
+                  (o['op'] != op ||
+                      o['payload']['item_key'] == answer['item_key']),
             )) {
           throw const GatewayError(409, 'INVALID_STATE');
         }
@@ -181,6 +191,71 @@ class FieldQueue extends ChangeNotifier {
       id: {...entry, 'queue': ops, 'status': 'Awaiting upload'},
     });
   });
+
+  String binding(String task, String op) => jsonEncode([storageKey, task, op]);
+  Future<void> addPhoto(String id, Uint8List data, DateTime captured) =>
+      run(() async {
+        final entry = records[id] as Json;
+        final task = P076Result(entry['task']);
+        final ops = List<Json>.from(entry['queue']);
+        if (!usable(entry) ||
+            task.id != id ||
+            !['IN_PROGRESS', 'REWORK'].contains(task.state) ||
+            ops.any(
+              (op) =>
+                  !['TASK_EVIDENCE', 'INSPECTION_RESPONSE'].contains(op['op']),
+            ) ||
+            ops.length >= 100 ||
+            ops.where((op) => op['op'] == 'TASK_EVIDENCE').length >= 10) {
+          throw const GatewayError(409, 'INVALID_STATE');
+        }
+        if (data.length > limit ||
+            !fileType(data).startsWith('image/') ||
+            captured.isAfter(clock().add(const Duration(minutes: 5)))) {
+          throw const GatewayError(422, 'INVALID_PHOTO');
+        }
+        final key = intent();
+        final secret = await photos.save(key, binding(id, key), data);
+        final at = captured.toUtc().toIso8601String();
+        ops.add({
+          'task_id': id,
+          'op': 'TASK_EVIDENCE',
+          'client_op_id': key,
+          'expected_version': task.version,
+          'recorded_at': at,
+          'payload': {'kind': 'PHOTO', 'captured_at': at},
+          'sealed': secret,
+        });
+        try {
+          if (!active) {
+            await photos.erase(key);
+            return;
+          }
+          await persist({
+            ...records,
+            id: {...entry, 'queue': ops, 'status': 'Awaiting upload'},
+          });
+        } catch (_) {
+          await photos.erase(key);
+          rethrow;
+        }
+      });
+  Future<void> discard(String id) => run(() async {
+    final entry = records[id] as Json;
+    final ops = List<Json>.from(entry['queue']);
+    await persist({...records}..remove(id));
+    if (records.containsKey(id)) return;
+    for (final o in ops) {
+      if (o.containsKey('sealed')) {
+        await photos.erase(o['client_op_id']);
+      }
+    }
+  });
+  void updateProgress(String message) {
+    progress = message;
+    if (active) notifyListeners();
+  }
+
   Future<void> sync() => run(() async {
     for (final id in records.keys.toList()) {
       if (!active) return;
@@ -190,7 +265,50 @@ class FieldQueue extends ChangeNotifier {
       }
       final ops = List<Json>.from(entry['queue']);
       while (ops.isNotEmpty && active) {
-        final op = ops.first;
+        var op = ops.first;
+        final key = op['client_op_id'] as String;
+        if (op['sealed'] != null) {
+          // Do not upload if the visit has been revoked or reassigned.
+          final live = await gateway.sdk.p076(path: P076Path({'task_id': id}));
+          if (live.id != id ||
+              live.assignee_id != actor ||
+              live.version != op['expected_version'] ||
+              !['IN_PROGRESS', 'REWORK'].contains(live.state)) {
+            await persist({
+              ...records,
+              id: {
+                ...entry,
+                'status': 'Requires reconciliation',
+                'reason': 'ASSIGNMENT_CHANGED_BEFORE_UPLOAD',
+              },
+            });
+            break;
+          }
+          if (!active) return;
+          final bytes = await photos.read(key, binding(id, key), op['sealed']);
+          if (!active) return;
+          final media = await uploadMedia(
+            gateway,
+            bytes,
+            key,
+            null,
+            updateProgress,
+          );
+          if (!active) return;
+          op = {
+            ...op,
+            'payload': {...op['payload'] as Json, 'media_id': media},
+          }..remove('sealed');
+          ops[0] = op;
+          entry = {
+            ...entry,
+            'queue': [...ops],
+          };
+          await persist({...records, id: entry});
+          if (!active) return;
+          await photos.erase(key);
+        }
+        updateProgress('Submitting saved work…');
         final response = await gateway.sdk.p147(
           key: op['client_op_id'],
           body: P147Body({

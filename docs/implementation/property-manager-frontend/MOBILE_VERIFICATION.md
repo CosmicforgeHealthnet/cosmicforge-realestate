@@ -21,3 +21,5 @@ Reviewed [52743462877](https://github.com/CosmicforgeHealthnet/cosmicforge-reale
 22 Flutter tests and analysis passed locally with the command journal. An empty 503 response now raises a typed gateway error. The restart test checks one POST across two app instances, then reads the confirmed result with the original key. No new device evidence for this increment.
 
 23 Flutter tests passed including an explicit non-clean scan result despite READY status. Keys, incident camera evidence, complaints, ratings and reconciliation controls are present in Flutter. No device claim for these flows.
+
+26 Flutter tests passed. The mock transport verifies no photo upload on reassignment and one upload across restart and lost sync receipt. Local tests use file storage, real encryption and a simulated system secure store. The offline camera path still requires a device test. Offline start and submission require separate sync boundaries. The queue runs on resume and user request.
