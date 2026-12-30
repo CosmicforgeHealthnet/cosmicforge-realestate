@@ -1,0 +1,76 @@
+name: Property Manager
+on:
+  pull_request:
+    paths: &inputs
+      - 'apps/property-manager/**'
+      - 'contracts/public/openapi/property-manager.yaml'
+      - 'services/property-manager-service/**'
+      - 'docs/implementation/property-manager-frontend/**'
+      - 'tests/e2e/pm_browser_test.go'
+      - '.github/workflows/property-manager.yml'
+  push:
+    branches: [staging]
+    paths: *inputs
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check client and register drift
+        run: |
+          python3 apps/property-manager/generate.py
+          python3 docs/implementation/property-manager-frontend/coverage.py
+          git diff --exit-code
+      - working-directory: apps/property-manager/web
+        run: |
+          npm ci
+          npm run build
+          npm run lint
+          npx playwright install --with-deps chromium firefox webkit
+          npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pm-web-fixtures
+          path: apps/property-manager/web/test-results/*.png
+          retention-days: 7
+  flutter:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/property-manager/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.44.2 https://github.com/flutter/flutter.git "$RUNNER_TEMP/pm-flutter"
+          echo "$RUNNER_TEMP/pm-flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - if: runner.os == 'Linux'
+        run: flutter build apk --debug --no-pub
+      - if: runner.os == 'macOS'
+        run: flutter build ios --simulator --debug --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pm-debug-${{ runner.os }}
+          path: |
+            apps/property-manager/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            apps/property-manager/mobile/build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 7

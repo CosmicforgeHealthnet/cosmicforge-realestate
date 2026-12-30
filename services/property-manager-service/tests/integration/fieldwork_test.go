@@ -95,6 +95,11 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := k.Actor(ada, "POST", path+"/inspection", "i-1", map[string]any{"location_consented": true, "latitude": 6.45, "longitude": 3.39}); r.Status != 201 {
 		t.Fatalf("inspection %d %s", r.Status, r.Raw)
 	}
+	inspection := k.Actor(ada, "GET", path, "", nil).Data()["inspection"].(map[string]any)
+	checks := inspection["items"].([]any)
+	if len(checks) != 3 || checks[0].(map[string]any)["label"] != "Roof and gutters" || inspection["checklist_version_id"] != tpl.Data()["version_id"] {
+		t.Fatal("assigned staff must receive the inspection's exact pinned checklist")
+	}
 	if r := k.Actor(ada, "POST", path+"/inspection/responses", "r-0", map[string]any{"item_key": "roof", "result": "FAIL"}); r.Status != 400 {
 		t.Fatalf("failed item needs severity: %d", r.Status)
 	}

@@ -1,0 +1,1058 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'generated.dart';
+import 'gateway.dart';
+import 'field_queue.dart';
+import 'field_views.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(ManagerApp(gateway: Gateway()));
+}
+
+String title(String raw) {
+  final s = raw.toLowerCase().replaceAll(RegExp(r'[_.]'), ' ');
+  return s.isEmpty ? '' : s[0].toUpperCase() + s.substring(1);
+}
+
+String when(String raw) =>
+    DateFormat.yMMMd().add_jm().format(DateTime.parse(raw).toLocal());
+String describe(Object e) => e is GatewayError
+    ? e.toString()
+    : 'Unable to connect. Check your connection and try again.';
+const forest = Color(0xff103f32),
+    ivory = Color(0xfffaf7ee),
+    gold = Color(0xffe7cb91);
+ThemeData theme(bool dark) {
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: forest,
+        brightness: dark ? Brightness.dark : Brightness.light,
+      ).copyWith(
+        primary: dark ? gold : forest,
+        onPrimary: dark ? forest : Colors.white,
+        surface: dark ? const Color(0xff112d24) : Colors.white,
+      );
+  return ThemeData(
+    fontFamily: 'DM',
+    colorScheme: colors,
+    scaffoldBackgroundColor: dark ? const Color(0xff091d17) : ivory,
+    inputDecorationTheme: const InputDecorationTheme(
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: colors.surface,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+    ),
+  );
+}
+
+class ManagerApp extends StatefulWidget {
+  const ManagerApp({super.key, required this.gateway});
+  final Gateway gateway;
+  @override
+  State<ManagerApp> createState() => _ManagerState();
+}
+
+class _ManagerState extends State<ManagerApp> {
+  late final g = widget.gateway;
+  bool loading = true;
+  String? error;
+  P142Result? me;
+  final navigator = GlobalKey<NavigatorState>();
+  @override
+  void initState() {
+    super.initState();
+    g.expired.addListener(expire);
+    restore();
+  }
+
+  void expire() {
+    if (mounted && g.expired.value) {
+      navigator.currentState?.popUntil((r) => r.isFirst);
+      setState(() {
+        me = null;
+        loading = false;
+        error = null;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    g.expired.removeListener(expire);
+    super.dispose();
+  }
+
+  Future<void> restore() async {
+    setState(() {
+      error = null;
+      loading = true;
+    });
+    try {
+      if (await g.restore()) {
+        final user = await g.sdk.p142();
+        if (user.status != 'ACTIVE') {
+          await g.clear();
+          return;
+        }
+        if (mounted) setState(() => me = user);
+      }
+    } catch (e) {
+      if (mounted && !g.expired.value) setState(() => error = describe(e));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: navigator,
+    debugShowCheckedModeBanner: false,
+    title: 'Ownesto Manager',
+    theme: theme(false),
+    darkTheme: theme(true),
+    home: loading
+        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : error != null
+        ? Scaffold(body: SafeArea(child: Retry(error!, restore)))
+        : me == null
+        ? Entry(g, restore)
+        : Workspace(g, me!),
+  );
+}
+
+class Retry extends StatelessWidget {
+  const Retry(this.message, this.retry, {super.key});
+  final String message;
+  final VoidCallback retry;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message),
+          TextButton(onPressed: retry, child: const Text('Retry')),
+        ],
+      ),
+    ),
+  );
+}
+
+class Entry extends StatefulWidget {
+  const Entry(this.g, this.ready, {super.key});
+  final Gateway g;
+  final VoidCallback ready;
+  @override
+  State<Entry> createState() => _EntryState();
+}
+
+class _EntryState extends State<Entry> {
+  final contact = TextEditingController(),
+      name = TextEditingController(),
+      phone = TextEditingController(),
+      invite = TextEditingController(),
+      code = TextEditingController();
+  String type = 'INDEPENDENT_MANAGER';
+  bool register = false, busy = false;
+  P034Result? challenge;
+  String? error;
+  Timer? timer;
+  int left = 0;
+  @override
+  void dispose() {
+    timer?.cancel();
+    for (final c in [contact, name, phone, invite, code]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> submit({bool resend = false}) async {
+    if (busy) return;
+    final sdk = widget.g.sdk;
+    final value = contact.text.trim();
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      if (challenge != null && !resend) {
+        final t = await sdk.p035(
+          body: P035Body({
+            'challenge_id': challenge!.challenge_id,
+            'code': code.text,
+          }),
+        );
+        await widget.g.remember(t.data);
+        if (mounted) widget.ready();
+        return;
+      }
+      if (value.isEmpty ||
+          register &&
+              (name.text.trim().length < 2 ||
+                  phone.text.isEmpty ||
+                  type == 'STAFF' && invite.text.isEmpty)) {
+        throw const GatewayError(400, 'INPUT');
+      }
+      final c = register
+          ? P034Result(
+              (await sdk.p039(
+                body: P039Body({
+                  'email': value,
+                  'phone': phone.text.trim(),
+                  'display_name': name.text.trim(),
+                  'account_type': type,
+                  if (type == 'STAFF') 'invitation_token': invite.text.trim(),
+                }),
+              )).data,
+            )
+          : await sdk.p034(
+              body: P034Body({
+                if (value.contains('@')) 'email': value else 'phone': value,
+              }),
+            );
+      if (!mounted) return;
+      timer?.cancel();
+      setState(() {
+        challenge = c;
+        left = c.resend_after_seconds;
+        code.clear();
+      });
+      timer = Timer.periodic(const Duration(seconds: 1), (t) {
+        if (left <= 1) t.cancel();
+        if (mounted && left > 0) setState(() => left--);
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => error = challenge == null
+              ? describe(e)
+              : 'Could not verify the code. Check it or request another.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final otp = challenge != null;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 18,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Image.asset(
+                      'assets/mark.png',
+                      width: 64,
+                      semanticLabel: 'Ownesto',
+                    ),
+                  ),
+                  const Text(
+                    'OWNESTO   /   PROPERTY MANAGER',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                      fontSize: 12,
+                    ),
+                  ),
+                  Text(
+                    otp
+                        ? 'Check your messages'
+                        : register
+                        ? 'Create an account'
+                        : 'Welcome back',
+                    style: const TextStyle(
+                      fontFamily: 'Fraunces',
+                      fontSize: 34,
+                    ),
+                  ),
+                  Text(
+                    otp
+                        ? 'Enter the six-digit code if you received one. It expires at ${when(challenge!.expires_at)}.'
+                        : register
+                        ? 'Use your own contact details.'
+                        : 'Sign in with a one-time code to manage your workday.',
+                  ),
+                  if (!otp) ...[
+                    if (register) ...[
+                      DropdownButtonFormField<String>(
+                        initialValue: type,
+                        isExpanded: true,
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'INDEPENDENT_MANAGER',
+                            child: Text('Independent manager'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'COMPANY_REPRESENTATIVE',
+                            child: Text('Company representative'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'STAFF',
+                            child: Text('Invited employee'),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => type = v!),
+                      ),
+                      if (type == 'STAFF')
+                        TextField(
+                          controller: invite,
+                          decoration: const InputDecoration(
+                            labelText: 'Invitation token',
+                          ),
+                        ),
+                      TextField(
+                        controller: name,
+                        decoration: const InputDecoration(
+                          labelText: 'Full name',
+                        ),
+                        autofillHints: const [AutofillHints.name],
+                      ),
+                      TextField(
+                        controller: phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Phone with country code',
+                        ),
+                        keyboardType: TextInputType.phone,
+                      ),
+                    ],
+                    TextField(
+                      controller: contact,
+                      decoration: InputDecoration(
+                        labelText: register
+                            ? 'Email'
+                            : 'Email or verified phone',
+                      ),
+                      autofillHints: const [AutofillHints.username],
+                      keyboardType: TextInputType.emailAddress,
+                      onSubmitted: (_) => submit(),
+                    ),
+                  ] else
+                    TextField(
+                      controller: code,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      decoration: const InputDecoration(
+                        labelText: 'Verification code',
+                      ),
+                      onSubmitted: (_) => submit(),
+                    ),
+                  if (error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  FilledButton(
+                    onPressed: busy ? null : () => submit(),
+                    child: Text(
+                      busy
+                          ? 'Please wait…'
+                          : otp
+                          ? 'Verify code'
+                          : 'Send code',
+                    ),
+                  ),
+                  if (otp)
+                    TextButton(
+                      onPressed: busy || left > 0
+                          ? null
+                          : () => submit(resend: true),
+                      child: Text(
+                        left > 0 ? 'Resend in ${left}s' : 'Resend code',
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            if (otp) {
+                              challenge = null;
+                              code.clear();
+                            } else {
+                              register = !register;
+                            }
+                            error = null;
+                          }),
+                    child: Text(
+                      otp
+                          ? 'Change details'
+                          : register
+                          ? 'Already registered? Sign in'
+                          : 'Create a manager account',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Workspace extends StatefulWidget {
+  const Workspace(this.g, this.me, {super.key});
+  final Gateway g;
+  final P142Result me;
+  @override
+  State<Workspace> createState() => _WorkspaceState();
+}
+
+class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
+  late final FieldQueue visits = FieldQueue(widget.g, widget.me.id);
+  int tab = 0;
+  int epoch = 0;
+  String filter = '';
+  bool replay = false;
+  static const names = ['Home', 'Portfolio', 'Work', 'Inbox', 'More'];
+  static const icons = [
+    Icons.home_outlined,
+    Icons.apartment,
+    Icons.assignment_outlined,
+    Icons.inbox_outlined,
+    Icons.menu,
+  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(visits.restore());
+  }
+
+  @override
+  void dispose() {
+    visits.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      reload();
+      if (visits.records.isNotEmpty) {
+        unawaited(visits.sync());
+      }
+    }
+  }
+
+  void reload() => setState(() => epoch++);
+  void go(int v, [String value = '']) => setState(() {
+    tab = v;
+    filter = value;
+  });
+  Future<void> logout() async {
+    try {
+      await widget.g.sdk.p032();
+    } catch (_) {
+      /* local sign out still required */
+    } finally {
+      await widget.g.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 760;
+    final g = widget.g;
+    final sdk = g.sdk;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(names[tab]),
+        actions: [
+          IconButton(
+            onPressed: reload,
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            onPressed: () {
+              replay = true;
+              go(0);
+              reload();
+            },
+            tooltip: 'Guide',
+            icon: const Icon(Icons.help_outline),
+          ),
+        ],
+      ),
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: go,
+              destinations: List.generate(
+                5,
+                (i) => NavigationDestination(
+                  icon: Icon(icons[i]),
+                  label: names[i],
+                ),
+              ),
+            ),
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (wide)
+              NavigationRail(
+                selectedIndex: tab,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: go,
+                destinations: List.generate(
+                  5,
+                  (i) => NavigationRailDestination(
+                    icon: Icon(icons[i]),
+                    label: Text(names[i]),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  reload();
+                },
+                child: ListView(
+                  key: ValueKey('$tab-$epoch-$filter'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(18),
+                  children: [
+                    if (tab == 0) ...[
+                      Text(
+                        'Today, ${widget.me.display_name.split(' ').first}',
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontFamily: 'Fraunces',
+                        ),
+                      ),
+                      const Text('All visible work'),
+                      const SizedBox(height: 18),
+                      Load(
+                        () => sdk.p269(query: const P269Query({'version': 1})),
+                        (progress) => progress.status == 'ACTIVE' || replay
+                            ? Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Get to know your workspace',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Open Portfolio to check authority, then Work to find an assigned visit.',
+                                      ),
+                                      Wrap(
+                                        children: [
+                                          TextButton(
+                                            onPressed: () => go(1),
+                                            child: const Text('Open portfolio'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () async {
+                                              try {
+                                                await sdk.p270(
+                                                  key: intent(),
+                                                  body: P270Body({
+                                                    ...progress.data,
+                                                    'status': 'DEFERRED',
+                                                    'position': 'portfolio',
+                                                  }),
+                                                );
+                                                if (mounted) {
+                                                  replay = false;
+                                                  reload();
+                                                }
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        describe(e),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              }
+                                            },
+                                            child: const Text(
+                                              'Remind me later',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      Load(
+                        () => sdk.p056(),
+                        (a) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (a.commands.unknown_outcome > 0)
+                              Card(
+                                child: ListTile(
+                                  leading: const Icon(Icons.warning_amber),
+                                  title: Text(
+                                    '${a.commands.unknown_outcome} awaiting confirmation',
+                                  ),
+                                  onTap: () => go(3, 'pending'),
+                                ),
+                              ),
+                            for (final metric in [
+                              ('Mandates', a.mandates.total, 1, ''),
+                              ('Overdue', a.tasks.overdue, 2, 'overdue'),
+                              (
+                                'Approvals',
+                                a.approvals.pending,
+                                3,
+                                'approvals',
+                              ),
+                              ('Sync issues', a.reconciliation.open, 3, 'sync'),
+                            ])
+                              Card(
+                                child: ListTile(
+                                  title: Text(metric.$1),
+                                  trailing: Text(
+                                    '${metric.$2}',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.headlineSmall,
+                                  ),
+                                  onTap: () => go(metric.$3, metric.$4),
+                                ),
+                              ),
+                            Text(
+                              'Schedule',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            if (a.calendar.isEmpty)
+                              const Text('No visits in the current window.'),
+                            for (final t in a.calendar)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(t.title),
+                                subtitle: Text(
+                                  '${when(t.scheduled_start)} · ${title(t.state)}',
+                                ),
+                                onTap: () => task(t.task_id),
+                              ),
+                            Text('Updated ${when(a.generated_at)}'),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (tab == 1)
+                      Load(
+                        () => sdk.p167(),
+                        (p) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${p.total} mandates'),
+                            for (final x in p.items)
+                              Card(
+                                child: ExpansionTile(
+                                  title: Text(
+                                    '${title(x.mandate_source)} · ${x.property_id.substring(28)}',
+                                  ),
+                                  subtitle: Text(
+                                    '${title(x.source_state)} · ${title(x.freshness)}',
+                                  ),
+                                  children: [
+                                    ListTile(
+                                      title: SelectableText(x.property_id),
+                                      subtitle: Text(
+                                        'Last check ${when(x.last_synced_at)}\n${x.open_tasks} open tasks',
+                                      ),
+                                    ),
+                                    if (x.freshness == 'FRESH')
+                                      for (final c
+                                          in x.capabilities ?? <String>[])
+                                        ListTile(title: Text(title(c))),
+                                    if (x.freshness != 'NOT_LIVE')
+                                      TextButton(
+                                        onPressed: () async {
+                                          try {
+                                            final r = await sdk.p168(
+                                              key: intent(),
+                                              path: P168Path({
+                                                'mandate_source':
+                                                    x.mandate_source,
+                                                'mandate_id': x.mandate_id,
+                                              }),
+                                            );
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    r.verified
+                                                        ? 'Source verified'
+                                                        : 'Authority not confirmed',
+                                                  ),
+                                                ),
+                                              );
+                                              reload();
+                                            }
+                                          } catch (e) {
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(describe(e)),
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        },
+                                        child: const Text('Refresh authority'),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (tab == 2) FieldDownloads(visits, reload),
+                    if (tab == 2)
+                      Load(
+                        () => sdk.p074(),
+                        (p) => records(
+                          p.items
+                              .where(
+                                (x) =>
+                                    filter != 'overdue' ||
+                                    x.due_at != null &&
+                                        DateTime.parse(
+                                          x.due_at!,
+                                        ).isBefore(DateTime.now()) &&
+                                        ![
+                                          'CANCELLED',
+                                          'COMPLETED',
+                                        ].contains(x.state),
+                              )
+                              .map(
+                                (x) => ListTile(
+                                  title: Text(x.title),
+                                  subtitle: Text(
+                                    '${title(x.state)} · ${title(x.priority)}',
+                                  ),
+                                  onTap: () => task(x.id),
+                                ),
+                              ),
+                        ),
+                      ),
+                    if (tab == 3) ...[
+                      if (filter == 'approvals' || filter.isEmpty)
+                        Load(
+                          () => sdk.p018(),
+                          (p) => records(
+                            p.items
+                                .where(
+                                  (x) => [
+                                    'PENDING',
+                                    'REQUESTED',
+                                  ].contains(x.state),
+                                )
+                                .map(
+                                  (x) => ListTile(
+                                    title: Text(x.summary),
+                                    subtitle: Text(title(x.state)),
+                                  ),
+                                ),
+                          ),
+                        ),
+                      if (filter == 'pending' || filter.isEmpty)
+                        Load(
+                          () => sdk.p058(),
+                          (p) => records(
+                            p.items
+                                .where(
+                                  (x) =>
+                                      filter.isEmpty ||
+                                      x.state == 'UNKNOWN_PENDING_READBACK',
+                                )
+                                .map(
+                                  (x) => ListTile(
+                                    title: Text(title(x.action)),
+                                    subtitle: Text(
+                                      x.state == 'UNKNOWN_PENDING_READBACK'
+                                          ? 'Awaiting confirmation. Do not send again.'
+                                          : title(x.state),
+                                    ),
+                                  ),
+                                ),
+                          ),
+                        ),
+                      if (filter == 'sync' || filter.isEmpty)
+                        Load(
+                          () => sdk.p235(
+                            query: const P235Query({'state': 'OPEN'}),
+                          ),
+                          (p) => records(
+                            p.items.map(
+                              (x) => ListTile(
+                                title: Text(title(x.reason_code)),
+                                subtitle: Text(when(x.created_at)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (filter.isEmpty)
+                        Load(
+                          () => sdk.p146(),
+                          (p) => records(
+                            p.items.map(
+                              (x) => ListTile(
+                                title: Text(title(x.template_key)),
+                                subtitle: Text(
+                                  '${title(x.state)} · ${when(x.created_at)}',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                    if (tab == 4) ...[
+                      ListTile(
+                        title: Text(widget.me.display_name),
+                        subtitle: Text(widget.me.email),
+                      ),
+                      const Text('Verification'),
+                      Load(
+                        () => sdk.p262(),
+                        (p) => records(
+                          p.items.map(
+                            (x) => ListTile(
+                              title: Text(title(x.verification_type)),
+                              subtitle: Text(title(x.status)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Text('Active sessions'),
+                      Load(
+                        () => sdk.p253(),
+                        (p) => records(
+                          p.items.map(
+                            (x) => ListTile(
+                              title: Text(
+                                x.current
+                                    ? 'This device'
+                                    : x.device?.name ?? 'Session',
+                              ),
+                              subtitle: Text('Expires ${when(x.expires_at)}'),
+                            ),
+                          ),
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: logout,
+                        child: const Text('Sign out'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget records(Iterable<Widget> items) => items.isEmpty
+      ? const Padding(
+          padding: EdgeInsets.symmetric(vertical: 20),
+          child: Text('No records to show.'),
+        )
+      : Column(children: items.map((w) => Card(child: w)).toList());
+  Future<void> task(String id) async {
+    final sdk = widget.g.sdk;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('Task details')),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Load(
+                  () => sdk.p076(path: P076Path({'task_id': id})),
+                  (t) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 14,
+                    children: [
+                      Text(
+                        t.title,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      Text('${title(t.kind)} · ${title(t.state)}'),
+                      Text(t.description),
+                      if (t.assignee_id == widget.me.id &&
+                          [
+                            'ASSIGNED',
+                            'IN_PROGRESS',
+                            'REWORK',
+                          ].contains(t.state))
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.download_for_offline_outlined),
+                          label: const Text('Save for offline work'),
+                          onPressed: () async {
+                            await visits.download(t);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    visits.error ??
+                                        (visits.records.containsKey(t.id)
+                                            ? 'Saved on this device'
+                                            : 'Try again once sync finishes'),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      if (t.assignee_id == widget.me.id &&
+                          t.state == 'IN_PROGRESS' &&
+                          t.kind == 'INSPECTION')
+                        LiveInspection(sdk, t),
+                      if (t.scheduled_start != null)
+                        Text(when(t.scheduled_start!)),
+                      if (t.assignee_id == widget.me.id &&
+                          ['ASSIGNED', 'REWORK'].contains(t.state))
+                        StartTask(sdk, t),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) reload();
+  }
+}
+
+class StartTask extends StatefulWidget {
+  final ManagerClient sdk;
+  final P076Result task;
+  const StartTask(this.sdk, this.task, {super.key});
+  @override
+  State<StartTask> createState() => _StartState();
+}
+
+class _StartState extends State<StartTask> {
+  final key = intent();
+  bool busy = false;
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: busy
+        ? null
+        : () async {
+            setState(() => busy = true);
+            try {
+              await widget.sdk.p086(
+                key: key,
+                path: P086Path({'task_id': widget.task.id}),
+                body: P086Body({'version': widget.task.version}),
+              );
+              if (context.mounted) Navigator.pop(context);
+            } catch (e) {
+              if (context.mounted) {
+                setState(() => busy = false);
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(describe(e))));
+              }
+            }
+          },
+    child: const Text('Start task'),
+  );
+}
+
+class Load<T> extends StatefulWidget {
+  const Load(this.fetch, this.render, {super.key});
+  final Future<T> Function() fetch;
+  final Widget Function(T) render;
+  @override
+  State<Load<T>> createState() => _LoadState<T>();
+}
+
+class _LoadState<T> extends State<Load<T>> {
+  late Future<T> result = widget.fetch();
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(
+    future: result,
+    builder: (c, s) {
+      if (s.connectionState != ConnectionState.done) {
+        return const LinearProgressIndicator();
+      }
+      if (s.hasError) {
+        return Retry(
+          describe(s.error!),
+          () => setState(() => result = widget.fetch()),
+        );
+      }
+      try {
+        return widget.render(s.requireData);
+      } catch (_) {
+        return Retry(
+          'These records could not be displayed.',
+          () => setState(() => result = widget.fetch()),
+        );
+      }
+    },
+  );
+}

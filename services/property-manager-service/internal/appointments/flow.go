@@ -222,8 +222,8 @@ func (m *Module) cancelAppointment(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) listAppointments(w http.ResponseWriter, r *http.Request) {
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+apptCols+apptFrom+`WHERE (a.manager_owner_type='ACCOUNT' AND a.manager_owner_id=$1)
-		OR (a.manager_owner_type='FIRM' AND a.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND $2=ANY(ro.capabilities)))
-		ORDER BY a.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), firms.CapMandateRespond)
+		OR (a.manager_owner_type='FIRM' AND a.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND $2=ANY(ro.capabilities) AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3)))
+		ORDER BY a.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), firms.CapMandateRespond, m.rt.Now())
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -681,7 +681,7 @@ func (m *Module) getAgreementManager(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) listAgreementsManager(w http.ResponseWriter, r *http.Request) {
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT g.id FROM management_agreements g WHERE (g.manager_owner_type='ACCOUNT' AND g.manager_owner_id=$1)
-		OR (g.manager_owner_type='FIRM' AND g.manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE')) ORDER BY g.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+		OR (g.manager_owner_type='FIRM' AND g.manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2))) ORDER BY g.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), m.rt.Now())
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return

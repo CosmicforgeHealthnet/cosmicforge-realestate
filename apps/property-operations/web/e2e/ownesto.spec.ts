@@ -204,3 +204,69 @@ test("links a previous identity only with consent and the requested company fact
   await page.getByRole("button", { name: "Finish linking" }).click();
   await expect(page.getByText(/Identity linked/)).toBeVisible();
 });
+
+test("requires explicit recovery persistence and clears private browser access", async ({page})=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const recovery=async()=>{
+    await page.goto("/");
+    await button("I can’t access my email or phone").click();
+  };
+  const cookie=async()=> (await page.context().cookies()).find(c=>c.name==="ownesto-recovery");
+  for(const remember of [false,true]){
+    await recovery();
+    await page.getByLabel("Previous email or phone number").fill("old@example.test");
+    await page.getByLabel("Email or phone you can access").fill("new@example.test");
+    await button("Send verification code").click();
+    const optIn=page.getByLabel("Allow recovery to resume on this private device");
+    await expect(optIn).not.toBeChecked();
+    if(remember)await optIn.check();
+    await page.getByLabel("One-time code").fill("123456");
+    const result=page.waitForResponse(r=>r.url().endsWith("/recovery-verify"));
+    await button("Verify code").click();
+    expect((await (await result).json()).data).not.toHaveProperty("recovery_token");
+    await expect(page.getByLabel("Identity document",{exact:true})).toBeVisible();
+    const issued=await cookie();
+    expect(issued?.httpOnly).toBe(true);
+    expect(issued?.sameSite).toBe("Strict");
+    expect(issued!.expires>0).toBe(remember);
+    expect(issued!.value).not.toContain("fixture-only");
+  }
+  await recovery();
+  await button("Resume recovery").click();
+  await expect(page.getByLabel("Identity document",{exact:true})).toBeVisible();
+  await recovery();
+  await button("Forget on this browser").click();
+  await expect(page.getByLabel("Previous email or phone number")).toBeVisible();
+  expect(await cookie()).toBeUndefined();
+});
+test("searches tools, keeps pins local and drops representative shortcuts in staff scope",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const panel=page.getByRole("dialog",{name:"All tools"});
+  const query=panel.getByRole("searchbox");
+  await button("Personal Personal · owner").click();
+  await button("All tools").click();
+  await expect(query).toBeFocused();
+  await button("Pin Listings").click();
+  await expect(button("Pin Listings")).toHaveAttribute("aria-pressed","true");
+  await capture(page,run.project.name+"-tools-fixture");
+  await query.fill("availability");
+  await query.press("Enter");
+  await expect(page.getByRole("heading",{name:"Listings",exact:true})).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(button("Pin Listings")).toHaveAttribute("aria-pressed","true");
+  await page.keyboard.press("Escape");
+  await button("Switch workspace").click();
+  await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+  await button("All tools").click();
+  await expect(button("Pin Listings")).toHaveCount(0);
+  await button("Pin Team and access").click();
+  await button("Close tools").click();
+  await button("Switch workspace").click();
+  await page.getByRole("button",{name:/Lagoon Homes/}).click();
+  await button("All tools").click();
+  await expect(button("Pin Team and access")).toHaveCount(0);
+  await query.fill("staff");
+  await expect(panel.getByText("No tools match. Try another word.")).toBeVisible();
+});

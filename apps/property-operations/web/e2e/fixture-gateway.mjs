@@ -52,6 +52,19 @@ createServer(async (req, res) => {
       if (input.code !== "123456") return output(422, "INVALID_CODE");
       return output(200, { status: "AUTHENTICATED", tokens });
     }
+    const recovery=root+"/auth/identity-recovery";
+    if(path===recovery) return output(202,{challenge_id:challengeId,channel:"EMAIL",expires_at:"2035-01-01T00:00:00Z"});
+    if(path===recovery+"/verify"){
+      assert.equal(input.challenge_id,challengeId);
+      assert.equal(input.code,"123456");
+      assert.ok(!("remember" in input));
+      return output(200,{recovery_token:"fixture-only".repeat(4),expires_at:"2035-01-01T00:00:00Z",
+        evidence_required:["IDENTITY_DOCUMENT","PHOTO_WITH_DOCUMENT"]});
+    }
+    if(path===recovery+"/status"){
+      assert.deepEqual(input,{recovery_token:"fixture-only".repeat(4)});
+      return output(200,{status:"EVIDENCE_NEEDED"});
+    }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
     if (path === root + "/auth/step-up") return output(200, { verified: input.code === "123456" });
     if (path === root + "/auth/identities/login") {

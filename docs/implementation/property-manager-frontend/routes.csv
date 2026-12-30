@@ -312,3 +312,18 @@ I042,GET,/internal/v1/manager-staff-authorizations/{account_id},internalproperty
 I043,GET,/internal/v1/mandates/by-assignment/{id},internalproperty_managerGET_mandates_by_assignment_id,Server,server only
 P269,GET,/api/v1/property-manager/guide-progress,property_managerGET_guide_progress,Home,lifecycle
 P270,PUT,/api/v1/property-manager/guide-progress,property_managerPUT_guide_progress,Home,lifecycle
+P271,GET,/api/v1/property-manager/account-links,property_managerGET_account_links,Account,workflow
+P272,GET,/api/v1/property-manager/account-links/history,property_managerGET_account_links_history,Account,workflow
+P273,GET,/api/v1/property-manager/account-links/notices,property_managerGET_account_links_notices,Account,workflow
+P274,POST,/api/v1/property-manager/account-links/{id}/report,property_managerPOST_account_links_id_report,Account,workflow
+P275,POST,/api/v1/property-manager/account-links/{id}/restore,property_managerPOST_account_links_id_restore,Account,workflow
+P276,POST,/api/v1/property-manager/account-links/{id}/revoke,property_managerPOST_account_links_id_revoke,Account,workflow
+P277,GET,/api/v1/property-manager/link-requests,property_managerGET_link_requests,Account,workflow
+P278,POST,/api/v1/property-manager/link-requests,property_managerPOST_link_requests,Account,workflow
+P279,POST,/api/v1/property-manager/link-requests/contact-codes,property_managerPOST_link_requests_contact_codes,Account,workflow
+P280,POST,/api/v1/property-manager/link-requests/contact-codes/verify,property_managerPOST_link_requests_contact_codes_verify,Account,workflow
+P281,POST,/api/v1/property-manager/link-requests/{id}/approve,property_managerPOST_link_requests_id_approve,Account,workflow
+P282,POST,/api/v1/property-manager/link-requests/{id}/cancel,property_managerPOST_link_requests_id_cancel,Account,workflow
+P283,POST,/api/v1/property-manager/link-requests/{id}/reject,property_managerPOST_link_requests_id_reject,Account,workflow
+P284,POST,/api/v1/property-manager/link-requests/{id}/report,property_managerPOST_link_requests_id_report,Account,workflow
+P285,GET,/api/v1/property-manager/me/ownesto-id,property_managerGET_me_ownesto_id,Account,workflow

@@ -2,10 +2,13 @@ package e2e
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"net/mail"
 	"net/textproto"
 	"regexp"
@@ -121,11 +124,40 @@ func (c *smtpCapture) latestMatch(destination string, re *regexp.Regexp) []strin
 // notificationCapture configures the real notification-service to hand its
 // email to a capture: the dev capture file on Linux, a local SMTP recipient on
 // Windows (where the capture file is unsupported).
-func notificationCapture(p *platformEnv) []string {
+func notificationCapture(p *platformEnv, browser bool) []string {
 	if runtime.GOOS != "windows" {
 		return []string{"NOTIFY_DEV_CAPTURE_FILE", p.captureFile}
 	}
 	p.smtp = startSMTPCapture(p.t)
 	host, port, _ := net.SplitHostPort(p.smtp.addr)
-	return []string{"NOTIFY_EMAIL_PROVIDER", "smtp", "SMTP_HOST", host, "SMTP_PORT", port, "SMTP_FROM", "test@cosmicforge.example", "SMTP_REQUIRE_TLS", "false"}
+	options := []string{"NOTIFY_EMAIL_PROVIDER", "smtp", "SMTP_HOST", host, "SMTP_PORT", port, "SMTP_FROM", "test@cosmicforge.example", "SMTP_REQUIRE_TLS", "false"}
+	if !browser {
+		return options
+	}
+	// Windows does not support the dev capture file. Exercise the service's
+	// Termii adapter against a private receiver, using only synthetic credentials.
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/sms/send" {
+			http.NotFound(w, r)
+			return
+		}
+		var in struct {
+			To      string `json:"to"`
+			Body    string `json:"sms"`
+			Channel string `json:"channel"`
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in) != nil ||
+			!strings.HasPrefix(in.To, "23480") || in.Channel != "dnd" || in.Body == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		recipient := "+" + in.To
+		p.smtp.mu.Lock()
+		p.smtp.history[recipient] = append(p.smtp.history[recipient], in.Body)
+		p.smtp.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"code":"ok","message_id_str":"loopback-sms"}`)
+	}))
+	p.t.Cleanup(receiver.Close)
+	return append(options, "NOTIFY_SMS_PROVIDER", "termii", "TERMII_BASE_URL", receiver.URL, "TERMII_API_KEY", "test-only", "TERMII_SENDER_ID", "Ownesto", "TERMII_ROUTE", "dnd")
 }

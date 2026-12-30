@@ -14,10 +14,12 @@ import { Reports } from "./reports";
 import { PropertyOperations } from "./property-operations";
 import { Professionals } from "./professionals";
 import { Tenancies } from "./tenancies";
+import { ToolDirectory, recordTool } from "./tool-directory";
+import { Team } from "./team";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help";
+type Section = "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -131,6 +133,7 @@ function Application() {
   }
 
   function navigate(next: Section, filter?: string) {
+    if(account && workspace) recordTool(account.id+":"+workspace.id,next);
     setSection(next);
     setFilter(filter);
     setSettings(false);
@@ -169,6 +172,14 @@ function Application() {
       <header className="workspace-bar split">
         <Brand />
         <nav className="cluster" aria-label="Account">
+          {workspace && <ToolDirectory key={account.id+":"+workspace.id} scope={account.id+":"+workspace.id}
+            personal={workspace.kind==="INDIVIDUAL"} representative={workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE"}
+            select={key=>{
+              if(key==="settings"){
+                recordTool(account.id+":"+workspace.id,key);
+                setSettings(true);
+              } else navigate(key);
+            }} />}
           {workspace && <Button data-guide="workspace-switch" variant="secondary" onClick={switchWorkspace}><ArrowLeftRight size={17} aria-hidden /> Switch workspace</Button>}
           <Button variant="ghost" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> {settings ? "Back" : "Settings"}</Button>
           <Button variant="ghost" onClick={logout}><LogOut size={17} aria-hidden /> Sign out</Button>
@@ -190,7 +201,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -201,6 +212,8 @@ function Application() {
             : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />
             : section === "portfolio" && workspace.kind === "BUSINESS" ?
               <Portfolio key={`${account.id}:${workspace.id}`} workspace={workspace} accountId={account.id} />
+            : section === "team" ? workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE" &&
+              <Team key={workspace.id} workspace={workspace} close={()=>navigate("home")} />
             : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section === "professionals" ? <Professionals key={"professionals:" + workspace.id} workspace={workspace} accountId={account.id} />
             : (section === "maintenance" || section === "stays") ? <PropertyOperations key={section + workspace.id} workspaceId={workspace.id} accountId={account.id} maintenance={section === "maintenance"} />

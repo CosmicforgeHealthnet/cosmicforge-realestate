@@ -1,0 +1,14 @@
+# Acceptance evidence
+
+[Structured test outcomes](evidence/local-go-tests.json) retain the failing first results and reruns. This file contains test names, durations and outcomes only.
+
+| Run | Scope | Result |
+| --- | --- | --- |
+| pm-current | Consolidated Property Operations and PM process harness in Windows with isolated PostgreSQL, local services and simulated providers. Race detector off. | 22 of 24 top-level TestPMJ tests passed. The owner mandate and business OTP waits timed out. |
+| pm-rerun | The two failing process tests with a separate database | 2 passed. All J01–J22 represented across both runs. No single clean full run proved. |
+| pm-real | Production web bundle with Chromium, real signed gateway, local account and captured test delivery | Registration, OTP, dashboard, saved guide choice, reload and logout passed. |
+| pm-inspect | PM and gateway Go packages after the checklist readback change | 92 passed, zero skips or failures. |
+
+The process run preceded the later handover and inspection changes. Provider delivery, money movement and real devices are not represented. Local Playwright fixture tests cover passwordless sign-in, guide choice, Home layout, task detail, inspection decisions, signed terms consent and logout. Native tests exercise the widget route and queue in isolation.
+
+All 30 requested end-to-end scenarios remain open at full three-platform scope. REQUIREMENTS_REGISTER.md lists the journey families. The next signed browser proof should extend registration through the scanned verification evidence and published catalogue used in tests/e2e/pm_registration_journey_test.go.

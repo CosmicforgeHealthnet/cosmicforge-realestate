@@ -550,9 +550,9 @@ func (m *Module) loadTask(ctx context.Context, q interface {
 	rows.Close()
 	var raw []byte
 	err = q.QueryRow(ctx, `SELECT jsonb_build_object('id',i.id,'checklist_version_id',i.checklist_version_id,'inspector_id',i.inspector_id,'started_at',i.started_at,'finished_at',i.finished_at,
-		'location_consented',i.location_consented,'overall_severity',i.overall_severity,'responses',coalesce((SELECT jsonb_agg(jsonb_build_object('item_key',r.item_key,'result',r.result,'severity',r.severity,
+		'items',v.items,'location_consented',i.location_consented,'overall_severity',i.overall_severity,'responses',coalesce((SELECT jsonb_agg(jsonb_build_object('item_key',r.item_key,'result',r.result,'severity',r.severity,
 		'value',r.value,'note',r.note,'evidence_media',r.evidence_media,'recorded_at',r.recorded_at) ORDER BY r.item_key) FROM checklist_responses r WHERE r.inspection_id=i.id),'[]'::jsonb))
-		FROM inspections i WHERE i.task_id=$1`, id).Scan(&raw)
+		FROM inspections i JOIN checklist_versions v ON v.id=i.checklist_version_id WHERE i.task_id=$1`, id).Scan(&raw)
 	if err == nil {
 		t.Inspection = raw
 	} else if !errors.Is(err, pgx.ErrNoRows) {

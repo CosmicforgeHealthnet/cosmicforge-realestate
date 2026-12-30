@@ -1,0 +1,300 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer, type Server } from "node:http";
+import { randomUUID } from "node:crypto";
+let server: Server;
+const user = randomUUID(),
+  task = randomUUID(),
+  mandate = randomUUID(),
+  property = randomUUID();
+const now = new Date().toISOString();
+const account = {
+  id: user,
+  display_name: "Ada Okafor",
+  status: "ACTIVE",
+  account_type: "INDEPENDENT_MANAGER",
+  email: "ada@example.test",
+  timezone: "Africa/Lagos",
+  locale: "en-NG",
+};
+let acceptKey = "",
+  signed = "";
+const agreement = {
+  id: randomUUID(),
+  source: "OWNER",
+  state: "PENDING_SIGNATURES",
+  version_number: 1,
+  digest: "signed-fixture-v1",
+  starts_on: "2027-01-01",
+  ends_on: "2028-01-01",
+  terms: {
+    schema: "pm-management-agreement-v1",
+    term: {
+      months: 12,
+      renewal: "BY_CONSENT",
+      starts_on: "2027-01-01",
+      ends_on: "2028-01-01",
+    },
+    service: { name: "Lettings support", property_category: "RESIDENTIAL" },
+    parties: { source: "OWNER", manager: { owner_id: user } },
+    scope: { items: [] },
+    price: {
+      currency: "NGN",
+      interval: "MONTHLY",
+      total_minor: 250099,
+      tax_minor: 99,
+      gross_minor: 250000,
+    },
+    obligations: { manager: "Report monthly" },
+    permissions: {},
+    termination: { notice_days: 30 },
+  },
+};
+const tasks = [
+  "Check the roof at Palm Close",
+  "Inspect the water meter",
+  "Review a repaired entrance",
+].map((title, i) => ({
+  id: i ? randomUUID() : task,
+  title,
+  kind: i === 1 ? "METER_READING" : "INSPECTION",
+  scheduled_start: new Date(Date.now() + i * 3600000).toISOString(),
+  assignee_id: user,
+  timezone: "Africa/Lagos",
+  state: "ASSIGNED",
+  priority: "NORMAL",
+  version: 1,
+  due_at: now,
+}));
+const dashboard = {
+  generated_at: now,
+  mandates: { fresh: 3, stale: 1, total: 4, not_live: 0 },
+  commands: { unknown_outcome: 1 },
+  approvals: { pending: 2 },
+  reconciliation: { open: 1 },
+  tasks: { overdue: 0, by_state: { ASSIGNED: 3, COMPLETED: 7, REVIEW: 2 } },
+  calendar: tasks.map((t) => ({ ...t, task_id: t.id })),
+  workload: { [user]: 3 },
+};
+let guide,
+  check = 0;
+test.beforeAll(async () => {
+  guide = {
+    position: "welcome",
+    version: 1,
+    revision: 0,
+    status: "ACTIVE",
+    skipped: [],
+    completed: [],
+    modules: [],
+    hints: true,
+  };
+  server = createServer(async (req, res) => {
+    const path = req
+      .url!.split("?")[0]
+      .replace("/api/v1/property-manager/", "");
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    function send(data: unknown, status = 200) {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ data }));
+    }
+    if (path === "auth/otp/request")
+      return send(
+        {
+          challenge_id: randomUUID(),
+          channel: "EMAIL",
+          expires_at: now,
+          resend_after_seconds: 30,
+        },
+        202,
+      );
+    if (path === "auth/otp/verify")
+      return send({
+        access_token: "fixture-access",
+        refresh_token: "fixture-refresh",
+        refresh_token_expires_at: new Date(Date.now() + 300000).toISOString(),
+        access_token_expires_at: new Date(Date.now() + 200000).toISOString(),
+      });
+    if (req.headers.authorization !== "Bearer fixture-access")
+      return send({}, 401);
+    const route = "field-tasks/" + task;
+    const t = tasks[0];
+    if (path === route + "/start") {
+      t.state = "IN_PROGRESS";
+      t.version++;
+      return send(t);
+    }
+    if (path === route + "/inspection") {
+      t.inspection = {
+        items: [
+          {
+            key: "roof",
+            type: "PASS_FAIL",
+            label: "Roof condition",
+            required: true,
+          },
+        ],
+        responses: [],
+        started_at: now,
+      };
+      return send(t, 201);
+    }
+    if (path === route + "/inspection/responses") {
+      t.inspection.responses.push({ ...JSON.parse(body), recorded_at: now });
+      return send(t);
+    }
+    if (path === route + "/inspection/finish") {
+      t.inspection.finished_at = now;
+      return send(t);
+    }
+    if (path === "agreements") return send({ items: [agreement] });
+    if (path === "agreements/" + agreement.id) return send(agreement);
+    if (path === "agreements/" + agreement.id + "/accept") {
+      acceptKey = String(req.headers["idempotency-key"] || "");
+      signed = JSON.parse(body).digest;
+      agreement.state = "SIGNED";
+      return send(agreement);
+    }
+    if (path === "guide-progress" && req.method === "PUT") {
+      guide = { ...JSON.parse(body), revision: ++check };
+    }
+    const replies = {
+      me: account,
+      memberships: { items: [] },
+      firms: { items: [] },
+      dashboard,
+      portfolio: {
+        items: [
+          {
+            mandate_id: mandate,
+            property_id: property,
+            mandate_source: "OWNER",
+            source_state: "ACTIVE",
+            freshness: "FRESH",
+            open_tasks: 3,
+            last_synced_at: now,
+          },
+        ],
+        total: 1,
+      },
+      "guide-progress": guide,
+      "field-tasks": { items: tasks },
+      ["field-tasks/" + task]: tasks[0],
+      earnings: {
+        fees: [{ currency: "NGN", state: "SETTLED", net_minor: 3000500 }],
+      },
+      performance: { metrics: [], period: { from: now, to: now } },
+      "auth/logout": { revoked: true },
+    };
+    send(replies[path] || { items: [] });
+  });
+  await new Promise<void>((ok) =>
+    server.listen(
+      Number(process.env.PM_TEST_PORT || 4189) + 1,
+      "127.0.0.1",
+      ok,
+    ),
+  );
+});
+test.afterAll(async () => {
+  server.closeAllConnections();
+  await new Promise<void>((done) => server.close(() => done()));
+});
+test("OTP, guide, responsive dashboard, task readback and logout with gateway fixture", async ({
+  page,
+  browserName,
+}) => {
+  page.setDefaultTimeout(45000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/manager/home");
+  await page.getByLabel("Email or verified phone").fill(account.email);
+  await page.getByText("Send code").click();
+  await page.getByLabel("Verification code").fill("123456");
+  await page.getByText("Verify code").click();
+  await expect(page.getByRole("heading", { name: "Today, Ada" })).toBeVisible({
+    timeout: 20000,
+  });
+  expect(await page.evaluate(() => document.cookie)).not.toContain("pm_local");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "fixture-",
+  );
+  const shot = (name: string) =>
+    page.screenshot({
+      path: "test-results/" + browserName + "-" + name + ".png",
+      fullPage: page.viewportSize()!.width >= 1024,
+    });
+  await shot("guide");
+  await page.getByText("Skip tour").click();
+  await expect(page.getByText("Skip tour")).toHaveCount(0);
+  for (const width of [
+    320, 360, 375, 390, 414, 430, 479, 480, 481, 600, 767, 768, 769, 820, 1023,
+    1024, 1025, 1280, 1366, 1439, 1440, 1441, 1536, 1920, 2560,
+  ]) {
+    await page.setViewportSize({ width, height: width < 600 ? 820 : 1000 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      String(width),
+    ).toBeLessThanOrEqual(width);
+    if ([390, 820, 1440].includes(width)) await shot(String(width));
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.getByLabel("Switch colour theme").click();
+  await shot("dark");
+  if (browserName === "chromium") {
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+  }
+  await page.getByText(tasks[0].title).click();
+  await expect(page.getByText("Start work")).toBeVisible();
+  await shot("task");
+  await page.getByText("Start work").click();
+  await page.getByText("Open inspection").click();
+  await page.getByText(/Roof condition/).click();
+  await expect(page.getByRole("button",{name:"Finish inspection"})).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Result" }).selectOption("FAIL");
+  await page
+    .getByLabel("Severity (required for failures)")
+    .selectOption("HIGH");
+  await page.getByLabel("Notes", { exact: true }).fill("Blocked gutter");
+  await shot("checklist");
+  await page.getByText("Save observation").click();
+  await expect(
+    page.getByText("1 of 1 recorded", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button",{name:"Finish inspection"}).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page.getByRole("button",{name:"Submit for review"})).toBeVisible();
+  await shot("inspection");
+
+  await page.getByRole("button", { name: "Appointments", exact: true }).click();
+  await page
+    .getByText("Owner · " + agreement.id.slice(-8).toUpperCase())
+    .click();
+  await expect(page.getByText("Lettings support")).toBeVisible();
+  await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
+  const accept = page.getByRole("button", { name: "Accept agreement" });
+  await shot("agreement");
+  await accept.click();
+  expect(signed).toBe("");
+  await page.getByRole("checkbox").check();
+  await accept.click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(signed).toBe("");
+  await accept.click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await expect(page.getByText("Signed", { exact: true })).toBeVisible();
+  expect(signed).toBe(agreement.digest);
+  expect(acceptKey).not.toBe("");
+  await page.getByText("Sign out", { exact: true }).click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  expect(errors).toEqual([]);
+});

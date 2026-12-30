@@ -1,0 +1,72 @@
+[
+  {
+    "key": "portfolio",
+    "title": "Portfolio",
+    "detail": "Properties, ownership evidence and units",
+    "keywords": "property land buildings documents verification archives",
+    "scope": "workspace"
+  },
+  {
+    "key": "listings",
+    "title": "Listings",
+    "detail": "Drafts, photos, pricing and publication",
+    "keywords": "sale lease rental history availability market media cost",
+    "scope": "personal"
+  },
+  {
+    "key": "tenancies",
+    "title": "Tenancies",
+    "detail": "Tenancy records and rent obligations",
+    "keywords": "lease rent due arrears tenants",
+    "scope": "personal"
+  },
+  {
+    "key": "stays",
+    "title": "Short lets",
+    "detail": "Reservations and guest stays",
+    "keywords": "hospitality booking shortlet check in",
+    "scope": "personal"
+  },
+  {
+    "key": "maintenance",
+    "title": "Maintenance",
+    "detail": "Repair requests and work status",
+    "keywords": "repairs plumbing incident tickets emergency",
+    "scope": "personal"
+  },
+  {
+    "key": "professionals",
+    "title": "Professionals",
+    "detail": "Find services and review quote requests",
+    "keywords": "valuation survey quotes specialist",
+    "scope": "workspace"
+  },
+  {
+    "key": "reports",
+    "title": "Reports",
+    "detail": "Portfolio reports and PDF exports",
+    "keywords": "occupancy summary downloads",
+    "scope": "personal"
+  },
+  {
+    "key": "team",
+    "title": "Team and access",
+    "detail": "Company roles and staff invitations",
+    "keywords": "permissions staff invite employee",
+    "scope": "representative"
+  },
+  {
+    "key": "settings",
+    "title": "Settings",
+    "detail": "Appearance, contact details and security",
+    "keywords": "profile identity verification theme dark mode notifications account",
+    "scope": "workspace"
+  },
+  {
+    "key": "help",
+    "title": "Help",
+    "detail": "Workspace walkthrough and first task",
+    "keywords": "tour guide onboarding assistance",
+    "scope": "workspace"
+  }
+]

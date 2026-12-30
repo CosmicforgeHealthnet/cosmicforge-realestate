@@ -52,7 +52,11 @@ func TestHandoverKeysBalancesAndLegalHolds(t *testing.T) {
 		r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/items", key, map[string]any{"item": kind, "state": state})
 		return r.Status, errCode(r)
 	}
+	k.scalar(`INSERT INTO field_tasks(id, mandate_source, mandate_id,manager_owner_type,manager_owner_id,property_id,kind,capability,title,created_by) VALUES($1,'OWNER',$2,'ACCOUNT',$3,$4,'GENERAL','inspection','Pending field visit',$3) RETURNING id::text`, ids.New(), mandate, mgr, p1.id)
 	for _, state := range []string{"DONE", "NOT_APPLICABLE"} {
+		if s, c := item("hr-task-"+state, "OPEN_TASKS", state); s != 409 || c != "OPEN_TASKS_REMAIN" {
+			t.Fatalf("open work bypass: %s %d %s", state, s, c)
+		}
 		if s, c := item("hr-k-"+state, "KEYS", state); s != 409 || c != "KEYS_IN_CUSTODY" {
 			t.Fatalf("KEYS %s while a key is held: %d %s", state, s, c)
 		}
@@ -69,6 +73,12 @@ func TestHandoverKeysBalancesAndLegalHolds(t *testing.T) {
 	}
 	if r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/complete", "hr-c", nil); r.Status != 409 || errCode(r) != "HANDOVER_ITEMS_PENDING" {
 		t.Fatalf("handover cannot complete with balances open: %d %s", r.Status, r.Raw)
+	}
+
+	// A previously resolved checklist cannot override current operational records.
+	k.scalar(`UPDATE handover_cases SET items=replace(items::text,'PENDING','DONE')::jsonb WHERE id=$1 RETURNING id::text`, hid)
+	if r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/complete", "hr-recheck", nil); r.Status != 409 || errCode(r) != "OPEN_TASKS_REMAIN" {
+		t.Fatalf("completion did not recheck tasks: %d %s", r.Status, r.Raw)
 	}
 
 	// Legal holds are admin-service's alone.

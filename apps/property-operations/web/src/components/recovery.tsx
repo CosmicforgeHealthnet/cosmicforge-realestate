@@ -9,7 +9,7 @@ import { Button, CodeForm, Field, Problem } from "./ui";
 
 const evidenceType = z.enum(["IDENTITY_DOCUMENT", "PHOTO_WITH_DOCUMENT"]);
 const recoverySession = z.object({
-  recovery_token: z.string().min(40).max(60), expires_at: z.iso.datetime({ offset: true }),
+  recovery_id:z.uuid(), remember:z.boolean(), completed:z.array(evidenceType), expires_at: z.iso.datetime({ offset: true }),
   evidence_required: z.array(evidenceType).min(1),
 });
 const receipt = z.object({
@@ -45,10 +45,21 @@ export function Recovery({ exit }: { exit: () => void }) {
   const [challenge, setChallenge] = useState<Challenge>();
   const [session, setSession] = useState<z.infer<typeof recoverySession>>();
   const [review, setReview] = useState<Review>();
-  const [files, setFiles] = useState<Partial<Record<Evidence, string>>>({});
+  const [files, setFiles] = useState<Partial<Record<Evidence, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>();
   const [progress, setProgress] = useState("");
+  const [remember,setRemember]=useState(false);
+  const [saved,setSaved]=useState<z.infer<typeof recoverySession>>();
+  const [checking,setChecking]=useState(true);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void call("recovery-saved",{},controller.signal).then(result=>{
+      if(!controller.signal.aborted && result)setSaved(recoverySession.parse(result));
+    }).catch(error=>{if(!controller.signal.aborted)setProblem(error);})
+      .finally(()=>{if(!controller.signal.aborted)setChecking(false);});
+    return ()=>controller.abort();
+  },[]);
   const [cancelMode, setCancelMode] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -72,31 +83,49 @@ export function Recovery({ exit }: { exit: () => void }) {
 
   async function sendFile(kind: Evidence, file: File) {
     if (!session) return;
+    setFiles(previous=>({...previous,[kind]:undefined}));
     const controller = new AbortController();
     upload.current = controller;
     setProgress("Preparing upload…");
     const { bytes, ...metadata } = await inspectEvidence(file);
     const result = receipt.parse(await call("recovery-evidence", {
-      recovery_token: session.recovery_token, evidence_type: kind, ...metadata,
+      recovery_id: session.recovery_id, evidence_type: kind, ...metadata,
     }, controller.signal));
     setProgress("Uploading evidence…");
     await sendEvidence(result.upload, bytes, controller.signal);
     setProgress("Registering the uploaded file…");
     await call("recovery-uploaded", {
-      recovery_token: session.recovery_token, media_id: result.media_id,
+      recovery_id: session.recovery_id, media_id: result.media_id,
     }, controller.signal);
-    setFiles((previous) => ({ ...previous, [kind]: result.media_id }));
+    setFiles((previous) => ({ ...previous, [kind]: true }));
     upload.current = null;
   }
 
   return (
     <section className="stack">
-      <div><Button variant="ghost" disabled={busy} onClick={exit}>Back to sign-in</Button></div>
+      <div><Button variant="ghost" disabled={busy} onClick={()=>{
+        if(!session || session.remember || (review && !["IN_REVIEW","APPROVED"].includes(review.status)))exit();
+        else void perform(async()=>{await call("recovery-forget",{recovery_id:session.recovery_id});exit();});
+      }}>Back to sign-in</Button></div>
       <h1>Recover your account</h1>
       <Problem value={problem} />
       {progress && <p role="status">{progress}</p>}
       {busy && progress && <div><Button variant="secondary" onClick={() => upload.current?.abort()}>Cancel upload</Button></div>}
-      {cancelled ? <p role="status">Recovery cancellation confirmed.</p> : cancelMode ?
+      {checking ? <p role="status">Checking this browser…</p> : saved ? <>
+        <p>This browser has a saved recovery request. You can resume until {new Date(saved.expires_at).toLocaleString("en-NG")}.</p>
+        <Button disabled={busy} onClick={()=>perform(async()=>{
+          const latest=await call<Review>("recovery-status",{recovery_id:saved.recovery_id});
+          setSession(saved);
+          setFiles(Object.fromEntries(saved.completed.map(k=>[k,true])));
+          if(latest.status!=="EVIDENCE_NEEDED")setReview(latest);
+          setSaved(undefined);
+        })}>Resume recovery</Button>
+        <p className="muted">Removing access from this browser keeps any submitted request open.</p>
+        <Button variant="ghost" disabled={busy} onClick={()=>perform(async()=>{
+          await call("recovery-forget",{recovery_id:saved.recovery_id});
+          setSaved(undefined);
+        })}>Forget on this browser</Button>
+      </> : cancelled ? <p role="status">Recovery cancellation confirmed.</p> : cancelMode ?
         <form className="stack" onSubmit={(event) => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
@@ -110,22 +139,25 @@ export function Recovery({ exit }: { exit: () => void }) {
         </form> : review && session ?
           <>
             <p role="status">{reviewLabels[review.status] ?? review.status}</p>
+            {session.remember && ["IN_REVIEW","APPROVED"].includes(review.status) && <p className="muted">
+              To check progress later, open account recovery in this browser and choose Resume recovery.
+            </p>}
             {review.ready_at && <p>Scheduled for {new Date(review.ready_at).toLocaleString("en-NG")}</p>}
-            <Button variant="secondary" disabled={busy} onClick={() => perform(async () => {
-              setReview(await call<Review>("recovery-status", { recovery_token: session.recovery_token }));
-            })}>Check status</Button>
+            {["IN_REVIEW","APPROVED"].includes(review.status) && <Button variant="secondary" disabled={busy} onClick={() => perform(async () => {
+              setReview(await call<Review>("recovery-status", { recovery_id: session.recovery_id }));
+            })}>Check status</Button>}
             {["IN_REVIEW", "APPROVED"].includes(review.status) && (confirmCancel ? <div className="panel stack">
               <p>Stop this request? You’ll need to start again to recover access.</p>
               <Button variant="secondary" disabled={busy} onClick={() => setConfirmCancel(false)}>Keep request</Button>
               <Button variant="ghost" disabled={busy} onClick={() => perform(async () => {
-              await call("recovery-cancel", { recovery_token: session.recovery_token });
+              await call("recovery-cancel", { recovery_id: session.recovery_id });
               setCancelled(true);
               setSession(undefined);
             })}>Confirm cancellation</Button>
             </div> : <Button variant="ghost" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancel recovery request</Button>)}
           </> : session ?
             <>
-              <p className="muted">Upload the requested evidence for a private identity review. Keep this page open while you submit it.</p>
+              <p className="muted">Upload the requested evidence for a private identity review. {session.remember?"You can resume from sign-in on this browser.":"Keep this page open until you finish."}</p>
               {session.evidence_required.map((kind) => <section key={kind} className="panel stack">
                 <label className="field">{names[kind]}
                   <input type="file" accept="application/pdf,image/jpeg,image/png" disabled={busy} onChange={(event) => {
@@ -140,7 +172,7 @@ export function Recovery({ exit }: { exit: () => void }) {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
                 void perform(async () => {
-                  setReview(await call("recovery-submit", { recovery_token: session.recovery_token, full_name: fields.get("name") }));
+                  setReview(await call("recovery-submit", { recovery_id: session.recovery_id, full_name: fields.get("name") }));
                 });
               }}>
                 <Field label="Full name on your identity document" name="name" autoComplete="name" required minLength={2} maxLength={120} />
@@ -149,8 +181,11 @@ export function Recovery({ exit }: { exit: () => void }) {
             </> : challenge ?
               <>
                 <p className="muted">Check the new contact for a one-time verification code.</p>
+                <label className="cluster"><input type="checkbox" checked={remember} disabled={busy}
+                  onChange={event=>setRemember(event.target.checked)}/> Allow recovery to resume on this private device</label>
+                <p className="muted">Anyone using this browser could resume or cancel the request until it expires. Leave this off on a shared device.</p>
                 <CodeForm busy={busy} submit={(code) => perform(async () => {
-                  setSession(recoverySession.parse(await call("recovery-verify", { challenge_id: challenge.challenge_id, code })));
+                  setSession(recoverySession.parse(await call("recovery-verify", { challenge_id: challenge.challenge_id, code, remember })));
                 })} />
                 <Button variant="ghost" disabled={busy} onClick={() => { setChallenge(undefined); setProblem(undefined); }}>Start again</Button>
               </> :

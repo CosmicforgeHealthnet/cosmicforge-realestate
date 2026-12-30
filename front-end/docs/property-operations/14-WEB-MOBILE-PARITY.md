@@ -15,3 +15,7 @@ The 111 client mappings include personal property changes, units, history, basic
 Both clients support property origin registration and listing photography. Only the browser has a signed journey covering publication and pause.
 
 Both listing editors offer availability, customer cost, revision history and draft copy. The signed browser scenario covers long-term rental. Flutter uses model and widget checks.
+
+Web and Flutter now support explicit private-device recovery resume. Signed browser evidence includes a restart after one upload and another under review. Android covers restart after contact proof. iOS signed recovery remains unverified.
+
+Both clients consume a single generated feature directory with per-workspace pins and recent tools. Web uses a keyboard-accessible modal and Flutter uses a searchable bottom sheet. Connected modules only. Device coverage remains pending.

@@ -61,6 +61,8 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		recipient := email
 		if r.URL.Query().Get("purpose") == "recover" {
 			recipient = "recovered-" + email
+		} else if r.URL.Query().Get("purpose") == "phone" {
+			recipient = testPhone(email)
 		}
 		code := p.lastCode(recipient)
 		if code == "" || code == r.URL.Query().Get("previous") {
@@ -114,5 +116,5 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	if err := sessions.Pool.QueryRow(ctx, "SELECT count(*) FROM ownesto_browser_sessions").Scan(&count); err != nil || count != 0 {
 		t.Fatal("web session still present after logout")
 	}
-	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, property draft, company creation and recovery cancellation passed through the signed gateway")
+	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, property draft, company creation, verified phone sign-in and recovery cancellation passed through the signed gateway")
 }

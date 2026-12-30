@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tools.dart';
+import 'tool_sheet.dart';
 import 'gateway.dart';
 import 'company_performance.dart';
 import 'models.dart';
@@ -141,7 +143,68 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     }
   }
 
+  void recent(WorkspaceTool tool) {
+    final key = '${widget.guide.prefix}.tools.recent';
+    final last = widget.guide.store.getStringList(key) ?? [];
+    unawaited(
+      persist(
+        widget.guide.store.setStringList(key, [
+          tool.name,
+          ...last.where((v) => v != tool.name).take(3),
+        ]),
+      ),
+    );
+  }
+
+  Map<WorkspaceTool, VoidCallback> directory(Workspace w) => {
+    WorkspaceTool.portfolio: () => open(),
+    if (personal && widget.operations != null) ...{
+      WorkspaceTool.listings: () =>
+          widget.operations!(OwnerTool.listings, null),
+      WorkspaceTool.tenancies: () => widget.operations!(OwnerTool.leases, null),
+      WorkspaceTool.stays: () => widget.operations!(OwnerTool.stays, null),
+      WorkspaceTool.maintenance: () =>
+          widget.operations!(OwnerTool.maintenance, null),
+    },
+    if (personal && widget.reports != null)
+      WorkspaceTool.reports: widget.reports!,
+    if (widget.professionals != null)
+      WorkspaceTool.professionals: widget.professionals!,
+    if (!personal && w.role == 'REPRESENTATIVE')
+      WorkspaceTool.team: widget.team,
+    WorkspaceTool.settings: widget.settings,
+    WorkspaceTool.help: () => guide('welcome'),
+  };
+
+  Future<void> allTools(Workspace w) async {
+    final before = widget.guide.prefix;
+    final selected = await showModalBottomSheet<WorkspaceTool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ToolSheet(
+        prefix: before,
+        store: widget.guide.store,
+        enabled: directory(w).keys,
+      ),
+    );
+    if (!mounted ||
+        selected == null ||
+        widget.session.busy ||
+        widget.guide.prefix != before) {
+      return;
+    }
+    final current = widget.session.current;
+    if (current == null || current.id != w.id) return;
+    final action = directory(current)[selected];
+    if (action == null) return;
+    if (selected != WorkspaceTool.portfolio) recent(selected);
+    action();
+  }
+
   void open([String? status]) {
+    recent(WorkspaceTool.portfolio);
     if (step == 'portfolio' || step == 'draft') {
       guide(personal ? 'draft' : 'complete');
     }
@@ -498,9 +561,20 @@ class _PortfolioHomeState extends State<PortfolioHome> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
         children: [
-          Text(
-            personal ? 'My portfolio' : 'Business operations',
-            style: theme.textTheme.displaySmall,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  personal ? 'My portfolio' : 'Business operations',
+                  style: theme.textTheme.displaySmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'All tools',
+                onPressed: widget.session.busy ? null : () => allTools(w),
+                icon: const Icon(Icons.grid_view_outlined),
+              ),
+            ],
           ),
           Text(
             '${w.title} · ${displayWords(w.role)}',
@@ -554,13 +628,27 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                     label: Text(tool.label),
                     onPressed: widget.session.busy
                         ? null
-                        : () => widget.operations!(tool, null),
+                        : () {
+                            recent(switch (tool) {
+                              OwnerTool.listings => WorkspaceTool.listings,
+                              OwnerTool.leases => WorkspaceTool.tenancies,
+                              OwnerTool.stays => WorkspaceTool.stays,
+                              OwnerTool.maintenance =>
+                                WorkspaceTool.maintenance,
+                            });
+                            widget.operations!(tool, null);
+                          },
                   ),
                 if (widget.reports != null)
                   ActionChip(
                     avatar: const Icon(Icons.insert_chart_outlined, size: 18),
                     label: const Text("Reports"),
-                    onPressed: widget.session.busy ? null : widget.reports,
+                    onPressed: widget.session.busy
+                        ? null
+                        : () {
+                            recent(WorkspaceTool.reports);
+                            widget.reports!();
+                          },
                   ),
               ],
             ),
@@ -570,7 +658,12 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               title: const Text("Professionals"),
               subtitle: const Text("Find services and review quote requests"),
               trailing: const Icon(Icons.chevron_right),
-              onTap: widget.session.busy ? null : widget.professionals,
+              onTap: widget.session.busy
+                  ? null
+                  : () {
+                      recent(WorkspaceTool.professionals);
+                      widget.professionals!();
+                    },
             ),
           if (personal && loading)
             const LinearProgressIndicator(semanticsLabel: 'Loading overview'),
@@ -613,7 +706,10 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               leading: const Icon(Icons.manage_accounts_outlined),
               title: const Text('Team and access'),
               subtitle: const Text('Employees, roles and invitations'),
-              onTap: widget.team,
+              onTap: () {
+                recent(WorkspaceTool.team);
+                widget.team();
+              },
             ),
           if (!personal)
             ListTile(

@@ -139,6 +139,31 @@ func obj(fields schema) schema {
 func array(item schema) schema    { return schema{"type": "array", "items": item} }
 func nullable(item schema) schema { return schema{"anyOf": []any{item, schema{"type": "null"}}} }
 func model(v any) schema          { return outputType(reflect.TypeOf(v)) }
+
+// agreementTerms describes the immutable JSON stored by appointments.buildTerms.
+// Versions created for an amendment also carry the effective date and day-based adjustment.
+func agreementTerms() schema {
+	id, str, n := api.UUID, api.Str, api.Int
+	date := schema{"type": "string", "format": "date"}
+	minor := schema{"type": "integer", "format": "int64"}
+	stringsList := nullable(array(str))
+	quote := model(appointments.Quote{})["properties"].(schema)
+	fields := schema{
+		"schema":      schema{"type": "string", "enum": []string{"pm-management-agreement-v1"}},
+		"parties":     obj(schema{"source": str, "source_party_id": id, "manager": obj(schema{"owner_type": str, "owner_id": id, "profile_id": id})}),
+		"service":     obj(schema{"package_id": id, "package_version_id": id, "name": str, "description": str, "service_code": str, "property_category": str, "inclusions": stringsList, "exclusions": stringsList, "terms": str}),
+		"scope":       obj(schema{"items": quote["scope"], "digest": str, "unit_count": n, "property_count": n}),
+		"price":       obj(schema{"quote_id": id, "price_book_version_id": id, "currency": str, "interval": str, "lines": quote["lines"], "formula": str, "estimated": schema{"type": "boolean"}, "gross_minor": minor, "tax_minor": minor, "total_minor": minor, "addons": stringsList}),
+		"term":        obj(schema{"starts_on": date, "ends_on": date, "months": n, "renewal": str}),
+		"permissions": obj(schema{"requested_capabilities": stringsList, "granted_by": str}),
+		"obligations": obj(schema{"manager": str, "owner": str}),
+		"reporting":   str, "termination": obj(schema{"notice_days": n, "handover": str}),
+		"cancellation": str, "fees": str, "signature": str,
+	}
+	result := obj(fields)
+	fields["amendment"] = obj(schema{"number": n, "base_version_id": id, "base_digest": str, "effective_on": date, "changes": stringsList, "added_property_ids": nullable(array(id)), "removed_property_ids": nullable(array(id)), "proration": model(appointments.Proration{}), "reason": str})
+	return result
+}
 func outputType(t reflect.Type) schema {
 	if t.Kind() == reflect.Pointer {
 		return nullable(outputType(t.Elem()))
@@ -179,6 +204,25 @@ func outputType(t reflect.Type) schema {
 				name = f.Name
 			}
 			props[name] = outputType(f.Type)
+			if t == reflect.TypeOf(fieldwork.Task{}) && name == "inspection" {
+				props[name] = obj(schema{"id": api.UUID, "checklist_version_id": api.UUID, "inspector_id": api.UUID, "started_at": timestamp, "finished_at": nullable(timestamp), "location_consented": schema{"type": "boolean"}, "overall_severity": nullable(api.Str), "items": array(model(fieldwork.ChecklistItem{})), "responses": array(obj(schema{"item_key": api.Str, "result": api.Str, "severity": api.Str, "value": nullable(api.Str), "note": nullable(api.Str), "evidence_media": array(api.UUID), "recorded_at": timestamp}))})
+			}
+			if t == reflect.TypeOf(workspace.Handover{}) {
+				switch name {
+				case "items":
+					props[name] = array(obj(schema{"kind": schema{"type": "string", "enum": []string{"KEYS", "DOCUMENTS", "OPEN_TASKS", "BALANCES"}}, "state": schema{"type": "string", "enum": []string{"PENDING", "DONE", "NOT_APPLICABLE"}}, "description": api.Str}))
+				case "events":
+					props[name] = array(obj(schema{"kind": api.Str, "item": nullable(api.Str), "note": nullable(api.Str), "evidence_media": array(api.UUID), "actor_id": api.UUID, "created_at": timestamp}))
+				}
+			}
+			if t == reflect.TypeOf(appointments.Agreement{}) || t == reflect.TypeOf(appointments.Amendment{}) {
+				switch name {
+				case "terms":
+					props[name] = agreementTerms()
+				case "proration":
+					props[name] = model(appointments.Proration{})
+				}
+			}
 			if !strings.Contains(flags, "omitempty") && !strings.Contains(flags, "omitzero") {
 				keys = append(keys, name)
 			}
@@ -380,7 +424,7 @@ func success(rt api.Route) schema {
 	case "/account/closure":
 		return obj(schema{"id": id, "state": str, "blockers": nullable(array(str)), "retention": str})
 	case "/agreements/{agreement_id}/versions":
-		return obj(schema{"items": array(obj(schema{"id": id, "number": n, "quote_id": id, "digest": str, "terms": schema{"type": "object"}, "created_at": timestamp}))})
+		return obj(schema{"items": array(obj(schema{"id": id, "number": n, "quote_id": id, "digest": str, "terms": agreementTerms(), "created_at": timestamp}))})
 	case "/consents":
 		return obj(schema{"items": array(obj(schema{"purpose": str, "granted": boolean, "source": nullable(str), "recorded_at": nullable(timestamp)}))})
 	case "/directory/{profile_id}/availability":
