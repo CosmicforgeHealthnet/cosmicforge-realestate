@@ -22,3 +22,5 @@ IDs here follow the master assignment.
 [API rows and status](12-API-INTEGRATION-MATRIX.csv)
 
 J07 personal rental draft through three ready photos, cover, preview, publish and pause passed in signed Chromium. Device publication, non-rental variants and company workflows remain open.
+
+J07 additional signed browser coverage includes changing and confirming an availability note, estimating the lease total, loading price and publication revisions, pausing and copying. The signed change exercised the default status with dates omitted.

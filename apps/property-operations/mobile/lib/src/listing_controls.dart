@@ -282,8 +282,14 @@ class _ListingState extends State<_ListingControls> {
     if (mounted && result != null) widget.updated(result);
   }
 
+  bool market = false;
   @override
-  Widget build(BuildContext context) => photos
+  Widget build(BuildContext context) => market
+      ? _ListingMarket(
+          controls: widget,
+          close: () => setState(() => market = false),
+        )
+      : photos
       ? _PhotoEditor(
           controls: widget,
           close: () => setState(() => photos = false),
@@ -312,6 +318,16 @@ class _ListingState extends State<_ListingControls> {
                     },
               icon: const Icon(Icons.collections_outlined),
               label: Text('Manage media · ${row.media.length}'),
+            ),
+            OutlinedButton.icon(
+              onPressed: dirty
+                  ? null
+                  : () {
+                      changed();
+                      setState(() => market = true);
+                    },
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('Availability, cost and history'),
             ),
             Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
             if (price case final schedule?) ...[

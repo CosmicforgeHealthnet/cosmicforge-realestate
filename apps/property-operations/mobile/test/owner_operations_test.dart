@@ -26,6 +26,65 @@ void main() {
     'allowed_next_statuses': ['ARCHIVED'],
   };
   test(
+    'availability respects current transitions, dates and sale-only states',
+    () {
+      const raw = {
+        'version': 5,
+        'status': 'AVAILABLE',
+        'allowed_next_statuses': [
+          'SOLD',
+          'OFF_MARKET',
+          'APPLICATION_UNDER_REVIEW',
+        ],
+        'available_from': '2027-02-01',
+      };
+      final window = MarketWindow(raw, 'RENT_LONG_TERM');
+      expect(window.choices, ['AVAILABLE', 'OFF_MARKET']);
+      expect(window.canConfirm, isTrue);
+      expect(MarketWindow(raw, 'SALE').choices, contains('SOLD'));
+      expect(
+        () => window.input('AVAILABLE', '2027-04-04', '2027-03-04', ''),
+        throwsA(Problem.invalid),
+      );
+      expect(
+        () => window.input('SOLD', null, null, ''),
+        throwsA(Problem.invalid),
+      );
+      expect(window.input('OFF_MARKET', null, null, ' Renovation '), {
+        'status': 'OFF_MARKET',
+        'note': 'Renovation',
+      });
+      expect(
+        () => MarketWindow({...raw, 'available_from': '2027-02-31'}, 'SALE'),
+        throwsA(Problem.contract),
+      );
+    },
+  );
+  test(
+    'estimate rejects a cross-listing response and keeps deposits separate',
+    () {
+      const data = {
+        'listing_id': id,
+        'pricing_version_id': other,
+        'cost': {
+          'currency': 'NGN',
+          'upfront_total_minor': 23000,
+          'refundable_total_minor': 3000,
+          'term_total_minor': 20000,
+          'recurring_per_cycle_minor': 20000,
+          'cycle': 'MONTHLY',
+          'lines': [],
+        },
+      };
+      expect(() => ListingEstimate(data, other), throwsA(Problem.contract));
+      final v = ListingEstimate(data, id);
+      expect(v.refundable, 3000);
+      expect(v.total, 20000);
+      expect(v.optional, isEmpty);
+      expect(v.upfront, 23000);
+    },
+  );
+  test(
     'publication command covers the intermediate review and respects administrative pauses',
     () {
       final ready = OwnerListing({

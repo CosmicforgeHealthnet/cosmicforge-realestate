@@ -149,6 +149,9 @@ createServer(async (req, res) => {
       id: uuid(30), property_id: draft.id, status: "DRAFT", title: "Test listing",
       transaction_type: "RENT_LONG_TERM", version: 1, allowed_next_statuses: ["PUBLISHED", "ARCHIVED"],
     });
+    if (path === listingPath + "/availability" && req.method==="GET") return output(200,{
+      version:2, status:"AVAILABLE",allowed_next_statuses:["SOLD","OCCUPIED","TEMP_UNAVAILABLE","APPLICATION_UNDER_REVIEW"],
+    });
     if (path === listingPath + "/pricing") return output(200, { listing_id: uuid(30), version: 0, active: null });
     if (path === listingPath + "/preview") return output(200, {
       publishable: false, problems: [{ code: "MISSING_EVIDENCE", message: "Add approved ownership evidence." }],

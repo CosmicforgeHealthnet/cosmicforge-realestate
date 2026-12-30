@@ -20,3 +20,5 @@
 [Open requirements and blockers](21-REMAINING-GAPS.md) · [Test evidence](19-TEST-EVIDENCE.md)
 
 Listing media checkpoint following 38cd2829. INTERNAL_BLOCKER_REMAINS. See PROGRESS.md for signed results, outstanding mappings and cancelled jobs.
+
+Listing tools checkpoint following ec098bfc. INTERNAL_BLOCKER_REMAINS. Seven additional signed browser operations do not establish parity or acceptance.

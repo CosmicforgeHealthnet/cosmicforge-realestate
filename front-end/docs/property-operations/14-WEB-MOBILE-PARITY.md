@@ -13,3 +13,5 @@ Company review and initial team management are present on web and Flutter. The s
 The 111 client mappings include personal property changes, units, history, basic listing transitions, rentals, maintenance, short lets, professional requests and reports. The three Flutter-only entries are retained workspace list, import and property reader code. Verify reachability before counting these as workflows. iOS still needs authenticated rehearsal. A shared implementation does not prove a platform pass.
 
 Both clients support property origin registration and listing photography. Only the browser has a signed journey covering publication and pause.
+
+Both listing editors offer availability, customer cost, revision history and draft copy. The signed browser scenario covers long-term rental. Flutter uses model and widget checks.

@@ -7,6 +7,7 @@ import {
   transactionType, pricePeriod, paymentCycle, type ListingDetail, type ListingPreview, type PricingSchedule,
 } from "@/lib/listing-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
+import { ListingMarket } from "./listing-market";
 import { ListingPhotos } from "./listing-photos";
 import { words } from "./dashboard";
 import { Button, Field, Problem } from "./ui";
@@ -124,6 +125,14 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <Button variant="secondary" disabled={busy} onClick={() => {
           setPreview(undefined); setPending(undefined); setPhotos(true);
         }}>Manage media</Button></div>
+      <ListingMarket key={listing.id} listing={listing} workspaceId={workspaceId} disabled={busy}
+        saved={async (copy) => {
+          setPreview(undefined);
+          setPending(undefined);
+          if (copy) setListingId(copy.id);
+          else await detail.refetch();
+          onChanged();
+        }} />
       <h3 className="font-bold">Pricing</h3>
       <Problem value={schedule.error} />
       {schedule.data && (schedule.data.active ?

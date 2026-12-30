@@ -7,6 +7,7 @@ import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
+part 'listing_market.dart';
 part 'listing_controls.dart';
 part 'listing_photos.dart';
 

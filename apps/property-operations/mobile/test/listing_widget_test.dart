@@ -43,6 +43,11 @@ void main() {
           'version': 0,
           'active': null,
         }, item.id),
+        MarketWindow({
+          'status': 'AVAILABLE',
+          'version': 2,
+          'allowed_next_statuses': ['SOLD', 'OFF_MARKET', 'OCCUPIED'],
+        }, item.type),
       ]);
       final gateway = Gateway('http://127.0.0.1:38091');
       addTearDown(gateway.close);
@@ -66,6 +71,26 @@ void main() {
       }
       expect(fake.count, 3);
       expect(find.text('Save details'), findsOneWidget);
+      final market = find.text('Availability, cost and history');
+      await tester.ensureVisible(market);
+      await tester.pumpAndSettle();
+      await tester.tap(market);
+      await tester.pumpAndSettle();
+      expect(find.text('Save availability'), findsOneWidget);
+      expect(fake.count, 4);
+      final costs = find.text('Customer cost');
+      await tester.ensureVisible(costs);
+      await tester.pumpAndSettle();
+      await tester.tap(costs);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '601');
+      final calculate = find.text('Calculate customer cost');
+      await tester.ensureVisible(calculate);
+      await tester.pumpAndSettle();
+      await tester.tap(calculate);
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a term from 1 to 600 months.'), findsOneWidget);
+      expect(fake.count, 4);
       expect(tester.takeException(), isNull);
     },
   );

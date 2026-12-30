@@ -114,6 +114,14 @@ test("creates a listing draft and shows a blocked publication checklist", async 
   await page.getByRole("button", { name: "Preview listing" }).click();
   await expect(page.getByText("Add approved ownership evidence.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Review publication" })).toHaveCount(0);
+  await page.getByRole("button",{name:"Availability",exact:true}).click();
+  const status=page.getByLabel("Market status");
+  await expect(status).toHaveValue("AVAILABLE");
+  await expect(status.locator("option[value='SOLD'],option[value='APPLICATION_UNDER_REVIEW']")).toHaveCount(0);
+  await page.getByLabel("Available from").fill("2028-07-14");
+  await page.getByLabel("Available until").fill("2028-07-13");
+  await page.getByRole("button",{name:"Save availability"}).click();
+  await expect(page.getByRole("region", {name: "Listing tools"}).getByRole("alert")).toHaveText("Choose an end date on or after the start date.");
 });
 
 test("finds a professional and sends a property-scoped quote request", async ({ page }) => {

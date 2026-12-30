@@ -1,3 +1,4 @@
+import { availability, availabilityChange, publications, prices, scenario, estimate } from "./listing-market";
 import { photoActions, photoData } from "./photo-data";
 import { propertyActions, propertyData } from "./property-data";
 import { staffActions, staffData } from "./staff-data";
@@ -24,6 +25,7 @@ export const portfolioActions = new Set([
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
+  "listing-availability", "listing-window", "listing-confirm", "listing-cost", "listing-prices", "listing-versions", "listing-copy",
 ]);
 type CallAccount = (path: string, method: string, data?: unknown) => Promise<unknown>;
 
@@ -120,6 +122,28 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (action === "owner-listing" || action === "owner-edit-listing" || action.startsWith("listing-")) {
     const input = z.object({ listingId: id }).parse(payload);
     const path = owner + `/listings/${input.listingId}`;
+    if (action === "listing-availability") return checked(availability, await gateway(path + "/availability", "GET", undefined, access_token));
+    if (action === "listing-window") {
+      const { version, change } = z.object({ version: z.number().int().positive(), change: availabilityChange }).parse(payload);
+      return checked(availability, await gateway(path + "/availability", "PUT", change, access_token, { version }));
+    }
+    if (action === "listing-confirm" || action === "listing-copy") {
+      const { intent } = z.object({ intent: id }).parse(payload);
+      const copy = action === "listing-copy";
+      const result = checked(listingDetail.extend({ copy_of_listing_id: id.nullish() }),
+        await gateway(path + (copy ? "/copy" : "/confirm-availability"), "POST", {}, access_token, { idempotencyKey: intent }));
+      if (copy ? result.status !== "DRAFT" || result.copy_of_listing_id !== input.listingId || result.id === input.listingId :
+        result.id !== input.listingId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+      return result;
+    }
+    if (action === "listing-cost") {
+      const options = z.object({ scenario }).parse(payload);
+      const result = checked(estimate, await gateway(path + "/cost-preview", "POST", options.scenario, access_token));
+      if (result.listing_id !== input.listingId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+      return result;
+    }
+    if (action === "listing-versions") return checked(publications, {items:await gateway(path + "/versions", "GET", undefined, access_token)});
+    if (action === "listing-prices") return checked(prices, {items:await gateway(path + "/price-history", "GET", undefined, access_token)});
     if (action === "listing-pricing") {
       return checked(pricingSchedule, await gateway(path + "/pricing", "GET", undefined, access_token));
     }
