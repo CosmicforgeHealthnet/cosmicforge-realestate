@@ -568,6 +568,33 @@ test.beforeAll(async () => {
         ],
       });
     }
+    if (path === "notification-status") {
+      const args = new URL(req.url!, "http://fixture").searchParams;
+      const failed = args.get("delivery_state") === "FAILED",
+        older = args.get("cursor") === "second";
+      return send({
+        items: [
+          {
+            id: randomUUID(),
+            template_key: older
+              ? "manager.mandate_updated"
+              : "manager.report_due",
+            state: failed ? "FAILED" : older ? "SUPPRESSED" : "QUEUED",
+            reason_code: failed
+              ? "DELIVERY_FAILED"
+              : older
+                ? "CHANNEL_DISABLED"
+                : "QUIET_HOURS",
+            attempts: failed ? 1 : 0,
+            created_at: now,
+            updated_at: now,
+            next_attempt_at: failed || older ? null : now,
+            notification_id: null,
+          },
+        ],
+        next_cursor: failed || older ? null : "second",
+      });
+    }
     if (path === "offline-sync") {
       const [item] = JSON.parse(body).operations;
       offlineKeys.push(item.client_op_id);
@@ -1339,7 +1366,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     ),
   );
   await page.goto("/manager/home");
-  await page.getByText("Lost access to your contact details?").click();
+  await page
+    .getByRole("button", { name: "Lost access to your contact details?" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Identity recovery" }),
+  ).toBeVisible({ timeout: 18000 });
   await page
     .getByLabel("Previous email or phone")
     .fill("previous@example.test");
@@ -2130,6 +2162,22 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Check progress").click();
   await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   await page.getByText("Return to inbox").click();
+  const updates = page.locator('[data-guide="P146"]');
+  await updates.getByText(/Report due · Queued/).click();
+  await expect(updates.getByText("Paused during quiet hours.")).toBeVisible();
+  await updates.getByText("Older emails").click();
+  await updates.getByText(/Management authority changed/).click();
+  await expect(
+    updates.getByText("Email is off in your preferences."),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Delivery status", exact: true })
+    .selectOption("FAILED");
+  await updates.getByText(/Report due · Failed/).click();
+  await expect(
+    updates.getByText("The email service reported a delivery failure."),
+  ).toBeVisible();
+  await expect(updates.getByText("Older emails")).toHaveCount(0);
   await page.getByLabel("Action status").selectOption("UNCERTAIN");
   await page.getByText("No matching actions in this workspace.").waitFor();
   await page.getByRole("button", { name: "Older actions" }).click();

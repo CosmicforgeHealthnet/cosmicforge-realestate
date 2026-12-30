@@ -146,6 +146,42 @@ try {
       path: process.env.PM_REVIEW_DIR + "/pm-handover-signed.png",
       fullPage: true,
     });
+  step = "verify personal delivery history";
+  const history = page.waitForResponse(
+    (r) => r.url().endsWith("/session/P146") && r.ok(),
+  );
+  await click("Inbox");
+  const response = await history;
+  const list = (await response.json()).data.items;
+  const handover = list.find(
+    (r) => r.template_key === "manager.handover_opened",
+  );
+  expect(handover).toBeTruthy();
+  expect(handover).not.toHaveProperty("variables");
+  expect(handover).not.toHaveProperty("account_id");
+  const updates = page.locator('[data-guide="P146"]');
+  await updates
+    .getByText(/^Handover started/)
+    .first()
+    .click();
+  await expect(
+    updates.getByText(
+      "Reference · " + (handover.notification_id ?? handover.id),
+      { exact: true },
+    ),
+  ).toBeVisible();
+  if (process.env.PM_REVIEW_DIR)
+    await updates.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-delivery.png",
+      animations: "disabled",
+    });
+  await updates
+    .getByRole("button", { name: "Open agreements" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Owner · .*Due / }).first(),
+  ).toBeVisible();
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();
   console.log(JSON.stringify(seen));

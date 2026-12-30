@@ -10,6 +10,7 @@ import 'field_views.dart';
 
 part 'links.dart';
 part 'guide.dart';
+part 'delivery.dart';
 part 'help_articles.dart';
 part 'help.dart';
 part 'commands.dart';
@@ -1364,18 +1365,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                         ),
                       if (filter.isEmpty)
-                        Load(
-                          () => sdk.p146(),
-                          (p) => records(
-                            p.items.map(
-                              (x) => ListTile(
-                                title: Text(title(x.template_key)),
-                                subtitle: Text(
-                                  '${title(x.state)} · ${when(x.created_at)}',
-                                ),
-                              ),
-                            ),
-                          ),
+                        DeliveryHistory(
+                          sdk,
+                          go,
+                          key: ValueKey((firm, epoch)),
+                          can: (c) =>
+                              scope?.can(c) ??
+                              (widget.me.account_type != 'STAFF'),
                         ),
                     ],
                     if (here(['profile', 'services', 'pricing', 'publication']))

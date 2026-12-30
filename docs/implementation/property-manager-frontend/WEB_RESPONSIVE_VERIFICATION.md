@@ -51,3 +51,5 @@ Both PostgreSQL session regression runs passed the 9 browser checks. The final r
 [Signed weekly schedule](evidence/pm-week-signed.png) shows an appointment across midnight in the selected firm. Playwright fixtures on three engines also exercise later visit pages. No native device claim for this check.
 
 All nine Playwright fixture tests passed in pm-sync-web2, including P076 access denial before sending a photo, locked local work and a fresh read after permissions were restored. The previous test tried to edit a hidden checklist without refreshing after the denial.
+
+pm-ntf-web4 passed all nine browser fixture checks including queued email under quiet hours, suppression on a later page, reset after filtering and failed delivery. Two prior Firefox runs timed out opening the recovery form. Selecting the recovery button by role and checking the heading passed in Firefox isolation and in the three-engine suite.

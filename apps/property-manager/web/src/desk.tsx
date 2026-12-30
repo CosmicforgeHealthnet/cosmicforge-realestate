@@ -1,3 +1,4 @@
+import { DeliveryHistory } from "./delivery";
 import { ControlChoices, controls } from "./controls";
 import { InspectionStart } from "./inspectionStart";
 import { DownloadVisit } from "./field";
@@ -2888,22 +2889,7 @@ function Inbox({
         </Panel>
       )}
       {!filter && !ctx.workspace && <Trust ctx={ctx} />}
-      {!filter && (
-        <Panel ctx={ctx} op="P146" title="Notification history">
-          {(d) => (
-            <Rows items={d.items}>
-              {(x) => (
-                <Row
-                  key={x.id}
-                  title={label(x.template_key)}
-                  state={x.state}
-                  sub={date(x.created_at)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {!filter && <DeliveryHistory ctx={ctx} />}
     </>
   );
 }

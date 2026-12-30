@@ -1154,7 +1154,11 @@
     "path": "/api/v1/property-manager/notification-status",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "delivery_state"
+    ]
   },
   "P147": {
     "method": "POST",

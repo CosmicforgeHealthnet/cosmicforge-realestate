@@ -1158,7 +1158,11 @@ const routes = {
     "path": "/api/v1/property-manager/notification-status",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "delivery_state"
+    ]
   },
   "P147": {
     "method": "POST",
@@ -10212,12 +10216,20 @@ class P145Result {
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
+class P146Query {
+  final Json data;
+  const P146Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  String? get delivery_state => data['delivery_state'] == null ? null : data['delivery_state'] as String;
+}
 class P146ResultItemsItem {
   final Json data;
   const P146ResultItemsItem(this.data);
   int get attempts => data['attempts'] as int;
   String get created_at => data['created_at'] as String;
   String get id => data['id'] as String;
+  String? get next_attempt_at => data['next_attempt_at'] == null ? null : data['next_attempt_at'] as String;
   String? get notification_id => data['notification_id'] == null ? null : data['notification_id'] as String;
   String? get reason_code => data['reason_code'] == null ? null : data['reason_code'] as String;
   String get state => data['state'] as String;
@@ -10228,6 +10240,7 @@ class P146Result {
   final Json data;
   const P146Result(this.data);
   List<P146ResultItemsItem> get items => (data['items'] as List).map<P146ResultItemsItem>((item) => P146ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P147BodyOperationsItem {
   final Json data;
@@ -17213,7 +17226,7 @@ class ManagerClient {
   Future<P143Result> p143({P143Body? body, required String key}) async => P143Result(await send('P143', body: body?.data, key: key));
   Future<P144Result> p144() async => P144Result(await send('P144'));
   Future<P145Result> p145({P145Query? query}) async => P145Result(await send('P145', query: query?.data));
-  Future<P146Result> p146() async => P146Result(await send('P146'));
+  Future<P146Result> p146({P146Query? query}) async => P146Result(await send('P146', query: query?.data));
   Future<P147Result> p147({P147Body? body, required String key}) async => P147Result(await send('P147', body: body?.data, key: key));
   Future<P148Result> p148({P148Query? query}) async => P148Result(await send('P148', query: query?.data));
   Future<P149Result> p149() async => P149Result(await send('P149'));

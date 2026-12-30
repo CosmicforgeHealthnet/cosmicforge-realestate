@@ -138,3 +138,5 @@ pm-cal-signed2 passed TestPropertyManagerStaffBrowserRealProcess in 161.23 s wit
 pm-help-signed passed TestPropertyManagerBrowserRealProcess in 184.16 s with the signed-browser suite selected. This covers search, registration readback, concurrent guide state, profile setup, sharing and membership revocation with local services. Synthetic messages and uploads remain test inputs.
 
 pm-native13 covered scenarios 1, 7, 8 and 30 in part. This adds signed Android recovery after a committed evidence attachment, using an injected transport loss and test storage provider. A stale-assignment conflict and resubmission after review on native remain separate acceptance work.
+
+pm-delivery-live passed TestPropertyManagerFinanceBrowserRealProcess in 330.081 s with isolated gateway, PostgreSQL and simulated provider delivery. The browser confirmed a paid payout, resolved four handover items and completed handover. The [handover email record](evidence/pm-delivery.png) matched the service reference without returning private variables. Open agreements navigated to the authorised list.

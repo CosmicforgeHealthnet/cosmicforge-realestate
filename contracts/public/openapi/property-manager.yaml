@@ -44089,6 +44089,45 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_notification_status",
+        "parameters": [
+          {
+            "description": "Page size from 1 to 100.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use next_cursor from the previous page with the same delivery state.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Email delivery status.",
+            "in": "query",
+            "name": "delivery_state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "QUEUED",
+                "SENT",
+                "DELIVERED",
+                "SUPPRESSED",
+                "FAILED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -44110,6 +44149,17 @@
                               "id": {
                                 "format": "uuid",
                                 "type": "string"
+                              },
+                              "next_attempt_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "notification_id": {
                                 "anyOf": [
@@ -44133,6 +44183,13 @@
                                 ]
                               },
                               "state": {
+                                "enum": [
+                                  "QUEUED",
+                                  "SENT",
+                                  "DELIVERED",
+                                  "SUPPRESSED",
+                                  "FAILED"
+                                ],
                                 "type": "string"
                               },
                               "template_key": {
@@ -44147,6 +44204,7 @@
                               "attempts",
                               "created_at",
                               "id",
+                              "next_attempt_at",
                               "notification_id",
                               "reason_code",
                               "state",
@@ -44156,10 +44214,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }
@@ -44189,7 +44258,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed."
+        "summary": "Personal operational email history, newest first. Suppression and deferral include reason codes."
       }
     },
     "/api/v1/property-manager/offline-sync": {

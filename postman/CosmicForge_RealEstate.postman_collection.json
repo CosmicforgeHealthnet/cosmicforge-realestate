@@ -745768,7 +745768,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/notification-status",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/notification-status?limit={{limit}}&cursor={{cursor}}&delivery_state={{delivery_state}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -745777,9 +745777,23 @@
                     "v1",
                     "property-manager",
                     "notification-status"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "delivery_state",
+                      "value": "{{delivery_state}}"
+                    }
                   ]
                 },
-                "description": "The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed."
+                "description": "Personal operational email history, newest first. Suppression and deferral include reason codes."
               }
             },
             {

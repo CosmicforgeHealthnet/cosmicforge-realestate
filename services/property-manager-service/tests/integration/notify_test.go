@@ -2,6 +2,8 @@ package integration
 
 import (
 	"context"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"net/url"
 	"testing"
 	"time"
 
@@ -87,5 +89,117 @@ func TestManagerNotificationsFollowPreferences(t *testing.T) {
 	}
 	if r := k.Actor(k.Account("other-notify@pm.test"), "GET", "/notification-status", "", nil).Items(); len(r) != 0 {
 		t.Fatalf("another manager sees these notifications: %v", r)
+	}
+}
+
+func TestManagerNotificationHistoryPages(t *testing.T) {
+	k, _ := firmKit(t)
+	mgr, other := k.Account("notice-page@pm.test"), k.Account("notice-second@pm.test")
+	insert := func(account ids.ID, n int, stamp time.Time) {
+		t.Helper()
+		keys := make([]string, n)
+		for i := range keys {
+			keys[i] = ids.New().String()
+		}
+		_, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO notification_requests(id,account_id,template_key,variables,reference,state,reason_code,created_at)
+  SELECT x::uuid,$1,'manager.report_due','{"report_ref":"private"}',x,CASE WHEN num%2=0 THEN 'FAILED' ELSE 'QUEUED' END,CASE WHEN num%2=0 THEN 'DELIVERY_FAILED' ELSE 'QUIET_HOURS' END,$3
+  FROM unnest($2::text[]) WITH ORDINALITY AS a(x,num)`, account, keys, stamp)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now().UTC()
+	insert(mgr, 1001, now)
+	insert(other, 3, now)
+	start := time.Now()
+	path := "/notification-status"
+	seen := map[string]bool{}
+	for page := 0; page <= 10; page++ {
+		res := k.Actor(mgr, "GET", path, "", nil)
+		if res.Status != 200 {
+			t.Fatal(res.Status)
+		}
+		rows := res.Items()
+		if page < 10 && len(rows) != 100 || page == 10 && len(rows) != 1 {
+			t.Fatal("unexpected page size", page, len(rows))
+		}
+		for _, row := range rows {
+			r := row.(map[string]any)
+			id := r["id"].(string)
+			if seen[id] || r["variables"] != nil || r["reference"] != nil || r["account_id"] != nil || (r["state"] == "QUEUED") != (r["next_attempt_at"] != nil) {
+				t.Fatal("bad notification projection")
+			}
+			seen[id] = true
+		}
+		cursor, _ := res.Data()["next_cursor"].(string)
+		if (page < 10) != (cursor != "") {
+			t.Fatal("continuation mismatch")
+		}
+		path = "/notification-status?cursor=" + url.QueryEscape(cursor)
+		if page == 0 {
+			if len(k.Actor(other, "GET", path, "", nil).Items()) > 3 {
+				t.Fatal("cross-account cursor leak")
+			}
+			insert(mgr, 1, now.Add(time.Minute))
+		}
+	}
+	if len(seen) != 1001 {
+		t.Fatal("incomplete notification history")
+	}
+	t.Log("1001 notifications with concurrent insert", time.Since(start))
+	filtered := k.Actor(mgr, "GET", "/notification-status?limit=7&delivery_state=FAILED", "", nil)
+	if len(filtered.Items()) != 7 || filtered.Data()["next_cursor"] == nil {
+		t.Fatal("expected continuation for failed emails")
+	}
+	for _, row := range filtered.Items() {
+		if row.(map[string]any)["state"] != "FAILED" {
+			t.Fatal("wrong state")
+		}
+	}
+	for _, q := range []string{"limit=0", "limit=101", "cursor=bad", "delivery_state=READ", "delivery_state="} {
+		if k.Actor(mgr, "GET", "/notification-status?"+q, "", nil).Status != 400 {
+			t.Fatal("accepted", q)
+		}
+	}
+}
+
+type delayedManagerMail func(context.Context, identity.Mail) (ids.ID, error)
+
+func (f delayedManagerMail) Send(ctx context.Context, v identity.Mail) (ids.ID, error) {
+	return f(ctx, v)
+}
+
+func TestManagerNotificationLateFailurePreservesDelivery(t *testing.T) {
+	k, _ := firmKit(t)
+	ctx := context.Background()
+	account := k.Account("notify-late@pm.test")
+	id, confirmed := ids.New(), ids.New()
+	_, err := k.RT.Pool.Exec(ctx, `INSERT INTO notification_requests(id,account_id,template_key,variables,reference) VALUES($1,$2,'manager.mandate_updated','{}','delivery-interleaving')`, id, account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := false
+	mail := delayedManagerMail(func(ctx context.Context, v identity.Mail) (ids.ID, error) {
+		if v.AccountID != account || v.Key != "pm-notify:"+id.String() {
+			t.Fatal("unstable delivery key or destination")
+		}
+		called = true
+		// The other worker has already obtained a terminal readback.
+		if _, e := k.RT.Pool.Exec(ctx, `UPDATE notification_requests SET updated_at=now(),state='DELIVERED',attempts=1,notification_id=$2 WHERE id=$1`, id, confirmed); e != nil {
+			t.Fatal(e)
+		}
+		var zero ids.ID
+		return zero, identity.ErrDefinite
+	})
+	if err = notify.New(k.RT, mail).Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows := k.Actor(account, "GET", "/notification-status", "", nil).Items()
+	if !called || len(rows) != 1 {
+		t.Fatal("missing delivery")
+	}
+	row := rows[0].(map[string]any)
+	if row["state"] != "DELIVERED" || row["notification_id"] != confirmed.String() || row["reason_code"] != nil {
+		t.Fatal("late worker replaced a confirmed delivery")
 	}
 }

@@ -174,7 +174,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | GET | `/api/v1/property-manager/me/ownesto-id` | Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register. |
 | GET | `/api/v1/property-manager/memberships` | The signed-in manager's live firm memberships. |
 | GET | `/api/v1/property-manager/night-audits` | Night-audit snapshots of a managed Business hotel, read live from Business (no PM copy). |
-| GET | `/api/v1/property-manager/notification-status` | The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed. |
+| GET | `/api/v1/property-manager/notification-status` | Personal operational email history, newest first. Suppression and deferral include reason codes. |
 | POST | `/api/v1/property-manager/offline-sync` | Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks. |
 | GET | `/api/v1/property-manager/orders` | My purchase and service commands and last supplier responses. |
 | GET | `/api/v1/property-manager/owner-mandates` | Owner mandates projected from Individual Owner manager.assignment.* events naming this manager. |

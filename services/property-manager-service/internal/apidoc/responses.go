@@ -33,7 +33,19 @@ type schema = map[string]any
 func providerProfession() schema {
 	return api.Enum("VALUER", "SURVEYOR", "LAWYER", "INSPECTOR", "ARCHITECT", "ENGINEER", "AUDITOR", "QUANTITY_SURVEYOR", "PRINCIPAL_CONTRACTOR")
 }
+func deliveryStates() schema { return api.Enum("QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED") }
+
 func parameterSchema(name, path string) schema {
+	if path == "/notification-status" {
+		switch name {
+		case "delivery_state":
+			return deliveryStates()
+		case "cursor":
+			return schema{"type": "string"}
+		case "limit":
+			return schema{"type": "integer", "minimum": 1, "maximum": 100, "default": 100}
+		}
+	}
 	if path == "/professionals" {
 		switch name {
 		case "profession":
@@ -581,7 +593,7 @@ func success(rt api.Route) schema {
 		}
 		return obj(schema{"items": array(receipt)})
 	case "/notification-status":
-		return obj(schema{"items": array(obj(schema{"id": id, "template_key": str, "state": str, "reason_code": nullable(str), "notification_id": nullable(id), "attempts": n, "created_at": timestamp, "updated_at": timestamp}))})
+		return obj(schema{"items": array(obj(schema{"id": id, "template_key": str, "state": deliveryStates(), "reason_code": nullable(str), "notification_id": nullable(id), "attempts": n, "created_at": timestamp, "updated_at": timestamp, "next_attempt_at": nullable(timestamp)})), "next_cursor": nullable(str)})
 	case "/preferences":
 		s := obj(schema{"locale": str, "timezone": str, "channels": array(str), "version": n})
 		s["properties"].(schema)["accessibility"] = schema{"type": "object"}
