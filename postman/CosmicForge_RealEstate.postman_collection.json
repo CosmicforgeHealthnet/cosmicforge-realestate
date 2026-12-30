@@ -733917,7 +733917,7 @@
                     }
                   ]
                 },
-                "description": "Counts, calendar, workload and quick actions (each with allowed + reason code)."
+                "description": "Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope."
               }
             },
             {
@@ -734286,7 +734286,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&overdue={{overdue}}&assigned={{assigned}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&overdue={{overdue}}&assigned={{assigned}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -734320,6 +734320,14 @@
                     {
                       "key": "assignee_id",
                       "value": "{{assignee_id}}"
+                    },
+                    {
+                      "key": "activity",
+                      "value": "{{activity}}"
+                    },
+                    {
+                      "key": "activity_day",
+                      "value": "{{activity_day}}"
                     },
                     {
                       "key": "overdue",

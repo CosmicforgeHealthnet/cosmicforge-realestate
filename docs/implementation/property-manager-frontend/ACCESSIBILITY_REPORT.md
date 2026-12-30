@@ -5,3 +5,5 @@ Playwright runs axe-core WCAG A and AA tags including 2.2 on the dark home fixtu
 Pending coverage includes keyboard-only traversal of all modules, 200 and 400 percent zoom, high contrast, Switch Control, TalkBack, VoiceOver and enlarged Flutter text. No whole-product conformance claim.
 
 A Flutter widget test uncovered a progress semantics failure on the mandate chart. Counts are now in the accessible label, while the value retains Flutter's numeric progress semantics. Verified opening the chart with three series. Physical screen-reader testing is pending.
+
+The activity panel provides keyboard day selection, a solid and a dashed series, accessible counts, period and date labels, and a table with per-day task links. The Chromium dark Home fixture passed the automated axe checks. Other modules and native assistive technology still need separate verification.

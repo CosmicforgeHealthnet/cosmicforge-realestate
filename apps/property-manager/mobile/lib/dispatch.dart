@@ -38,7 +38,12 @@ class TaskPages extends StatefulWidget {
 
 class _TaskPagesState extends State<TaskPages> {
   int page = 0;
-  late String status = widget.filter.startsWith('member:')
+  late final day = RegExp(
+    r'^(CREATED|COMPLETED)@(\d{4}-\d{2}-\d{2})$',
+  ).firstMatch(widget.filter);
+  late String status = day != null
+      ? 'activity'
+      : widget.filter.startsWith('member:')
       ? 'assignee'
       : widget.filter;
   @override
@@ -50,6 +55,11 @@ class _TaskPagesState extends State<TaskPages> {
         isExpanded: true,
         items: [
           const DropdownMenuItem(value: '', child: Text('All visible tasks')),
+          if (day != null)
+            DropdownMenuItem(
+              value: 'activity',
+              child: Text('${title(day![1]!)} · ${day![2]} UTC'),
+            ),
           if (widget.filter.startsWith('member:'))
             const DropdownMenuItem(
               value: 'assignee',
@@ -85,7 +95,17 @@ class _TaskPagesState extends State<TaskPages> {
             if (status == 'overdue') 'overdue': 'only',
             if (status == 'mine') 'assigned': 'me',
             if (status == 'assignee') 'assignee_id': widget.filter.substring(7),
-            if (!['', 'overdue', 'mine', 'assignee'].contains(status))
+            if (status == 'activity') ...{
+              'activity': day![1],
+              'activity_day': day![2],
+            },
+            if (![
+              '',
+              'overdue',
+              'mine',
+              'assignee',
+              'activity',
+            ].contains(status))
               'state': status,
           }),
         ),

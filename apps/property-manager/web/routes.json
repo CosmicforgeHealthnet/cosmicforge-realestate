@@ -587,6 +587,8 @@
       "offset",
       "firm_id",
       "assignee_id",
+      "activity",
+      "activity_day",
       "overdue",
       "assigned"
     ]

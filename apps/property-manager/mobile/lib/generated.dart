@@ -591,6 +591,8 @@ const routes = {
       "offset",
       "firm_id",
       "assignee_id",
+      "activity",
+      "activity_day",
       "overdue",
       "assigned"
     ]
@@ -5982,6 +5984,13 @@ class P056Query {
   String? get to => data['to'] == null ? null : data['to'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
 }
+class P056ResultActivityItem {
+  final Json data;
+  const P056ResultActivityItem(this.data);
+  int get completed => data['completed'] as int;
+  int get created => data['created'] as int;
+  String get day => data['day'] as String;
+}
 class P056ResultApprovals {
   final Json data;
   const P056ResultApprovals(this.data);
@@ -6054,6 +6063,7 @@ class P056ResultWindow {
 class P056Result {
   final Json data;
   const P056Result(this.data);
+  List<P056ResultActivityItem> get activity => (data['activity'] as List).map<P056ResultActivityItem>((item) => P056ResultActivityItem(item as Json)).toList();
   P056ResultApprovals get approvals => P056ResultApprovals(data['approvals'] as Json);
   List<P056ResultCalendarItem> get calendar => (data['calendar'] as List).map<P056ResultCalendarItem>((item) => P056ResultCalendarItem(item as Json)).toList();
   P056ResultCommands get commands => P056ResultCommands(data['commands'] as Json);
@@ -6810,6 +6820,8 @@ class P074Query {
   int? get offset => data['offset'] == null ? null : data['offset'] as int;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String? get assignee_id => data['assignee_id'] == null ? null : data['assignee_id'] as String;
+  String? get activity => data['activity'] == null ? null : data['activity'] as String;
+  String? get activity_day => data['activity_day'] == null ? null : data['activity_day'] as String;
   String? get overdue => data['overdue'] == null ? null : data['overdue'] as String;
   String? get assigned => data['assigned'] == null ? null : data['assigned'] as String;
 }

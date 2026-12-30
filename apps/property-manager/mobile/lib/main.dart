@@ -22,6 +22,7 @@ part 'coordination.dart';
 part 'company.dart';
 part 'staff.dart';
 part 'dashboard.dart';
+part 'activity.dart';
 part 'finance.dart';
 part 'performance.dart';
 part 'security.dart';
@@ -784,10 +785,21 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                       ),
                                   ],
                                 ),
-                                'TASKS': _workCounts(
-                                  'Tasks by state',
-                                  a.tasks.by_state,
-                                  (v) => go(2, v),
+                                'TASKS': Column(
+                                  children: [
+                                    if (a.data['activity'] is List &&
+                                        a.activity.length >= 60)
+                                      ActivityChart(
+                                        a.activity,
+                                        (v) => go(2, v),
+                                        key: ValueKey('activity.$firm.$epoch'),
+                                      ),
+                                    _workCounts(
+                                      'Tasks by state',
+                                      a.tasks.by_state,
+                                      (v) => go(2, v),
+                                    ),
+                                  ],
                                 ),
                                 'WORKLOAD': _workCounts(
                                   'Open work by assignee',

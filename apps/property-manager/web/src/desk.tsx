@@ -2072,14 +2072,17 @@ function Work({
         }}
       </Panel>
     );
-  const member = filter.includes("-");
+  const byDay = /^(CREATED|COMPLETED)@(\d{4}-\d{2}-\d{2})$/.exec(filter);
+  const member = !byDay && filter.includes("-");
   return (
     <Panel
       ctx={ctx}
       op="P074"
       args={{
         query: {
-          state: !member && filter !== "overdue" ? filter : undefined,
+          activity: byDay?.[1] as "CREATED" | "COMPLETED" | undefined,
+          activity_day: byDay?.[2],
+          state: !byDay && !member && filter !== "overdue" ? filter : undefined,
           firm_id: ctx.workspace || undefined,
           assignee_id: member ? filter : undefined,
           overdue: filter === "overdue" ? "only" : undefined,
@@ -2088,11 +2091,13 @@ function Work({
         },
       }}
       title={
-        filter
-          ? member
-            ? "Assigned work"
-            : label(filter)
-          : "All visible tasks"
+        byDay
+          ? label(byDay[1]) + " on " + byDay[2] + " UTC"
+          : filter
+            ? member
+              ? "Assigned work"
+              : label(filter)
+            : "All visible tasks"
       }
     >
       {(d) => (

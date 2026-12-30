@@ -247,6 +247,42 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	visible := taskVisibility + ` AND ($2::uuid IS NULL OR (t.manager_owner_type='FIRM' AND t.manager_owner_id=$2))`
 	byState := map[string]int{}
+	// Sixty complete UTC days support 7, 14 and 30 day comparisons without
+	// calling a partial day a decline. One pass over the same visible rows as
+	// the task list, independent of the schedule window and its page limit.
+	endDay := now.UTC().Truncate(24 * time.Hour)
+	beginDay := endDay.AddDate(0, 0, -60)
+	type daily struct {
+		Day       string `json:"day"`
+		Created   int    `json:"created"`
+		Completed int    `json:"completed"`
+	}
+	activity := make([]daily, 60)
+	for i := range activity {
+		activity[i].Day = beginDay.AddDate(0, 0, i).Format(time.DateOnly)
+	}
+	history, err := m.rt.Pool.Query(ctx, `SELECT (e.at_time AT TIME ZONE 'UTC')::date - ($3::timestamptz AT TIME ZONE 'UTC')::date AS n,
+		count(*) FILTER (WHERE e.created),count(*) FILTER (WHERE NOT e.created)
+		FROM field_tasks t CROSS JOIN LATERAL (VALUES (t.created_at,true),(t.completed_at,false)) e(at_time,created)
+		WHERE `+visible+` AND (t.created_at>=$3 OR t.completed_at>=$3) AND e.at_time>=$3 AND e.at_time<$4 GROUP BY 1`, actor, firmID, beginDay, endDay)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	for history.Next() {
+		var i, created, completed int
+		if err = history.Scan(&i, &created, &completed); err != nil {
+			history.Close()
+			domainkit.Fail(w, r, err)
+			return
+		}
+		activity[i].Created, activity[i].Completed = created, completed
+	}
+	if err = history.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	rows, err := m.rt.Pool.Query(ctx, `SELECT t.state,count(*) FROM field_tasks t WHERE `+visible+` GROUP BY t.state`, actor, firmID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -369,6 +405,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, map[string]any{
 		"window":          map[string]any{"from": from, "to": to},
 		"mandates":        map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
+		"activity":        activity,
 		"tasks":           map[string]any{"by_state": byState, "overdue": overdue},
 		"approvals":       map[string]any{"pending": pendingApprovals},
 		"commands":        map[string]any{"unknown_outcome": unknownCommands},

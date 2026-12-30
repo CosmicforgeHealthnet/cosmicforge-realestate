@@ -18259,6 +18259,29 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "activity": {
+                          "items": {
+                            "properties": {
+                              "completed": {
+                                "type": "integer"
+                              },
+                              "created": {
+                                "type": "integer"
+                              },
+                              "day": {
+                                "format": "date",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "completed",
+                              "created",
+                              "day"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "approvals": {
                           "properties": {
                             "pending": {
@@ -18504,6 +18527,7 @@
                         }
                       },
                       "required": [
+                        "activity",
                         "approvals",
                         "calendar",
                         "commands",
@@ -18544,7 +18568,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Counts, calendar, workload and quick actions (each with allowed + reason code)."
+        "summary": "Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope."
       }
     },
     "/api/v1/property-manager/dashboard-preferences": {
@@ -22650,6 +22674,29 @@
             "required": false,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "CREATED or COMPLETED with activity_day.",
+            "in": "query",
+            "name": "activity",
+            "required": false,
+            "schema": {
+              "enum": [
+                "CREATED",
+                "COMPLETED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "UTC calendar date, required with activity.",
+            "in": "query",
+            "name": "activity_day",
+            "required": false,
+            "schema": {
+              "format": "date",
               "type": "string"
             }
           },

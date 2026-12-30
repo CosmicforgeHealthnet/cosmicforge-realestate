@@ -1,3 +1,4 @@
+import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
 import { Recovery } from "./security";
@@ -1402,10 +1403,10 @@ function Dashboard({
       </section>
     ),
     TASKS: (
-      <section key="TASKS">
+      <ActivityPanel key="TASKS" data={a.activity} go={go}>
         <h2>Tasks by state</h2>
         <Bars items={a.tasks.by_state} go={(s) => go("work?" + s)} />
-      </section>
+      </ActivityPanel>
     ),
     WORKLOAD: (
       <section key="WORKLOAD">

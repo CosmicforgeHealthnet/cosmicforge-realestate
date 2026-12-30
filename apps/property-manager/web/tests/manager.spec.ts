@@ -187,6 +187,11 @@ const receipt = {
   created_at: now,
 };
 const dashboard = {
+  activity: Array.from({ length: 60 }, (_, i) => ({
+    day: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+    created: [4, 6, 7, 5, 8, 2, 4, 7, 3, 7, 5][i % 11],
+    completed: [1, 3, 5, 6, 4, 3, 6, 2][i % 8],
+  })),
   generated_at: now,
   mandates: { fresh: 3, stale: 1, total: 4, not_live: 0 },
   commands: { unknown_outcome: 1 },
@@ -1210,6 +1215,37 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   ).toContainText("Unavailable");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("comparison");
+  await page.getByLabel("Task activity period").selectOption("7");
+  const slider = page.getByRole("slider", {
+    name: "Explore daily task counts",
+  });
+  await slider.press("ArrowLeft");
+  const point = dashboard.activity[58];
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    new RegExp(point.created + " created, " + point.completed + " completed"),
+  );
+  await page.getByText("Daily counts and definitions").click();
+  const activityRequest = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/session/P074") &&
+      r.postDataJSON().query.activity === "COMPLETED",
+  );
+  await page
+    .getByRole("button", {
+      name: "Completed on " + point.day + ": " + point.completed,
+    })
+    .click();
+  expect((await activityRequest).postDataJSON().query.activity_day).toBe(
+    point.day,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Completed on " + point.day + " UTC" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Task activity" }),
+  ).toBeVisible();
   await page.getByText(tasks[0].title).click();
   await expect(page.getByText("Start work")).toBeVisible();
   await shot("task");

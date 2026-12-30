@@ -71,7 +71,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/complaints/{complaint_id}/appeal` | Appeal an upheld complaint once; Admin decides the appeal. |
 | GET | `/api/v1/property-manager/consents` | The current consent per purpose (profile publication, marketing communications, product analytics). |
 | POST | `/api/v1/property-manager/consents` | Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile. |
-| GET | `/api/v1/property-manager/dashboard` | Counts, calendar, workload and quick actions (each with allowed + reason code). |
+| GET | `/api/v1/property-manager/dashboard` | Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope. |
 | GET | `/api/v1/property-manager/dashboard-preferences` | Read this account and role’s dashboard layout for this workspace. The default has revision zero. |
 | PUT | `/api/v1/property-manager/dashboard-preferences` | Save an ordered subset of SCHEDULE, MANDATES, TASKS, WORKLOAD, PERFORMANCE and EARNINGS with the last revision. Choose 7, 30, 90 or 365 days. Does not grant access. |
 | GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions. |

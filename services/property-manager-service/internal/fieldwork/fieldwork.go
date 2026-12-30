@@ -58,7 +58,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/inspection-templates/{template_id}/versions", 201, versionInput{}, m.createVersion, "Publish a new immutable checklist version."),
 		a(p, "/field-tasks", 201, taskInput{}, m.createTask, "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope."),
 		a(g, "/field-tasks", 200, nil, m.listTasks, "Field tasks visible to the actor (own mandates, firm mandates, or assigned).",
-			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
+			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "activity", Description: "CREATED or COMPLETED with activity_day."}, api.Param{Name: "activity_day", Description: "UTC calendar date, required with activity."}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
 		a(g, "/field-tasks/{task_id}", 200, nil, m.getTask, "One task with history, evidence and inspection."),
 		a(p, "/field-tasks/{task_id}/assign", 200, assignInput{}, m.assignTask, "Assign (or reassign) to an account within scope on the mandate."),
 		a(p, "/field-tasks/{task_id}/start", 200, versionOnly{}, m.startTask, "The assignee starts work (mandate must be live)."),
@@ -75,7 +75,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/portfolio", 200, nil, m.portfolio, "Mandates the actor works on with source id, version, last sync and freshness.",
 			api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "freshness"}, api.Param{Name: "q", Description: "Partial property or mandate reference, up to 36 characters."}, api.Param{Name: "firm_id"}, api.Param{Name: "source"}, api.Param{Name: "property_id"}, api.Param{Name: "state"}),
 		a(p, "/portfolio/{mandate_source}/{mandate_id}/refresh", 200, nil, m.refresh, "Verify a mandate live at its source; a live answer makes the projection fresh again."),
-		a(g, "/dashboard", 200, nil, m.dashboard, "Counts, calendar, workload and quick actions (each with allowed + reason code).",
+		a(g, "/dashboard", 200, nil, m.dashboard, "Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope.",
 			api.Param{Name: "from"}, api.Param{Name: "to"}, api.Param{Name: "firm_id"}),
 		a(p, "/offline-sync", 200, offlineInput{}, m.offlineSync, "Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks."),
 		a(g, "/reconciliation-tasks", 200, nil, m.listReconciliation, "The actor's reconciliation tasks.", api.Param{Name: "state"}),
@@ -624,6 +624,16 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	where := taskVisibility
+	if q.Has("activity") || q.Has("activity_day") {
+		day, err := time.Parse(time.DateOnly, q.Get("activity_day"))
+		col := map[string]string{"CREATED": "created_at", "COMPLETED": "completed_at"}[q.Get("activity")]
+		if err != nil || col == "" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose CREATED or COMPLETED and a valid UTC activity_day."))
+			return
+		}
+		where += " AND t." + col + ">=$2 AND t." + col + "<$3"
+		args = append(args, day, day.AddDate(0, 0, 1))
+	}
 	if only := q.Get("overdue"); only != "" {
 		if only != "only" {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("overdue must be only."))

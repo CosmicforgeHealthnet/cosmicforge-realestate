@@ -32,6 +32,10 @@ type schema = map[string]any
 
 func parameterSchema(name, path string) schema {
 	switch name {
+	case "activity":
+		return api.Enum("CREATED", "COMPLETED")
+	case "activity_day":
+		return schema{"type": "string", "format": "date"}
 	case "control":
 		return api.Enum("REQUEST", "REVOKE", "POLICY")
 	case "room_view":
@@ -405,7 +409,7 @@ func success(rt api.Route) schema {
 		return model(workspace.GuideProgress{})
 	case "/dashboard":
 		counts := schema{"type": "object", "additionalProperties": n}
-		return obj(schema{"window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts,
+		return obj(schema{"activity": array(obj(schema{"day": schema{"type": "string", "format": "date"}, "created": n, "completed": n})), "window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts,
 			"calendar":        array(obj(schema{"task_id": id, "title": str, "kind": str, "state": str, "assignee_id": nullable(id), "scheduled_start": timestamp, "duration_minutes": nullable(n), "timezone": str, "due_at": nullable(timestamp)})),
 			"quick_actions":   array(obj(schema{"mandate_source": api.Enum("OWNER", "BUSINESS"), "mandate_id": id, "freshness": api.Enum("FRESH", "STALE", "NOT_LIVE"), "actions": array(model(fieldwork.QuickAction{}))})),
 			"freshness_rules": obj(schema{"fresh_for_seconds": n, "stale_blocks_mutations": boolean})})
