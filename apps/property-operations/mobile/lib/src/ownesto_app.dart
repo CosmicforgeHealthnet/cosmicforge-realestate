@@ -26,6 +26,7 @@ import 'portfolio_home.dart';
 import 'passwordless_entry.dart';
 import 'account_recovery.dart';
 import 'session_controller.dart';
+import 'sales.dart';
 import 'workspaces.dart';
 
 class OwnestoApp extends StatefulWidget {
@@ -54,7 +55,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
-  bool _team = false, _claims = false;
+  bool _team = false, _claims = false, _sales = false;
   bool _supply = false;
   bool _projects = false;
   bool _passports = false;
@@ -105,6 +106,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
     }
     if (_professionals) {
       setState(() => _professionals = false);
+      return;
+    }
+    if (_sales) {
+      setState(() => _sales = false);
       return;
     }
     if (_claims) {
@@ -190,6 +195,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _authority = false;
       _professionals = false;
       _reports = false;
+      _sales = false;
       _claims = false;
       _tool = null;
       _toolStatus = null;
@@ -372,6 +378,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             _authority ||
             _professionals ||
             _reports ||
+            _sales ||
             _claims ||
             _tool != null ||
             _team ||
@@ -409,6 +416,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     !_authority &&
                     !_professionals &&
                     !_reports &&
+                    !_sales &&
                     !_claims &&
                     _tool == null &&
                     !_team &&
@@ -513,9 +521,19 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard
-                            ? _claims &&
-                                      (current.role == 'OWNER' ||
-                                          current.role == 'REPRESENTATIVE')
+                            ? _sales &&
+                                      current.kind ==
+                                          WorkspaceKind.individual &&
+                                      current.role == 'OWNER'
+                                  ? Sales(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _claims &&
+                                        (current.role == 'OWNER' ||
+                                            current.role == 'REPRESENTATIVE')
                                   ? PropertyClaims(
                                       key: ValueKey(_session.scope),
                                       session: _session,
@@ -591,6 +609,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           setState(() => _authority = true),
                                       professionals: () =>
                                           setState(() => _professionals = true),
+                                      sales: () =>
+                                          setState(() => _sales = true),
                                       claims: () =>
                                           setState(() => _claims = true),
                                       reports: () =>

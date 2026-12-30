@@ -1,0 +1,332 @@
+part of 'gateway.dart';
+
+const saleStages = [
+  'INQUIRY',
+  'OFFERING',
+  'OFFER_ACCEPTED',
+  'DUE_DILIGENCE',
+  'CONTRACTING',
+  'CONDITIONS_PENDING',
+  'CLOSING',
+  'COMPLETED',
+  'CANCELLED',
+  'FAILED',
+  'DISPUTED',
+];
+const saleCheckCategories = [
+  'LEGAL',
+  'SURVEY',
+  'VALUATION',
+  'INSPECTION',
+  'TITLE_SEARCH',
+  'CHARTING',
+  'ENCUMBRANCE',
+  'PLANNING',
+  'OTHER',
+];
+const saleOutcomes = [
+  'OPEN',
+  'IN_PROGRESS',
+  'ISSUE_FOUND',
+  'RESOLVED',
+  'WAIVED',
+];
+const _saleRoot = '/api/v1/property-operations/personal/transactions/sales';
+const _saleOrigin = '/api/v1/owner/transactions/sales';
+
+class SaleCheck {
+  SaleCheck(this.raw)
+    : id = _id(raw, 'id'),
+      title = _text(raw, 'title'),
+      version = _revision(raw, 'version'),
+      status = _text(raw, 'status') {
+    if (!saleOutcomes.contains(status) ||
+        !saleCheckCategories.contains(raw['category']) ||
+        raw['blocking'] is! bool ||
+        raw['evidence_media_ids'] is! List) {
+      throw Problem.contract;
+    }
+    for (final file in raw['evidence_media_ids']) {
+      if (file is! String || !uuidV7.hasMatch(file)) {
+        throw Problem.contract;
+      }
+    }
+  }
+  final InboxRow raw;
+  final String id, title, status;
+  final int version;
+  bool get blocks =>
+      raw['blocking'] && !{'WAIVED', 'RESOLVED'}.contains(status);
+}
+
+class PersonalSale {
+  PersonalSale(this.raw)
+    : id = _id(raw, 'id'),
+      property = _id(raw, 'property_id'),
+      status = _text(raw, 'status'),
+      currency = _text(raw, 'currency'),
+      version = _revision(raw, 'version'),
+      checks = _leaseList(
+        raw['due_diligence'] ?? [],
+      ).map(SaleCheck.new).toList(),
+      offers = _leaseList(raw['offers'] ?? []),
+      milestones = _leaseList(raw['milestones'] ?? []) {
+    DateTime.parse(_text(raw, 'created_at'));
+    if (!saleStages.contains(status) ||
+        !{'PROPERTY', 'LAND', 'COMMERCIAL'}.contains(raw['sale_kind']) ||
+        !RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
+      throw Problem.contract;
+    }
+    for (final name in ['listing_id', 'unit_id', 'accepted_offer_id']) {
+      if (raw[name] != null) {
+        _id(raw, name);
+      }
+    }
+    for (final name in ['asking_price_minor', 'agreed_price_minor']) {
+      if (raw[name] != null) {
+        _revision(raw, name);
+      }
+    }
+    for (final o in offers) {
+      _id(o, 'id');
+      _revision(o, 'amount_minor');
+      _text(o, 'status');
+      if (o['currency'] != currency || o['conditions'] is! List) {
+        throw Problem.contract;
+      }
+      DateTime.parse(_text(o, 'expires_at'));
+    }
+    for (final m in milestones) {
+      _id(m, 'id');
+      _text(m, 'title');
+      _text(m, 'status');
+      if (m['required_for_completion'] is! bool ||
+          _integer(m, 'paid_minor') < 0) {
+        throw Problem.contract;
+      }
+      if (m['amount_minor'] != null) {
+        _revision(m, 'amount_minor');
+      }
+    }
+  }
+  final String id, property, status, currency;
+  final int version;
+  final InboxRow raw;
+  final List<SaleCheck> checks;
+  final List<InboxRow> offers, milestones;
+  bool get live => !{'COMPLETED', 'CANCELLED', 'FAILED'}.contains(status);
+}
+
+extension SaleRegister on Gateway {
+  Future<Session> _saleScope(Session s, Workspace w) async {
+    if (w.kind != WorkspaceKind.individual || w.role != 'OWNER' || !w.active) {
+      throw Problem.denied;
+    }
+    final current = await switchTo(s, w.id);
+    if (current.workspace.kind != w.kind ||
+        current.workspace.role != w.role ||
+        !current.workspace.active ||
+        current.workspace.membershipVersion != w.membershipVersion) {
+      throw Problem.denied;
+    }
+    return current.session;
+  }
+
+  Future<({List<PersonalSale> items, String? cursor})> salePage(
+    Session s,
+    Workspace w, {
+    String? status,
+    String? cursor,
+  }) async {
+    if (status != null && !saleStages.contains(status)) {
+      throw Problem.invalid;
+    }
+    final scope = await _saleScope(s, w);
+    final env = await _request(
+      _saleRoot,
+      method: 'GET',
+      bearer: scope.accessToken,
+      filters: {'limit': 20, 'status': ?status, 'cursor': ?cursor},
+      paginated: true,
+    );
+    final items = _leaseList(env['data']).map(PersonalSale.new).toList();
+    final page = _object(env['page']);
+    final next = page['has_more'] == true ? _text(page, 'next_cursor') : null;
+    if (items.length > 20 ||
+        page['has_more'] is! bool ||
+        next != null && next == cursor ||
+        status != null && items.any((v) => v.status != status)) {
+      throw Problem.contract;
+    }
+    return (items: items, cursor: next);
+  }
+
+  Future<PersonalSale> _saleRead(Session scoped, PersonalSale sale) async {
+    final result = PersonalSale(
+      await _request(
+        '$_saleRoot/${sale.id}',
+        method: 'GET',
+        bearer: scoped.accessToken,
+      ),
+    );
+    if (result.id != sale.id || result.property != sale.property) {
+      throw Problem.contract;
+    }
+    return result;
+  }
+
+  Future<PersonalSale> readSale(
+    Session s,
+    Workspace w,
+    PersonalSale sale,
+  ) async => _saleRead(await _saleScope(s, w), sale);
+
+  Future<PersonalSale> openSale(
+    Session s,
+    Workspace w,
+    OwnerRecord site,
+    InboxRow data,
+    String key,
+  ) async {
+    if (site.status != 'ACTIVE' ||
+        !uuidV7.hasMatch(site.id) ||
+        data['property_id'] != site.id ||
+        !RegExp(r'^[A-Z]{3}$').hasMatch(_text(data, 'currency'))) {
+      throw Problem.invalid;
+    }
+    await _saleScope(s, w);
+    final owner = await _ownerBearer(s);
+    final property = _ownerRecord(
+      await _request(
+        '/api/v1/owner/properties/${site.id}',
+        method: 'GET',
+        bearer: owner,
+      ),
+    );
+    if (site.version == null ||
+        property.version != site.version ||
+        property.id != site.id ||
+        property.title != site.title ||
+        property.status != site.status ||
+        property.category != site.category ||
+        property.type != site.type) {
+      throw Problem.conflict;
+    }
+    final sale = PersonalSale(
+      await _request(_saleOrigin, bearer: owner, body: data, key: key),
+    );
+    if (sale.property != site.id ||
+        sale.status != 'INQUIRY' ||
+        [
+          'currency',
+          'unit_id',
+          'listing_id',
+          'asking_price_minor',
+        ].any((k) => data[k] != sale.raw[k])) {
+      throw Problem.contract;
+    }
+    return sale;
+  }
+
+  Future<Session> _reviewSale(
+    Session s,
+    Workspace w,
+    PersonalSale before,
+  ) async {
+    final scope = await _saleScope(s, w);
+    final current = await _saleRead(scope, before);
+    if (!current.live ||
+        current.version != before.version ||
+        current.status != before.status) {
+      throw Problem.conflict;
+    }
+    return scope;
+  }
+
+  Future<PersonalSale> endSale(
+    Session s,
+    Workspace w,
+    PersonalSale sale,
+    String action,
+    String reason,
+    String key,
+  ) async {
+    const statuses = {
+      'CANCEL': 'CANCELLED',
+      'FAIL': 'FAILED',
+      'DISPUTE': 'DISPUTED',
+      'RESUME': null,
+    };
+    if (!statuses.containsKey(action) ||
+        action == 'RESUME' && sale.status != 'DISPUTED' ||
+        action == 'DISPUTE' && sale.status == 'DISPUTED' ||
+        !RegExp(r'^[A-Z][A-Z0-9_]{1,63}$').hasMatch(reason)) {
+      throw Problem.invalid;
+    }
+    await _reviewSale(s, w, sale);
+    final result = PersonalSale(
+      await _request(
+        '$_saleOrigin/${sale.id}/end',
+        body: {'action': action, 'reason_code': reason},
+        bearer: await _ownerBearer(s),
+        key: key,
+      ),
+    );
+    if (result.id != sale.id ||
+        result.property != sale.property ||
+        (action == 'RESUME'
+            ? result.status == 'DISPUTED'
+            : result.status != statuses[action])) {
+      throw Problem.contract;
+    }
+    return result;
+  }
+
+  Future<SaleCheck> saveSaleCheck(
+    Session s,
+    Workspace w,
+    PersonalSale sale,
+    SaleCheck? before,
+    InboxRow input,
+    String key,
+  ) async {
+    if (input['blocking'] is! bool ||
+        before != null && !saleOutcomes.contains(input['status']) ||
+        before == null && !saleCheckCategories.contains(input['category']) ||
+        {'WAIVED', 'RESOLVED'}.contains(input['status']) &&
+            (input['resolution_note'] as String? ?? '').trim().isEmpty) {
+      throw Problem.invalid;
+    }
+    final scope = await _saleScope(s, w);
+    final current = await _saleRead(scope, sale);
+    if (!current.live ||
+        current.version != sale.version ||
+        before != null &&
+            !current.checks.any(
+              (v) => v.id == before.id && v.version == before.version,
+            )) {
+      throw Problem.conflict;
+    }
+    final path = '$_saleRoot/${sale.id}/due-diligence';
+    final saved = SaleCheck(
+      await _request(
+        before == null ? path : '$path/${before.id}',
+        body: input,
+        method: before == null ? 'POST' : 'PATCH',
+        version: before?.version,
+        bearer: scope.accessToken,
+        key: key,
+      ),
+    );
+    if (saved.raw['blocking'] != input['blocking'] ||
+        (before == null
+            ? saved.title != input['title'] ||
+                  saved.raw['category'] != input['category']
+            : saved.id != before.id ||
+                  saved.status != input['status'] ||
+                  saved.version != before.version + 1)) {
+      throw Problem.contract;
+    }
+    return saved;
+  }
+}

@@ -85,3 +85,5 @@ Policy history and detail require policies:read. Creating and revising require p
 A company buyer needs applicable supply approval access and approvals:create in the active company to submit an independent commercial expense request. The server verifies the requester and linked decision when applying the approved reference.
 
 Personal profile, private contacts and account status use the current account’s owner origin proof. The service applies ActProfileRead to reads and ActProfileWrite to mutations. A published profile or trusted contact confers no company or ownership authority. The four account eligibility checks never authorise an operation on their own.
+
+Sales require the personal OWNER role. The current workspace token selects the personal sale register, detail and diligence handlers. The owner origin proof is minted for creation and status changes. The service enforces ActPortfolioRead, primary owner CapSaleManage and transaction-specific consent, verification and authority. The four equivalent origin paths are traced to professional_work.go and routes_sale.go in the matrix.

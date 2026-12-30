@@ -43,6 +43,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "sales",
+    "title": "Sales",
+    "detail": "Property sales, offers, due diligence and closing",
+    "keywords": "transactions seller land purchase milestone title survey contract",
+    "scope": "personal"
+  },
+  {
     "key": "claims",
     "title": "Property claims",
     "detail": "Review shared purchases and claims on sales",

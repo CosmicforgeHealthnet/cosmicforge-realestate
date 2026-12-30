@@ -36,6 +36,12 @@ enum WorkspaceTool {
     "tenancy lease contract signatories templates activation",
     "personal",
   ),
+  sales(
+    "Sales",
+    "Property sales, offers, due diligence and closing",
+    "transactions seller land purchase milestone title survey contract",
+    "personal",
+  ),
   claims(
     "Property claims",
     "Review shared purchases and claims on sales",

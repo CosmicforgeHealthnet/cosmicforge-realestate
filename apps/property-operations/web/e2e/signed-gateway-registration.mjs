@@ -366,6 +366,41 @@ try {
   await throughGateway("Register verified property", "property-register");
   await wait(page.getByText(/Workspace reference/));
   {
+    const register=(await throughGateway("Sales","sales-list")).data;
+    assert.deepEqual(register.items,[]);
+    const portfolio=(await throughGateway("Open a sale","owner-properties")).data;
+    const site=portfolio.items.find(p=>p.title==="Ownesto Browser Test Apartment");
+    assert.ok(site,"Verified personal property must appear in active inventory");
+    await page.getByLabel("Property for sale").selectOption(site.id);
+    await page.getByLabel("Asking price in minor units").fill("9000000000");
+    const opened=(await throughGateway("Create sale record","sales-open")).data;
+    assert.equal(opened.property_id,site.id);
+    assert.equal(opened.status,"INQUIRY");
+    await button("Add a check").click();
+    await page.getByLabel("Check category").selectOption("TITLE_SEARCH");
+    await page.getByLabel("Check title").fill("Review title history");
+    const check=(await throughGateway("Save check","sales-add-check")).data;
+    assert.equal(check.blocking,true);
+    await button("Update check").click();
+    await page.getByLabel("Check outcome").selectOption("RESOLVED");
+    await page.getByLabel("Resolution note").fill("Disposable browser test only");
+    const changed=(await throughGateway("Save check","sales-update-check")).data;
+    assert.equal(changed.id,check.id);
+    assert.equal(changed.status,"RESOLVED");
+    await button("Manage sale status").click();
+    await page.getByLabel("Sale action").selectOption("CANCEL");
+    await page.getByLabel("Reason code").fill("OWNER_WITHDREW");
+    await page.getByLabel(/I reviewed the sale/).check();
+    const ended=(await throughGateway("Confirm sale status","sales-end")).data;
+    assert.equal(ended.id,opened.id);
+    assert.equal(ended.status,"CANCELLED");
+    await wait(page.getByText(/Reason · Owner withdrew/i));
+    const updated=(await throughGateway("Sales register","sales-list")).data;
+    assert.equal(updated.items[0].id,opened.id);
+    const final=(await throughGateway("Review sale "+opened.id.slice(-8),"sales-read")).data;
+    assert.equal(final.status,"CANCELLED");
+  }
+  {
     const places=(await throughGateway("Property passports","passport-places")).data.items;
     const source=places.find(p=>p.name==="Ownesto Browser Test Apartment");
     assert.ok(source.property_id&&source.property&&source.content);

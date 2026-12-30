@@ -315,3 +315,7 @@ Base b86eee8a8fade1363098a0765176b0c92f2b92db. Find this delivery with `git log 
 ### Flutter account entry isolation
 
 Base 60bd6c54d2893afeedc0e7dda7ec8a66d77f8f94. Resolve this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/test/passwordless_gateway_test.dart`. Separated historical credential screens and HTTP entry from the app. Existing fixture coverage retained. Flutter analysis and 197/197 tests passed. No operation count change. Next implement personal sales and evidence flows. Current native and gateway regression, staging CI and the remaining module work in 21 are open.
+
+### Personal sale register and diligence
+
+Base 40787dc58903c5f221b654bd5a96574dd722a3f6. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/sale-data.ts`. Sale stages, active property selection, opening, detail, checking and ending are connected on both clients. 2 Chromium cases, 2 Flutter tests, analysis, lint and build passed. Signed browser passed 166.00s, 6 added operations plus 4 verified compatibility paths. Totals 4,960 classified, 1,945 required, 554 web and 555 Flutter mappings, 339 gateway evidence, 1,390 unmapped. Next connect sale data rooms, evidence, restricted grants and revocation. Then continue sale milestones and other open workflows. No signed native sales evidence. Monitor frontend Actions and outstanding acceptance checks.

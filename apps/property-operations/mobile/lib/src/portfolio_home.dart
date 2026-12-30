@@ -78,6 +78,7 @@ class PortfolioHome extends StatefulWidget {
     required this.settings,
     required this.team,
     this.operations,
+    this.sales,
     this.claims,
     this.reports,
     this.authority,
@@ -94,6 +95,7 @@ class PortfolioHome extends StatefulWidget {
   final VoidCallback settings, team;
   final VoidCallback? reports,
       professionals,
+      sales,
       claims,
       authority,
       inbox,
@@ -187,6 +189,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.maintenance: () =>
           widget.operations!(OwnerTool.maintenance, null),
     },
+    if (personal && w.role == "OWNER" && widget.sales != null)
+      WorkspaceTool.sales: widget.sales!,
     if (widget.claims != null &&
         (personal && w.role == "OWNER" ||
             !personal && w.role == "REPRESENTATIVE"))

@@ -65,3 +65,5 @@ Home → Customer inbox → open a property by original reference for Conversati
 Property passports is a workspace tool on Home and in All tools. Professionals → Report consent has its own cursor and returns to Professionals.
 
 Orders and suppliers is in both Home navigation and All tools. Catalogue search is scoped to the selected source property. Company ledgers include five server-side filters and use the last ID as the next cursor on full pages.
+
+Sales is in the personal All tools directory on both clients and the personal web sidebar. Company sale actions remain separate work.

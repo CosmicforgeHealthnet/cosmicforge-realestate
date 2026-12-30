@@ -741,6 +741,53 @@ export const fixture=createServer(async (req, res) => {
         money_basis: "Payment and obligation projections.", upcoming: [],
       });
     }
+    const saleProperty={...draft,id:uuid(831),status:"ACTIVE",title:"Ajah Garden Apartment"};
+    const ownerSales="/api/v1/owner/transactions/sales",sales=root+"/personal/transactions/sales";
+    const salePage=rows=>{
+      res.writeHead(200,{"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
+    };
+    if(path==="/api/v1/owner/properties"&&url.searchParams.get("status")==="ACTIVE"){
+       assert.equal(auth,"Bearer fixture-owner-token");
+       return salePage([saleProperty]);
+    }
+    if(path==="/api/v1/owner/properties/"+saleProperty.id)return output(200,saleProperty);
+    if(path.startsWith(ownerSales)||path.startsWith(sales)){
+      assert.equal(auth,path.startsWith(ownerSales)?"Bearer fixture-owner-token":"Bearer scope-"+home);
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      if(path===sales){
+        const filter=url.searchParams.get("status");
+        return salePage(state.sale&&(!filter||state.sale.status===filter)?[state.sale]:[]);
+      }
+      if(path===ownerSales){
+        assert.equal(input.property_id,saleProperty.id);
+        state.sale={...input,created_at:new Date().toISOString(),id:uuid(9601),sale_kind:"PROPERTY",status:"INQUIRY",version:1,due_diligence:[]};
+        return output(201,state.sale);
+      }
+      const s=state.sale;
+      if(!s)return output(404,"RESOURCE_NOT_FOUND");
+      if(path===sales+"/"+s.id)return output(200,s);
+      if(path===ownerSales+"/"+s.id+"/end"){
+        s.status={DISPUTE:"DISPUTED",RESUME:"INQUIRY",CANCEL:"CANCELLED",FAIL:"FAILED"}[input.action];
+        s.version++;
+        if(s.status==="CANCELLED"||s.status==="FAILED")s.end_reason=input.reason_code;
+        return output(200,s);
+      }
+      const checks=sales+"/"+s.id+"/due-diligence";
+      if(path===checks){
+        const c={...input,id:uuid(9602),version:1,status:"OPEN",raised_by:"OWNER",evidence_media_ids:[],created_at:new Date().toISOString()};
+        s.due_diligence.push(c);
+        return output(201,c);
+      }
+      if(path===checks+"/"+uuid(9602)){
+        const c=s.due_diligence[0];
+        if(req.headers["if-match"]!=='"'+c.version+'"')return output(409,"VERSION_CONFLICT");
+        if(input.finding==="Stale"){c.version++;return output(409,"VERSION_CONFLICT");}
+        Object.assign(c,input);c.version++;
+        return output(200,c);
+      }
+      return output(404,"RESOURCE_NOT_FOUND");
+    }
     if (path === "/api/v1/owner/properties") {
       assert.equal(auth, "Bearer fixture-owner-token");
       if (req.method === "POST") {

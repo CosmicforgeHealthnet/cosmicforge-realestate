@@ -139,7 +139,15 @@ enum ContactKind {
 }
 
 class OwnerRecord {
-  const OwnerRecord(this.id, this.title, this.status, this.type, this.category);
+  const OwnerRecord(
+    this.id,
+    this.title,
+    this.status,
+    this.type,
+    this.category, {
+    this.version,
+  });
+  final int? version;
   final String id, title, status, type, category;
 }
 

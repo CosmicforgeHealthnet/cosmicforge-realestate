@@ -10,6 +10,11 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="SALE_ALREADY_OPEN")return "There is already a sale for this property. Review it in the sales register.";
+    if(this.code==="SALE_ENDED")return "This sale has ended. Reload the register for the final record.";
+    if(this.code==="BLOCKING_DILIGENCE_OPEN")return "Resolve or waive the outstanding blocking checks before contracting.";
+    if(this.code==="MILESTONES_INCOMPLETE")return "Review the closing checklist and provide evidence for outstanding milestones.";
+    if(this.code==="TRANSACTION_TYPE_MISMATCH")return "Choose a published sale listing for the same property.";
     if(this.code==="SUPPLY_CHANGED")return "Refresh the order and check its terms, authority and latest supplier status before continuing.";
     if(this.code==="PROJECT_CHARGE_CHANGED")return "Check the latest approved schedule, payable and charge details before continuing.";
     if(this.code==="PROJECT_AUTHORITY_CHANGED")return "Check the latest property authority, grant version and budget approvals before trying again.";

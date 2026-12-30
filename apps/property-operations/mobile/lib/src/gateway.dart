@@ -59,6 +59,7 @@ part 'visit_gateway.dart';
 part 'rental_gateway.dart';
 part 'agreement_gateway.dart';
 part 'claims_gateway.dart';
+part 'sale_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
 part 'tenancy_notice.dart';
@@ -468,6 +469,7 @@ class Gateway extends GatewayTransport
     _text(data, 'status'),
     _text(data, 'property_type'),
     _text(data, 'category'),
+    version: data['version'] == null ? null : _revision(data, 'version'),
   );
 
   Future<({List<OwnerRecord> items, String? cursor})> ownerProperties(

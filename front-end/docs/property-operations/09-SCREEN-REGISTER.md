@@ -139,3 +139,5 @@ My authority → Approval policies on web and Flutter. Open a version, inspect t
 Orders and suppliers → Request independent company approval. Check the applicable policy, inspect approver counts and required permissions and send the request. Track it in My authority before making a separate supplier decision.
 
 Settings → Owner profile on web and Flutter lets an individual edit their personal record, review account eligibility and manage additional contacts. Personal contact information remains separate from sign-in methods, company settings and device appearance.
+
+Personal → Sales. The register supports stage filters and cursor navigation. Open an active property sale with a currency, optional price, unit and listing. Review the sale’s price, offers, outstanding checks, closing milestones and final state. Owners can add or revise due diligence and separately confirm dispute, resume, cancellation or failure.
