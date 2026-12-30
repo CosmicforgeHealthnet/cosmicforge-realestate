@@ -17,6 +17,7 @@ STAY_REVIEW = "d9f04be74db8ec23c3d46c6eb2e34286faf318f7"
 PAGED_RECORDS = "48649827e753c7b8c4a903cb00cd4a347dfae11b"
 HOTEL_SERVICE = "230a7fe28036f266de63063862c43b94586d268b"
 SURVEY_ACCESS = "63acf086ac33edc1cd7b0084c41c0ed24510184c"
+SCOPED_QUOTES = "3cfd2ad448b04d342fd200a7dbc00bbf1bfd2785"
 DEPARTURE = "7489b5646e4da5fe502ab5e2bd4d718a525b5f2c"
 SCREENING = "46dd56fc4f010e31b48be8a08e5a576e09f9b145"
 PUBLISH = "9d2ed3662ea663e849942240a8c4f74b2b604a87"
@@ -52,7 +53,7 @@ BUSINESS_CHANGES = {
     "internal/http/commercial_manager_letting.go": (SCREENING,),
     "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE),
     # Assignment options use active reservations and actionable inspected rooms.
-    "internal/http/commercial_manager_records.go": (HOTEL, PAGED_RECORDS, HOTEL_SERVICE),
+    "internal/http/commercial_manager_records.go": (HOTEL, PAGED_RECORDS, HOTEL_SERVICE, SCOPED_QUOTES),
     "tests/integration/pms_test.go": (HOTEL,),
 }
 
