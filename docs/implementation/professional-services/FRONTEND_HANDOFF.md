@@ -557,6 +557,12 @@ Tests: TestPS02NativeAuthLifecycle, TestPS02CredentialAndFirmVerification, TestP
 
 | Operation | Who | Permission | Needs | Purpose |
 |---|---|---|---|---|
+| `GET /account-links` | actor |  |  | List your accounts in the other Ownesto applications that are linked with this one |
+| `GET /account-links/history` | actor |  |  | Read the history of your consent: every request, approval, refusal, suspension and end |
+| `GET /account-links/notices` | actor |  |  | Read the messages about your linked accounts |
+| `POST /account-links/{id}/report` | actor |  | key | Report a link that you did not approve; it is suspended and looked into |
+| `POST /account-links/{id}/restore` | actor |  | key | Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you |
+| `POST /account-links/{id}/revoke` | actor |  | key | End a link; sharing stops at once and both accounts are told |
 | `POST /account/close` | actor |  | key, fresh | Close the account; records that must be kept stay |
 | `POST /auth/contact` | actor |  | fresh | Send a code to a new email address or phone number |
 | `POST /auth/contact/verify` | actor |  |  | Confirm the email address or phone number and end other sessions |
@@ -572,8 +578,17 @@ Tests: TestPS02NativeAuthLifecycle, TestPS02CredentialAndFirmVerification, TestP
 | `DELETE /auth/sessions/{id}` | actor |  |  | End one session |
 | `POST /auth/step-up` | actor |  |  | Confirm it is you before sensitive work |
 | `POST /auth/step-up/request` | actor |  |  | Send a code for the step-up of an account without a second factor |
+| `GET /link-requests` | actor |  |  | List the requests to link that you sent or received |
+| `POST /link-requests` | actor |  | key | Ask to link your account in another Ownesto application, found by its Ownesto ID, email address or phone number. The answer never says whether that account exists; it has ten minutes to approve. |
+| `POST /link-requests/contact-codes` | actor |  |  | Send a code to an email address or phone number that you want to search by, to show that it is yours |
+| `POST /link-requests/contact-codes/verify` | actor |  |  | Confirm that contact with the code |
+| `POST /link-requests/{id}/approve` | actor |  | key | Approve a request exactly as it was shown; needs a recent confirmation that it is you |
+| `POST /link-requests/{id}/cancel` | actor |  | key | Withdraw a request that you sent |
+| `POST /link-requests/{id}/reject` | actor |  | key | Refuse a request |
+| `POST /link-requests/{id}/report` | actor |  | key | Refuse and report a request; that account cannot ask you again |
 | `GET /me` | actor |  |  | The signed-in account, its workspaces and permissions |
 | `POST /me` | actor |  | key | Change the display name, language or timezone |
+| `GET /me/ownesto-id` | actor |  |  | Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register. |
 | `POST /auth/identity-recovery` | public |  |  | Recover an account after losing its email address, phone number or second factor; a code goes to the contact that replaces it |
 | `POST /auth/identity-recovery/cancel` | public |  |  | Stop a recovery with its token or with the code from the notice |
 | `POST /auth/identity-recovery/evidence` | public |  |  | Prepare the upload of the identity document or of the photo with it |

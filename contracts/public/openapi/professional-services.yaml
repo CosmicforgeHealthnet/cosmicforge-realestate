@@ -128,7 +128,10 @@
     },
     "/api/v1/professional-services/account-links": {
       "get": {
-        "summary": "List your accounts in the other Ownesto applications that are linked with this one.",
+        "summary": "List your accounts in the other Ownesto applications that are linked with this one",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesGET_account_links",
         "responses": {
           "200": {
@@ -139,92 +142,64 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": false,
                         "properties": {
+                          "approved_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "can_restore": {
+                            "type": "boolean"
+                          },
                           "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "product": {
-                            "enum": [
-                              "marketplace",
-                              "property-operations",
-                              "property-manager",
-                              "professional-services",
-                              "artisan"
-                            ]
-                          },
-                          "ownesto_id": {
-                            "type": "string",
-                            "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                            "description": "Public and permanent; never a credential."
+                            "format": "uuid",
+                            "type": "string"
                           },
                           "masked_name": {
                             "type": "string"
                           },
+                          "ownesto_id": {
+                            "type": "string"
+                          },
+                          "product": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "revoked_at": {
+                            "format": "date-time",
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "scopes": {
-                            "type": "array",
-                            "minItems": 1,
-                            "maxItems": 10,
-                            "uniqueItems": true,
                             "items": {
                               "type": "string"
-                            }
-                          },
-                          "state": {
-                            "enum": [
-                              "ACTIVE",
-                              "SUSPENDED",
-                              "REVOKED"
-                            ]
+                            },
+                            "type": "array"
                           },
                           "sharing": {
                             "enum": [
                               "OPEN",
                               "HELD"
                             ],
-                            "description": "HELD while either account is suspended or the link is."
-                          },
-                          "reason": {
                             "type": "string"
                           },
-                          "can_restore": {
-                            "type": "boolean"
+                          "state": {
+                            "enum": [
+                              "ACTIVE",
+                              "SUSPENDED",
+                              "REVOKED"
+                            ],
+                            "type": "string"
                           },
                           "version": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "The version you read; 409 when it changed since."
-                          },
-                          "approved_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "revoked_at": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "date-time"
+                            "type": "integer"
                           }
                         },
-                        "required": [
-                          "id",
-                          "product",
-                          "ownesto_id",
-                          "masked_name",
-                          "scopes",
-                          "state",
-                          "sharing",
-                          "can_restore",
-                          "version",
-                          "approved_at",
-                          "revoked_at"
-                        ]
-                      }
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -250,32 +225,33 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "ended",
             "in": "query",
+            "required": false,
+            "description": "true also lists links that ended",
             "schema": {
-              "type": "boolean",
-              "description": "Also list links that ended."
+              "type": "string"
             }
           },
           {
             "name": "before",
             "in": "query",
+            "required": false,
+            "description": "id of the last entry read, for the next page",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "id of the last entry read, for the next page"
+              "type": "string"
             }
           },
           {
             "name": "limit",
             "in": "query",
+            "required": false,
+            "description": "Page size (1-100, default 20)",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "type": "string"
             }
           }
         ]
@@ -283,7 +259,10 @@
     },
     "/api/v1/professional-services/account-links/history": {
       "get": {
-        "summary": "Read the history of your consent: every request, approval, refusal, suspension and end.",
+        "summary": "Read the history of your consent: every request, approval, refusal, suspension and end",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesGET_account_links_history",
         "responses": {
           "200": {
@@ -294,26 +273,8 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": false,
                         "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "request_id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "link_id": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uuid"
-                          },
                           "action": {
                             "type": "string"
                           },
@@ -323,53 +284,47 @@
                               "OTHER_ACCOUNT",
                               "STAFF",
                               "SYSTEM"
-                            ]
+                            ],
+                            "type": "string"
                           },
-                          "product": {
-                            "enum": [
-                              "marketplace",
-                              "property-operations",
-                              "property-manager",
-                              "professional-services",
-                              "artisan"
-                            ]
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
                           },
-                          "ownesto_id": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "reason": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "scopes": {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
+                          "link_id": {
+                            "format": "uuid",
+                            "nullable": true,
+                            "type": "string"
                           },
                           "occurred_at": {
-                            "type": "string",
-                            "format": "date-time"
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "ownesto_id": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "product": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "request_id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           }
                         },
-                        "required": [
-                          "id",
-                          "request_id",
-                          "link_id",
-                          "action",
-                          "by",
-                          "product",
-                          "ownesto_id",
-                          "reason",
-                          "scopes",
-                          "occurred_at"
-                        ]
-                      }
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -395,24 +350,24 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "before",
             "in": "query",
+            "required": false,
+            "description": "id of the last entry read, for the next page",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "id of the last entry read, for the next page"
+              "type": "string"
             }
           },
           {
             "name": "limit",
             "in": "query",
+            "required": false,
+            "description": "Page size (1-100, default 20)",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "type": "string"
             }
           }
         ]
@@ -420,7 +375,10 @@
     },
     "/api/v1/professional-services/account-links/notices": {
       "get": {
-        "summary": "Read the messages about your linked accounts.",
+        "summary": "Read the messages about your linked accounts",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesGET_account_links_notices",
         "responses": {
           "200": {
@@ -431,60 +389,41 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": false,
                         "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
                           "action": {
                             "type": "string"
                           },
-                          "product": {
-                            "enum": [
-                              "marketplace",
-                              "property-operations",
-                              "property-manager",
-                              "professional-services",
-                              "artisan"
-                            ]
-                          },
-                          "ownesto_id": {
+                          "id": {
+                            "format": "uuid",
                             "type": "string"
                           },
-                          "request_id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
                           "link_id": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uuid"
+                            "format": "uuid",
+                            "nullable": true,
+                            "type": "string"
                           },
                           "message": {
                             "type": "string"
                           },
                           "occurred_at": {
-                            "type": "string",
-                            "format": "date-time"
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "ownesto_id": {
+                            "type": "string"
+                          },
+                          "product": {
+                            "type": "string"
+                          },
+                          "request_id": {
+                            "format": "uuid",
+                            "type": "string"
                           }
                         },
-                        "required": [
-                          "id",
-                          "action",
-                          "product",
-                          "ownesto_id",
-                          "request_id",
-                          "link_id",
-                          "message",
-                          "occurred_at"
-                        ]
-                      }
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -510,24 +449,24 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "before",
             "in": "query",
+            "required": false,
+            "description": "id of the last entry read, for the next page",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "id of the last entry read, for the next page"
+              "type": "string"
             }
           },
           {
             "name": "limit",
             "in": "query",
+            "required": false,
+            "description": "Page size (1-100, default 20)",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "type": "string"
             }
           }
         ]
@@ -535,7 +474,10 @@
     },
     "/api/v1/professional-services/account-links/{id}/report": {
       "post": {
-        "summary": "Report a link that you did not approve. It is suspended and looked into.",
+        "summary": "Report a link that you did not approve; it is suspended and looked into",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_account_links_id_report",
         "responses": {
           "200": {
@@ -546,22 +488,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -571,173 +611,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -763,6 +647,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -787,27 +672,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -816,7 +698,10 @@
     },
     "/api/v1/professional-services/account-links/{id}/restore": {
       "post": {
-        "summary": "Restore a link that you reported, once it was looked into. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
+        "summary": "Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_account_links_id_restore",
         "responses": {
           "200": {
@@ -827,22 +712,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -852,173 +835,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -1044,6 +871,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -1068,27 +896,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -1097,7 +922,10 @@
     },
     "/api/v1/professional-services/account-links/{id}/revoke": {
       "post": {
-        "summary": "End a link. Sharing stops at once and both accounts are told.",
+        "summary": "End a link; sharing stops at once and both accounts are told",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_account_links_id_revoke",
         "responses": {
           "200": {
@@ -1108,22 +936,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -1133,173 +1059,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -1325,6 +1095,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -1349,27 +1120,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -88496,7 +88264,10 @@
     },
     "/api/v1/professional-services/link-requests": {
       "get": {
-        "summary": "List the requests to link that you sent or received.",
+        "summary": "List the requests to link that you sent or received",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesGET_link_requests",
         "responses": {
           "200": {
@@ -88507,20 +88278,60 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": false,
                         "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
+                          "consent_hash": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "decided_at": {
+                            "format": "date-time",
+                            "nullable": true,
+                            "type": "string"
                           },
                           "direction": {
                             "enum": [
                               "INCOMING",
                               "OUTGOING"
-                            ]
+                            ],
+                            "type": "string"
+                          },
+                          "expires_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "lookup_kind": {
+                            "enum": [
+                              "OWNESTO_ID",
+                              "EMAIL",
+                              "PHONE"
+                            ],
+                            "type": "string"
+                          },
+                          "masked_name": {
+                            "type": "string"
+                          },
+                          "ownesto_id": {
+                            "type": "string"
+                          },
+                          "product": {
+                            "type": "string"
+                          },
+                          "purpose": {
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
                           },
                           "state": {
                             "enum": [
@@ -88530,85 +88341,16 @@
                               "CANCELLED",
                               "EXPIRED",
                               "REVIEW"
-                            ]
-                          },
-                          "product": {
-                            "enum": [
-                              "marketplace",
-                              "property-operations",
-                              "property-manager",
-                              "professional-services",
-                              "artisan"
-                            ]
-                          },
-                          "ownesto_id": {
-                            "type": "string",
-                            "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                            "description": "The requester's; only on an incoming request."
-                          },
-                          "masked_name": {
-                            "type": "string",
-                            "description": "The requester's; only on an incoming request."
-                          },
-                          "lookup_kind": {
-                            "enum": [
-                              "OWNESTO_ID",
-                              "EMAIL",
-                              "PHONE"
-                            ]
-                          },
-                          "purpose": {
+                            ],
                             "type": "string"
                           },
-                          "scopes": {
-                            "type": "array",
-                            "minItems": 1,
-                            "maxItems": 10,
-                            "uniqueItems": true,
-                            "items": {
-                              "type": "string"
-                            }
-                          },
-                          "consent_hash": {
-                            "type": "string",
-                            "description": "Names exactly what was shown; an approval returns it."
-                          },
                           "version": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "description": "The version you read; 409 when it changed since."
-                          },
-                          "created_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "expires_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "decided_at": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "date-time"
+                            "type": "integer"
                           }
                         },
-                        "required": [
-                          "id",
-                          "direction",
-                          "state",
-                          "product",
-                          "lookup_kind",
-                          "purpose",
-                          "scopes",
-                          "consent_hash",
-                          "version",
-                          "created_at",
-                          "expires_at",
-                          "decided_at"
-                        ]
-                      }
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -88634,40 +88376,42 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "direction",
             "in": "query",
+            "required": false,
+            "description": "incoming or outgoing; both when left out",
             "schema": {
-              "enum": [
-                "incoming",
-                "outgoing"
-              ]
+              "type": "string"
             }
           },
           {
             "name": "before",
             "in": "query",
+            "required": false,
+            "description": "id of the last entry read, for the next page",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "id of the last entry read, for the next page"
+              "type": "string"
             }
           },
           {
             "name": "limit",
             "in": "query",
+            "required": false,
+            "description": "Page size (1-100, default 20)",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "type": "string"
             }
           }
         ]
       },
       "post": {
-        "summary": "Ask to link your account in another Ownesto application, named by exactly one of its Ownesto ID, email address or phone number. The answer never says whether that account exists. It has ten minutes to approve in its own application; nothing is linked before. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
+        "summary": "Ask to link your account in another Ownesto application, found by its Ownesto ID, email address or phone number. The answer never says whether that account exists; it has ten minutes to approve.",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests",
         "responses": {
           "202": {
@@ -88678,18 +88422,59 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
+                        "consent_hash": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decided_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
                         },
                         "direction": {
                           "enum": [
                             "INCOMING",
                             "OUTGOING"
-                          ]
+                          ],
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "lookup_kind": {
+                          "enum": [
+                            "OWNESTO_ID",
+                            "EMAIL",
+                            "PHONE"
+                          ],
+                          "type": "string"
+                        },
+                        "masked_name": {
+                          "type": "string"
+                        },
+                        "ownesto_id": {
+                          "type": "string"
+                        },
+                        "product": {
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        },
+                        "scopes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
                         },
                         "state": {
                           "enum": [
@@ -88699,84 +88484,14 @@
                             "CANCELLED",
                             "EXPIRED",
                             "REVIEW"
-                          ]
-                        },
-                        "product": {
-                          "enum": [
-                            "marketplace",
-                            "property-operations",
-                            "property-manager",
-                            "professional-services",
-                            "artisan"
-                          ]
-                        },
-                        "ownesto_id": {
-                          "type": "string",
-                          "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                          "description": "The requester's; only on an incoming request."
-                        },
-                        "masked_name": {
-                          "type": "string",
-                          "description": "The requester's; only on an incoming request."
-                        },
-                        "lookup_kind": {
-                          "enum": [
-                            "OWNESTO_ID",
-                            "EMAIL",
-                            "PHONE"
-                          ]
-                        },
-                        "purpose": {
+                          ],
                           "type": "string"
                         },
-                        "scopes": {
-                          "type": "array",
-                          "minItems": 1,
-                          "maxItems": 10,
-                          "uniqueItems": true,
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "consent_hash": {
-                          "type": "string",
-                          "description": "Names exactly what was shown; an approval returns it."
-                        },
                         "version": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "description": "The version you read; 409 when it changed since."
-                        },
-                        "created_at": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "expires_at": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "decided_at": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time"
+                          "type": "integer"
                         }
                       },
-                      "required": [
-                        "id",
-                        "direction",
-                        "state",
-                        "product",
-                        "lookup_kind",
-                        "purpose",
-                        "scopes",
-                        "consent_hash",
-                        "version",
-                        "created_at",
-                        "expires_at",
-                        "decided_at"
-                      ]
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -88802,6 +88517,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -88817,9 +88533,35 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
+                  "contact_challenge_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "email": {
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "ownesto_id": {
+                    "maxLength": 20,
+                    "type": "string"
+                  },
+                  "phone": {
+                    "maxLength": 20,
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "maxLength": 200,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "target_product": {
                     "enum": [
                       "marketplace",
@@ -88827,46 +88569,16 @@
                       "property-manager",
                       "professional-services",
                       "artisan"
-                    ]
-                  },
-                  "ownesto_id": {
-                    "type": "string",
-                    "maxLength": 20
-                  },
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "maxLength": 254
-                  },
-                  "phone": {
-                    "type": "string",
-                    "pattern": "^\\+[1-9][0-9]{7,14}$"
-                  },
-                  "contact_challenge_id": {
-                    "type": "string",
-                    "format": "uuid",
-                    "description": "Required to search by a contact other than your own confirmed one."
-                  },
-                  "purpose": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 200
-                  },
-                  "scopes": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 10,
-                    "uniqueItems": true,
-                    "items": {
-                      "type": "string"
-                    }
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
                   "target_product",
                   "purpose",
                   "scopes"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -88875,7 +88587,10 @@
     },
     "/api/v1/professional-services/link-requests/contact-codes": {
       "post": {
-        "summary": "Send a code to an email address or phone number that you want to search by, to show that it is yours. The answer never says whether an account has it. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
+        "summary": "Send a code to an email address or phone number that you want to search by, to show that it is yours",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_contact_codes",
         "responses": {
           "202": {
@@ -88886,33 +88601,23 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
                         "challenge_id": {
-                          "type": "string",
-                          "format": "uuid"
+                          "format": "uuid",
+                          "type": "string"
                         },
                         "channel": {
-                          "enum": [
-                            "EMAIL",
-                            "SMS"
-                          ]
+                          "type": "string"
                         },
                         "expires_at": {
-                          "type": "string",
-                          "format": "date-time"
+                          "format": "date-time",
+                          "type": "string"
                         },
                         "resend_after_seconds": {
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "challenge_id",
-                        "channel",
-                        "expires_at",
-                        "resend_after_seconds"
-                      ]
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -88938,37 +88643,23 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "description": "Requires an ACTIVE account.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
                   "email": {
-                    "type": "string",
-                    "format": "email",
-                    "maxLength": 254
+                    "maxLength": 254,
+                    "type": "string"
                   },
                   "phone": {
-                    "type": "string",
-                    "pattern": "^\\+[1-9][0-9]{7,14}$"
+                    "maxLength": 20,
+                    "type": "string"
                   }
                 },
-                "required": [],
-                "minProperties": 1,
-                "maxProperties": 1
+                "type": "object"
               }
             }
           }
@@ -88977,7 +88668,10 @@
     },
     "/api/v1/professional-services/link-requests/contact-codes/verify": {
       "post": {
-        "summary": "Confirm that contact with the code. The answer allows one search by it.",
+        "summary": "Confirm that contact with the code",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_contact_codes_verify",
         "responses": {
           "200": {
@@ -88988,22 +88682,17 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
                         "contact_challenge_id": {
-                          "type": "string",
-                          "format": "uuid"
+                          "format": "uuid",
+                          "type": "string"
                         },
                         "expires_at": {
-                          "type": "string",
-                          "format": "date-time"
+                          "format": "date-time",
+                          "type": "string"
                         }
                       },
-                      "required": [
-                        "contact_challenge_id",
-                        "expires_at"
-                      ]
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -89029,38 +88718,28 @@
             "bearerAuth": []
           }
         ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "description": "Requires an ACTIVE account.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
                   "challenge_id": {
-                    "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "type": "string"
                   },
                   "code": {
-                    "type": "string",
-                    "pattern": "^[0-9]{6}$",
-                    "writeOnly": true
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "type": "string"
                   }
                 },
                 "required": [
                   "challenge_id",
                   "code"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -89069,7 +88748,10 @@
     },
     "/api/v1/professional-services/link-requests/{id}/approve": {
       "post": {
-        "summary": "Approve a request exactly as it was shown. Both accounts are then told in the application, by email and by SMS. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
+        "summary": "Approve a request exactly as it was shown; needs a recent confirmation that it is you",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_id_approve",
         "responses": {
           "200": {
@@ -89080,22 +88762,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -89105,173 +88885,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -89297,6 +88921,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -89321,27 +88946,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -89350,7 +88972,10 @@
     },
     "/api/v1/professional-services/link-requests/{id}/cancel": {
       "post": {
-        "summary": "Withdraw a request that you sent.",
+        "summary": "Withdraw a request that you sent",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_id_cancel",
         "responses": {
           "200": {
@@ -89361,22 +88986,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -89386,173 +89109,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -89578,6 +89145,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -89602,27 +89170,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -89631,7 +89196,10 @@
     },
     "/api/v1/professional-services/link-requests/{id}/reject": {
       "post": {
-        "summary": "Refuse a request.",
+        "summary": "Refuse a request",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_id_reject",
         "responses": {
           "200": {
@@ -89642,22 +89210,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -89667,173 +89333,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -89859,6 +89369,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -89883,27 +89394,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -89912,7 +89420,10 @@
     },
     "/api/v1/professional-services/link-requests/{id}/report": {
       "post": {
-        "summary": "Refuse and report a request. That account cannot ask you again.",
+        "summary": "Refuse and report a request; that account cannot ask you again",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesPOST_link_requests_id_report",
         "responses": {
           "200": {
@@ -89923,22 +89434,120 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "request": {
-                          "type": "object",
-                          "additionalProperties": false,
+                        "link": {
+                          "nullable": true,
                           "properties": {
+                            "approved_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "can_restore": {
+                              "type": "boolean"
+                            },
                             "id": {
-                              "type": "string",
-                              "format": "uuid"
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "sharing": {
+                              "enum": [
+                                "OPEN",
+                                "HELD"
+                              ],
+                              "type": "string"
+                            },
+                            "state": {
+                              "enum": [
+                                "ACTIVE",
+                                "SUSPENDED",
+                                "REVOKED"
+                              ],
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "request": {
+                          "nullable": true,
+                          "properties": {
+                            "consent_hash": {
+                              "type": "string"
+                            },
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "decided_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
                             },
                             "direction": {
                               "enum": [
                                 "INCOMING",
                                 "OUTGOING"
-                              ]
+                              ],
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "lookup_kind": {
+                              "enum": [
+                                "OWNESTO_ID",
+                                "EMAIL",
+                                "PHONE"
+                              ],
+                              "type": "string"
+                            },
+                            "masked_name": {
+                              "type": "string"
+                            },
+                            "ownesto_id": {
+                              "type": "string"
+                            },
+                            "product": {
+                              "type": "string"
+                            },
+                            "purpose": {
+                              "type": "string"
+                            },
+                            "scopes": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
                             },
                             "state": {
                               "enum": [
@@ -89948,173 +89557,17 @@
                                 "CANCELLED",
                                 "EXPIRED",
                                 "REVIEW"
-                              ]
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "masked_name": {
-                              "type": "string",
-                              "description": "The requester's; only on an incoming request."
-                            },
-                            "lookup_kind": {
-                              "enum": [
-                                "OWNESTO_ID",
-                                "EMAIL",
-                                "PHONE"
-                              ]
-                            },
-                            "purpose": {
+                              ],
                               "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "consent_hash": {
-                              "type": "string",
-                              "description": "Names exactly what was shown; an approval returns it."
                             },
                             "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "created_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "expires_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "decided_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
+                              "type": "integer"
                             }
                           },
-                          "required": [
-                            "id",
-                            "direction",
-                            "state",
-                            "product",
-                            "lookup_kind",
-                            "purpose",
-                            "scopes",
-                            "consent_hash",
-                            "version",
-                            "created_at",
-                            "expires_at",
-                            "decided_at"
-                          ]
-                        },
-                        "link": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "product": {
-                              "enum": [
-                                "marketplace",
-                                "property-operations",
-                                "property-manager",
-                                "professional-services",
-                                "artisan"
-                              ]
-                            },
-                            "ownesto_id": {
-                              "type": "string",
-                              "pattern": "^[A-HJ-NP-Z2-9]{10}$",
-                              "description": "Public and permanent; never a credential."
-                            },
-                            "masked_name": {
-                              "type": "string"
-                            },
-                            "scopes": {
-                              "type": "array",
-                              "minItems": 1,
-                              "maxItems": 10,
-                              "uniqueItems": true,
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "state": {
-                              "enum": [
-                                "ACTIVE",
-                                "SUSPENDED",
-                                "REVOKED"
-                              ]
-                            },
-                            "sharing": {
-                              "enum": [
-                                "OPEN",
-                                "HELD"
-                              ],
-                              "description": "HELD while either account is suspended or the link is."
-                            },
-                            "reason": {
-                              "type": "string"
-                            },
-                            "can_restore": {
-                              "type": "boolean"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "description": "The version you read; 409 when it changed since."
-                            },
-                            "approved_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            },
-                            "revoked_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ],
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "product",
-                            "ownesto_id",
-                            "masked_name",
-                            "scopes",
-                            "state",
-                            "sharing",
-                            "can_restore",
-                            "version",
-                            "approved_at",
-                            "revoked_at"
-                          ]
+                          "type": "object"
                         }
                       },
-                      "required": [],
-                      "minProperties": 1
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -90140,6 +89593,7 @@
             "bearerAuth": []
           }
         ],
+        "description": "Requires an ACTIVE account.",
         "parameters": [
           {
             "name": "id",
@@ -90164,27 +89618,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": false,
                 "properties": {
-                  "version": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The version you read; 409 when it changed since."
-                  },
                   "consent_hash": {
-                    "type": "string",
                     "maxLength": 64,
-                    "description": "Required to approve."
+                    "type": "string"
                   },
                   "reason": {
-                    "type": "string",
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "version"
-                ]
+                ],
+                "type": "object"
               }
             }
           }
@@ -99051,6 +98502,9 @@
     "/api/v1/professional-services/me/ownesto-id": {
       "get": {
         "summary": "Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register.",
+        "tags": [
+          "Identity"
+        ],
         "operationId": "professional_servicesGET_me_ownesto_id",
         "responses": {
           "200": {
@@ -99061,38 +98515,25 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "type": "object",
-                      "additionalProperties": false,
                       "properties": {
-                        "product": {
-                          "enum": [
-                            "marketplace",
-                            "property-operations",
-                            "property-manager",
-                            "professional-services",
-                            "artisan"
-                          ]
+                        "can_link": {
+                          "type": "boolean"
                         },
                         "ownesto_id": {
-                          "type": "string",
-                          "description": "Empty while PENDING. Public and permanent; never a credential."
+                          "type": "string"
+                        },
+                        "product": {
+                          "type": "string"
                         },
                         "status": {
                           "enum": [
                             "ASSIGNED",
                             "PENDING"
-                          ]
-                        },
-                        "can_link": {
-                          "type": "boolean"
+                          ],
+                          "type": "string"
                         }
                       },
-                      "required": [
-                        "product",
-                        "ownesto_id",
-                        "status",
-                        "can_link"
-                      ]
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -99117,7 +98558,8 @@
           {
             "bearerAuth": []
           }
-        ]
+        ],
+        "description": "Requires an ACTIVE account."
       }
     },
     "/api/v1/professional-services/me/preferences": {

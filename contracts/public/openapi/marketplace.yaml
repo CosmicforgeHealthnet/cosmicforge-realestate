@@ -1266,6 +1266,389 @@
         }
       }
     },
+    "/api/v1/marketplace/alerts": {
+      "get": {
+        "summary": "What changed for me: places, viewings, applications, payments and deadlines",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceGET_alerts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "detail": {},
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "push_state": {
+                                "type": "string"
+                              },
+                              "read_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject_kind": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        },
+                        "unread": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-100)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "description": "true for unread alerts only",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/alerts/read": {
+      "post": {
+        "summary": "Mark alerts as read",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplacePOST_alerts_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "alert_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "all": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/areas/indicators": {
+      "get": {
+        "summary": "Sourced facts and asking prices of an area. An indicator without a source says UNKNOWN",
+        "tags": [
+          "Areas"
+        ],
+        "operationId": "marketplaceGET_areas_indicators",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "area_label": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "country_code": {
+                          "type": "string"
+                        },
+                        "distances": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "indicators": {
+                          "items": {
+                            "properties": {
+                              "confidence": {
+                                "type": "string"
+                              },
+                              "coverage": {
+                                "type": "string"
+                              },
+                              "indicator": {
+                                "type": "string"
+                              },
+                              "known": {
+                                "type": "boolean"
+                              },
+                              "limitations": {
+                                "type": "string"
+                              },
+                              "observed_on": {
+                                "type": "string"
+                              },
+                              "outdated": {
+                                "type": "boolean"
+                              },
+                              "places": {},
+                              "source": {
+                                "type": "string"
+                              },
+                              "source_reference": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "location": {
+                          "type": "object"
+                        },
+                        "market": {
+                          "items": {
+                            "properties": {
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "lower_quarter_minor": {
+                                "type": "integer"
+                              },
+                              "median_price_minor": {
+                                "type": "integer"
+                              },
+                              "median_six_months_ago_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offers": {
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "upper_quarter_minor": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "market_note": {
+                          "type": "string"
+                        },
+                        "state_region": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "Two letters, default NG",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "State or region",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "City",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "description": "Neighbourhood",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/artisans": {
       "get": {
         "summary": "Search verified and listed artisan profiles by trade, region, skill and availability. Returns public profile IDs and no contact or account details.",
@@ -21612,6 +21995,3398 @@
         ]
       }
     },
+    "/api/v1/marketplace/properties/categories": {
+      "get": {
+        "summary": "The journeys, their property types, filters and orders",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_categories",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "filters": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "live": {
+                                "type": "integer"
+                              },
+                              "property_types": {
+                                "items": {
+                                  "properties": {
+                                    "count": {
+                                      "type": "integer"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "search": {
+                                "type": "string"
+                              },
+                              "sorts": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/marketplace/properties/recent": {
+      "delete": {
+        "summary": "Forget what I looked at",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceDELETE_properties_recent",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "summary": "The places I looked at and my last searches",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceGET_properties_recent",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "searches": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "viewed": {
+                          "items": {
+                            "properties": {
+                              "area_label": {
+                                "type": "string"
+                              },
+                              "authority_verified": {
+                                "type": "boolean"
+                              },
+                              "availability": {
+                                "type": "string"
+                              },
+                              "available_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "bathrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "bedrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "charges_unknown": {
+                                "type": "boolean"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "confirmed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country_code": {
+                                "type": "string"
+                              },
+                              "cover_media_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "distance_km": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "due_before_start_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "features": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "floor_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "land_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "latitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "live": {
+                                "type": "boolean"
+                              },
+                              "longitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "monthly_equivalent_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offered_by": {
+                                "type": "string"
+                              },
+                              "price_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_per_sqm_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "rating_average": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state_region": {
+                                "type": "string"
+                              },
+                              "stay_total_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "verified_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "why_shown": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      }
+    },
+    "/api/v1/marketplace/properties/recommended": {
+      "get": {
+        "summary": "Places that fit my preferences and recent views, by fixed rules that are named",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_recommended",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "basis": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "area_label": {
+                                "type": "string"
+                              },
+                              "authority_verified": {
+                                "type": "boolean"
+                              },
+                              "availability": {
+                                "type": "string"
+                              },
+                              "available_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "bathrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "bedrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "charges_unknown": {
+                                "type": "boolean"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "confirmed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country_code": {
+                                "type": "string"
+                              },
+                              "cover_media_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "distance_km": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "due_before_start_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "features": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "floor_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "land_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "latitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "live": {
+                                "type": "boolean"
+                              },
+                              "longitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "monthly_equivalent_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offered_by": {
+                                "type": "string"
+                              },
+                              "price_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_per_sqm_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "rating_average": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state_region": {
+                                "type": "string"
+                              },
+                              "stay_total_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "verified_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "why_shown": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "personalised": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      }
+    },
+    "/api/v1/marketplace/properties/search": {
+      "get": {
+        "summary": "Find places that can be rented, leased, bought or booked. A filter that does not fit the journey is refused; GET /properties/categories lists the filters of each journey",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_search",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "applied_filters": {
+                          "type": "object"
+                        },
+                        "as_of": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "facets": {
+                          "type": "object"
+                        },
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "area_label": {
+                                "type": "string"
+                              },
+                              "authority_verified": {
+                                "type": "boolean"
+                              },
+                              "availability": {
+                                "type": "string"
+                              },
+                              "available_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "bathrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "bedrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "charges_unknown": {
+                                "type": "boolean"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "confirmed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country_code": {
+                                "type": "string"
+                              },
+                              "cover_media_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "distance_km": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "due_before_start_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "features": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "floor_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "land_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "latitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "live": {
+                                "type": "boolean"
+                              },
+                              "longitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "monthly_equivalent_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offered_by": {
+                                "type": "string"
+                              },
+                              "price_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_per_sqm_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "rating_average": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state_region": {
+                                "type": "string"
+                              },
+                              "stay_total_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "verified_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "why_shown": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        },
+                        "sort": {
+                          "type": "string"
+                        },
+                        "supported_filters": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "journey",
+            "in": "query",
+            "required": false,
+            "description": "RENT, BUY, SHORT_LET, HOTELS_AND_RESORTS, COMMERCIAL, LAND or NEW_DEVELOPMENTS",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Words of the title, area or company; the last word may be incomplete",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "relevance, newest, confirmed, price, price_desc, total, price_per_sqm, distance, verification or rating",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "required": false,
+            "description": "true adds counts per filter value",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "compact leaves out what a slow connection does not need",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "description": "Two letters",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "State or region",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "City",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "description": "Neighbourhood",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bounds",
+            "in": "query",
+            "required": false,
+            "description": "west,south,east,north in degrees",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "near",
+            "in": "query",
+            "required": false,
+            "description": "latitude,longitude",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "description": "Distance from near",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Three letters; required with every amount",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price_min",
+            "in": "query",
+            "required": false,
+            "description": "Minor units",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price_max",
+            "in": "query",
+            "required": false,
+            "description": "Minor units",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "total_max",
+            "in": "query",
+            "required": false,
+            "description": "All that is due before the start, in minor units",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "check_in",
+            "in": "query",
+            "required": false,
+            "description": "First night of a stay",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "check_out",
+            "in": "query",
+            "required": false,
+            "description": "Day of departure",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-100)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}": {
+      "get": {
+        "summary": "One place, read again at its source. A place that is no longer offered is not found",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "actions": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "freshness": {
+                          "properties": {
+                            "checked_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "checked_with_source": {
+                              "type": "boolean"
+                            },
+                            "confirmed_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "published_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "offered_by": {
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "organisation_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "property": {
+                          "properties": {
+                            "area_label": {
+                              "type": "string"
+                            },
+                            "authority_verified": {
+                              "type": "boolean"
+                            },
+                            "availability": {
+                              "type": "string"
+                            },
+                            "available_from": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "bathrooms": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "bedrooms": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "category": {
+                              "type": "string"
+                            },
+                            "charges_unknown": {
+                              "type": "boolean"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "completion_on": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "confirmed_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "country_code": {
+                              "type": "string"
+                            },
+                            "cover_media_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "currency": {
+                              "type": "string"
+                            },
+                            "deal": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "detail": {
+                              "properties": {
+                                "accepts_joint_venture": {
+                                  "type": "boolean"
+                                },
+                                "check_in_time": {
+                                  "type": "string"
+                                },
+                                "check_out_time": {
+                                  "type": "string"
+                                },
+                                "cost": {
+                                  "properties": {
+                                    "basis": {
+                                      "type": "string"
+                                    },
+                                    "currency": {
+                                      "type": "string"
+                                    },
+                                    "due_before_start_minor": {
+                                      "type": "integer"
+                                    },
+                                    "lines": {
+                                      "items": {
+                                        "properties": {
+                                          "amount_minor": {
+                                            "type": "integer"
+                                          },
+                                          "code": {
+                                            "type": "string"
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "optional": {
+                                            "type": "boolean"
+                                          },
+                                          "recurring": {
+                                            "type": "boolean"
+                                          },
+                                          "refundable": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "monthly_equivalent_minor": {
+                                      "nullable": true,
+                                      "type": "integer"
+                                    },
+                                    "period": {
+                                      "type": "string"
+                                    },
+                                    "price_minor": {
+                                      "type": "integer"
+                                    },
+                                    "recurring_per_period_minor": {
+                                      "type": "integer"
+                                    },
+                                    "refundable_minor": {
+                                      "type": "integer"
+                                    },
+                                    "unknown_charges": {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "features": {
+                                  "items": {
+                                    "properties": {
+                                      "category": {
+                                        "type": "string"
+                                      },
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "fit_out": {
+                                  "type": "string"
+                                },
+                                "highlights": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "instant_book": {
+                                  "nullable": true,
+                                  "type": "boolean"
+                                },
+                                "legal_review": {
+                                  "type": "object"
+                                },
+                                "media": {
+                                  "items": {
+                                    "properties": {
+                                      "alternative_text": {
+                                        "type": "string"
+                                      },
+                                      "is_cover": {
+                                        "type": "boolean"
+                                      },
+                                      "kind": {
+                                        "type": "string"
+                                      },
+                                      "media_id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "position": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "minimum_nights": {
+                                  "type": "integer"
+                                },
+                                "negotiable": {
+                                  "type": "boolean"
+                                },
+                                "payment_plan": {
+                                  "type": "object"
+                                },
+                                "pricing_version_id": {
+                                  "format": "uuid",
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "rules": {
+                                  "type": "string"
+                                },
+                                "terms": {
+                                  "type": "object"
+                                },
+                                "unit_label": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "development_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "distance_km": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "due_before_start_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "features": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "fenced": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "floor_area_sqm": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "furnishing": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "journey": {
+                              "type": "string"
+                            },
+                            "land_area_sqm": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "latitude": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "listing_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "live": {
+                              "type": "boolean"
+                            },
+                            "longitude": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "max_guests": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "minimum_term_months": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "monthly_equivalent_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "offered_by": {
+                              "type": "string"
+                            },
+                            "organisation_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "parking_spaces": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "permitted_use": {
+                              "type": "string"
+                            },
+                            "pets_allowed": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "phase": {
+                              "type": "string"
+                            },
+                            "price_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "price_per_sqm_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "price_period": {
+                              "type": "string"
+                            },
+                            "property_ref": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "property_type": {
+                              "type": "string"
+                            },
+                            "published_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "rating_average": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "rating_count": {
+                              "type": "integer"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "stage": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "state_region": {
+                              "type": "string"
+                            },
+                            "stay_total_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "summary": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "title_document": {
+                              "type": "string"
+                            },
+                            "verification_level": {
+                              "type": "string"
+                            },
+                            "verified_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "verified_until": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            },
+                            "why_shown": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "trust": {
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/area": {
+      "get": {
+        "summary": "The surroundings of a place, with sources, and straight-line distances to up to five points",
+        "tags": [
+          "Areas"
+        ],
+        "operationId": "marketplaceGET_properties_id_area",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "area_label": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "country_code": {
+                          "type": "string"
+                        },
+                        "distances": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "indicators": {
+                          "items": {
+                            "properties": {
+                              "confidence": {
+                                "type": "string"
+                              },
+                              "coverage": {
+                                "type": "string"
+                              },
+                              "indicator": {
+                                "type": "string"
+                              },
+                              "known": {
+                                "type": "boolean"
+                              },
+                              "limitations": {
+                                "type": "string"
+                              },
+                              "observed_on": {
+                                "type": "string"
+                              },
+                              "outdated": {
+                                "type": "boolean"
+                              },
+                              "places": {},
+                              "source": {
+                                "type": "string"
+                              },
+                              "source_reference": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "location": {
+                          "type": "object"
+                        },
+                        "market": {
+                          "items": {
+                            "properties": {
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "lower_quarter_minor": {
+                                "type": "integer"
+                              },
+                              "median_price_minor": {
+                                "type": "integer"
+                              },
+                              "median_six_months_ago_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offers": {
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "upper_quarter_minor": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "market_note": {
+                          "type": "string"
+                        },
+                        "state_region": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "latitude,longitude; may be repeated",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/cost": {
+      "get": {
+        "summary": "Every charge of a place: what is due, refundable, recurring and not stated",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_id_cost",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "cost": {
+                          "properties": {
+                            "basis": {
+                              "type": "string"
+                            },
+                            "currency": {
+                              "type": "string"
+                            },
+                            "due_before_start_minor": {
+                              "type": "integer"
+                            },
+                            "lines": {
+                              "items": {
+                                "properties": {
+                                  "amount_minor": {
+                                    "type": "integer"
+                                  },
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "optional": {
+                                    "type": "boolean"
+                                  },
+                                  "recurring": {
+                                    "type": "boolean"
+                                  },
+                                  "refundable": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "monthly_equivalent_minor": {
+                              "nullable": true,
+                              "type": "integer"
+                            },
+                            "period": {
+                              "type": "string"
+                            },
+                            "price_minor": {
+                              "type": "integer"
+                            },
+                            "recurring_per_period_minor": {
+                              "type": "integer"
+                            },
+                            "refundable_minor": {
+                              "type": "integer"
+                            },
+                            "unknown_charges": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/media/{media_id}/link": {
+      "post": {
+        "summary": "A short-lived link to a picture or plan of a live place",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplacePOST_properties_id_media_media_id_link",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/passport": {
+      "get": {
+        "summary": "The verified public records of the property. A record is no guarantee of title",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_id_passport",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/price-history": {
+      "get": {
+        "summary": "The prices that were public, newest first",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_id_price_history",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {},
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/properties/{id}/similar": {
+      "get": {
+        "summary": "Places like this one",
+        "tags": [
+          "Property search"
+        ],
+        "operationId": "marketplaceGET_properties_id_similar",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "area_label": {
+                                "type": "string"
+                              },
+                              "authority_verified": {
+                                "type": "boolean"
+                              },
+                              "availability": {
+                                "type": "string"
+                              },
+                              "available_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "bathrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "bedrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "charges_unknown": {
+                                "type": "boolean"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "confirmed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country_code": {
+                                "type": "string"
+                              },
+                              "cover_media_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "distance_km": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "due_before_start_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "features": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "floor_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "land_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "latitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "live": {
+                                "type": "boolean"
+                              },
+                              "longitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "monthly_equivalent_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "offered_by": {
+                                "type": "string"
+                              },
+                              "price_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_per_sqm_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "rating_average": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state_region": {
+                                "type": "string"
+                              },
+                              "stay_total_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "verified_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "why_shown": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/property-comparisons": {
+      "get": {
+        "summary": "My comparisons",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplaceGET_property_comparisons",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "property_ids": {
+                                "items": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "post": {
+        "summary": "Compare one to six places",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePOST_property_comparisons",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "property_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "property_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "title",
+                  "property_ids"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/shared": {
+      "post": {
+        "summary": "Open a comparison that somebody shared",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePOST_property_comparisons_shared",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "as_of": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "basis": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "comparison": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "property_ids": {
+                              "items": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "may_comment": {
+                          "type": "boolean"
+                        },
+                        "notes": {
+                          "items": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "places": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "shares": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "may_comment": {
+                                "type": "boolean"
+                              },
+                              "revoked_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "token": {
+                    "maxLength": 200,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/shared/notes": {
+      "post": {
+        "summary": "Add a note to a comparison that somebody shared with me",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePOST_property_comparisons_shared_notes",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "body": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "property_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "token": {
+                    "maxLength": 200,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/{id}": {
+      "delete": {
+        "summary": "Delete a comparison with its notes and links",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplaceDELETE_property_comparisons_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "summary": "The places side by side on one basis, with what is not stated",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplaceGET_property_comparisons_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "as_of": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "basis": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "comparison": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "property_ids": {
+                              "items": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "may_comment": {
+                          "type": "boolean"
+                        },
+                        "notes": {
+                          "items": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "places": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "shares": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "may_comment": {
+                                "type": "boolean"
+                              },
+                              "revoked_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Change the title or the places",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePATCH_property_comparisons_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "property_ids": {
+                          "items": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "property_ids": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "title": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "title",
+                  "property_ids"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/{id}/notes": {
+      "post": {
+        "summary": "Add a note",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePOST_property_comparisons_id_notes",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "body": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "property_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/{id}/shares": {
+      "post": {
+        "summary": "Make a link that ends and can be withdrawn",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplacePOST_property_comparisons_id_shares",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "note": {
+                          "type": "string"
+                        },
+                        "share": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "may_comment": {
+                              "type": "boolean"
+                            },
+                            "revoked_at": {
+                              "format": "date-time",
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "token": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "expires_in_hours": {
+                    "maximum": 2160,
+                    "type": "integer"
+                  },
+                  "label": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "may_comment": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/property-comparisons/{id}/shares/{share_id}": {
+      "delete": {
+        "summary": "Withdraw a link",
+        "tags": [
+          "Comparisons"
+        ],
+        "operationId": "marketplaceDELETE_property_comparisons_id_shares_share_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "share_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/property-preferences": {
+      "get": {
+        "summary": "What I look for and whether it may be used for suggestions",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceGET_property_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "low_data": {
+                          "type": "boolean"
+                        },
+                        "personalisation": {
+                          "type": "boolean"
+                        },
+                        "preferences": {
+                          "type": "object"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "put": {
+        "summary": "Change what I look for. Switching personalisation off also forgets my recent views",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplacePUT_property_preferences",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "low_data": {
+                          "type": "boolean"
+                        },
+                        "personalisation": {
+                          "type": "boolean"
+                        },
+                        "preferences": {
+                          "type": "object"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "low_data": {
+                    "type": "boolean"
+                  },
+                  "personalisation": {
+                    "type": "boolean"
+                  },
+                  "preferences": {
+                    "type": "object"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/quotes": {
       "post": {
         "summary": "Ask Business for the canonical quote of a stay; opens a QUOTED checkout.",
@@ -24492,6 +28267,782 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/marketplace/saved-properties": {
+      "get": {
+        "summary": "The places I keep, as they are offered now",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceGET_saved_properties",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "alerts": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "area_label": {
+                                "type": "string"
+                              },
+                              "authority_verified": {
+                                "type": "boolean"
+                              },
+                              "availability": {
+                                "type": "string"
+                              },
+                              "available_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "bathrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "bedrooms": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "charges_unknown": {
+                                "type": "boolean"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "confirmed_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "country_code": {
+                                "type": "string"
+                              },
+                              "cover_media_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "distance_km": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "due_before_start_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "features": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "floor_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "journey": {
+                                "type": "string"
+                              },
+                              "land_area_sqm": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "latitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "live": {
+                                "type": "boolean"
+                              },
+                              "longitude": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "monthly_equivalent_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "note": {
+                                "type": "string"
+                              },
+                              "offered_by": {
+                                "type": "string"
+                              },
+                              "price_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_per_sqm_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "price_period": {
+                                "type": "string"
+                              },
+                              "price_when_saved_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "property_type": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "rating_average": {
+                                "nullable": true,
+                                "type": "number"
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "saved_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state_region": {
+                                "type": "string"
+                              },
+                              "stay_total_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "summary": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "verified_until": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "why_shown": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      }
+    },
+    "/api/v1/marketplace/saved-properties/{id}": {
+      "delete": {
+        "summary": "Stop keeping a place",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceDELETE_saved_properties_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Keep a place, with a note and the alerts I want",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplacePUT_saved_properties_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "alerts": {
+                    "items": {
+                      "enum": [
+                        "PRICE_DROP",
+                        "AVAILABLE_AGAIN",
+                        "NEWLY_VERIFIED"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "note": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/saved-searches": {
+      "get": {
+        "summary": "The searches I keep",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceGET_saved_searches",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "alerts": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "filters": {
+                                "type": "object"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "post": {
+        "summary": "Keep a search and choose its alerts",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplacePOST_saved_searches",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "alerts": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "filters": {
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "alerts": {
+                    "items": {
+                      "enum": [
+                        "NEW",
+                        "PRICE_DROP",
+                        "AVAILABLE_AGAIN",
+                        "NEWLY_VERIFIED"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "filters": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/saved-searches/{id}": {
+      "delete": {
+        "summary": "Delete a saved search",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplaceDELETE_saved_searches_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Change a saved search. No alerts means that it stays silent",
+        "tags": [
+          "Saved places"
+        ],
+        "operationId": "marketplacePATCH_saved_searches_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "alerts": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "filters": {
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "alerts": {
+                    "items": {
+                      "enum": [
+                        "NEW",
+                        "PRICE_DROP",
+                        "AVAILABLE_AGAIN",
+                        "NEWLY_VERIFIED"
+                      ],
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "filters": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "maxLength": 120,
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/service-booking-alerts": {

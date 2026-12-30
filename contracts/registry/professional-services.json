@@ -894,6 +894,710 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/account-links",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "List your accounts in the other Ownesto applications that are linked with this one",
+   "query": [
+    {
+     "name": "ended",
+     "description": "true also lists links that ended"
+    },
+    {
+     "name": "before",
+     "description": "id of the last entry read, for the next page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100, default 20)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "items": {
+     "properties": {
+      "approved_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "can_restore": {
+       "type": "boolean"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "masked_name": {
+       "type": "string"
+      },
+      "ownesto_id": {
+       "type": "string"
+      },
+      "product": {
+       "type": "string"
+      },
+      "reason": {
+       "type": "string"
+      },
+      "revoked_at": {
+       "format": "date-time",
+       "nullable": true,
+       "type": "string"
+      },
+      "scopes": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "sharing": {
+       "enum": [
+        "OPEN",
+        "HELD"
+       ],
+       "type": "string"
+      },
+      "state": {
+       "enum": [
+        "ACTIVE",
+        "SUSPENDED",
+        "REVOKED"
+       ],
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/account-links/history",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Read the history of your consent: every request, approval, refusal, suspension and end",
+   "query": [
+    {
+     "name": "before",
+     "description": "id of the last entry read, for the next page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100, default 20)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "items": {
+     "properties": {
+      "action": {
+       "type": "string"
+      },
+      "by": {
+       "enum": [
+        "YOU",
+        "OTHER_ACCOUNT",
+        "STAFF",
+        "SYSTEM"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "link_id": {
+       "format": "uuid",
+       "nullable": true,
+       "type": "string"
+      },
+      "occurred_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "ownesto_id": {
+       "nullable": true,
+       "type": "string"
+      },
+      "product": {
+       "type": "string"
+      },
+      "reason": {
+       "nullable": true,
+       "type": "string"
+      },
+      "request_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "scopes": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/account-links/notices",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Read the messages about your linked accounts",
+   "query": [
+    {
+     "name": "before",
+     "description": "id of the last entry read, for the next page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100, default 20)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "items": {
+     "properties": {
+      "action": {
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "link_id": {
+       "format": "uuid",
+       "nullable": true,
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "occurred_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "ownesto_id": {
+       "type": "string"
+      },
+      "product": {
+       "type": "string"
+      },
+      "request_id": {
+       "format": "uuid",
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/account-links/{id}/report",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Report a link that you did not approve; it is suspended and looked into",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/account-links/{id}/restore",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/account-links/{id}/revoke",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "End a link; sharing stops at once and both accounts are told",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/account/close",
    "audience": "actor",
@@ -53066,6 +53770,971 @@
   },
   {
    "method": "GET",
+   "path": "/link-requests",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "List the requests to link that you sent or received",
+   "query": [
+    {
+     "name": "direction",
+     "description": "incoming or outgoing; both when left out"
+    },
+    {
+     "name": "before",
+     "description": "id of the last entry read, for the next page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100, default 20)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "items": {
+     "properties": {
+      "consent_hash": {
+       "type": "string"
+      },
+      "created_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "decided_at": {
+       "format": "date-time",
+       "nullable": true,
+       "type": "string"
+      },
+      "direction": {
+       "enum": [
+        "INCOMING",
+        "OUTGOING"
+       ],
+       "type": "string"
+      },
+      "expires_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "lookup_kind": {
+       "enum": [
+        "OWNESTO_ID",
+        "EMAIL",
+        "PHONE"
+       ],
+       "type": "string"
+      },
+      "masked_name": {
+       "type": "string"
+      },
+      "ownesto_id": {
+       "type": "string"
+      },
+      "product": {
+       "type": "string"
+      },
+      "purpose": {
+       "type": "string"
+      },
+      "scopes": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "state": {
+       "enum": [
+        "PENDING",
+        "APPROVED",
+        "REJECTED",
+        "CANCELLED",
+        "EXPIRED",
+        "REVIEW"
+       ],
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Ask to link your account in another Ownesto application, found by its Ownesto ID, email address or phone number. The answer never says whether that account exists; it has ten minutes to approve.",
+   "idempotency_key": true,
+   "status": 202,
+   "request": {
+    "properties": {
+     "contact_challenge_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "email": {
+      "maxLength": 254,
+      "type": "string"
+     },
+     "ownesto_id": {
+      "maxLength": 20,
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 20,
+      "type": "string"
+     },
+     "purpose": {
+      "maxLength": 200,
+      "minLength": 3,
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "target_product": {
+      "enum": [
+       "marketplace",
+       "property-operations",
+       "property-manager",
+       "professional-services",
+       "artisan"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "target_product",
+     "purpose",
+     "scopes"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "consent_hash": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "direction": {
+      "enum": [
+       "INCOMING",
+       "OUTGOING"
+      ],
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "lookup_kind": {
+      "enum": [
+       "OWNESTO_ID",
+       "EMAIL",
+       "PHONE"
+      ],
+      "type": "string"
+     },
+     "masked_name": {
+      "type": "string"
+     },
+     "ownesto_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "state": {
+      "enum": [
+       "PENDING",
+       "APPROVED",
+       "REJECTED",
+       "CANCELLED",
+       "EXPIRED",
+       "REVIEW"
+      ],
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/contact-codes",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Send a code to an email address or phone number that you want to search by, to show that it is yours",
+   "status": 202,
+   "request": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 20,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "channel": {
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "resend_after_seconds": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/contact-codes/verify",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Confirm that contact with the code",
+   "status": 200,
+   "request": {
+    "properties": {
+     "challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "code": {
+      "maxLength": 6,
+      "minLength": 6,
+      "type": "string"
+     }
+    },
+    "required": [
+     "challenge_id",
+     "code"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "contact_challenge_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/{id}/approve",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Approve a request exactly as it was shown; needs a recent confirmation that it is you",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/{id}/cancel",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Withdraw a request that you sent",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/{id}/reject",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Refuse a request",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/link-requests/{id}/report",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Refuse and report a request; that account cannot ask you again",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_hash": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "link": {
+      "nullable": true,
+      "properties": {
+       "approved_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "can_restore": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "sharing": {
+        "enum": [
+         "OPEN",
+         "HELD"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "ACTIVE",
+         "SUSPENDED",
+         "REVOKED"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "request": {
+      "nullable": true,
+      "properties": {
+       "consent_hash": {
+        "type": "string"
+       },
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "decided_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "direction": {
+        "enum": [
+         "INCOMING",
+         "OUTGOING"
+        ],
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "lookup_kind": {
+        "enum": [
+         "OWNESTO_ID",
+         "EMAIL",
+         "PHONE"
+        ],
+        "type": "string"
+       },
+       "masked_name": {
+        "type": "string"
+       },
+       "ownesto_id": {
+        "type": "string"
+       },
+       "product": {
+        "type": "string"
+       },
+       "purpose": {
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "state": {
+        "enum": [
+         "PENDING",
+         "APPROVED",
+         "REJECTED",
+         "CANCELLED",
+         "EXPIRED",
+         "REVIEW"
+        ],
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/mandates",
    "audience": "actor",
    "tag": "Mandates",
@@ -59725,6 +61394,35 @@
       "type": "array"
      },
      "status": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/me/ownesto-id",
+   "audience": "actor",
+   "tag": "Identity",
+   "summary": "Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register.",
+   "status": 200,
+   "response": {
+    "properties": {
+     "can_link": {
+      "type": "boolean"
+     },
+     "ownesto_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "ASSIGNED",
+       "PENDING"
+      ],
       "type": "string"
      }
     },

@@ -14196,6 +14196,1166 @@
             },
             "description": "Read the payment from Payment and pass its result to the professional's invoice."
           }
+        },
+        {
+          "name": "Areas",
+          "item": [
+            {
+              "name": "GET /areas/indicators",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/areas/indicators",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "areas",
+                    "indicators"
+                  ]
+                },
+                "description": "Sourced facts and asking prices of an area. An indicator without a source says UNKNOWN"
+              }
+            },
+            {
+              "name": "GET /properties/{id}/area",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/area",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "area"
+                  ]
+                },
+                "description": "The surroundings of a place, with sources, and straight-line distances to up to five points"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comparisons",
+          "item": [
+            {
+              "name": "GET /property-comparisons",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons"
+                  ]
+                },
+                "description": "My comparisons"
+              }
+            },
+            {
+              "name": "POST /property-comparisons",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons"
+                  ]
+                },
+                "description": "Compare one to six places",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"property_ids\": [],\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /property-comparisons/shared",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/shared",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "shared"
+                  ]
+                },
+                "description": "Open a comparison that somebody shared",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /property-comparisons/shared/notes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/shared/notes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "shared",
+                    "notes"
+                  ]
+                },
+                "description": "Add a note to a comparison that somebody shared with me",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\",\n  \"token\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /property-comparisons/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Delete a comparison with its notes and links"
+              }
+            },
+            {
+              "name": "GET /property-comparisons/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}"
+                  ]
+                },
+                "description": "The places side by side on one basis, with what is not stated"
+              }
+            },
+            {
+              "name": "PATCH /property-comparisons/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change the title or the places",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"property_ids\": [],\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /property-comparisons/{id}/notes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}/notes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}",
+                    "notes"
+                  ]
+                },
+                "description": "Add a note",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /property-comparisons/{id}/shares",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}/shares",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}",
+                    "shares"
+                  ]
+                },
+                "description": "Make a link that ends and can be withdrawn",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expires_in_hours\": 1,\n  \"label\": \"\",\n  \"may_comment\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /property-comparisons/{id}/shares/{share_id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-comparisons/{{id}}/shares/{{share_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-comparisons",
+                    "{{id}}",
+                    "shares",
+                    "{{share_id}}"
+                  ]
+                },
+                "description": "Withdraw a link"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Property search",
+          "item": [
+            {
+              "name": "GET /properties/categories",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/categories",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "categories"
+                  ]
+                },
+                "description": "The journeys, their property types, filters and orders"
+              }
+            },
+            {
+              "name": "GET /properties/recommended",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/recommended",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "recommended"
+                  ]
+                },
+                "description": "Places that fit my preferences and recent views, by fixed rules that are named"
+              }
+            },
+            {
+              "name": "GET /properties/search",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/search",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "search"
+                  ]
+                },
+                "description": "Find places that can be rented, leased, bought or booked. A filter that does not fit the journey is refused; GET /properties/categories lists the filters of each journey"
+              }
+            },
+            {
+              "name": "GET /properties/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One place, read again at its source. A place that is no longer offered is not found"
+              }
+            },
+            {
+              "name": "GET /properties/{id}/cost",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/cost",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "cost"
+                  ]
+                },
+                "description": "Every charge of a place: what is due, refundable, recurring and not stated"
+              }
+            },
+            {
+              "name": "POST /properties/{id}/media/{media_id}/link",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/media/{{media_id}}/link",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "media",
+                    "{{media_id}}",
+                    "link"
+                  ]
+                },
+                "description": "A short-lived link to a picture or plan of a live place"
+              }
+            },
+            {
+              "name": "GET /properties/{id}/passport",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/passport",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "passport"
+                  ]
+                },
+                "description": "The verified public records of the property. A record is no guarantee of title"
+              }
+            },
+            {
+              "name": "GET /properties/{id}/price-history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/price-history",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "price-history"
+                  ]
+                },
+                "description": "The prices that were public, newest first"
+              }
+            },
+            {
+              "name": "GET /properties/{id}/similar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/similar",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "similar"
+                  ]
+                },
+                "description": "Places like this one"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saved places",
+          "item": [
+            {
+              "name": "GET /alerts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/alerts",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "alerts"
+                  ]
+                },
+                "description": "What changed for me: places, viewings, applications, payments and deadlines"
+              }
+            },
+            {
+              "name": "POST /alerts/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/alerts/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "alerts",
+                    "read"
+                  ]
+                },
+                "description": "Mark alerts as read",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"alert_ids\": [],\n  \"all\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /properties/recent",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/recent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "recent"
+                  ]
+                },
+                "description": "Forget what I looked at"
+              }
+            },
+            {
+              "name": "GET /properties/recent",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/recent",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "recent"
+                  ]
+                },
+                "description": "The places I looked at and my last searches"
+              }
+            },
+            {
+              "name": "GET /property-preferences",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-preferences",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-preferences"
+                  ]
+                },
+                "description": "What I look for and whether it may be used for suggestions"
+              }
+            },
+            {
+              "name": "PUT /property-preferences",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/property-preferences",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "property-preferences"
+                  ]
+                },
+                "description": "Change what I look for. Switching personalisation off also forgets my recent views",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"low_data\": false,\n  \"personalisation\": false,\n  \"preferences\": {},\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /saved-properties",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-properties",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-properties"
+                  ]
+                },
+                "description": "The places I keep, as they are offered now"
+              }
+            },
+            {
+              "name": "DELETE /saved-properties/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-properties/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-properties",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Stop keeping a place"
+              }
+            },
+            {
+              "name": "PUT /saved-properties/{id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-properties/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-properties",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Keep a place, with a note and the alerts I want",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"alerts\": [],\n  \"note\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /saved-searches",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-searches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-searches"
+                  ]
+                },
+                "description": "The searches I keep"
+              }
+            },
+            {
+              "name": "POST /saved-searches",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-searches",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-searches"
+                  ]
+                },
+                "description": "Keep a search and choose its alerts",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /saved-searches/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-searches/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-searches",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Delete a saved search"
+              }
+            },
+            {
+              "name": "PATCH /saved-searches/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/saved-searches/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "saved-searches",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Change a saved search. No alerts means that it stays silent",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -785312,591 +786472,6 @@
       "description": "Frontend-facing Professional Property Services APIs.",
       "item": [
         {
-          "name": "GET /me/ownesto-id",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/me/ownesto-id",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "me",
-                "ownesto-id"
-              ]
-            },
-            "description": "Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register."
-          }
-        },
-        {
-          "name": "GET /account-links",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links"
-              ]
-            },
-            "description": "List your accounts in the other Ownesto applications that are linked with this one."
-          }
-        },
-        {
-          "name": "GET /account-links/history",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links/history",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links",
-                "history"
-              ]
-            },
-            "description": "Read the history of your consent: every request, approval, refusal, suspension and end."
-          }
-        },
-        {
-          "name": "GET /account-links/notices",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links/notices",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links",
-                "notices"
-              ]
-            },
-            "description": "Read the messages about your linked accounts."
-          }
-        },
-        {
-          "name": "POST /account-links/{id}/revoke",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/revoke",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links",
-                "{{id}}",
-                "revoke"
-              ]
-            },
-            "description": "End a link. Sharing stops at once and both accounts are told.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /account-links/{id}/report",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/report",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links",
-                "{{id}}",
-                "report"
-              ]
-            },
-            "description": "Report a link that you did not approve. It is suspended and looked into.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /account-links/{id}/restore",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/restore",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "account-links",
-                "{{id}}",
-                "restore"
-              ]
-            },
-            "description": "Restore a link that you reported, once it was looked into. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/contact-codes",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/contact-codes",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "contact-codes"
-              ]
-            },
-            "description": "Send a code to an email address or phone number that you want to search by, to show that it is yours. The answer never says whether an account has it. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"\",\n  \"phone\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/contact-codes/verify",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/contact-codes/verify",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "contact-codes",
-                "verify"
-              ]
-            },
-            "description": "Confirm that contact with the code. The answer allows one search by it.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"challenge_id\": \"{{challenge_id}}\",\n  \"code\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "GET /link-requests",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests"
-              ]
-            },
-            "description": "List the requests to link that you sent or received."
-          }
-        },
-        {
-          "name": "POST /link-requests",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests"
-              ]
-            },
-            "description": "Ask to link your account in another Ownesto application, named by exactly one of its Ownesto ID, email address or phone number. The answer never says whether that account exists. It has ten minutes to approve in its own application; nothing is linked before. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"target_product\": \"\",\n  \"ownesto_id\": \"\",\n  \"email\": \"\",\n  \"phone\": \"\",\n  \"contact_challenge_id\": \"{{contact_challenge_id}}\",\n  \"purpose\": \"\",\n  \"scopes\": []\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/{id}/approve",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/approve",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "{{id}}",
-                "approve"
-              ]
-            },
-            "description": "Approve a request exactly as it was shown. Both accounts are then told in the application, by email and by SMS. Needs a confirmation that it is you from the last 15 minutes (403 STEP_UP_REQUIRED).",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/{id}/reject",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/reject",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "{{id}}",
-                "reject"
-              ]
-            },
-            "description": "Refuse a request.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/{id}/cancel",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/cancel",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "{{id}}",
-                "cancel"
-              ]
-            },
-            "description": "Withdraw a request that you sent.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "POST /link-requests/{id}/report",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{professional_services_access_token}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/report",
-              "host": [
-                "{{gateway_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "professional-services",
-                "link-requests",
-                "{{id}}",
-                "report"
-              ]
-            },
-            "description": "Refuse and report a request. That account cannot ask you again.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"version\": 1,\n  \"consent_hash\": \"\",\n  \"reason\": \"\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
           "name": "GET /profile",
           "request": {
             "method": "GET",
@@ -797101,6 +797676,227 @@
           "name": "Identity",
           "item": [
             {
+              "name": "GET /account-links",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links"
+                  ]
+                },
+                "description": "List your accounts in the other Ownesto applications that are linked with this one"
+              }
+            },
+            {
+              "name": "GET /account-links/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links/history",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links",
+                    "history"
+                  ]
+                },
+                "description": "Read the history of your consent: every request, approval, refusal, suspension and end"
+              }
+            },
+            {
+              "name": "GET /account-links/notices",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links/notices",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links",
+                    "notices"
+                  ]
+                },
+                "description": "Read the messages about your linked accounts"
+              }
+            },
+            {
+              "name": "POST /account-links/{id}/report",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/report",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links",
+                    "{{id}}",
+                    "report"
+                  ]
+                },
+                "description": "Report a link that you did not approve; it is suspended and looked into",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /account-links/{id}/restore",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/restore",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links",
+                    "{{id}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /account-links/{id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/account-links/{{id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "account-links",
+                    "{{id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "End a link; sharing stops at once and both accounts are told",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /account/close",
               "request": {
                 "method": "POST",
@@ -797608,6 +798404,332 @@
               }
             },
             {
+              "name": "GET /link-requests",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests"
+                  ]
+                },
+                "description": "List the requests to link that you sent or received"
+              }
+            },
+            {
+              "name": "POST /link-requests",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests"
+                  ]
+                },
+                "description": "Ask to link your account in another Ownesto application, found by its Ownesto ID, email address or phone number. The answer never says whether that account exists; it has ten minutes to approve.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"purpose\": \"\",\n  \"scopes\": [],\n  \"target_product\": \"marketplace\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/contact-codes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/contact-codes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "contact-codes"
+                  ]
+                },
+                "description": "Send a code to an email address or phone number that you want to search by, to show that it is yours",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"\",\n  \"phone\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/contact-codes/verify",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/contact-codes/verify",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "contact-codes",
+                    "verify"
+                  ]
+                },
+                "description": "Confirm that contact with the code",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge_id\": \"{{id}}\",\n  \"code\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/{id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/approve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "{{id}}",
+                    "approve"
+                  ]
+                },
+                "description": "Approve a request exactly as it was shown; needs a recent confirmation that it is you",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "{{id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Withdraw a request that you sent",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/{id}/reject",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/reject",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "{{id}}",
+                    "reject"
+                  ]
+                },
+                "description": "Refuse a request",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /link-requests/{id}/report",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/link-requests/{{id}}/report",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "link-requests",
+                    "{{id}}",
+                    "report"
+                  ]
+                },
+                "description": "Refuse and report a request; that account cannot ask you again",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /me",
               "request": {
                 "method": "GET",
@@ -797676,6 +798798,36 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /me/ownesto-id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{professional_services_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/professional-services/me/ownesto-id",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "professional-services",
+                    "me",
+                    "ownesto-id"
+                  ]
+                },
+                "description": "Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register."
               }
             },
             {

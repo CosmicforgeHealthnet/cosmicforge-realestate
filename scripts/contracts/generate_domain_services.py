@@ -2001,7 +2001,8 @@ def example(s):
 def merge_registry(domain, reg, public, internal, folder):
     error = public["components"]["schemas"]["Error"]
     internal["components"].setdefault("schemas", {})["Error"] = error
-    public["components"]["securitySchemes"]["institutionKey"] = {"type": "apiKey", "in": "header", "name": "X-Institution-Key"}
+    if any(op["audience"] == "client" for op in reg["operations"]):
+        public["components"]["securitySchemes"]["institutionKey"] = {"type": "apiKey", "in": "header", "name": "X-Institution-Key"}
     groups = {}
     for op in reg["operations"]:
         doc, prefix = (internal, "/internal/v1") if op["audience"] == "internal" else (public, "/api/v1/" + domain)
@@ -2050,7 +2051,8 @@ def main():
             problems.append(f"{domain} events: emitted {sorted(events)} documented {sorted(cfg['events'])}")
         cfg["events"][AREAS[domain] + ".account.registered.v1"] = ("account", {"account_id": UUID, "roles": {"type": "array", "items": S}}, ["account_id", "roles"])
         reg = registry(domain)
-        public_doc, internal_doc = openapi(domain, cfg), internal_openapi(domain, cfg) if cfg["internal"] else None
+        signed = cfg["internal"] or reg and any(op["audience"] == "internal" for op in reg["operations"])
+        public_doc, internal_doc = openapi(domain, cfg), internal_openapi(domain, cfg) if signed else None
         for etype, spec in (reg or {}).get("events", {}).items():
             cfg["events"][etype] = (spec["aggregate"], spec["payload"], spec["required"])
         if cfg["internal"]:

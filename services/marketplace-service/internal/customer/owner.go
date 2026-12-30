@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/market"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -79,7 +80,10 @@ func onOwnerListing(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 			title=CASE WHEN EXCLUDED.title<>'' THEN EXCLUDED.title ELSE owner_listings.title END,updated_at=now()
 		WHERE EXCLUDED.version_no>owner_listings.version_no OR (EXCLUDED.version_no=owner_listings.version_no AND EXCLUDED.last_occurred_at>owner_listings.last_occurred_at)`,
 		l.ListingID, l.PropertyID, title, l.Status, l.VersionNo, l.OccurredAt)
-	return err
+	if err != nil {
+		return err
+	}
+	return market.OnOwnerListing(ctx, tx, e)
 }
 
 // ListingReport is a customer's report on an owner listing.

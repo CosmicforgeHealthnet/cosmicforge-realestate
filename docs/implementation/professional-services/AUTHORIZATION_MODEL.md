@@ -152,7 +152,7 @@ service; `public` needs no account.
 
 | Audience | Permission | Operations | Second factor or fresh sign-in |
 |---|---|---:|---:|
-| actor | own record or party check | 87 | 9 |
+| actor | own record or party check | 102 | 9 |
 | actor | `account.close` | 2 | 1 |
 | actor | `ai.assist` | 5 | 0 |
 | actor | `ai.manage` | 1 | 1 |

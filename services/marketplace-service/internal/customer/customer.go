@@ -28,6 +28,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/market"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/marketplace-service/internal/supply"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -67,8 +68,9 @@ type Deps struct {
 }
 
 type svc struct {
-	rt   *domainkit.Runtime
-	deps Deps
+	rt     *domainkit.Runtime
+	deps   Deps
+	places *market.Service
 }
 
 // New composes marketplace-service from configuration.
@@ -118,6 +120,8 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 // NewWith composes the service with explicit collaborators.
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
+	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications}
+	s.places = places
 	rt.EnableRecovery(nil)
 	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")
 	if rt.Accounts != nil {
@@ -132,6 +136,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			}
 		},
 		Public: func(r chi.Router) {
+			places.Mount(r, "public")
 			r.Get("/listings", s.search)
 			r.Get("/listings/{id}", s.listing)
 			r.Get("/listings/{id}/passport", s.listingPassport)
@@ -159,6 +164,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 		},
 		Actor: func(r chi.Router) {
 			r.Use(domainkit.RequireRole(Role))
+			places.Mount(r, "actor")
 			r.Post("/service-requests/triage-uploads", s.startTriageUpload)
 			r.Post("/service-requests/triage-uploads/{id}/complete", s.triageUpload)
 			r.Get("/service-requests/triage-uploads/{id}", s.triageUpload)
@@ -355,11 +361,14 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			r.Get("/passports/{grant_id}/components/{component_id}/report", s.sharedPassportReport)
 			r.Route("/professional-services/client", func(r chi.Router) { s.professionals().Mount(r, false) })
 		},
+		InternalCallers: []platform.Service{platform.AdminService},
+		Internal:        func(r chi.Router) { places.Mount(r, "internal") },
 		Consumers: func(ctx context.Context, conn *jetstream.Conn) error {
 			subscribeSourceChanges(ctx, rt, conn)
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, CommerceConsumer, commerceEvents, CommerceHandler())
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, AppointmentConsumer, appointmentTopics, AppointmentHandler())
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
+			rt.ConsumeBusiness(ctx, conn, market.CompanyConsumer, market.CompanyEvents, market.OnCompanyOffer)
 			rt.ConsumeFrom(ctx, conn, "property_manager", platform.PropertyManagerService, ManagerConsumer, ManagerEvents, ManagerHandler(rt))
 			return nil
 		},
@@ -1193,7 +1202,7 @@ func (s *svc) sweep(ctx context.Context) error {
 	if err != nil {
 		errs = append(errs, err)
 	}
-	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx))
+	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx), s.places.Backfill(ctx), s.places.SweepAlerts(ctx), s.places.SweepPushes(ctx))
 	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx), s.professionals().Finish(ctx))
 	return errors.Join(errs...)
 }

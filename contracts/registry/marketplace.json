@@ -1,0 +1,3058 @@
+{
+ "events": {},
+ "operations": [
+  {
+   "method": "GET",
+   "path": "/alerts",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "What changed for me: places, viewings, applications, payments and deadlines",
+   "query": [
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100)"
+    },
+    {
+     "name": "unread",
+     "description": "true for unread alerts only"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "detail": {},
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "property_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "push_state": {
+         "type": "string"
+        },
+        "read_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "subject_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "subject_kind": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     },
+     "unread": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/alerts/read",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Mark alerts as read",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "alert_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "all": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/areas/indicators",
+   "audience": "public",
+   "tag": "Areas",
+   "summary": "Sourced facts and asking prices of an area. An indicator without a source says UNKNOWN",
+   "query": [
+    {
+     "name": "country",
+     "description": "Two letters, default NG"
+    },
+    {
+     "name": "state",
+     "description": "State or region"
+    },
+    {
+     "name": "city",
+     "description": "City"
+    },
+    {
+     "name": "area",
+     "description": "Neighbourhood"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "area_label": {
+      "type": "string"
+     },
+     "city": {
+      "type": "string"
+     },
+     "country_code": {
+      "type": "string"
+     },
+     "distances": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "indicators": {
+      "items": {
+       "properties": {
+        "confidence": {
+         "type": "string"
+        },
+        "coverage": {
+         "type": "string"
+        },
+        "indicator": {
+         "type": "string"
+        },
+        "known": {
+         "type": "boolean"
+        },
+        "limitations": {
+         "type": "string"
+        },
+        "observed_on": {
+         "type": "string"
+        },
+        "outdated": {
+         "type": "boolean"
+        },
+        "places": {},
+        "source": {
+         "type": "string"
+        },
+        "source_reference": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "location": {
+      "type": "object"
+     },
+     "market": {
+      "items": {
+       "properties": {
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "lower_quarter_minor": {
+         "type": "integer"
+        },
+        "median_price_minor": {
+         "type": "integer"
+        },
+        "median_six_months_ago_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offers": {
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "upper_quarter_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "market_note": {
+      "type": "string"
+     },
+     "state_region": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/marketplace/area-indicators",
+   "audience": "internal",
+   "tag": "Areas",
+   "summary": "The recorded facts, withdrawn ones too",
+   "callers": [
+    "admin-service"
+   ],
+   "query": [
+    {
+     "name": "city",
+     "description": "City"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {},
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/marketplace/area-indicators",
+   "audience": "internal",
+   "tag": "Areas",
+   "summary": "Record a sourced fact about an area",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 201,
+   "request": {
+    "properties": {
+     "area_label": {
+      "type": "string"
+     },
+     "city": {
+      "type": "string"
+     },
+     "confidence": {
+      "type": "string"
+     },
+     "country_code": {
+      "type": "string"
+     },
+     "coverage": {
+      "type": "string"
+     },
+     "indicator": {
+      "type": "string"
+     },
+     "limitations": {
+      "type": "string"
+     },
+     "observed_on": {
+      "type": "string"
+     },
+     "places": {},
+     "source_name": {
+      "type": "string"
+     },
+     "source_reference": {
+      "type": "string"
+     },
+     "state_region": {
+      "type": "string"
+     },
+     "valid_until": {
+      "nullable": true,
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/marketplace/area-indicators/{id}/withdraw",
+   "audience": "internal",
+   "tag": "Areas",
+   "summary": "Withdraw a fact",
+   "idempotency_key": true,
+   "callers": [
+    "admin-service"
+   ],
+   "status": 200,
+   "request": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 5,
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/categories",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "The journeys, their property types, filters and orders",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "filters": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "live": {
+         "type": "integer"
+        },
+        "property_types": {
+         "items": {
+          "properties": {
+           "count": {
+            "type": "integer"
+           },
+           "value": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "search": {
+         "type": "string"
+        },
+        "sorts": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/properties/recent",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Forget what I looked at",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/recent",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "The places I looked at and my last searches",
+   "status": 200,
+   "response": {
+    "properties": {
+     "searches": {
+      "items": {},
+      "type": "array"
+     },
+     "viewed": {
+      "items": {
+       "properties": {
+        "area_label": {
+         "type": "string"
+        },
+        "authority_verified": {
+         "type": "boolean"
+        },
+        "availability": {
+         "type": "string"
+        },
+        "available_from": {
+         "nullable": true,
+         "type": "string"
+        },
+        "bathrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "bedrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "category": {
+         "type": "string"
+        },
+        "charges_unknown": {
+         "type": "boolean"
+        },
+        "city": {
+         "type": "string"
+        },
+        "confirmed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country_code": {
+         "type": "string"
+        },
+        "cover_media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "distance_km": {
+         "nullable": true,
+         "type": "number"
+        },
+        "due_before_start_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "features": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "floor_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "land_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "latitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "live": {
+         "type": "boolean"
+        },
+        "longitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "monthly_equivalent_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offered_by": {
+         "type": "string"
+        },
+        "price_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_per_sqm_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rating_average": {
+         "nullable": true,
+         "type": "number"
+        },
+        "rating_count": {
+         "type": "integer"
+        },
+        "source": {
+         "type": "string"
+        },
+        "state_region": {
+         "type": "string"
+        },
+        "stay_total_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "why_shown": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/recommended",
+   "audience": "actor",
+   "tag": "Property search",
+   "summary": "Places that fit my preferences and recent views, by fixed rules that are named",
+   "status": 200,
+   "response": {
+    "properties": {
+     "basis": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "properties": {
+        "area_label": {
+         "type": "string"
+        },
+        "authority_verified": {
+         "type": "boolean"
+        },
+        "availability": {
+         "type": "string"
+        },
+        "available_from": {
+         "nullable": true,
+         "type": "string"
+        },
+        "bathrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "bedrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "category": {
+         "type": "string"
+        },
+        "charges_unknown": {
+         "type": "boolean"
+        },
+        "city": {
+         "type": "string"
+        },
+        "confirmed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country_code": {
+         "type": "string"
+        },
+        "cover_media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "distance_km": {
+         "nullable": true,
+         "type": "number"
+        },
+        "due_before_start_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "features": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "floor_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "land_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "latitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "live": {
+         "type": "boolean"
+        },
+        "longitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "monthly_equivalent_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offered_by": {
+         "type": "string"
+        },
+        "price_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_per_sqm_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rating_average": {
+         "nullable": true,
+         "type": "number"
+        },
+        "rating_count": {
+         "type": "integer"
+        },
+        "source": {
+         "type": "string"
+        },
+        "state_region": {
+         "type": "string"
+        },
+        "stay_total_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "why_shown": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "note": {
+      "type": "string"
+     },
+     "personalised": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/search",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "Find places that can be rented, leased, bought or booked. A filter that does not fit the journey is refused; GET /properties/categories lists the filters of each journey",
+   "query": [
+    {
+     "name": "journey",
+     "description": "RENT, BUY, SHORT_LET, HOTELS_AND_RESORTS, COMMERCIAL, LAND or NEW_DEVELOPMENTS"
+    },
+    {
+     "name": "q",
+     "description": "Words of the title, area or company; the last word may be incomplete"
+    },
+    {
+     "name": "sort",
+     "description": "relevance, newest, confirmed, price, price_desc, total, price_per_sqm, distance, verification or rating"
+    },
+    {
+     "name": "facets",
+     "description": "true adds counts per filter value"
+    },
+    {
+     "name": "view",
+     "description": "compact leaves out what a slow connection does not need"
+    },
+    {
+     "name": "country",
+     "description": "Two letters"
+    },
+    {
+     "name": "state",
+     "description": "State or region"
+    },
+    {
+     "name": "city",
+     "description": "City"
+    },
+    {
+     "name": "area",
+     "description": "Neighbourhood"
+    },
+    {
+     "name": "bounds",
+     "description": "west,south,east,north in degrees"
+    },
+    {
+     "name": "near",
+     "description": "latitude,longitude"
+    },
+    {
+     "name": "radius_km",
+     "description": "Distance from near"
+    },
+    {
+     "name": "currency",
+     "description": "Three letters; required with every amount"
+    },
+    {
+     "name": "price_min",
+     "description": "Minor units"
+    },
+    {
+     "name": "price_max",
+     "description": "Minor units"
+    },
+    {
+     "name": "total_max",
+     "description": "All that is due before the start, in minor units"
+    },
+    {
+     "name": "check_in",
+     "description": "First night of a stay"
+    },
+    {
+     "name": "check_out",
+     "description": "Day of departure"
+    },
+    {
+     "name": "cursor",
+     "description": "The next_cursor of the previous page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "applied_filters": {
+      "type": "object"
+     },
+     "as_of": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "facets": {
+      "type": "object"
+     },
+     "items": {
+      "items": {
+       "properties": {
+        "area_label": {
+         "type": "string"
+        },
+        "authority_verified": {
+         "type": "boolean"
+        },
+        "availability": {
+         "type": "string"
+        },
+        "available_from": {
+         "nullable": true,
+         "type": "string"
+        },
+        "bathrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "bedrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "category": {
+         "type": "string"
+        },
+        "charges_unknown": {
+         "type": "boolean"
+        },
+        "city": {
+         "type": "string"
+        },
+        "confirmed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country_code": {
+         "type": "string"
+        },
+        "cover_media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "distance_km": {
+         "nullable": true,
+         "type": "number"
+        },
+        "due_before_start_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "features": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "floor_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "land_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "latitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "live": {
+         "type": "boolean"
+        },
+        "longitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "monthly_equivalent_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offered_by": {
+         "type": "string"
+        },
+        "price_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_per_sqm_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rating_average": {
+         "nullable": true,
+         "type": "number"
+        },
+        "rating_count": {
+         "type": "integer"
+        },
+        "source": {
+         "type": "string"
+        },
+        "state_region": {
+         "type": "string"
+        },
+        "stay_total_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "why_shown": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     },
+     "sort": {
+      "type": "string"
+     },
+     "supported_filters": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "One place, read again at its source. A place that is no longer offered is not found",
+   "status": 200,
+   "response": {
+    "properties": {
+     "actions": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "freshness": {
+      "properties": {
+       "checked_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "checked_with_source": {
+        "type": "boolean"
+       },
+       "confirmed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "offered_by": {
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "organisation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "property": {
+      "properties": {
+       "area_label": {
+        "type": "string"
+       },
+       "authority_verified": {
+        "type": "boolean"
+       },
+       "availability": {
+        "type": "string"
+       },
+       "available_from": {
+        "nullable": true,
+        "type": "string"
+       },
+       "bathrooms": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "bedrooms": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "category": {
+        "type": "string"
+       },
+       "charges_unknown": {
+        "type": "boolean"
+       },
+       "city": {
+        "type": "string"
+       },
+       "completion_on": {
+        "nullable": true,
+        "type": "string"
+       },
+       "confirmed_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "country_code": {
+        "type": "string"
+       },
+       "cover_media_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "deal": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "detail": {
+        "properties": {
+         "accepts_joint_venture": {
+          "type": "boolean"
+         },
+         "check_in_time": {
+          "type": "string"
+         },
+         "check_out_time": {
+          "type": "string"
+         },
+         "cost": {
+          "properties": {
+           "basis": {
+            "type": "string"
+           },
+           "currency": {
+            "type": "string"
+           },
+           "due_before_start_minor": {
+            "type": "integer"
+           },
+           "lines": {
+            "items": {
+             "properties": {
+              "amount_minor": {
+               "type": "integer"
+              },
+              "code": {
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "optional": {
+               "type": "boolean"
+              },
+              "recurring": {
+               "type": "boolean"
+              },
+              "refundable": {
+               "type": "boolean"
+              }
+             },
+             "type": "object"
+            },
+            "type": "array"
+           },
+           "monthly_equivalent_minor": {
+            "nullable": true,
+            "type": "integer"
+           },
+           "period": {
+            "type": "string"
+           },
+           "price_minor": {
+            "type": "integer"
+           },
+           "recurring_per_period_minor": {
+            "type": "integer"
+           },
+           "refundable_minor": {
+            "type": "integer"
+           },
+           "unknown_charges": {
+            "items": {
+             "type": "string"
+            },
+            "type": "array"
+           }
+          },
+          "type": "object"
+         },
+         "features": {
+          "items": {
+           "properties": {
+            "category": {
+             "type": "string"
+            },
+            "key": {
+             "type": "string"
+            },
+            "value": {
+             "type": "string"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "fit_out": {
+          "type": "string"
+         },
+         "highlights": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "instant_book": {
+          "nullable": true,
+          "type": "boolean"
+         },
+         "legal_review": {
+          "type": "object"
+         },
+         "media": {
+          "items": {
+           "properties": {
+            "alternative_text": {
+             "type": "string"
+            },
+            "is_cover": {
+             "type": "boolean"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "media_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "position": {
+             "type": "integer"
+            }
+           },
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "minimum_nights": {
+          "type": "integer"
+         },
+         "negotiable": {
+          "type": "boolean"
+         },
+         "payment_plan": {
+          "type": "object"
+         },
+         "pricing_version_id": {
+          "format": "uuid",
+          "nullable": true,
+          "type": "string"
+         },
+         "rules": {
+          "type": "string"
+         },
+         "terms": {
+          "type": "object"
+         },
+         "unit_label": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       },
+       "development_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "distance_km": {
+        "nullable": true,
+        "type": "number"
+       },
+       "due_before_start_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "features": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "fenced": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "floor_area_sqm": {
+        "nullable": true,
+        "type": "number"
+       },
+       "furnishing": {
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "journey": {
+        "type": "string"
+       },
+       "land_area_sqm": {
+        "nullable": true,
+        "type": "number"
+       },
+       "latitude": {
+        "nullable": true,
+        "type": "number"
+       },
+       "listing_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "live": {
+        "type": "boolean"
+       },
+       "longitude": {
+        "nullable": true,
+        "type": "number"
+       },
+       "max_guests": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "minimum_term_months": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "monthly_equivalent_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "offered_by": {
+        "type": "string"
+       },
+       "organisation_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "parking_spaces": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "permitted_use": {
+        "type": "string"
+       },
+       "pets_allowed": {
+        "nullable": true,
+        "type": "boolean"
+       },
+       "phase": {
+        "type": "string"
+       },
+       "price_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "price_per_sqm_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "price_period": {
+        "type": "string"
+       },
+       "property_ref": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "property_type": {
+        "type": "string"
+       },
+       "published_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "rating_average": {
+        "nullable": true,
+        "type": "number"
+       },
+       "rating_count": {
+        "type": "integer"
+       },
+       "source": {
+        "type": "string"
+       },
+       "stage": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "state_region": {
+        "type": "string"
+       },
+       "stay_total_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "summary": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "title_document": {
+        "type": "string"
+       },
+       "verification_level": {
+        "type": "string"
+       },
+       "verified_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "verified_until": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "why_shown": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     },
+     "trust": {
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}/area",
+   "audience": "public",
+   "tag": "Areas",
+   "summary": "The surroundings of a place, with sources, and straight-line distances to up to five points",
+   "query": [
+    {
+     "name": "to",
+     "description": "latitude,longitude; may be repeated"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "area_label": {
+      "type": "string"
+     },
+     "city": {
+      "type": "string"
+     },
+     "country_code": {
+      "type": "string"
+     },
+     "distances": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "indicators": {
+      "items": {
+       "properties": {
+        "confidence": {
+         "type": "string"
+        },
+        "coverage": {
+         "type": "string"
+        },
+        "indicator": {
+         "type": "string"
+        },
+        "known": {
+         "type": "boolean"
+        },
+        "limitations": {
+         "type": "string"
+        },
+        "observed_on": {
+         "type": "string"
+        },
+        "outdated": {
+         "type": "boolean"
+        },
+        "places": {},
+        "source": {
+         "type": "string"
+        },
+        "source_reference": {
+         "type": "string"
+        },
+        "value": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "location": {
+      "type": "object"
+     },
+     "market": {
+      "items": {
+       "properties": {
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "lower_quarter_minor": {
+         "type": "integer"
+        },
+        "median_price_minor": {
+         "type": "integer"
+        },
+        "median_six_months_ago_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offers": {
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "upper_quarter_minor": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "market_note": {
+      "type": "string"
+     },
+     "state_region": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}/cost",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "Every charge of a place: what is due, refundable, recurring and not stated",
+   "status": 200,
+   "response": {
+    "properties": {
+     "cost": {
+      "properties": {
+       "basis": {
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "due_before_start_minor": {
+        "type": "integer"
+       },
+       "lines": {
+        "items": {
+         "properties": {
+          "amount_minor": {
+           "type": "integer"
+          },
+          "code": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "optional": {
+           "type": "boolean"
+          },
+          "recurring": {
+           "type": "boolean"
+          },
+          "refundable": {
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "monthly_equivalent_minor": {
+        "nullable": true,
+        "type": "integer"
+       },
+       "period": {
+        "type": "string"
+       },
+       "price_minor": {
+        "type": "integer"
+       },
+       "recurring_per_period_minor": {
+        "type": "integer"
+       },
+       "refundable_minor": {
+        "type": "integer"
+       },
+       "unknown_charges": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/properties/{id}/media/{media_id}/link",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "A short-lived link to a picture or plan of a live place",
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}/passport",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "The verified public records of the property. A record is no guarantee of title",
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}/price-history",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "The prices that were public, newest first",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {},
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/properties/{id}/similar",
+   "audience": "public",
+   "tag": "Property search",
+   "summary": "Places like this one",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "area_label": {
+         "type": "string"
+        },
+        "authority_verified": {
+         "type": "boolean"
+        },
+        "availability": {
+         "type": "string"
+        },
+        "available_from": {
+         "nullable": true,
+         "type": "string"
+        },
+        "bathrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "bedrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "category": {
+         "type": "string"
+        },
+        "charges_unknown": {
+         "type": "boolean"
+        },
+        "city": {
+         "type": "string"
+        },
+        "confirmed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country_code": {
+         "type": "string"
+        },
+        "cover_media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "distance_km": {
+         "nullable": true,
+         "type": "number"
+        },
+        "due_before_start_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "features": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "floor_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "land_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "latitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "live": {
+         "type": "boolean"
+        },
+        "longitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "monthly_equivalent_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "offered_by": {
+         "type": "string"
+        },
+        "price_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_per_sqm_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rating_average": {
+         "nullable": true,
+         "type": "number"
+        },
+        "rating_count": {
+         "type": "integer"
+        },
+        "source": {
+         "type": "string"
+        },
+        "state_region": {
+         "type": "string"
+        },
+        "stay_total_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "why_shown": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/property-comparisons",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "My comparisons",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "property_ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "title": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/property-comparisons",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Compare one to six places",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "property_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 6,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title",
+     "property_ids"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/property-comparisons/shared",
+   "audience": "public",
+   "tag": "Comparisons",
+   "summary": "Open a comparison that somebody shared",
+   "status": 200,
+   "request": {
+    "properties": {
+     "token": {
+      "maxLength": 200,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "as_of": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "basis": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "property_ids": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "may_comment": {
+      "type": "boolean"
+     },
+     "notes": {
+      "items": {
+       "properties": {
+        "author": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "property_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "places": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "shares": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "may_comment": {
+         "type": "boolean"
+        },
+        "revoked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/property-comparisons/shared/notes",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Add a note to a comparison that somebody shared with me",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "body": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "token": {
+      "maxLength": 200,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "body"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "author": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/property-comparisons/{id}",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Delete a comparison with its notes and links",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/property-comparisons/{id}",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "The places side by side on one basis, with what is not stated",
+   "status": 200,
+   "response": {
+    "properties": {
+     "as_of": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "basis": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "property_ids": {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "title": {
+        "type": "string"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "may_comment": {
+      "type": "boolean"
+     },
+     "notes": {
+      "items": {
+       "properties": {
+        "author": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "property_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "places": {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "shares": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "expires_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "label": {
+         "type": "string"
+        },
+        "may_comment": {
+         "type": "boolean"
+        },
+        "revoked_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PATCH",
+   "path": "/property-comparisons/{id}",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Change the title or the places",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "property_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 6,
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title",
+     "property_ids"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "title": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/property-comparisons/{id}/notes",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Add a note",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "body": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "body"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "author": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/property-comparisons/{id}/shares",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Make a link that ends and can be withdrawn",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "expires_in_hours": {
+      "maximum": 2160,
+      "type": "integer"
+     },
+     "label": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "may_comment": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "note": {
+      "type": "string"
+     },
+     "share": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       },
+       "may_comment": {
+        "type": "boolean"
+       },
+       "revoked_at": {
+        "format": "date-time",
+        "nullable": true,
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "token": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/property-comparisons/{id}/shares/{share_id}",
+   "audience": "actor",
+   "tag": "Comparisons",
+   "summary": "Withdraw a link",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/property-preferences",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "What I look for and whether it may be used for suggestions",
+   "status": 200,
+   "response": {
+    "properties": {
+     "low_data": {
+      "type": "boolean"
+     },
+     "personalisation": {
+      "type": "boolean"
+     },
+     "preferences": {
+      "type": "object"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/property-preferences",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Change what I look for. Switching personalisation off also forgets my recent views",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "low_data": {
+      "type": "boolean"
+     },
+     "personalisation": {
+      "type": "boolean"
+     },
+     "preferences": {
+      "type": "object"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "low_data": {
+      "type": "boolean"
+     },
+     "personalisation": {
+      "type": "boolean"
+     },
+     "preferences": {
+      "type": "object"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/saved-properties",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "The places I keep, as they are offered now",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "alerts": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "area_label": {
+         "type": "string"
+        },
+        "authority_verified": {
+         "type": "boolean"
+        },
+        "availability": {
+         "type": "string"
+        },
+        "available_from": {
+         "nullable": true,
+         "type": "string"
+        },
+        "bathrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "bedrooms": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "category": {
+         "type": "string"
+        },
+        "charges_unknown": {
+         "type": "boolean"
+        },
+        "city": {
+         "type": "string"
+        },
+        "confirmed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "country_code": {
+         "type": "string"
+        },
+        "cover_media_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "distance_km": {
+         "nullable": true,
+         "type": "number"
+        },
+        "due_before_start_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "features": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "floor_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "journey": {
+         "type": "string"
+        },
+        "land_area_sqm": {
+         "nullable": true,
+         "type": "number"
+        },
+        "latitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "live": {
+         "type": "boolean"
+        },
+        "longitude": {
+         "nullable": true,
+         "type": "number"
+        },
+        "monthly_equivalent_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "note": {
+         "type": "string"
+        },
+        "offered_by": {
+         "type": "string"
+        },
+        "price_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_per_sqm_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "price_period": {
+         "type": "string"
+        },
+        "price_when_saved_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "property_type": {
+         "type": "string"
+        },
+        "published_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "rating_average": {
+         "nullable": true,
+         "type": "number"
+        },
+        "rating_count": {
+         "type": "integer"
+        },
+        "saved_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        },
+        "state_region": {
+         "type": "string"
+        },
+        "stay_total_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "verified_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "why_shown": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/saved-properties/{id}",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Stop keeping a place",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "PUT",
+   "path": "/saved-properties/{id}",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Keep a place, with a note and the alerts I want",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "alerts": {
+      "items": {
+       "enum": [
+        "PRICE_DROP",
+        "AVAILABLE_AGAIN",
+        "NEWLY_VERIFIED"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "note": {
+      "maxLength": 1000,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/saved-searches",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "The searches I keep",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "alerts": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "filters": {
+         "type": "object"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/saved-searches",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Keep a search and choose its alerts",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "alerts": {
+      "items": {
+       "enum": [
+        "NEW",
+        "PRICE_DROP",
+        "AVAILABLE_AGAIN",
+        "NEWLY_VERIFIED"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "filters": {
+      "type": "object"
+     },
+     "name": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "alerts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "filters": {
+      "type": "object"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/saved-searches/{id}",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Delete a saved search",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "PATCH",
+   "path": "/saved-searches/{id}",
+   "audience": "actor",
+   "tag": "Saved places",
+   "summary": "Change a saved search. No alerts means that it stays silent",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "alerts": {
+      "items": {
+       "enum": [
+        "NEW",
+        "PRICE_DROP",
+        "AVAILABLE_AGAIN",
+        "NEWLY_VERIFIED"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "filters": {
+      "type": "object"
+     },
+     "name": {
+      "maxLength": 120,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "alerts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "filters": {
+      "type": "object"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  }
+ ],
+ "service": "marketplace-service"
+}
