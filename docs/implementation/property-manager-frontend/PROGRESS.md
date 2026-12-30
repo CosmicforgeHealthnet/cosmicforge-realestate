@@ -56,3 +56,5 @@ Signed Chromium now accepts both source mandates, submits inspections with versi
 P128 now carries provider, source and scope. The Owner source binds assignments to the reviewed quote, vendor and mandate. Next separate Business work orders from maintenance requests and verify the source envelope.
 
 Signed Chromium Business repair and work-order readback passed. Cross-property source rejection passed. Next complete native listing, rate, agreement and professional editors. 51 web and 45 native partial editors, plus two related workflows per client.
+
+P183 now includes professional visits via a sale. Native listing draft and edit, short-let rates, Business agreement draft, professional visit requests and time-limited data room grant controls bring both platforms to 51 partial editors plus two related workflows. Eight actions without dedicated editors remain. Next implement scoped budget readback and service charge approval.

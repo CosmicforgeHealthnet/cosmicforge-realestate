@@ -52,3 +52,5 @@ The Owner journey passed in pm-ownervisit and pm-visits. The Business setup in p
 The repair comparison browser simulation covered three engines, one eligible platform quote, blocked alternatives and declining the assignment confirmation. Six Playwright tests passed. The separate Owner PostgreSQL test confirms a successful assignment and the exact approval record. No live frontend approval is claimed.
 
 pm-bizorders passed against signed gateway and PostgreSQL, including loading Work orders separately from Maintenance. No populated Business quote acceptance or fulfilment was tested. pm-workorders passed five focused tests, including wrong source and record kind. Flutter analysis, 47 tests, web build, lint and six browser simulations passed.
+
+The six browser simulations passed across Chromium, WebKit and Firefox with the sale-linked visit readback, grant scope and expiry, closed-room controls hidden, and cancelling a replacement before dispatch.

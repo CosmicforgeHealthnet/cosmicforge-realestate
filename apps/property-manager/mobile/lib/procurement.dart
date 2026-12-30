@@ -63,6 +63,7 @@ class _Proposal extends StatefulWidget {
 class _ProposalState extends State<_Proposal> {
   final values = <String, String>{};
   DateTime? deadline, start;
+  DateTimeRange? nights;
   String summary = '';
   Json? preview;
   void changed() => setState(() => preview = null);
@@ -91,16 +92,17 @@ class _ProposalState extends State<_Proposal> {
         ...values,
         'deadline': ?deadline?.toUtc().toIso8601String(),
         'starts_at': ?start?.toUtc().toIso8601String(),
+        if (nights != null) ...{
+          'start_date': DateFormat('yyyy-MM-dd', 'en').format(nights!.start),
+          'end_date': DateFormat('yyyy-MM-dd', 'en').format(nights!.end),
+        },
       });
       setState(() {
         preview = body;
         warning = null;
       });
     } catch (_) {
-      setState(
-        () => warning =
-            'Check the amounts, required fields and dates. Supply deadlines must be within 30 days.',
-      );
+      setState(() => warning = 'Check the amounts, required fields and dates.');
     }
   }
 
@@ -127,6 +129,29 @@ class _ProposalState extends State<_Proposal> {
             values[e.key] = v;
             changed();
           }),
+        if (widget.action == 'SHORTLET_RATE')
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(
+              nights == null
+                  ? 'Choose dates, including last night'
+                  : '${DateFormat.yMMMd().format(nights!.start)} – ${DateFormat.yMMMd().format(nights!.end)}',
+            ),
+            onPressed: () async {
+              final today = DateTime.now().toUtc();
+              final range = await showDateRangePicker(
+                context: context,
+                initialDateRange: nights,
+                firstDate: DateTime(today.year, today.month, today.day),
+                lastDate: DateTime(9999, 12, 31),
+                helpText: 'Select nights including the last night',
+              );
+              if (range != null && mounted) {
+                nights = range;
+                changed();
+              }
+            },
+          ),
         if (widget.needsDeadline)
           _LocalTime('Approval deadline', deadline, (v) {
             deadline = v;

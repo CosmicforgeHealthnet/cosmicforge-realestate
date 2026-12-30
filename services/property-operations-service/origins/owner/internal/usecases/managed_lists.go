@@ -189,9 +189,14 @@ var managedRecordKinds = map[string]struct {
 	cap authz.Capability
 	sql string
 }{
-	"professional-appointments": {authz.CapProfessionals, `SELECT jsonb_build_object('id',id,'purpose',purpose,'scope',scope,'professional_label',professional_label,'status',status,
-		'quote_amount_minor',quote_amount_minor,'currency',currency,'due_by',due_by,'report_submitted_at',report_submitted_at,'version',version,'created_at',created_at)
-		FROM professional_appointments WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+	"professional-appointments": {authz.CapProfessionals, `SELECT jsonb_build_object('id',a.id,'purpose',a.purpose,'scope',a.scope,'professional_label',a.professional_label,'status',a.status,
+        'quote_amount_minor',a.quote_amount_minor,'currency',a.currency,'due_by',a.due_by,'report_submitted_at',a.report_submitted_at,
+        'version',a.version,'created_at',a.created_at,'room_open',coalesce(d.status='OPEN',false),'access_granted',a.data_room_grant_id IS NOT NULL,
+        'grant_expires_at',g.expires_at,'shared_categories',g.categories)
+        FROM professional_appointments a LEFT JOIN sale_transactions s ON a.sale_id=s.id
+        LEFT JOIN data_rooms d ON d.sale_id=s.id AND d.property_id=$1
+        LEFT JOIN data_room_grants g ON g.id=a.data_room_grant_id AND g.data_room_id=d.id AND g.revoked_at IS NULL
+        WHERE coalesce(a.property_id,s.property_id)=$1 ORDER BY a.created_at DESC,a.id LIMIT 100`},
 	"commercial": {authz.CapPropertyView, `SELECT jsonb_build_object('record','COMMERCIAL_TERMS','id',id,'unit_id',unit_id,'version_no',version_no,'permitted_uses',permitted_uses,'zoning_class',zoning_class,'terms',terms,'created_at',created_at)
 		FROM commercial_terms WHERE property_id=$1 UNION ALL
 		SELECT jsonb_build_object('record','LETTER_OF_INTENT','id',id,'unit_id',unit_id,'listing_id',listing_id,'status',status,'current_round',current_round,'respond_by',respond_by,'created_at',created_at)

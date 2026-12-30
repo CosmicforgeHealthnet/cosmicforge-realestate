@@ -13158,5 +13158,33 @@
     "Test": "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
     "Action": "pass",
     "Elapsed": 2.6
+  },
+  {
+    "run": "pm-room",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestDelegatedCommandsReAuthorizedAtTheOwnerSource",
+    "Action": "pass",
+    "Elapsed": 4.35
+  },
+  {
+    "run": "pm-room",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty",
+    "Action": "pass",
+    "Elapsed": 4.15
+  },
+  {
+    "run": "pm-room",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestProfessionalAppointmentDueDiligence",
+    "Action": "pass",
+    "Elapsed": 4.01
+  },
+  {
+    "run": "pm-room",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestManagerMonthlyCapAndExplainedEmergencyApprovals",
+    "Action": "pass",
+    "Elapsed": 4.1
   }
 ]

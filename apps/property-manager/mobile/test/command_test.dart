@@ -8,6 +8,47 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    "listing edits preserve unedited details and rate approval binds dates",
+    () {
+      expect(
+        listingCopy({
+          'title': 'River apartment',
+          'description': 'Two bedrooms',
+        }).containsKey('details'),
+        isFalse,
+      );
+      expect(
+        () => listingCopy({'title': 'flat'}),
+        throwsA(isA<GatewayError>()),
+      );
+      final v = {
+        'start_date': '2099-01-03',
+        'end_date': '2099-01-03',
+        'minimum_nights': '2',
+        'amount': '1234.56',
+      };
+      expect(nightlyPrice('a', 'NGN', v), {
+        'listing_id': 'a',
+        'amount_minor': 123456,
+        'currency': 'NGN',
+        'min_nights': 2,
+        'start_date': '2099-01-03',
+        'end_date': '2099-01-03',
+      });
+      for (final delta in [
+        {'minimum_nights': '366'},
+        {'amount': '0'},
+        {'end_date': '2099-01-02'},
+        {'start_date': ''},
+      ]) {
+        expect(
+          () => nightlyPrice('a', 'NGN', {...v, ...delta}),
+          throwsA(isA<GatewayError>()),
+        );
+      }
+    },
+  );
   test("repair terms require a current owner platform quote", () {
     final q = {
       'id': 'q1',

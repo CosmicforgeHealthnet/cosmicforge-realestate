@@ -362,6 +362,19 @@ class _PropertyWorkState extends State<PropertyWork> {
                       updated,
                     ),
                   if (section == 'Tenancies') ...[
+                    if (!owner)
+                      action(
+                        'AGREEMENT_PREPARE',
+                        'Prepare tenancy agreement',
+                        {'tenancy_id': id},
+                        fields: ['title'],
+                        picks: {
+                          'agreement_kind': [
+                            'RESIDENTIAL_TENANCY',
+                            'AMENDMENT',
+                          ],
+                        },
+                      ),
                     if (actions.containsKey('TENANCY_NOTICE') &&
                         (owner || version is int))
                       _Proposal(
@@ -532,6 +545,28 @@ class _PropertyWorkState extends State<PropertyWork> {
                     ],
                   ],
                   if (section == 'Listings') ...[
+                    if (owner && version is int)
+                      action(
+                        'LISTING_EDIT',
+                        'Edit listing',
+                        {'listing_id': id, 'version': version},
+                        fields: ['title', 'description'],
+                        encode: (v) => listingCopy(v),
+                      ),
+                    if (owner &&
+                        r['transaction_type'] == 'SHORT_LET' &&
+                        r['pricing'] is Json &&
+                        r['pricing']['currency'] is String &&
+                        actions.containsKey('SHORTLET_RATE'))
+                      _Proposal(
+                        log,
+                        'SHORTLET_RATE',
+                        "Propose nightly rate · ${r['pricing']['currency']}",
+                        (v) => nightlyPrice(id, r['pricing']['currency'], v),
+                        updated,
+                        fields: const ['amount', 'minimum_nights'],
+                        key: ValueKey('rate.$id'),
+                      ),
                     if (state == 'PUBLISHED' || !owner)
                       action(
                         'VIEWING_CREATE',
@@ -674,7 +709,47 @@ class _PropertyWorkState extends State<PropertyWork> {
                     action('TENANCY_MOVE_IN', 'Record move-in', {
                       'tenancy_id': id,
                     }),
-                  if (section == 'Visits' && version is int)
+                  if (section == 'Visits' &&
+                      version is int &&
+                      r['room_open'] == true &&
+                      ['APPOINTED', 'IN_PROGRESS'].contains(state))
+                    action(
+                      'PROFESSIONAL_DATA_ROOM_GRANT',
+                      r['access_granted'] == true
+                          ? 'Replace document access'
+                          : 'Grant document access',
+                      {'appointment_id': id, 'version': version},
+                      picks: {
+                        'category': [
+                          'TITLE',
+                          'SURVEY',
+                          'PLANNING',
+                          'VALUATION',
+                          'INSPECTION',
+                          'TAX',
+                          'LEGAL',
+                          'FINANCIAL',
+                          'OTHER',
+                        ],
+                        'days': [for (int n = 1; n <= 30; n++) '$n'],
+                      },
+                      encode: (v) => {
+                        'categories': [v['category']],
+                        'expires_in_days': wholeCount(v['days'], 30),
+                      },
+                    ),
+                  if (section == 'Visits' && r['grant_expires_at'] is String)
+                    _fact('Access expires', when(r['grant_expires_at'])),
+                  if (section == 'Visits' && r['shared_categories'] is List)
+                    _fact(
+                      'Shared categories',
+                      (r['shared_categories'] as List)
+                          .map((c) => title(c))
+                          .join(', '),
+                    ),
+                  if (section == 'Visits' &&
+                      version is int &&
+                      r['access_granted'] == true)
                     action(
                       'PROFESSIONAL_DATA_ROOM_REVOKE',
                       'Revoke document access',
@@ -846,6 +921,68 @@ class _PropertyWorkState extends State<PropertyWork> {
                   },
                   updated,
                   key: ValueKey('approvals.$refresh'),
+                ),
+              if (owner)
+                action(
+                  'LISTING_CREATE',
+                  'Draft a listing',
+                  {'property_id': widget.x.property_id},
+                  fields: ['title', 'description'],
+                  picks: {
+                    'transaction_type': [
+                      'RENT_LONG_TERM',
+                      'SALE',
+                      'SHORT_LET',
+                      'COMMERCIAL_LEASE',
+                      'LAND_LEASE',
+                    ],
+                  },
+                  encode: (v) => listingCopy(v),
+                ),
+              if (owner && actions.containsKey('PROFESSIONAL_REQUEST'))
+                ExpansionTile(
+                  title: const Text("Find a professional for a visit"),
+                  children: [
+                    Load(
+                      () => sdk.p227(query: P227Query(log.scope)),
+                      (result) => result.mandate_id != widget.x.mandate_id
+                          ? const Text('Check this mandate.')
+                          : records(
+                              result.items
+                                  .where(
+                                    (item) =>
+                                        item['account_id'] is String &&
+                                        item['display_name'] is String,
+                                  )
+                                  .map(
+                                    (item) => action(
+                                      'PROFESSIONAL_REQUEST',
+                                      "Request a visit · ${item['display_name']}",
+                                      {
+                                        'professional_ref': item['account_id'],
+                                        'professional_label':
+                                            item['display_name'],
+                                        if (item['fee_currency'] is String)
+                                          'currency': item['fee_currency'],
+                                      },
+                                      fields: ['scope'],
+                                      picks: {
+                                        'purpose': [
+                                          'VALUATION',
+                                          'SURVEY',
+                                          'LEGAL_DUE_DILIGENCE',
+                                          'TITLE_SEARCH',
+                                          'INSPECTION',
+                                          'TAX_ADVICE',
+                                          'CONVEYANCING',
+                                          'OTHER',
+                                        ],
+                                      },
+                                    ),
+                                  ),
+                            ),
+                    ),
+                  ],
                 ),
               if (actions.containsKey('COMMERCIAL_FIT_OUT'))
                 _Proposal(
@@ -1089,5 +1226,37 @@ Json? repairTerms(
     "amount_minor": q.amount_minor,
     "currency": q.currency,
     "payment_collection": "PLATFORM",
+  };
+}
+
+Json listingCopy(Json values) {
+  final name = values['title'] as String;
+  if (name.trim().length < 5 || name.length > 160) {
+    throw const GatewayError(422, 'INVALID_TITLE');
+  }
+  return {
+    'title': name.trim(),
+    'description': values['description'],
+    if (values.containsKey('transaction_type')) ...{
+      'transaction_type': values['transaction_type'],
+      'details': <String, dynamic>{},
+    },
+  };
+}
+
+Json nightlyPrice(String id, String currency, Json values) {
+  final start = DateTime.tryParse(values['start_date'] ?? '');
+  final end = DateTime.tryParse(values['end_date'] ?? '');
+  final amount = inputMinor(values['amount'], currency);
+  if (start == null || end == null || end.isBefore(start) || amount <= 0) {
+    throw const GatewayError(422, 'INVALID_NIGHTS');
+  }
+  return {
+    'listing_id': id,
+    'currency': currency,
+    'amount_minor': amount,
+    'start_date': values['start_date'],
+    'end_date': values['end_date'],
+    'min_nights': wholeCount(values['minimum_nights'], 365),
   };
 }

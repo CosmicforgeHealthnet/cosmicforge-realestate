@@ -602,6 +602,34 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts") return send({ items: [topic] });
     if (path === "communication-contexts/" + topic.id) return send(topic);
+    if (path === "professional-appointments") {
+      const visit = {
+        id: rental,
+        version: 2,
+        status: "APPOINTED",
+        access_granted: true,
+        room_open: true,
+        professional_label: "Field Surveyors",
+        scope: "Title plan",
+        shared_categories: ["SURVEY"],
+        grant_expires_at: "2099-03-01T00:00:00Z",
+      };
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          visit,
+          {
+            ...visit,
+            id: randomUUID(),
+            access_granted: false,
+            room_open: false,
+            professional_label: "Closed case",
+          },
+        ],
+      });
+    }
     if (path === "maintenance")
       return send({
         mandate_id: mandate,
@@ -719,6 +747,17 @@ test.beforeAll(async () => {
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "PROFESSIONAL_DATA_ROOM_GRANT",
+            category: "PROFESSIONAL",
+            approval: "NONE",
+            mfa: true,
+          },
+          {
+            action: "PROFESSIONAL_DATA_ROOM_REVOKE",
+            category: "PROFESSIONAL",
+            approval: "NONE",
+          },
           {
             action: "MAINTENANCE_APPROVE",
             category: "MAINTENANCE",
@@ -1181,6 +1220,30 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByRole("button", { name: "Requests", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "Professional visits", exact: true })
+    .click();
+  await expect(
+    page.getByText(/Current grant.*Survey.*2099-03-01/),
+  ).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Revoke document access" }),
+  ).toHaveCount(1);
+  await expect(
+    page.locator("summary").filter({ hasText: "Grant document access" }),
+  ).toHaveCount(0);
+  await page
+    .locator("summary")
+    .filter({ hasText: "Replace document access" })
+    .click();
+  await page.getByLabel("Days of access").fill("5");
+  await page.getByLabel("Share only this category").selectOption("TITLE");
+  await page
+    .getByRole("button", { name: "Replace document access", exact: true })
+    .last()
+    .click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(commands).toBe(0);
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
   await page.getByRole("button", { name: "Compare quotes" }).click();
   await expect(

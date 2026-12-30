@@ -386,6 +386,9 @@ func (s *Service) grantAppointmentRoom(ctx context.Context, a db.ProfessionalApp
 	if err != nil {
 		return err
 	}
+	if dr.Status != "OPEN" {
+		return conflict("DATA_ROOM_CLOSED", "The sale data room is closed.")
+	}
 	if a.DataRoomGrantID != nil {
 		if err := s.endAppointmentAccess(ctx, a); err != nil {
 			return err

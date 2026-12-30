@@ -41,3 +41,5 @@ Shared Flutter dashboard settings now use P288 and P289, with a bottom sheet for
 46 Flutter tests and analysis passed including viewing time and capacity validation. Native editors added for viewing decisions, application review, move-out, night audit and approval requests await live verification.
 
 47 Flutter tests passed. Repair terms tests cover expired, withdrawn, private and unpriced quotes. Analysis passed.
+
+48 Flutter tests passed. Exact rate minor units, inclusive dates, invalid ranges, and preservation of listing details on edits were exercised. Analysis passed. These are unit-level checks.

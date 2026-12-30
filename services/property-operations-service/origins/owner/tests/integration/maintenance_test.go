@@ -54,10 +54,14 @@ func (h *harness) maintenance(o *owner, id ids.ID) usecases.MaintenanceView {
 // activeManager appoints and activates a MAINTENANCE_ONLY manager.
 func (h *harness) activeManager(o *owner, pid ids.ID, spend, emergency int64, rule string) *serviceauth.Delegation {
 	h.t.Helper()
+	return h.activeManagerWithGrants(o, pid, spend, emergency, rule, "MAINTENANCE_ONLY", []string{"property.view", "maintenance.request", "maintenance.approve"})
+}
+func (h *harness) activeManagerWithGrants(o *owner, pid ids.ID, spend, emergency int64, rule, role string, caps []string) *serviceauth.Delegation {
+	h.t.Helper()
 	mgr := &serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: ids.New()}
 	r := h.post(o, "/manager-proposals", map[string]any{"property_id": pid, "manager_domain": "property-manager", "manager_ref_id": mgr.ActorID,
-		"manager_display_name": "Fixit Managers", "role_type": "MAINTENANCE_ONLY", "fee_type": "FIXED_MONTHLY", "fee_amount_minor": 100000, "fee_currency": "NGN",
-		"capabilities": []string{"property.view", "maintenance.request", "maintenance.approve"}})
+		"manager_display_name": "Fixit Managers", "role_type": role, "fee_type": "FIXED_MONTHLY", "fee_amount_minor": 100000, "fee_currency": "NGN",
+		"capabilities": caps})
 	h.expect(r, 201, "")
 	var pr usecases.ProposalView
 	r.data(h.t, &pr)
@@ -365,6 +369,19 @@ func TestProfessionalAppointmentDueDiligence(t *testing.T) {
 	rpath := internal + "/data-rooms/" + room.ID.String()
 	h.expect(h.do(call{method: "GET", path: rpath, as: platform.ProfessionalServicesService, delegate: pro}), 200, "")
 
+	mgr := h.activeManagerWithGrants(o, l.PropertyID, 100000, 100000, "ACT_WITHIN_LIMIT", "FULL_MANAGEMENT", []string{"property.view", "professionals.appoint"})
+	managed := h.do(call{method: "GET", path: internal + "/managed/properties/" + l.PropertyID.String() + "/professional-appointments", as: platform.PropertyManagerService, delegate: mgr})
+	h.expect(managed, 200, "")
+	var result struct {
+		Data []map[string]any `json:"data"`
+	}
+	if err := json.Unmarshal(managed.body, &result); err != nil || len(result.Data) != 1 {
+		t.Fatalf("missing sale visit: %v", err)
+	}
+	item := result.Data[0]
+	if item["id"] != a.ID.String() || item["access_granted"] != true || item["room_open"] != true || item["grant_expires_at"] == nil || item["professional_ref"] != nil || item["sale_id"] != nil {
+		t.Fatal("incorrect delegated data room projection")
+	}
 	// Fee via payment-service; signed report with findings.
 	h.runJobs("professional-fees")
 	h.pay.settle(a.ID, 50000000, payment.IntentHeld)

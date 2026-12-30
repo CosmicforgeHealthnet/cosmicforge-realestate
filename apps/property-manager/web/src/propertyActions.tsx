@@ -226,7 +226,7 @@ export function recordTools(
   id: string,
   state: string,
 ) {
-  const code = iso(r.currency),
+  const code = iso(r.currency) || iso((r.pricing as Data | null)?.currency),
     version = Number.isSafeInteger(r.version) ? r.version : undefined;
   const agreement = str(r.agreement_id);
   switch (target) {
@@ -460,35 +460,50 @@ export function recordTools(
             <p>
               {str(r.professional_label)} · {str(r.scope)}
             </p>
-            {edit(
-              "PROFESSIONAL_DATA_ROOM_GRANT",
-              "Grant document access",
-              (v) => ({
-                appointment_id: id,
-                version,
-                categories: [v.category],
-                expires_in_days: Number(v.days),
-              }),
-              <>
-                {options("category", "Share only this category", [
-                  "TITLE",
-                  "SURVEY",
-                  "PLANNING",
-                  "VALUATION",
-                  "INSPECTION",
-                  "TAX",
-                  "LEGAL",
-                  "FINANCIAL",
-                  "OTHER",
-                ])}
-                {field("days", "Days of access", "number", "", 1, 30)}
-              </>,
+            {r.access_granted === true && (
+              <p>
+                Current grant ·{" "}
+                {Array.isArray(r.shared_categories) &&
+                  r.shared_categories.map((v) => label(str(v))).join(", ")}{" "}
+                {r.grant_expires_at
+                  ? " · Expires " + str(r.grant_expires_at).slice(0, 10)
+                  : ""}
+              </p>
             )}
-            {edit(
-              "PROFESSIONAL_DATA_ROOM_REVOKE",
-              "Revoke document access",
-              () => ({ appointment_id: id, version }),
-            )}
+            {r.room_open === true &&
+              ["APPOINTED", "IN_PROGRESS"].includes(state) &&
+              edit(
+                "PROFESSIONAL_DATA_ROOM_GRANT",
+                r.access_granted === true
+                  ? "Replace document access"
+                  : "Grant document access",
+                (v) => ({
+                  appointment_id: id,
+                  version,
+                  categories: [v.category],
+                  expires_in_days: Number(v.days),
+                }),
+                <>
+                  {options("category", "Share only this category", [
+                    "TITLE",
+                    "SURVEY",
+                    "PLANNING",
+                    "VALUATION",
+                    "INSPECTION",
+                    "TAX",
+                    "LEGAL",
+                    "FINANCIAL",
+                    "OTHER",
+                  ])}
+                  {field("days", "Days of access", "number", "", 1, 30)}
+                </>,
+              )}
+            {r.access_granted === true &&
+              edit(
+                "PROFESSIONAL_DATA_ROOM_REVOKE",
+                "Revoke document access",
+                () => ({ appointment_id: id, version }),
+              )}
           </>
         )
       );

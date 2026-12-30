@@ -657,6 +657,9 @@ func (s *Service) dispatchFieldwork(ctx context.Context, subj authz.Subject, in 
 		if err = decodePayload(p, &v); err != nil {
 			return nil, true, err
 		}
+		if action == "GRANT_DATA_ROOM" && (len(v.Categories) == 0 || v.ExpiresInDays < 1 || v.ExpiresInDays > 30) {
+			return nil, true, apperrors.InvalidRequest("Choose document categories and a duration between 1 and 30 days.")
+		}
 		v.Action = action
 		out, err := s.ActOnAppointment(ctx, subj, id, int64(ver), v)
 		return out, true, err
