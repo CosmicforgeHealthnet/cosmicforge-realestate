@@ -557,14 +557,18 @@
     "path": "/api/v1/property-manager/fees/{obligation_id}",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "firm_id"
+    ]
   },
   "P073": {
     "method": "POST",
     "path": "/api/v1/property-manager/fees/{obligation_id}/readback",
     "auth": true,
     "keyed": true,
-    "query": []
+    "query": [
+      "firm_id"
+    ]
   },
   "P074": {
     "method": "GET",
