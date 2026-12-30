@@ -149,6 +149,32 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
           </details>
         </>
       )}
+      {active && !owner && m.capabilities?.includes("maintenance:write") && (
+        <details>
+          <summary>Request corrective work</summary>
+          <Action
+            name="Send maintenance request"
+            confirm
+            done={ctx.refresh}
+            run={(v, key) =>
+              call("P134", {
+                key,
+                path,
+                body: { kind: "CORRECTIVE", title: v.title, reason: v.reason },
+              })
+            }
+          >
+            <label>
+              What needs repair?
+              <input name="title" required maxLength={160} />
+            </label>
+            <label>
+              Reason for repair
+              <textarea name="reason" required maxLength={500} />
+            </label>
+          </Action>
+        </details>
+      )}
       {active && owner && (
         <details>
           <summary>Record an activity</summary>

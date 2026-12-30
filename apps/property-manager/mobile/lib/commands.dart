@@ -481,13 +481,21 @@ class _CommandFormState extends State<_CommandForm> {
           onChanged: (v) => values[e.key] = v ?? '',
         ),
       NativeDecision(widget.name, (key) async {
-        if (widget.fields.any((k) => (values[k]?.length ?? 0) < 3) ||
+        if (widget.fields.any(
+              (k) =>
+                  (values[k]?.length ?? 0) <
+                  (k == 'maximum_units'
+                      ? 1
+                      : k == 'region_code'
+                      ? 2
+                      : 3),
+            ) ||
             widget.choices.entries.any(
               (e) => !e.value.contains(values[e.key]),
             )) {
           throw const GatewayError(422, 'MISSING_FIELDS');
         }
-        await widget.apply(values, key);
+        await widget.apply({...values}, key);
       }, widget.done),
     ],
   );

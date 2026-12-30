@@ -130,6 +130,20 @@ class _OffersState extends State<SourceOffers> {
             );
           }, widget.reload),
         ],
+        if (active && !owner && caps.contains('maintenance:write'))
+          _CommandForm(
+            'Request corrective work',
+            const ['title', 'reason'],
+            const {},
+            (v, key) async {
+              await sdk.p134(
+                key: key,
+                path: P134Path(path),
+                body: P134Body({...v, 'kind': 'CORRECTIVE'}),
+              );
+            },
+            widget.reload,
+          ),
         if (active && owner)
           _Reason(
             'Share an update with the owner',

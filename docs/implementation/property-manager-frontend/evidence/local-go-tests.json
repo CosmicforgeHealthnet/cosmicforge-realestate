@@ -6984,5 +6984,40 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 2.35
+  },
+  {
+    "run": "pm-catalogue2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 105.25
+  },
+  {
+    "run": "pm-procurement",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerManagedSupply",
+    "Action": "pass",
+    "Elapsed": 1.33
+  },
+  {
+    "run": "pm-procurement",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerPendingSupplyRevoked",
+    "Action": "pass",
+    "Elapsed": 1.23
+  },
+  {
+    "run": "pm-procurement",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation",
+    "Action": "pass",
+    "Elapsed": 1.21
+  },
+  {
+    "run": "pm-procurement",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestProviderDiscoveryMatchingAndQuoteComparison",
+    "Action": "pass",
+    "Elapsed": 1.18
   }
 ]

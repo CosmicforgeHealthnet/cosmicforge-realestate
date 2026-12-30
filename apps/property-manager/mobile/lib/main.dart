@@ -12,6 +12,7 @@ part 'links.dart';
 part 'commands.dart';
 part 'mandates.dart';
 part 'custody.dart';
+part 'practice.dart';
 part 'coordination.dart';
 part 'company.dart';
 part 'finance.dart';
@@ -1031,6 +1032,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ),
                     ],
                     if (tab == 4) ...[
+                      if (canVerify)
+                        PracticePanel(
+                          sdk,
+                          firm,
+                          widget.me.display_name,
+                          reload,
+                        ),
                       ListTile(
                         title: Text(widget.me.display_name),
                         subtitle: Text(widget.me.email),

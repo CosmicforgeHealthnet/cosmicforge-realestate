@@ -103,23 +103,60 @@ try {
     await saved("P229", () => click("Save profile"));
     await page.getByLabel("Service region").fill("NG-LA");
     await saved("P251", () => click("Add service area"));
+    await saved("P252", () => confirm("Pause service area"));
+    await saved("P252", () => confirm("Resume service area"));
     await page.getByLabel("Capacity region").fill("NG-LA");
     await page.getByLabel("Maximum units").fill("20");
     await saved("P043", () => click("Set capacity"));
+    await page.getByText("Adjust capacity", { exact: true }).click();
+    await page
+      .locator("details")
+      .filter({ hasText: "Adjust capacity" })
+      .getByLabel("Maximum units")
+      .fill("24");
+    await saved("P044", () => confirm("Update capacity"));
+    await page.getByText("0 of 24 units in use").waitFor();
     await page.getByText("Create service package", { exact: true }).click();
     await page.getByLabel("Package name").fill("Nora management");
     await page.getByLabel("Short code").fill("LONG_LET");
     await saved("P156", () => click("Save package"));
+    await saved("P157", () => click("Terms and revisions"));
+    await page
+      .getByLabel("Terms", { exact: true })
+      .fill("Monthly service with quarterly visits.");
+    await saved("P158", () => confirm("Save revised draft"));
     await saved("P159", () => confirm("Publish package"));
     await page.getByText("Add a price book", { exact: true }).click();
     await page.getByLabel("Pricing region").fill("NG-LA");
     await page.getByLabel("Fee in selected currency").fill("50000");
     await saved("P172", () => click("Save price"));
     await saved("P175", () => confirm("Publish price"));
-    await page.getByRole("checkbox").check();
+    await page.getByText("Add a price book", { exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Price book", exact: true })
+      .selectOption({ index: 1 });
+    await page.getByLabel("Fee in selected currency").fill("52000");
+    await saved("P174", () => click("Preview revision"));
+    await saved("P177", () => confirm("Save new price version"));
+    await saved("P175", () => confirm("Publish price"));
+    await page
+      .getByRole("checkbox", { name: /I consent to public directory/ })
+      .check();
     await saved("P231", () => confirm("Publish profile"));
     await page.getByRole("button", { name: "Pause public profile" }).waitFor();
+    await saved("P065", () => click("View public profile"));
+    await page.getByRole("heading", { name: "Public availability" }).waitFor();
+    await page.getByRole("heading", { name: "Public packages" }).waitFor();
+    await page.getByLabel("Check directory visibility by region").fill("NG-LA");
+    await saved("P064", () => click("Check visibility"));
+    await page.getByText(/appears in this region/).waitFor();
+    for (const ref of ["P066", "P067"])
+      expect(seen.some(([id, status]) => id === ref && status === 200)).toBe(
+        true,
+      );
     await saved("P230", () => confirm("Pause public profile"));
+    await saved("P157", () => click("Terms and revisions"));
+    await saved("P161", () => confirm("Start new package version"));
     await page.getByRole("button", { name: "Publish profile" }).waitFor();
     await page.locator("button.avatar").click();
     await page.getByText("Link another Ownesto account").click();

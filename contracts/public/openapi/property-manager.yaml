@@ -68208,18 +68208,32 @@
                           },
                           "type": "array"
                         },
+                        "kind": {
+                          "enum": [
+                            "GOODS",
+                            "SERVICE",
+                            "RENTAL",
+                            "VENDORS"
+                          ],
+                          "type": "string"
+                        },
                         "mandate_id": {
                           "format": "uuid",
                           "type": "string"
                         },
                         "source": {
                           "type": "string"
+                        },
+                        "source_version": {
+                          "type": "integer"
                         }
                       },
                       "required": [
                         "items",
+                        "kind",
                         "mandate_id",
-                        "source"
+                        "source",
+                        "source_version"
                       ],
                       "type": "object"
                     }
@@ -68436,18 +68450,32 @@
                           },
                           "type": "array"
                         },
+                        "kind": {
+                          "enum": [
+                            "GOODS",
+                            "SERVICE",
+                            "RENTAL",
+                            "VENDORS"
+                          ],
+                          "type": "string"
+                        },
                         "mandate_id": {
                           "format": "uuid",
                           "type": "string"
                         },
                         "source": {
                           "type": "string"
+                        },
+                        "source_version": {
+                          "type": "integer"
                         }
                       },
                       "required": [
                         "items",
+                        "kind",
                         "mandate_id",
-                        "source"
+                        "source",
+                        "source_version"
                       ],
                       "type": "object"
                     }

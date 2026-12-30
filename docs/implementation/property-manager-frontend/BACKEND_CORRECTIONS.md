@@ -26,3 +26,5 @@ Business mandate acceptance and decline now pass the supplied version into the l
 Added shared VerifyScannedEvidence and adopted it in PM fieldwork, reports, delegated evidence and incidents. Custody mutation verifies the current actor, rejects a transfer to the same person, and prevents transfer under a terminated mandate. Existing key return and compromise reports remain available within the underlying policy.
 
 Checklist items and participant rows are typed in the handler DTOs and regenerated clients. P116 optionally compares base_version_id and handles concurrent version conflicts. Template listing now uses a single bounded lateral join and observes effective staff dates. P050 validates participant domain and role together. Participant references do not establish ownership, membership or a right to join a meeting.
+
+Supply offer and vendor readbacks expose the listing kind and source version supplied by the service. Approved dispatch retains the original command key, list version and delegated source.

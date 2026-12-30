@@ -38,3 +38,5 @@ The custody fixture covers the current property only, returns a card at version 
 pm-scanned passed TestPropertyManagerBrowserRealProcess after the media change. Local signed service evidence is distinct from camera and offline fixtures.
 
 Web fixtures publish a revised template from the displayed base revision, open a property communication context and verify the absence of a join link. The PostgreSQL integration tests exercise duplicate, invalid and revoked participant access and a stale checklist revision. No live CF Meet session was created.
+
+pm-catalogue2 completed registration, configured service capacity and fixed pricing, previewed a new version, published, checked public listings, packages and availability and paused publication. External adapters are local doubles. pm-procurement ran four PostgreSQL-backed supply, revocation, provider matching and mandate tests. All three browser engines separately checked the fixture purchase approval at NGN 1,763.23 including tax and zero command dispatch before approval.

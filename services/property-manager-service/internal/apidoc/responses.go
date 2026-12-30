@@ -492,7 +492,9 @@ func success(rt api.Route) schema {
 		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": str, "score": n, "comment": nullable(str), "state": str, "created_at": timestamp})), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
 	case "/reconciliation-tasks":
 		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "payload": schema{"type": "object"}, "state": str, "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)}))})
-	case "/artisans", "/professionals", "/vendors", "/supply-offers":
+	case "/vendors", "/supply-offers":
+		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
+	case "/artisans", "/professionals":
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
 	case "/applications", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/sales", "/supply-handovers", "/tenancies", "/viewings":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})

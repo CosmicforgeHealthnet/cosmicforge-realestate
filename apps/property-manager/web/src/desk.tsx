@@ -1,3 +1,10 @@
+import { Procurement } from "./procurement";
+import {
+  PublicProfile,
+  PackageHistory,
+  Area as ServiceRegion,
+  Capacity,
+} from "./catalogue";
 import { Templates, Conversations } from "./coordination";
 import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
@@ -530,6 +537,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       ) : (
         <>
           <StepUp />
+          <Procurement {...tools} ctx={ctx} can={can} />
           {edit(
             "MAINTENANCE_CREATE",
             "Request maintenance",
@@ -2672,6 +2680,13 @@ function Pricing({
   ctx: Context;
   pkg: Result<"P155">["items"][number];
 }) {
+  const revision = useRef(0);
+  const [bookId, choose] = useState("");
+  const [preview, save] = useState<{
+    body: Operations["P174"]["body"];
+    response: Result<"P174">;
+    id: string;
+  }>();
   const [model, set] = useState("FIXED_PER_UNIT");
   const field = (name: string, text: string) => (
     <label>
@@ -2759,157 +2774,241 @@ function Pricing({
           </Rows>
           <details>
             <summary>Add a price book</summary>
-            <Action
-              name="Save price"
-              done={ctx.refresh}
-              run={(v, key) => {
-                const currency = v.currency.toUpperCase();
-                const unit = (name: string) => feeValue(v[name], currency);
-                const rate =
-                  model === "PERCENTAGE"
-                    ? {
-                        percent: {
-                          basis: v.basis,
-                          basis_points: Number(v.points),
-                        },
-                      }
-                    : model === "VOLUME"
-                      ? {
-                          mode: v.mode,
-                          tiers: [
-                            {
-                              from: 1,
-                              to: Number(v.threshold),
-                              amount_minor: unit("amount"),
-                            },
-                            {
-                              from: Number(v.threshold) + 1,
-                              amount_minor: unit("next"),
-                            },
-                          ],
-                        }
-                      : model === "PORTFOLIO_BUNDLE"
-                        ? {
-                            bundle: {
-                              amount_minor: unit("amount"),
-                              included_units: Number(v.included),
-                              overflow: "PER_UNIT",
-                              overflow_unit_minor: unit("next"),
-                            },
-                          }
-                        : { unit_amount_minor: unit("amount") };
-                return call("P172", {
-                  key,
-                  body: {
-                    package_id: pkg.id,
-                    region_code: v.region,
-                    rule: {
-                      model,
-                      currency,
-                      interval: model === "ONE_OFF" ? "ONE_TIME" : v.interval,
-                      ...rate,
-                    },
-                  },
-                });
-              }}
-            >
-              {region}
-              <label>
-                Currency
-                <input
-                  name="currency"
-                  defaultValue="NGN"
-                  pattern="[A-Z]{3}"
-                  required
-                />
-              </label>
-              <label>
-                Pricing method
-                <select value={model} onChange={(e) => set(e.target.value)}>
-                  {[
-                    "FIXED_PER_UNIT",
-                    "WHOLE_PROPERTY",
-                    "ONE_OFF",
-                    "PERCENTAGE",
-                    "VOLUME",
-                    "PORTFOLIO_BUNDLE",
-                  ].map((k) => (
-                    <option key={k} value={k}>
-                      {label(k)}
+            <label>
+              Price book
+              <select
+                value={bookId}
+                onChange={(e) => {
+                  revision.current++;
+                  choose(e.target.value);
+                  save(undefined);
+                }}
+              >
+                <option value="">New price book</option>
+                {d.items
+                  .filter((b) => b.state !== "RETIRED")
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.region_code} · {b.currency} · revise
                     </option>
                   ))}
-                </select>
-              </label>
-              {model !== "ONE_OFF" && (
+              </select>
+            </label>
+            <div
+              key={bookId}
+              onChange={() => {
+                revision.current++;
+                save(undefined);
+              }}
+            >
+              <Action
+                name={bookId ? "Preview revision" : "Save price"}
+                done={bookId ? () => {} : ctx.refresh}
+                run={(v, key) => {
+                  const currency = (
+                    d.items.find((b) => b.id === bookId)?.currency || v.currency
+                  ).toUpperCase();
+                  const unit = (name: string) => feeValue(v[name], currency);
+                  const rate =
+                    model === "PERCENTAGE"
+                      ? {
+                          percent: {
+                            basis: v.basis,
+                            basis_points: Number(v.points),
+                          },
+                        }
+                      : model === "VOLUME"
+                        ? {
+                            mode: v.mode,
+                            tiers: [
+                              {
+                                from: 1,
+                                to: Number(v.threshold),
+                                amount_minor: unit("amount"),
+                              },
+                              {
+                                from: Number(v.threshold) + 1,
+                                amount_minor: unit("next"),
+                              },
+                            ],
+                          }
+                        : model === "PORTFOLIO_BUNDLE"
+                          ? {
+                              bundle: {
+                                amount_minor: unit("amount"),
+                                included_units: Number(v.included),
+                                overflow: "PER_UNIT",
+                                overflow_unit_minor: unit("next"),
+                              },
+                            }
+                          : { unit_amount_minor: unit("amount") };
+                  const rule = {
+                    model,
+                    currency,
+                    interval: model === "ONE_OFF" ? "ONE_TIME" : v.interval,
+                    ...rate,
+                  };
+                  if (bookId) {
+                    const body = { rule };
+                    const current = ++revision.current;
+                    return call("P174", {
+                      key,
+                      path: { price_book_id: bookId },
+                      body,
+                    }).then((response) => {
+                      if (current === revision.current)
+                        save({ id: bookId, response, body });
+                    });
+                  }
+                  return call("P172", {
+                    key,
+                    body: { package_id: pkg.id, region_code: v.region, rule },
+                  });
+                }}
+              >
+                {!bookId && (
+                  <>
+                    {region}
+                    <label>
+                      Currency
+                      <input
+                        name="currency"
+                        defaultValue="NGN"
+                        pattern="[A-Z]{3}"
+                        required
+                      />
+                    </label>
+                  </>
+                )}
                 <label>
-                  Billing cycle
-                  <select name="interval">
-                    {["MONTHLY", "QUARTERLY", "ANNUAL"].map((k) => (
+                  Pricing method
+                  <select value={model} onChange={(e) => set(e.target.value)}>
+                    {[
+                      "FIXED_PER_UNIT",
+                      "WHOLE_PROPERTY",
+                      "ONE_OFF",
+                      "PERCENTAGE",
+                      "VOLUME",
+                      "PORTFOLIO_BUNDLE",
+                    ].map((k) => (
                       <option key={k} value={k}>
                         {label(k)}
                       </option>
                     ))}
                   </select>
                 </label>
-              )}
-              {model === "PERCENTAGE" ? (
-                <>
+                {model !== "ONE_OFF" && (
                   <label>
-                    Revenue basis
-                    <select name="basis">
-                      <option value="VERIFIED_COLLECTED_RENT">
-                        Verified collected rent
-                      </option>
-                      <option value="SETTLED_BOOKING_REVENUE">
-                        Settled booking revenue
-                      </option>
+                    Billing cycle
+                    <select name="interval">
+                      {["MONTHLY", "QUARTERLY", "ANNUAL"].map((k) => (
+                        <option key={k} value={k}>
+                          {label(k)}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  <label>
-                    Basis points (100 equals 1%)
-                    <input
-                      type="number"
-                      min={1}
-                      max={10000}
-                      required
-                      name="points"
-                    />
-                  </label>
-                </>
-              ) : (
-                field(
-                  "amount",
-                  model === "VOLUME"
-                    ? "First tier rate"
-                    : "Fee in selected currency",
-                )
-              )}
-              {model === "VOLUME" && (
-                <>
-                  <label>
-                    Tier calculation
-                    <select name="mode">
-                      <option value="MARGINAL">Marginal</option>
-                      <option value="ALL_UNITS">All units</option>
-                    </select>
-                  </label>
-                  <label>
-                    Last unit of first tier
-                    <input type="number" min={1} required name="threshold" />
-                  </label>
-                  {field("next", "Next tier rate")}
-                </>
-              )}
-              {model === "PORTFOLIO_BUNDLE" && (
-                <>
-                  <label>
-                    Units included
-                    <input name="included" type="number" min={1} required />
-                  </label>
-                  {field("next", "Each additional unit")}
-                </>
-              )}
-            </Action>
+                )}
+                {model === "PERCENTAGE" ? (
+                  <>
+                    <label>
+                      Revenue basis
+                      <select name="basis">
+                        <option value="VERIFIED_COLLECTED_RENT">
+                          Verified collected rent
+                        </option>
+                        <option value="SETTLED_BOOKING_REVENUE">
+                          Settled booking revenue
+                        </option>
+                      </select>
+                    </label>
+                    <label>
+                      Basis points (100 equals 1%)
+                      <input
+                        type="number"
+                        min={1}
+                        max={10000}
+                        required
+                        name="points"
+                      />
+                    </label>
+                  </>
+                ) : (
+                  field(
+                    "amount",
+                    model === "VOLUME"
+                      ? "First tier rate"
+                      : "Fee in selected currency",
+                  )
+                )}
+                {model === "VOLUME" && (
+                  <>
+                    <label>
+                      Tier calculation
+                      <select name="mode">
+                        <option value="MARGINAL">Marginal</option>
+                        <option value="ALL_UNITS">All units</option>
+                      </select>
+                    </label>
+                    <label>
+                      Last unit of first tier
+                      <input type="number" min={1} required name="threshold" />
+                    </label>
+                    {field("next", "Next tier rate")}
+                  </>
+                )}
+                {model === "PORTFOLIO_BUNDLE" && (
+                  <>
+                    <label>
+                      Units included
+                      <input name="included" type="number" min={1} required />
+                    </label>
+                    {field("next", "Each additional unit")}
+                  </>
+                )}
+              </Action>
+            </div>
+            {preview && preview.id === bookId && (
+              <section>
+                <h3>Proposed pricing</h3>
+                {preview.response.problems?.map((r) => (
+                  <p key={r.code} role="alert">
+                    {r.message}
+                  </p>
+                ))}
+                {preview.response.points?.map((p) => (
+                  <Row
+                    key={p.units}
+                    title={
+                      p.units +
+                      " units · " +
+                      money(p.gross_minor, preview.body.rule.currency!)
+                    }
+                    sub={p.formula}
+                  />
+                ))}
+                {preview.response.valid && (
+                  <Action
+                    name="Save new price version"
+                    confirm
+                    done={ctx.refresh}
+                    run={(_, key) =>
+                      call("P177", {
+                        key,
+                        path: { price_book_id: bookId },
+                        body: preview.body,
+                      })
+                    }
+                  >
+                    <p>
+                      This replaces the current draft. The published price stays
+                      in place until you publish this version. Taxes and add-ons
+                      are not carried forward.
+                    </p>
+                  </Action>
+                )}
+              </section>
+            )}
           </details>
         </>
       )}
@@ -3041,6 +3140,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
       </section>
       {p && (
         <>
+          {p.state === "PUBLISHED" && <PublicProfile ctx={ctx} id={p.id} />}
           <Panel
             op="P250"
             ctx={ctx}
@@ -3050,14 +3150,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
             {(d) => (
               <>
                 <Rows items={d.items}>
-                  {(a) => (
-                    <Row
-                      key={a.id}
-                      title={a.region_code}
-                      sub={a.city}
-                      state={a.active ? "ACTIVE" : "INACTIVE"}
-                    />
-                  )}
+                  {(a) => <ServiceRegion ctx={ctx} key={a.id} a={a} />}
                 </Rows>
                 <Action
                   name="Add service area"
@@ -3089,15 +3182,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
             {(d) => (
               <>
                 <Rows items={d.items}>
-                  {(c) => (
-                    <Row
-                      key={c.id}
-                      title={label(c.service_code) + " · " + c.region_code}
-                      sub={
-                        c.units_in_use + " of " + c.max_units + " units in use"
-                      }
-                    />
-                  )}
+                  {(c) => <Capacity ctx={ctx} key={c.id} c={c} />}
                 </Rows>
                 <Action
                   name="Set capacity"
@@ -3143,6 +3228,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
                         state={pkg.state}
                         sub={pkg.current_version?.description}
                       />
+                      <PackageHistory id={pkg.id} ctx={ctx} />
                       {pkg.current_version?.state === "DRAFT" && (
                         <Action
                           name="Publish package"

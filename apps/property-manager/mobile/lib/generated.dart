@@ -15202,8 +15202,10 @@ class P259Result {
   final Json data;
   const P259Result(this.data);
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get source => data['source'] as String;
+  int get source_version => data['source_version'] as int;
 }
 class P260Query {
   final Json data;
@@ -15236,8 +15238,10 @@ class P261Result {
   final Json data;
   const P261Result(this.data);
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get source => data['source'] as String;
+  int get source_version => data['source_version'] as int;
 }
 class P262ResultItemsItem {
   final Json data;

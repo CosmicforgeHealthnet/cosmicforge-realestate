@@ -8,6 +8,9 @@ const user = randomUUID(),
   mandate = randomUUID(),
   property = randomUUID();
 const rental = randomUUID(),
+  pumpId = randomUUID(),
+  sku = randomUUID(),
+  supplyApproval = randomUUID(),
   leaseApproval = randomUUID();
 let renewal: Record<string, unknown> = {};
 const offered = {
@@ -545,13 +548,43 @@ test.beforeAll(async () => {
       });
     if (path === "approval-requests" && req.method === "POST") {
       renewal = JSON.parse(body);
-      return send({ ...renewal, id: leaseApproval, state: "PENDING" });
+      return send({
+        ...renewal,
+        id:
+          renewal.action === "SUPPLY_PURCHASE" ? supplyApproval : leaseApproval,
+        state: "PENDING",
+      });
     }
     if (path === "approval-requests/" + leaseApproval)
       return send({ ...renewal, id: leaseApproval, state: "APPROVED" });
+    if (path === "supply-offers")
+      return send({
+        kind: "GOODS",
+        source_version: 8,
+        mandate_id: mandate,
+        items: [
+          {
+            id: pumpId,
+            version: 3,
+            title: "Drain pump",
+            unit: "PIECE",
+            currency: "NGN",
+            variants: [
+              { id: sku, label: "Steel", price_minor: 85450, in_stock: true },
+            ],
+          },
+        ],
+      });
+    if (path === "approval-requests/" + supplyApproval)
+      return send({ ...renewal, id: supplyApproval, state: "APPROVED" });
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "SUPPLY_PURCHASE",
+            category: "MAINTENANCE",
+            approval: "ALWAYS",
+          },
           {
             action: "TENANCY_RENEW",
             category: "TENANCY",
@@ -944,6 +977,44 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   expect(commands).toBe(0);
   await shot("renewal");
   await page.getByRole("button", { name: "Tenancies", exact: true }).click();
+  const materials = page.getByRole("button", {
+    name: "Materials",
+    exact: true,
+  });
+  await materials.click();
+  await page.getByLabel("Region code", { exact: true }).fill("NG-LA");
+  await page.getByRole("button", { name: "Search materials" }).click();
+  await page.locator("summary").filter({ hasText: "Request purchase" }).click();
+  await page.getByLabel("Quantity", { exact: true }).fill("2");
+  await page.getByLabel("Tax quoted by supplier in NGN").fill("54.23");
+  await page
+    .getByLabel("Approval and dispatch deadline")
+    .fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16));
+  await page
+    .getByLabel("Summary for the owner")
+    .fill("Pump replacement for drainage");
+  await page
+    .getByRole("button", { name: "Request approval", exact: true })
+    .click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Approved terms" }),
+  ).toBeVisible();
+  expect(renewal).toMatchObject({
+    action: "SUPPLY_PURCHASE",
+    amount_minor: 176323,
+    currency: "NGN",
+    payload: {
+      listing_id: pumpId,
+      listing_version: 3,
+      source_version: 8,
+      variant_id: sku,
+      quantity: "2",
+      goods_tax_minor: 5423,
+    },
+  });
+  expect(commands).toBe(0);
+  await materials.click();
   await page
     .locator("summary")
     .getByText("Request maintenance")

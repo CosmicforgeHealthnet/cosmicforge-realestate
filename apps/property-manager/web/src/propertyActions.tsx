@@ -630,6 +630,10 @@ export function recordFacts(r: Data) {
   );
 }
 const approved = [
+  "SUPPLY_PURCHASE",
+  "SUPPLY_RENTAL",
+  "SUPPLY_SERVICE",
+  "SUPPLY_RETURN",
   "COMMERCIAL_FIT_OUT",
   "APPLICATION_DECIDE",
   "TENANCY_NOTICE",
@@ -651,6 +655,17 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
     !Object.keys(p).length
   )
     return null;
+  if (
+    a.action.startsWith("SUPPLY_") &&
+    (!Number.isSafeInteger(a.amount_minor) ||
+      a.amount_minor !== p.amount_minor ||
+      a.currency !== p.currency ||
+      !str(p.deadline) ||
+      Date.parse(str(p.deadline)) <= Date.now())
+  )
+    return (
+      <p>These terms are incomplete or expired. Review the current offer.</p>
+    );
   const code = iso(p.currency) || iso(a.currency);
   const rows = Object.entries(p);
   if (

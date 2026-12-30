@@ -54,7 +54,7 @@ export async function execute(actor: string, b: Body, key: string) {
     const intent = stored || key;
     localStorage.setItem(name, intent);
     try {
-      const result = await call("P059", { body: b, key: intent });
+      const result = await submit(b, intent);
       if (!result.id || result.command_key !== intent)
         throw new Problem(502, "UNVERIFIED_RECEIPT");
       if (!uncertain(result.state)) localStorage.removeItem(name);
@@ -78,4 +78,29 @@ export async function acknowledge(
   const name = await slot(actor, c);
   if (localStorage.getItem(name) === c.command_key)
     localStorage.removeItem(name);
+}
+
+function submit(b: Body, key: string) {
+  const op = (
+    {
+      SUPPLY_PURCHASE: "P135",
+      SUPPLY_RENTAL: "P136",
+      SUPPLY_RETURN: "P137",
+      SUPPLY_SERVICE: "P138",
+    } as const
+  )[
+    b.action as
+      "SUPPLY_PURCHASE" | "SUPPLY_RENTAL" | "SUPPLY_RETURN" | "SUPPLY_SERVICE"
+  ];
+  if (!op) return call("P059", { body: b, key });
+  if (!b.approval_request_id) throw new Problem(409, "APPROVAL_REQUIRED");
+  return call(op, {
+    key,
+    path: { id: b.mandate_id },
+    body: {
+      mandate_source: b.mandate_source,
+      approval_request_id: b.approval_request_id,
+      payload: b.payload,
+    },
+  });
 }
