@@ -433,6 +433,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                               )
                             : _companyReview != null
                             ? CompanyReview(
+                                key: ValueKey(_companyReview!.organisationId),
                                 source: _companyReview!,
                                 session: _session,
                                 api: widget.gateway,

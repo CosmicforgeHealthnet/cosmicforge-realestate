@@ -115,3 +115,5 @@ Professional appointments and Work timeline · Time confirmation, optional site 
 J20/J21 · My authority → Company structure. Regions, branches, departments and teams each support a paged status filter, details, creation and versioned editing. Start a child record on its active parent. Branches may also be created at company level.
 
 J20/J21 · My authority → Staff handovers. Filter employees by state, inspect roles and scope, grants, expiry, financial limits and the latest handover. Choose an active successor, acknowledge receipt, complete a handover, suspend or end membership.
+
+Settings → Account verification history → Review check. Settings → Account security → Active sessions, Sign-in devices, Security activity or Sign-in methods. Notification preferences → Manage push devices on web, or Settings → Push devices on mobile. Separate confirmation is required for each access change.

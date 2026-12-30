@@ -90,3 +90,5 @@ J12/J23 · Accept a time with or without a time-limited site grant. Cancel to re
 J20/J21 · Create a region, create a branch using its operating time zone and currency, then add a department and team. Reopen each created record and rename it. Lifecycle changes use separate company authority. Moving an existing team or branch between parents remains gated pending the privilege change workflow.
 
 J20/J21 · Start from the employee directory, choose an employee, review their assignment, then choose a permitted action. Handover initiation requires an active different successor and a written reason. Evidence references are optional. Acknowledgement belongs to the designated successor. Completion is distinct from ending membership.
+
+J02 and J30 · End another active session, review sign-in devices, trust or remove a device, review security events, inspect available second factors, review personal verification decisions, remove a push registration. Current sign-in controls stay separate. J03 · Retry interrupted certificate upload or confirmation without selecting the file again, or discard the unconfirmed selection.

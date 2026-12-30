@@ -11,6 +11,8 @@ import { checked, gateway, GatewayError, prefix } from "@/lib/gateway";
 import { staffActions, staffData } from "@/lib/staff-data";
 import { linkActions, linkedData } from "@/lib/linked-data";
 import { companyActions, companyData } from "@/lib/company-data";
+import { securityActions, securityData } from "@/lib/account-security";
+import { deviceActions, deviceData } from "@/lib/push-devices";
 import { identityActions, identityData } from "@/lib/verification-data";
 import { portfolioActions, scopedData } from "@/lib/scoped-data";
 
@@ -222,9 +224,15 @@ async function dispatch(request: NextRequest, action: string) {
     await accountCall(prefix + "/auth/" + kind + "/confirm", "POST", input);
     return reply({ data: null });
   }
-  if (identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
+  if (securityActions.has(action) || deviceActions.has(action) || identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
     const proof = await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" });
     const { access_token } = checked(z.object({ access_token: token }), proof);
+    if (securityActions.has(action)) {
+      return reply({ data: await securityData(action, await body(request), access_token) });
+    }
+    if (deviceActions.has(action)) {
+      return reply({ data: await deviceData(action, await body(request), access_token) });
+    }
     if (identityActions.has(action)) {
       return reply({ data: await identityData(action, await body(request), access_token) });
     }

@@ -15,3 +15,5 @@ Recovery access defaults to this session. A private-device checkbox before proof
 ### Account links and Ownesto ID
 
 Settings → Manage linked accounts uses the current canonical session. The public ten-character ID can be pending. Each target application keeps its independent sign-in. Account links do not grant company membership or import former identities. Owners choose the other application, their verified email, phone or public ID, the purpose and the exact information they wish to share. Contact verification proves control of an address. Only the recipient can approve. Review the current request before confirming a decision. A fresh authentication check can be completed in the panel. Decisions are never retried automatically.
+
+Personal account settings now include a verification history with case type filters, status, timestamps and decision basis. Only checks for the authenticated OWNER subject are requested. These checks do not certify legal title. The certificate picker holds an interrupted selection in memory and separates transfer retry from completion retry. A clean scan is required to attach the document.

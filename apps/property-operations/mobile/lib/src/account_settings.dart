@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'gateway.dart';
+import 'account_security.dart';
+import 'push_devices.dart';
 import 'previous_identity.dart';
 import 'linked_accounts.dart';
 import 'models.dart';
@@ -143,6 +145,44 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
                     enableDrag: false,
                     builder: (_) => PreviousIdentity(
                       controller: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Account security'),
+            subtitle: const Text(
+              'Sessions, devices, activity and sign-in methods.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => SecuritySheet(
+                      session: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Push devices'),
+            subtitle: const Text(
+              'Review or stop alerts on registered devices.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => PushDeviceSheet(
+                      session: widget.controller,
                       api: widget.gateway,
                     ),
                   ),

@@ -59,3 +59,5 @@ Appointment commands check current version and identity, separate authority and 
 Record and parent IDs are read back under the organisation grant. Versioned writes reject a changed parent or a stale revision. Server-provided next_offset, not visible row count, determines whether there is another page. Branch settings do not change device preferences.
 
 Each confirmed decision checks a membership version and the latest transfer identifier and version when present. A conflict requires another review. Pending invitations and access can be revoked as a consequence of suspension or termination. An absent handover is recognised only from a scoped 404 RESOURCE_NOT_FOUND on its own route.
+
+Display models omit raw IP addresses, user agents, security event metadata, registration token suffixes and provider device identifiers. A changed refresh time, last seen time or trust state interrupts the confirmation. The service remains the access authority. The preflight does not create an atomic version check. Personal history validates selected record identity and filtered return type.

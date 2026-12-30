@@ -3,9 +3,19 @@ import { id } from "./contracts";
 import { checked, gateway } from "./gateway";
 
 export const identityActions = new Set([
-  "identity-cases", "identity-submit", "identity-sync",
+  "identity-records", "identity-record", "identity-cases", "identity-submit", "identity-sync",
   "identity-upload", "identity-upload-complete", "identity-file",
 ]);
+const timestamp=z.iso.datetime({offset:true});
+const publicCase=z.object({
+ verification_id:id,verification_type:z.enum(["IDENTITY","BUSINESS","PROPERTY_AUTHORITY","PROFESSIONAL_CREDENTIAL","OPERATING_CAPACITY","INSURANCE_COVER"]),
+ status:z.enum(["DRAFT","SUBMITTED","PROCESSING","MANUAL_REVIEW","VERIFIED","REJECTED","EXPIRED"]),
+ decision_basis:z.enum(["DOCUMENT_REVIEW","PROVIDER_CHECK","AUTHORITATIVE_SOURCE","TEST_ADAPTER"]).nullish(),
+ submitted_at:timestamp.nullish(),decided_at:timestamp.nullish(),expires_at:timestamp.nullish(),created_at:timestamp,updated_at:timestamp,
+});
+export type PublicCase=z.infer<typeof publicCase>;
+const historyPath="/api/v1/verification/cases";
+
 const evidenceType = z.enum(["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "PHOTO_WITH_DOCUMENT"]);
 const review = z.object({
   verification_id: id, verification_type: z.literal("IDENTITY"), status: z.string(),
@@ -17,6 +27,20 @@ export type IdentityCase = z.infer<typeof review>;
 export type EvidenceFile = z.infer<typeof media>;
 
 export async function identityData(action: string, value: unknown, bearer: string, uploadKind: z.ZodType<string> = evidenceType, mediaClass: "IMAGE"|"DOCUMENT"|"VERIFICATION_DOCUMENT"="VERIFICATION_DOCUMENT") {
+  if(action==="identity-records"){
+    const input=z.strictObject({cursor:z.string().min(1).max(512).optional(),type:publicCase.shape.verification_type.optional()}).parse(value);
+    const params=new URLSearchParams({limit:"20"});
+    if(input.cursor)params.set("cursor",input.cursor);
+    if(input.type)params.set("verification_type",input.type);
+    const result=checked(z.object({data:z.array(publicCase.refine(v=>!input.type||input.type===v.verification_type)).max(20),
+     page:z.object({has_more:z.boolean(),next_cursor:z.string().nullish()}).refine(v=>!v.has_more||!!v.next_cursor&&v.next_cursor!==input.cursor)}),
+      await gateway(historyPath+"?"+params,"GET",undefined,bearer,{paginated:true}));
+    return {items:result.data,cursor:result.page.has_more?result.page.next_cursor:null};
+  }
+  if(action==="identity-record"){
+    const {caseId}=z.strictObject({caseId:id}).parse(value);
+    return checked(publicCase.refine(v=>v.verification_id===caseId),await gateway(historyPath+"/"+caseId,"GET",undefined,bearer));
+  }
   if (action === "identity-cases") {
     const input = z.strictObject({ cursor: z.string().max(512).optional() }).parse(value);
     const query = new URLSearchParams({ limit: "20" });

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { call } from "@/lib/browser-api";
 import { inspectEvidence, sendEvidence, signedUpload } from "@/lib/media-upload";
-import type { EvidenceFile, IdentityCase } from "@/lib/verification-data";
+import type { EvidenceFile, IdentityCase, PublicCase } from "@/lib/verification-data";
 import type { AuthorityCase, OwnershipRecord } from "@/lib/ownership-data";
 import { words } from "./dashboard";
 import { Button, Problem } from "./ui";
@@ -106,6 +106,7 @@ export function IdentityVerification({ accountId, property }: {
         {cursor && <Button variant="ghost" disabled={busy} onClick={() => setCursor(undefined)}>Latest cases</Button>}
         {cases.data?.cursor && <Button variant="ghost" disabled={busy} onClick={() => setCursor(cases.data?.cursor ?? undefined)}>Older cases</Button>}
       </div>
+      {!property && !busy && <AccountReviews key={accountId} accountId={accountId}/>}
       {!pending && !cursor && cases.isSuccess && <>
         <h3 className="font-bold">Provide evidence</h3>
         <p className="muted">Choose a PDF, JPEG or PNG up to 15 MB. Files must pass scanning before you submit them for review.</p>
@@ -174,4 +175,47 @@ export function IdentityVerification({ accountId, property }: {
       </>}
     </section>
   );
+}
+
+function AccountReviews({accountId}:{accountId:string}){
+ const [active,show]=useState(false);
+ const [type,filter]=useState("");
+ const [cursor,page]=useState<string>();
+ const [record,open]=useState<string>();
+ const rows=useQuery({queryKey:["account-reviews",accountId,type,cursor],gcTime:0,enabled:active&&!record,
+ queryFn:({signal})=>call<{items:PublicCase[];cursor:string|null}>("identity-records",{type:type||undefined,cursor},signal)});
+ const item=useQuery({queryKey:["account-review",accountId,record],gcTime:0,enabled:active&&!!record,
+ queryFn:({signal})=>call<PublicCase>("identity-record",{caseId:record},signal)});
+ const source={DOCUMENT_REVIEW:"Documents reviewed",PROVIDER_CHECK:"Provider check",AUTHORITATIVE_SOURCE:"Authoritative source consulted",TEST_ADAPTER:"Test environment only"};
+ const day=(v:string)=>new Date(v).toLocaleString("en-NG");
+ const detail=item.data;
+ if(!active)return <Button variant="secondary" onClick={()=>show(true)}>Account verification history</Button>;
+ return <div className="proposal-brief stack">
+  <div className="split"><h3>Account verification history</h3><Button variant="ghost" onClick={()=>{show(false);open(undefined);}}>Close history</Button></div>
+  <p>These checks relate to your personal account. A document review does not certify ownership or guarantee legal title.</p>
+  {record?<>
+   <Button variant="ghost" onClick={()=>open(undefined)}>All checks</Button>
+   {item.isFetching&&<p role="status">Reading check…</p>}
+   {item.isError?<><Problem value={item.error}/><Button onClick={()=>item.refetch()}>Retry</Button></>:detail&&<>
+    <strong>{words(detail.verification_type)} · {words(detail.status)}</strong>
+    <p>{detail.decision_basis?source[detail.decision_basis]:"Decision basis unavailable"}</p>
+    <dl>{(["created_at","submitted_at","decided_at","updated_at","expires_at"] as const).map(k=>detail[k]&&<div className="split" key={k}><dt>{words(k)}</dt><dd>{day(detail[k])}</dd></div>)}</dl>
+    <p className="caption muted">Verification · <bdi style={{overflowWrap:"anywhere"}}>{detail.verification_id}</bdi></p>
+   </>}
+  </>:<>
+   <label className="field">Type of check<select value={type} onChange={e=>{filter(e.target.value);page(undefined);}}>
+    <option value="">All checks</option>{["IDENTITY","BUSINESS","PROPERTY_AUTHORITY","PROFESSIONAL_CREDENTIAL","OPERATING_CAPACITY","INSURANCE_COVER"].map(t=><option key={t} value={t}>{words(t)}</option>)}
+   </select></label>
+   {rows.isFetching&&<p role="status">Checking history…</p>}
+   {rows.isError?<><Problem value={rows.error}/><Button onClick={()=>rows.refetch()}>Retry</Button></>:rows.data&&<>
+    {!rows.data.items.length&&<p>No personal checks on this page.</p>}
+    {rows.data.items.map(v=><div className="split" key={v.verification_id}>
+     <div><strong>{words(v.verification_type)} · {words(v.status)}</strong><p>{day(v.created_at)}</p></div>
+     <Button variant="secondary" onClick={()=>open(v.verification_id)}>Review check</Button>
+    </div>)}
+    {cursor&&<Button variant="ghost" onClick={()=>page(undefined)}>First page</Button>}
+    {rows.data.cursor&&<Button onClick={()=>page(rows.data!.cursor!)}>Next page</Button>}
+   </>}
+  </>}
+ </div>;
 }

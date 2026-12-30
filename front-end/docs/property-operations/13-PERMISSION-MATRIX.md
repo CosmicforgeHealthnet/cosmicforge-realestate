@@ -61,3 +61,5 @@ Client-scoped booking and timeline. Entry permission applies to the scheduled pr
 Hierarchy reads require hierarchy:read. Mutations check direct or inherited company hierarchy:write and deny precedence. Child creation also requires a fresh active parent. Status change controls require company authority. The service enforces resource boundaries and recent authentication.
 
 staff:read and server scope checks gate the directory and individual history. staff:write and recent MFA are required on handover start, completion and adverse membership decisions. Successor acknowledgement requires the designated membership and recent authentication. No rights transfer by acknowledgement.
+
+Owner origin access is issued by the unified account. Session and device changes recheck the selected account records. Remote sign-out and device removal refuse the identified current sign-in. Trust requires fresh proof when requested by the service. Only the authenticated recipient can remove a push device.

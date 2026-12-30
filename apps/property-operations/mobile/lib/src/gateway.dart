@@ -18,6 +18,8 @@ part 'property_gateway.dart';
 part 'utility_gateway.dart';
 part 'charge_gateway.dart';
 part 'company_gateway.dart';
+part 'push_gateway.dart';
+part 'security_gateway.dart';
 part 'staff_gateway.dart';
 part 'authority_gateway.dart';
 part 'hierarchy_gateway.dart';

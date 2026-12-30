@@ -18,6 +18,94 @@ void main() {
     expiresAt: DateTime.now().add(const Duration(minutes: 10)),
   );
   final bytes = Uint8List.fromList(utf8.encode('%PDF-1.7 synthetic'));
+  test(
+    'Account verification history checks origin, cursor, case and filter',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(api.close);
+      addTearDown(() => server.close(force: true));
+      var grants = 0;
+      const timestamp = '2026-03-16T08:30:00Z';
+      final entry = {
+        'verification_id': caseId,
+        'status': 'VERIFIED',
+        'verification_type': 'IDENTITY',
+        'created_at': timestamp,
+        'updated_at': timestamp,
+        'decision_basis': 'DOCUMENT_REVIEW',
+      };
+      server.listen((req) async {
+        final auth = req.headers.value(HttpHeaders.authorizationHeader);
+        final raw = await utf8.decoder.bind(req).join();
+        Map<String, dynamic> result;
+        if (req.uri.path.endsWith('auth/origin-access')) {
+          expect(auth, 'Bearer fixture-account');
+          expect(jsonDecode(raw), {'origin': 'OWNER'});
+          grants++;
+          result = {
+            'data': {'access_token': 'fixture-owner'},
+          };
+        } else {
+          expect(req.method, 'GET');
+          expect(auth, 'Bearer fixture-owner');
+          const base = '/api/v1/verification/cases';
+          if (req.uri.path == base) {
+            expect(req.uri.queryParameters['limit'], '20');
+            final next = req.uri.queryParameters['cursor'];
+            result = {
+              'data': [entry],
+              'page': {
+                'has_more': next != 'last',
+                'next_cursor': next == 'last' ? null : 'last',
+              },
+            };
+          } else {
+            expect(req.uri.path, anyOf('$base/$caseId', '$base/$mediaId'));
+            result = {'data': entry};
+          }
+        }
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(jsonEncode(result));
+        await req.response.close();
+      });
+      final first = await api.accountChecks(account, type: 'IDENTITY');
+      expect(first.cursor, 'last');
+      expect(first.items.single.id, caseId);
+      expect(
+        (await api.accountChecks(account, cursor: first.cursor)).cursor,
+        isNull,
+      );
+      final check = await api.accountCheck(account, caseId);
+      expect(check.basis, 'DOCUMENT_REVIEW');
+      expect(check.dates['updated_at']!.toUtc(), DateTime.parse(timestamp));
+      await expectLater(
+        api.accountCheck(account, mediaId),
+        throwsA(Problem.contract),
+      );
+      await expectLater(
+        api.accountChecks(account, type: 'BUSINESS'),
+        throwsA(Problem.contract),
+      );
+      await expectLater(
+        api.accountChecks(account, type: 'OTHER'),
+        throwsA(Problem.invalid),
+      );
+      await expectLater(
+        api.accountCheck(account, '../cases'),
+        throwsA(Problem.invalid),
+      );
+      expect(grants, 5);
+      expect(
+        () => AccountCheck({...entry, 'created_at': 'invalid'}),
+        throwsA(Problem.contract),
+      );
+      expect(
+        () => AccountCheck({...entry, 'decision_basis': 'GUARANTEED'}),
+        throwsA(Problem.contract),
+      );
+    },
+  );
   test('file signature, size, extension and filename must all match', () {
     for (final name in [
       'photo.png',

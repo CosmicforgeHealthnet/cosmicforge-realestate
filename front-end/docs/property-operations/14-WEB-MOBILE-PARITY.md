@@ -71,3 +71,5 @@ Both apps implement separate time and site access choices, paged visits and a fi
 Company structure is available in both apps. The Next handler and Flutter client resolve one verified organisation matching the selected business workspace. Native end-to-end coverage remains due.
 
 The two clients re-read the membership and latest handover before a decision and check the nominated successor for a new handover. Full native and signed mutation coverage remains open.
+
+Account security, push device review and removal, and personal check history are implemented in web and Flutter. Current signed reads are browser evidence. Native certificate retry and discard have widget coverage.

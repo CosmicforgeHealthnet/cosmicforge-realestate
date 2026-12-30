@@ -7,6 +7,8 @@ const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
 let repairState;
+let pushRemoved=false;
+let authDevice={};
 const account = uuid(1);
 const home = uuid(2);
 const companyA = uuid(3);
@@ -47,6 +49,8 @@ export const fixture=createServer(async (req, res) => {
     assert.equal(Object.keys(input).some((key) => /password/i.test(key)), false);
     const auth = req.headers.authorization;
     if (path === root + "/auth/login" || path === root + "/auth/register") {
+      pushRemoved=false;
+      authDevice={};
       assert.ok(input.email || input.phone);
       return output(202, { challenge_id: challengeId, channel: "EMAIL", destination_hint: "a***@example.test", expires_at: "2035-01-01T00:00:00Z" });
     }
@@ -146,6 +150,60 @@ export const fixture=createServer(async (req, res) => {
     if (selected) {
       assert.equal(auth, `Bearer scope-${selected}`);
       return output(200, { items: [{ id: selected === companyA ? propertyA : propertyB, state: "DRAFT", version: 1 }] });
+    }
+    if(path.startsWith("/api/v1/owner/me/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const action=path.slice("/api/v1/owner/me/".length);
+      const time="2026-03-16T08:30:00Z";
+      const other={session_id:uuid(991),current:false,device_id:uuid(992),device_name:"Travel phone",
+        device_platform:"ANDROID",auth_method:"EMAIL_OTP",mfa_method:"TOTP",
+        ip_address:"192.0.2.1",user_agent:"private-test-agent",created_at:time,last_refreshed_at:time,expires_at:"2035-02-01T10:00:00Z"};
+      const saved={device_id:uuid(992),name:"Travel phone",platform:"ANDROID",trusted:authDevice.trusted===true,
+        first_seen_at:time,last_seen_at:time,last_ip:"192.0.2.1"};
+      if(action==="sessions")return output(200,[{...other,session_id:sessionId,device_id:uuid(990),device_name:"Current browser",current:true},
+        ...(!authDevice.ended?[other]:[])]);
+      if(action==="devices")return output(200,[{...saved,device_id:uuid(990),name:"Current browser",trusted:true},...(!authDevice.removed?[saved]:[])]);
+      if(action==="mfa")return output(200,{totp_enabled:true,recovery_codes_remaining:7,fallback_methods:["EMAIL"]});
+      if(action==="security-events"){
+        const more=!url.searchParams.has("cursor");
+        res.writeHead(200,{"Content-Type":"application/json"});
+        return res.end(JSON.stringify({data:[{event_id:uuid(993),event_type:more?"DEVICE_TRUSTED":"SESSION_REVOKED",
+          occurred_at:time,metadata:{unrelated:"private-info"}}],page:{has_more:more,next_cursor:more?"earlier":null}}));
+      }
+      if(req.method==="DELETE"&&action==="sessions/"+uuid(991)){authDevice.ended=true;return output(204);}
+      if(req.method==="DELETE"&&action==="devices/"+uuid(992)){authDevice.removed=true;return output(204);}
+      if(req.method==="POST"&&action==="devices/"+uuid(992)+"/trust"){
+        authDevice.trusted=true;return output(200,{...saved,trusted:true,trusted_at:time});
+      }
+    }
+    if(path.startsWith("/api/v1/notifications/push-endpoints")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="DELETE"){
+        assert.equal(path,"/api/v1/notifications/push-endpoints/"+uuid(995));
+        pushRemoved=true;
+        return output(204);
+      }
+      assert.equal(req.method,"GET");
+      return output(200,pushRemoved?[]:[{endpoint_id:uuid(995),provider:"FCM",status:"ACTIVE",platform:"ANDROID",
+        token_suffix:"secret",device_id:"private-device",app_version:"1.3.2",
+        created_at:"2026-03-16T08:00:00Z",last_seen_at:"2026-03-16T08:30:00Z"}]);
+    }
+    if (path === "/api/v1/owner/verification" || path.startsWith("/api/v1/verification/cases")) {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      assert.equal(req.method, "GET");
+      const time = "2026-03-16T08:30:00Z";
+      const item = {verification_id: uuid(996), verification_type:"IDENTITY", status:"VERIFIED", created_at:time,
+        updated_at:time, decision_basis:"DOCUMENT_REVIEW", decided_at:time};
+      if (path === "/api/v1/verification/cases/"+uuid(996)) return output(200,item);
+      if (path === "/api/v1/verification/cases/"+uuid(997)) return output(200,item);
+      assert.equal(url.searchParams.get("limit"), "20");
+      const type = url.searchParams.get("verification_type");
+      const later = url.searchParams.get("cursor")==="second";
+      const more = !type && !later && path === "/api/v1/verification/cases";
+      const older = {...item, verification_id:uuid(997), status:"EXPIRED"};
+      const records = later ? [older] : type && type!=="IDENTITY" && type!=="BUSINESS" ? [] : [item];
+      res.writeHead(200, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:records,page:{has_more:more,next_cursor:more?"second":null}}));
     }
     if (path === root + "/auth/origin-access") {
       assert.equal(auth, "Bearer fixture-account-token");

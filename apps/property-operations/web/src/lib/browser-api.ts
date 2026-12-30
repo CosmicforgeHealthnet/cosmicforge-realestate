@@ -10,6 +10,8 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="SESSION_REVIEW_CHANGED")return "The session changed. Check the latest details and choose a different session if needed.";
+    if(this.code==="DEVICE_CHANGED")return "The device changed or was removed. Check the latest registration before trying again.";
     if(this.code==="UPLOAD_CANCELLED")return "Upload interrupted. Resume to check which parts arrived.";
     if (this.code === "REPORT_CHANGED") return "Check the latest report revision, validity and receipt before continuing.";
     if (this.code === "GUEST_VERIFICATION_REQUIRED") return "The primary guest must complete verification before approval or check-in.";

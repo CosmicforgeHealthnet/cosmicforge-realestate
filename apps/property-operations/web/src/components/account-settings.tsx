@@ -7,6 +7,8 @@ import type { Challenge, Preferences } from "@/lib/contracts";
 import { IdentityVerification } from "./identity-verification";
 import { LinkedAccounts } from "./linked-accounts";
 import { PreviousIdentity } from "./previous-identity";
+import { AccountSecurity, ContactStepUp } from "./account-security";
+import { PushDevices } from "./push-devices";
 import { DeviceSettings } from "./device-settings";
 import { Button, CodeForm, Field, Problem } from "./ui";
 
@@ -40,6 +42,7 @@ export function AccountSettings({ accountId }: { accountId?: string }) {
       </section>
       {accountId && <>
         <IdentityVerification accountId={accountId} />
+        <AccountSecurity key={"security:"+accountId} accountId={accountId}/>
         <LinkedAccounts key={"links:"+accountId} accountId={accountId}/>
         <PreviousIdentity key={accountId} />
         <section className="panel stack">
@@ -57,6 +60,7 @@ export function AccountSettings({ accountId }: { accountId?: string }) {
         <section className="panel stack">
           <h2>Notification preferences</h2>
           <p className="muted">Security notifications stay on. Delivery depends on your device permissions and service availability.</p>
+          <PushDevices key={accountId} accountId={accountId}/>
           {preferences.isPending && <p role="status">Loading preferences…</p>}
           <Problem value={preferences.error} />
           {preferences.error && <div><Button variant="secondary" onClick={() => preferences.refetch()}>Reload preferences</Button></div>}
@@ -128,18 +132,6 @@ function ContactChange({ kind, onConfirmed }: { kind: "email" | "phone"; onConfi
         </form>)}
     </div>
   );
-}
-
-function ContactStepUp({ busy, onConfirm }: { busy: boolean; onConfirm: (method: string, code: string) => void }) {
-  const [method, setMethod] = useState("TOTP");
-  return <>
-    <label className="field">Security method
-      <select value={method} onChange={(event) => setMethod(event.currentTarget.value)}>
-        <option value="TOTP">Authenticator app</option><option value="RECOVERY_CODE">Recovery code</option>
-      </select>
-    </label>
-    <CodeForm key={method} busy={busy} recovery={method === "RECOVERY_CODE"} submit={(code) => onConfirm(method, code)} />
-  </>;
 }
 
 function NotificationPreferences({ confirmed, reload }: { confirmed: Preferences; reload: () => Promise<void> }) {
