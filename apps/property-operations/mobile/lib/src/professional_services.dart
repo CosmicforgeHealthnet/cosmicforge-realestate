@@ -5,6 +5,8 @@ import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
+part 'quote_review.dart';
+
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
     super.key,
@@ -31,7 +33,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
-  QuoteRequest? receipt;
+  QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
   @override
@@ -107,6 +109,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       property = null;
       region = null;
       receipt = null;
+      review = null;
       name.clear();
       scope.clear();
       purpose.clear();
@@ -202,6 +205,10 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         Text(displayWords(item.service)),
         Text(item.scope),
         SelectableText(item.id),
+        OutlinedButton(
+          onPressed: () => setState(() => review = item),
+          child: const Text('Review request'),
+        ),
       ],
     ),
   );
@@ -360,33 +367,39 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     ],
   ];
   @override
-  Widget build(BuildContext context) => ListView(
-    key: ValueKey([cursor, receipt?.id, offering?.id, form].join('/')),
-    padding: const EdgeInsets.all(20),
-    children: [
-      Text('Professionals', style: Theme.of(context).textTheme.displaySmall),
-      Text(workspace.title),
-      const SizedBox(height: 18),
-      if (busy) const LinearProgressIndicator(),
-      if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
-      IgnorePointer(
-        ignoring: busy,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: receipt != null
-              ? [
-                  const Text('Quote request received'),
-                  request(receipt!),
-                  TextButton(
-                    onPressed: () => reset(true),
-                    child: const Text('My quote requests'),
-                  ),
-                ]
-              : offering == null
-              ? browse()
-              : details(offering!),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => review != null
+      ? _QuoteReview(item: review!, area: widget, back: () => reset(true))
+      : ListView(
+          key: ValueKey([cursor, receipt?.id, offering?.id, form].join('/')),
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              'Professionals',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            Text(workspace.title),
+            const SizedBox(height: 18),
+            if (busy) const LinearProgressIndicator(),
+            if (notice != null)
+              Semantics(liveRegion: true, child: Text(notice!)),
+            IgnorePointer(
+              ignoring: busy,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: receipt != null
+                    ? [
+                        const Text('Quote request received'),
+                        request(receipt!),
+                        TextButton(
+                          onPressed: () => reset(true),
+                          child: const Text('My quote requests'),
+                        ),
+                      ]
+                    : offering == null
+                    ? browse()
+                    : details(offering!),
+              ),
+            ),
+          ],
+        );
 }

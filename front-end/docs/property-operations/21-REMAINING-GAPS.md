@@ -51,3 +51,5 @@ Repairs still need signed tenant split, delegated change decision and asset hist
 Site observation status changes still require a signed fixture with a real report. The 409 test uses a fixture. Device evidence for both property editors and maintenance remains outstanding.
 
 J19 personal stays still need device verification, signed guest-origin extension decisions, external settlement evidence, platform refund paths and failure recovery. The signed test uses a controlled Marketplace actor, not a deployed customer application. Business hospitality, channel activation, broader reports and all unmapped required rows remain open.
+
+J12 still requires device coverage, signed company cases, negative step-up and revoked-staff cases, all remaining professional workflows, mandate changes, deliverables, invoices, disputes, field appointments and report evidence. The client presents service-denied actions as unavailable. Fine-grained staff action visibility needs the applicable grants. No live commercial provider is active.

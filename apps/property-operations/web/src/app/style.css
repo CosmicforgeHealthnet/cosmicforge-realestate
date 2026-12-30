@@ -150,3 +150,20 @@ code { overflow-wrap: anywhere; }
 .stay-grid button[aria-pressed=true] { color:var(--oe-on-action); background:var(--oe-action); }
 .stay-grid button:hover:not(:disabled) { border-color:var(--oe-accent); }
 .stay-grid button small { line-height:1; }
+
+.proposal-review { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.proposal-review :is(h3,dt) {font-weight:700}
+.proposal-review h3 {font-size:1.15rem}
+.proposal-brief {background:var(--oe-raised); padding:clamp(16px,3vw,26px);border-inline-start:4px solid var(--oe-accent);display:grid;gap:8px}
+.proposal-brief h3 {font:600 clamp(22px,3vw,30px)/1.2 var(--ownesto-title)}
+.proposal-check {padding-block:20px; border-block:1px solid var(--line);gap:8px}
+.proposal-check article {gap:4px}
+.proposal-total span {font-size:1.45rem;letter-spacing:-.03em}
+.proposal-terms {display:grid;grid-template-columns: minmax(8rem,22%) 1fr; gap:10px 20px; border-top:1px solid var(--line);padding-block:16px}
+.proposal-review textarea {border:1px solid var(--oe-border);border-radius:8px;padding:12px;background:var(--oe-surface);min-height:120px}
+@media (max-width:640px) {
+  .proposal-terms {grid-template-columns:1fr; gap:4px}
+  .proposal-terms dd {margin-block-end:10px}
+  .proposal-review .split {gap:8px}
+  .proposal-review .panel {padding:14px}
+}

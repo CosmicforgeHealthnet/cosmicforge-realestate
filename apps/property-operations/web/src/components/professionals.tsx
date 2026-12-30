@@ -1,5 +1,6 @@
 "use client";
 
+import {QuoteReview} from "./quote-review";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { v7 } from "uuid";
@@ -11,6 +12,7 @@ import { Button, Field, Problem } from "./ui";
 
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [review, setReview] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [jurisdiction, setJurisdiction] = useState("");
   const [cursor, setCursor] = useState<string>();
@@ -20,9 +22,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected,
+    enabled: !selected && !review,
   });
 
+  if(review)return <QuoteReview workspace={workspace} requestId={review} back={()=>{setReview(undefined);records.refetch();}}/>;
   if (selected) return <ProfessionalDetail accountId={accountId} workspace={workspace} id={selected} close={(requested) => {
     setSelected(undefined);
     if (requested) {
@@ -58,7 +61,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
           <Button variant="secondary" onClick={() => setSelected(item.id)}>View service<span className="sr-only"> {item.title}</span></Button>
         </li> :
         <li key={item.id} className="stack"><div className="split"><strong>{item.purpose}</strong><span>{words(item.state)}</span></div>
-          <p className="caption muted">{words(item.service)} · {item.jurisdiction}</p><p>{item.scope}</p></li>)}
+          <p className="caption muted">{words(item.service)} · {item.jurisdiction}</p><p>{item.scope}</p><Button variant="secondary" aria-label={"Review request "+item.purpose} onClick={()=>setReview(item.id)}>Review request</Button></li>)}
     </ul>
     <div className="cluster">
       {cursor && <Button variant="ghost" onClick={() => setCursor(undefined)}>First page</Button>}

@@ -37,3 +37,5 @@ Maintenance detail and changes use CapMaintenanceReq reads. Triage, sourcing, se
 CapAssetsManage controls register and schedule reads and writes. Reports require CapPropertyView for reading and CapPropertyEdit for decisions. Retired schedules and closed or approved reports cannot be edited.
 
 For J19 the personal bearer is issued for the selected individual workspace. Owner service enforces CapShortletManage on settings, inventory reads and turnover, CapPricingManage on date rates, CapAvailability on calendar changes and CapShortletBookings on stay, extension and claim operations. The exact routes and aliases are in 12. A listing ID is never inferred from a similar property address.
+
+Professional decisions use the canonical personal or business professional-services prefix with a current scoped session. Request detail, discussions, conflict decisions and quote acceptance require different grants. See the exact route requirements in 12. A request visible to staff implies no company-wide financial authority. No signature confirms a charge.

@@ -33,3 +33,5 @@ Personal → Maintenance → request. Available decisions depend on request and 
 Personal → Properties → Property details → Assets and servicing. Choose Schedule service on an active asset to carry the identifier and current interval into the new schedule.
 
 Personal → Listings → Short-let listing → Stay rules, Nightly rates, Stay calendar. Personal → Short lets (Flutter Reservations) → Reservation → Extensions, Turnover, Damage claims. Availability of decisions follows the current reservation and related record states.
+
+Personal and business → Professionals → My quote requests → Review request → Clarifications, conflict check and issued quotes. Permissions are evaluated by the workspace-scoped gateway. The independently authenticated professional supplies a conflict declaration and an issued quote.

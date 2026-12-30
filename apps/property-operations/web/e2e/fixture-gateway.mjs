@@ -395,6 +395,25 @@ export const fixture=createServer(async (req, res) => {
       id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
       service: "VALUATION", jurisdiction: "NG", currency: "NGN",
     };
+    const reviewPath=professional+"/requests/"+quote.id;
+    const issued={id:uuid(273),request_id:quote.id,revision:2,state:"ISSUED",basis:"MILESTONE",amount_minor:5000000,
+      currency:"NGN",assumptions:"Safe access",reliance:"Client only",exclusions:"No legal opinion",expense_policy:"Pre-approved",
+      cancellation_terms:"Before the visit",expense_cap_minor:250000,no_show_fee_minor:50000,starts_on:null,
+      ends_on:"2032-05-04T00:00:00Z",valid_until:"2032-03-04T12:00:00Z",digest:"a".repeat(64),deliverables:["Signed valuation"],
+      lines:[{code:"WORK",description:"Inspect property",component:"MILESTONE",hours:"",rate_minor:0,due_on:"",amount_minor:5000000}]};
+    if(path===reviewPath||path.startsWith(reviewPath+"/")||path.startsWith(professional+"/quotes/")){
+      assert.equal(auth,"Bearer scope-"+home);
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      if(path===reviewPath)return output(200,{...quote,state:"QUOTED",quotes:[issued],messages:[],client_id:uuid(281),
+       conflict:"CLEAR",mandate_id:null,property_ref:propertyB,property_label:"Test apartment"});
+      if(path===reviewPath+"/conflict")return output(200,{id:uuid(274),request_id:quote.id,parties:[],interests:[],findings:[],
+       statement:"The valuer has reviewed the parties.",outcome:"CLEAR",digest:"b".repeat(64),waived_at:null,waived_by:""});
+      if(path===professional+"/quotes/"+issued.id+"/accept"){
+       assert.equal(input.digest,issued.digest);assert.equal(input.capacity,"Property owner");
+       return output(201,{id:uuid(275),quote_id:issued.id,request_id:quote.id,terms_digest:issued.digest,fee_minor:issued.amount_minor,
+         currency:issued.currency,state:"PENDING"});
+      }
+    }
     if (path === professional + "/requests") {
       assert.equal(auth, `Bearer scope-${home}`);
       if (req.method === "POST") {

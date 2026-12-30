@@ -64,3 +64,5 @@ J13 preventive work covers equipment registration, updates, service dates, linke
 ### J19 · Personal hosted stay
 
 Configure a short-let listing, review publication eligibility, receive a Marketplace booking and open its price snapshot. Approve an eligible guest, check in, propose a later departure, check out, review housekeeping, schedule an additional task, document damage and withdraw a claim. A guest decision and off-platform settlement are separate workflows. The browser test supplies the guest from the signed Marketplace test actor. Owner clients have no access to internal booking creation.
+
+J12 request review on both platforms. Open a personal or company request, ask a clarification, read interests and findings, consent only when waivable, review one issued revision and sign in the declared capacity. Declining a quotation or withdrawing closes the request. The server independently checks authority and terms. Receiving a pending mandate does not indicate the professional has begun work.

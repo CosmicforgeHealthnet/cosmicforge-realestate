@@ -169,7 +169,7 @@ test("creates a listing draft and shows a blocked publication checklist", async 
   await expect(page.getByRole("region", {name: "Listing tools"}).getByRole("alert")).toHaveText("Choose an end date on or after the start date.");
 });
 
-test("finds a professional and sends a property-scoped quote request", async ({ page }) => {
+test("finds a professional and sends a property-scoped quote request", async ({ page },run) => {
   await enter(page);
   await confirm(page);
   await page.getByRole("button", { name: "Personal Personal" }).click();
@@ -182,6 +182,24 @@ test("finds a professional and sends a property-scoped quote request", async ({ 
   await page.getByRole("button", { name: "Send quote request" }).click();
   await expect(page.getByRole("heading", { name: "Quote requests", exact: true })).toBeVisible();
   await expect(page.getByText("Test valuation purpose", { exact: true })).toBeVisible();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Review request Test valuation purpose").click();
+  await expect(page.getByText("The valuer has reviewed the parties.")).toBeVisible();
+  await expect(page.getByText(/Revision 2/)).toContainText("50,000.00");
+  await capture(page,run.project.name+"-proposal");
+  await button("Accept quote").click();
+  await page.getByLabel("Full name",{exact:true}).fill("Test Owner");
+  await page.getByLabel("Signing capacity").fill("Property owner");
+  const writes:string[]=[];
+  page.on("request",r=>{if(r.method()==="POST")writes.push(new URL(r.url()).pathname);});
+  await button("Confirm accept quote").click();
+  await expect(page.getByRole("checkbox",{name:/I reviewed this decision/})).not.toBeChecked();
+  expect(writes).toEqual([]);
+  await page.getByRole("checkbox",{name:/I reviewed this decision/}).check();
+  await button("Confirm accept quote").click();
+  await expect(page.getByText(/awaits the professional’s acceptance/)).toBeVisible();
+  expect(writes.filter(p=>p.endsWith("/proposal-accept"))).toHaveLength(1);
+  expect(writes.some(p=>/charge|payment|checkout/.test(p))).toBe(false);
 });
 
 test("reports a maintenance issue and reads personal short-let reservations", async ({ page },run) => {
@@ -619,4 +637,43 @@ test("short lets show original and extension amounts and enforce guest and turno
   await expect(button("Withdraw claim")).toBeVisible();
   await expect(button("Record settlement")).toHaveCount(0);
   await expect(button("Report damage")).toHaveCount(0);
+});
+
+test("budget approval waits for the saved revision before asking for consent",async({page})=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);
+  await confirm(page);
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Draft").click();
+  await page.getByRole("button",{name:"Open property Test apartment"}).click();
+  await button("Service charges").click();
+  let changed=false,reading=false;
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  function draft(version:number,amount:number){
+    return {data:{version,id:"0193bc5e-f780-7000-8000-000000000155",period_start:"2027-01-01",period_end:"2027-12-31",
+      currency:"NGN",status:"DRAFT",total_expected_minor:amount,lines:[{category:"CLEANING",expected_minor:amount,
+        actual_minor:0,paid_minor:0,adjusted_minor:0,billed_minor:0}]}};
+  }
+  await page.route("**/api/ownesto/budget",async route=>{
+    if(changed){reading=true;await gate;}
+    await route.fulfill({json:changed?draft(2,4500000):draft(1,4800000)});
+  });
+  await page.route("**/api/ownesto/budget-edit",async route=>{
+    expect(route.request().postDataJSON().draft.categories[0].expected_minor).toBe(4500000);
+    changed=true;
+    await route.fulfill({json:draft(2,4500000)});
+  });
+  await button("Open budget").click();
+  await button("Edit budget").click();
+  await page.getByLabel("Expected amount 1").fill("45000");
+  await button("Save draft budget").click();
+  try{
+    await expect.poll(()=>reading).toBeTruthy();
+    await expect(button("Save draft budget")).toBeDisabled();
+    await expect(page.getByLabel(/I reviewed the amounts/)).toHaveCount(0);
+  }finally{release();}
+  await expect(page.getByText("Expected NGN 45,000.00",{exact:true})).toBeVisible();
+  await expect(page.getByLabel(/I reviewed the amounts/)).not.toBeChecked();
 });

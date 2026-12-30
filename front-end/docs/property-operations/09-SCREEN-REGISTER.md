@@ -85,3 +85,7 @@ Personal property detail → Assets and servicing contains Asset register, Preve
 ### Short-let hosting
 
 Listings → Short let → Stay rules, Nightly rates and Stay calendar. Short lets → Reservation details → Stay decision, Extensions, Turnover and Damage claims. Flutter uses Reservations and the same actions. Dates on the stay use property days. Turnover appointments use device time converted to an instant. Changes require an explicit review. Guest approval, payment, refunds and claim awards are distinct service states.
+
+### Professional request review
+
+Professionals → My quote requests → Review request. See property, scope, clarification history, the current disclosure, fee components, assumptions, reliance, deliverables, exclusions, validity dates, cancellation and no-show terms. Review one exact quote before signing or declining it. A pending mandate remains separate from an active engagement and from any payment.

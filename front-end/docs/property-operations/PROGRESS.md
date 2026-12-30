@@ -183,3 +183,7 @@ Parent `2797187fe3f0d7c30c4575f9a22cb1092a64c1f6`. Delivery SHA via `git log -1 
 ### Milestone 6 · Personal reservations and inventory
 
 Parent `d5c91b0719c4fb51fa55a7dbbad1341097e4d8c6`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/stay_gateway.dart`. J19 implements listing settings, date rates, inventory, stays, extensions, turnover and damage handling. First signed browser run passed in 265.06 s. A later timeout is tracked in 19. All 50 browser fixtures, 125 Flutter tests, 24 follow-up tests, eight service tests, inventory and source checks passed. 1,659 unmapped requirements. Next implement J12 canonical request detail, conflict review, quote decisions and mandate access for both workspaces, then continue remaining signed and native journeys. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional requests and quote decisions
+
+Parent `d7008b966f4df8a0d390c43d969b58b5589859eb`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/proposal_gateway.dart`. 14 new mappings across canonical personal and business paths. 1,645 unmapped operations. Signed personal browser reached a pending mandate in 173.07 s after correcting stale service charge approval. See 19 for the split between server and fixture evidence. Browser, Android and iOS CI pending. Next connect mandate list, detail, changes and termination for both workspaces, verify signed and continue all remaining work. INTERNAL_BLOCKER_REMAINS.

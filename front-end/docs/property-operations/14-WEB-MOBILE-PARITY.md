@@ -47,3 +47,5 @@ The personal maintenance controls share 15 additional operations across web and 
 Both apps expose the same eight asset, schedule and observation operations. Retiring a schedule requires explicit confirmation. Creation uses at least one day of notice because zero maps to seven on creation. Edits can specify zero days.
 
 Both apps implement personal hosting rules, rate replacement, date blocks, reservation review, status changes, extensions, turnover and damage handling. Web uses native date fields and Flutter uses platform pickers. Fixture Chromium mobile emulation and Flutter widget tests are separate from device evidence.
+
+Both apps show the request and price terms, conflict declarations, consent, clarification, withdrawal, acceptance and refusal. Desktop Chromium and Pixel 7 emulation cover a sample acceptance. Flutter loopback tests cover both scopes, membership version rejection, another request’s quote and changed digests. Native sign-off is outstanding.

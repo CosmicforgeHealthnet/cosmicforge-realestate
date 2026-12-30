@@ -55,7 +55,33 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		"code": "TEST_BROWSER_RENT", "country": "NG", "agreement_kind": "RESIDENTIAL_LEASE",
 		"title": "Test lease for browser journey only", "document_media_id": ids.New(), "clauses": []any{},
 	}), 201)
+	// A separate test principal supplies the issued quote. Its token stays in Go.
+	law := p.expert("law-" + email)
+	law.qualify("LAWYER")
+	offering := law.draft("TITLE_SEARCH")
+	law.ok("POST", "/offerings/"+offering+"/publish", nil)
+	proposal := make(chan string)
+	issued := make(chan struct{})
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/professional-offer" {
+			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
+			id, parseErr := ids.ParseV7(string(raw))
+			if err != nil || parseErr != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			select {
+			case proposal <- id.String():
+			case <-r.Context().Done():
+				return
+			}
+			select {
+			case <-issued:
+				w.WriteHeader(http.StatusCreated)
+			case <-r.Context().Done():
+			}
+			return
+		}
 		// Only the inbound customer action is simulated by the signed
 		// Marketplace fixture. The browser has no service credentials.
 		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-link" {
@@ -220,12 +246,39 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	browser := exec.CommandContext(ctx, "node", filepath.Join("e2e", "signed-gateway-registration.mjs"))
 	browser.Dir = web
 	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email))
-	if output, err := browser.CombinedOutput(); err != nil {
-		t.Fatalf("production browser flow: %v\n%s", err, output)
+	type outcome struct {
+		output []byte
+		err    error
+	}
+	finished := make(chan outcome, 1)
+	go func() {
+		output, err := browser.CombinedOutput()
+		finished <- outcome{output, err}
+	}()
+	// Keep test assertions on the test goroutine and issue exactly one quote.
+	didQuote := false
+	for browser != nil {
+		select {
+		case result := <-finished:
+			if result.err != nil {
+				t.Fatalf("production browser flow: %v\n%s", result.err, result.output)
+			}
+			browser = nil
+		case request := <-proposal:
+			if didQuote {
+				t.Fatal("duplicate professional quote request")
+			}
+			law.quote(request, 5000000)
+			didQuote = true
+			close(issued)
+		}
+	}
+	if !didQuote {
+		t.Fatal("professional quote path was not exercised")
 	}
 	var count int
 	if err := sessions.Pool.QueryRow(ctx, "SELECT count(*) FROM ownesto_browser_sessions").Scan(&count); err != nil || count != 0 {
 		t.Fatal("web session still present after logout")
 	}
-	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, listings, maintenance, tenancy, short-let checkout, turnover, damage claim, company creation, verified phone sign-in and recovery cancellation passed through the signed gateway")
+	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, listings, maintenance, tenancy, short-let checkout, turnover, damage claim, professional quote and mandate, company creation, verified phone sign-in and recovery cancellation passed through the signed gateway")
 }
