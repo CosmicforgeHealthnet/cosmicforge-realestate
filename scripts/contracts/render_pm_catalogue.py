@@ -267,7 +267,7 @@ TABLES = [
     ]),
     ("Communications / privacy", [
         ("communication_context_refs", E, ["communication_contexts", "context_participants"], "references only; no message content"), ("notification_refs", E, ["notification_requests"], "one per reference; preference outcome and delivery state"),
-        ("preferences", E, ["account_preferences"], ""), ("consent_refs", E, ["account_consents"], "append-only consent register"),
+        ("preferences", E, ["account_preferences", "manager_guide_progress"], ""), ("consent_refs", E, ["account_consents"], "append-only consent register"),
         ("offline_operation_receipts", I, ["offline_operation_receipts"], ""), ("reconciliation_tasks", I, ["reconciliation_tasks"], ""),
         ("handover_cases", I, ["handover_cases"], ""), ("handover_items", E, ["handover_cases", "handover_events"], "items column, append-only events"),
         ("retention_jobs", M, [], "retention runs as the Retention.Sweep worker without a job table"), ("legal_hold_refs", E, ["legal_holds"], "placed and released by admin-service only"),
@@ -307,6 +307,7 @@ WORKERS = [
 # Tables whose primary key is not a CHECKed UUIDv7, with the reason. Any
 # other table must declare `id uuid PRIMARY KEY CHECK (... = '7')`.
 NOT_V7 = {
+    "manager_guide_progress": "keyed by account, workspace, role and tutorial version",
     "manager_supply_dispatch": "keyed by the delegated command id (one delivery state per command)",
     "auth_sessions": "platform baseline (domainkit)", "auth_refresh_tokens": "platform baseline (domainkit)",
     "idempotency_records": "platform baseline (domainkit)", "outbox_events": "platform baseline: event_id from the envelope",
