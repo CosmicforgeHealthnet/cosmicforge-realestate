@@ -355,7 +355,7 @@ enum Problem implements Exception {
   final String message;
 }
 
-abstract interface class PortalApi {
+abstract interface class HistoricalEntryApi {
   Future<SignIn> signIn(Origin origin, String email, String password);
   Future<void> sendCode(Challenge challenge, String method);
   Future<List<Organisation>> organisations(OriginProof proof);
@@ -367,6 +367,9 @@ abstract interface class PortalApi {
     OriginProof proof, {
     required bool consent,
   });
+}
+
+abstract interface class PortalApi {
   Future<Session> refresh(Session session);
   Future<void> logout(Session session);
   Future<AccountStatus> account(Session session);

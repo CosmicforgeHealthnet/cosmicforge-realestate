@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cosmicforge_property_operations/src/gateway.dart';
+import '../test/support/historical/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -115,7 +115,7 @@ void main() {
           'Only the disposable Business staff fixture is allowed.',
         );
       }
-      final api = Gateway(origin.origin);
+      final api = HistoricalGateway(origin.origin);
       addTearDown(api.close);
       final password = fixture('PASSWORD');
       final invitation = StaffInvite.provisional(

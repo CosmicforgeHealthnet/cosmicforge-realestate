@@ -4,10 +4,10 @@ import 'package:cosmicforge_owner/core/theme/owner_theme.dart';
 import 'package:flutter/material.dart';
 import 'enrollment.dart';
 
-import 'models.dart';
-import 'session_controller.dart';
+import 'package:cosmicforge_property_operations/src/models.dart';
+import 'package:cosmicforge_property_operations/src/session_controller.dart';
 import 'sign_in.dart';
-import 'workspaces.dart';
+import 'package:cosmicforge_property_operations/src/workspaces.dart';
 import 'staff_entry.dart';
 
 class PropertyApp extends StatefulWidget {

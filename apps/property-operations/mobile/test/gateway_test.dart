@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:cosmicforge_property_operations/src/gateway.dart';
+import 'support/historical/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,7 +43,7 @@ Json switched([int version = 1]) => {
 
 void main() {
   late HttpServer server;
-  late Gateway api;
+  late HistoricalGateway api;
   final replies = <({int status, Json data})>[];
   String? binding;
   final calls =
@@ -55,7 +55,7 @@ void main() {
     binding = null;
     calls.clear();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    api = Gateway('http://127.0.0.1:${server.port}');
+    api = HistoricalGateway('http://127.0.0.1:${server.port}');
     server.listen((request) async {
       final payload = await utf8.decoder.bind(request).join();
       calls.add((
@@ -325,7 +325,7 @@ void main() {
         'https://example.invalid/api',
         'https://example.invalid?value=1',
       ]) {
-        final disabled = Gateway(value);
+        final disabled = HistoricalGateway(value);
         await expectLater(
           disabled.signIn(Origin.owner, email, secret),
           throwsA(Problem.configuration),

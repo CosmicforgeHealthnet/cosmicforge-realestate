@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'models.dart';
-import 'session_controller.dart';
+import 'package:cosmicforge_property_operations/src/models.dart';
+import 'package:cosmicforge_property_operations/src/session_controller.dart';
 
 class SignInPanel extends StatefulWidget {
   const SignInPanel({super.key, required this.session});

@@ -311,3 +311,7 @@ Next implement personal owner profile and private contact settings, then remaini
 ### Personal profile, contacts and account checks
 
 Base b86eee8a8fade1363098a0765176b0c92f2b92db. Find this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/owner-profile.ts`. Restored private owner settings, revision protection, personal account eligibility and private contacts on both clients. Web lint and build, 2 Chromium fixtures, 4 Flutter tests, analysis and signed browser through all six operations passed (138.81s). Prior 5690e516 regression passed 142 web and 191 Flutter. Inventory 4,960 classified, 1,949 required, 548 web and 549 Flutter mapped, 333 with gateway evidence, 1,400 unmapped. Next isolate historical password adapters, rerun Flutter and implement the sale transaction register, due diligence and closing. Signed native parity, current SHA CI and final acceptance remain open. See 21-REMAINING-GAPS.md.
+
+### Flutter account entry isolation
+
+Base 60bd6c54d2893afeedc0e7dda7ec8a66d77f8f94. Resolve this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/test/passwordless_gateway_test.dart`. Separated historical credential screens and HTTP entry from the app. Existing fixture coverage retained. Flutter analysis and 197/197 tests passed. No operation count change. Next implement personal sales and evidence flows. Current native and gateway regression, staging CI and the remaining module work in 21 are open.

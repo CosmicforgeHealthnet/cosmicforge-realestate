@@ -5,7 +5,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:cosmicforge_property_operations/src/gateway.dart';
+import '../test/support/historical/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -105,7 +105,7 @@ void main() {
       if (!uuidV7.hasMatch(workspace) || !uuidV7.hasMatch(property)) {
         throw StateError('Use canonical fixture IDs.');
       }
-      final api = Gateway(origin.origin);
+      final api = HistoricalGateway(origin.origin);
       addTearDown(api.close);
       debugPrint('PO_FIXTURE_PHASE login');
       final login = await api.signIn(source, email, fixture('PASSWORD'));

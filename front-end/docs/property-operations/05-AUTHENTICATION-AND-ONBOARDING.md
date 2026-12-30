@@ -23,3 +23,5 @@ Notification quiet hours now have an explicit enable switch, local time fields a
 ### Additional security checks
 
 Account settings, previous identity, account links, company verification, staff and device removal share ContactStepUp and SecurityProof. Only the canonical session requests and verifies a channel challenge. The server may reject a delivery method based on contact verification, policy or the sign-in channel. Requesting a replacement or switching methods discards the old code. TOTP and recovery proofs omit the challenge ID. Proof of recent authentication does not convey consent to link another identity.
+
+The app gateway exposes canonical OTP login, registration and setup with per-operation field allowlists. It implements neither the separate origin sign-in interface nor the retired staff and registration interfaces. The older regression adapter only accepts a local HTTP server on 127.0.0.1 with an explicit port. Canonical workspace and origin-access requests continue through the existing gateway.

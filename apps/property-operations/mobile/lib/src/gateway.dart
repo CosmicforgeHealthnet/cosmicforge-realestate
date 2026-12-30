@@ -108,13 +108,8 @@ String _idempotencyKey() {
 
 /// Only the configured gateway can receive credentials. Never follow a
 /// redirect or forward a workspace, account or service header from the UI.
-class Gateway
-    implements
-        PortalApi,
-        EnrollmentApi,
-        BusinessStaffApi,
-        BusinessInventoryApi {
-  Gateway(String origin) : _client = _configure(origin);
+abstract class GatewayTransport {
+  GatewayTransport(String origin) : _client = _configure(origin);
 
   static Dio? _configure(String origin) {
     final uri = Uri.tryParse(origin);
@@ -147,14 +142,14 @@ class Gateway
 
   final Dio? _client;
   static const _po = '/api/v1/property-operations';
-  static const _methods = {'TOTP', 'SMS', 'EMAIL', 'RECOVERY_CODE'};
 
   void close() => _client?.close(force: true);
 
-  Future<_Json> _request(
+  @protected
+  Future<Map<String, dynamic>> sendRequest(
     String path, {
     String method = 'POST',
-    _Json? body,
+    Map<String, dynamic>? body,
     String? bearer,
     String? key,
     String? after,
@@ -170,6 +165,9 @@ class Gateway
     int? requiredStatus,
     Problem? authError,
   }) async {
+    if (!path.startsWith('/api/v1/') || path.contains('\\')) {
+      throw Problem.invalid;
+    }
     final client = _client;
     if (client == null) throw Problem.configuration;
     try {
@@ -289,309 +287,66 @@ class Gateway
     }
   }
 
-  @override
-  Future<SignIn> signIn(Origin origin, String email, String password) async {
-    final data = await _request(
-      '/api/v1/${origin.path}/auth/login',
-      body: {'email': email, 'password': password},
-      authError: Problem.credentials,
-    );
-    if (origin == Origin.owner) {
-      if (data['status'] == 'MFA_REQUIRED') {
-        final challenge = _object(data['mfa']);
-        final methods = challenge['methods'];
-        if (methods is! List ||
-            methods.isEmpty ||
-            methods.toSet().length != methods.length ||
-            methods.any((m) => !_methods.contains(m))) {
-          throw Problem.contract;
-        }
-        return Challenge(
-          origin,
-          _text(challenge, 'mfa_token'),
-          methods.cast<String>(),
-        );
-      }
-      return _ownerSignIn(data);
-    }
-    if (data['mfa_required'] == true) {
-      final method = _text(data, 'mfa_kind');
-      if (!_methods.contains(method) || method == 'RECOVERY_CODE') {
-        throw Problem.contract;
-      }
-      return Challenge(origin, _text(data, 'mfa_token'), [
-        method,
-        'RECOVERY_CODE',
-      ]);
-    }
-    if (data['mfa_required'] != false) throw Problem.contract;
-    return OriginProof(
-      origin,
-      _text(_object(data['tokens']), 'access_token'),
-      setupOffered: true,
+  @protected
+  Session decodeSession(Map<String, dynamic> result) {
+    if (result['token_type'] != 'Bearer') throw Problem.contract;
+    return Session(
+      accountId: _id(result, 'account_id'),
+      id: _id(result, 'session_id'),
+      accessToken: _text(result, 'access_token'),
+      refreshToken: _text(result, 'refresh_token'),
+      expiresAt: _expiry(result),
     );
   }
+}
 
-  Future<SignIn> _ownerSignIn(_Json data) async {
-    if (data['status'] != 'AUTHENTICATED') throw Problem.contract;
-    final account = _object(data['account']);
-    final tokens = _object(data['tokens']);
-    if (account['status'] == 'PENDING_VERIFICATION') {
-      final access = _text(tokens, 'access_token');
-      final challenge =
-          data['email_verification'] ??
-          await _request(
-            '/api/v1/owner/me/email/verification',
-            bearer: access,
-            body: {},
-          );
-      return Challenge(Origin.owner, access, const [
-        'EMAIL',
-      ], contactId: _id(_object(challenge), 'challenge_id'));
-    }
-    if (account['status'] != 'ACTIVE') throw Problem.linking;
-    return OriginProof(Origin.owner, _text(tokens, 'access_token'));
-  }
-
-  @override
-  Future<void> sendCode(Challenge challenge, String method) async {
-    if (challenge.origin != Origin.owner ||
-        challenge.contactId != null ||
-        !challenge.methods.contains(method) ||
-        !{'SMS', 'EMAIL'}.contains(method)) {
-      throw Problem.challenge;
-    }
-    final result = await _request(
-      '/api/v1/owner/auth/mfa/send',
-      body: {'mfa_token': challenge.token, 'method': method},
-      authError: Problem.challenge,
-    );
-    _id(result, 'challenge_id');
-  }
-
-  @override
-  Future<List<Organisation>> organisations(OriginProof proof) async {
-    if (proof.origin != Origin.business) throw Problem.denied;
-    final options = <String, Organisation>{};
-    final now = DateTime.now().toUtc();
-    for (var offset = 0; offset <= 100000; offset += 50) {
-      final page = await _request(
-        '/api/v1/business/memberships',
-        method: 'GET',
-        bearer: proof.accessToken,
-        offset: offset,
-      );
-      final items = page['items'];
-      if (items is! List || items.length > 50) throw Problem.contract;
-      for (final item in items) {
-        final entry = _object(item);
-        if (entry['status'] != 'ACTIVE') continue;
-        final effective = DateTime.tryParse(_text(entry, 'effective_at'));
-        if (effective == null || !effective.isUtc) throw Problem.contract;
-        if (effective.isAfter(now)) continue;
-        if (entry['expires_at'] != null) {
-          final expires = DateTime.tryParse(_text(entry, 'expires_at'));
-          if (expires == null || !expires.isUtc) throw Problem.contract;
-          if (!expires.isAfter(now)) continue;
-        }
-        final id = _id(entry, 'organisation_id');
-        options[id] = Organisation(id, _text(entry, 'name'));
-      }
-      if (items.length < 50) return options.values.toList(growable: false);
-    }
-    throw Problem.contract;
-  }
-
-  void _requireBusiness(OriginProof proof) {
-    if (proof.origin != Origin.business ||
-        proof.organisationId != null ||
-        proof.accessToken.isEmpty) {
-      throw Problem.denied;
-    }
-  }
-
-  @override
-  Future<void> acceptStaffInvite(
-    StaffInvite invitation, {
-    OriginProof? existing,
-  }) async {
-    if (existing != null) _requireBusiness(existing);
-    if (!invitation.valid(existing: existing != null)) throw Problem.invalid;
-    final result = await _request(
-      '/api/v1/business/staff/invitations/accept',
-      requiredStatus: 200,
-      bearer: existing?.accessToken,
-      body: {
-        'invitation_token': invitation.token,
-        if (existing == null) ...{
-          'password': invitation.password,
-          'display_name': invitation.name!.trim(),
-        },
-      },
-      authError: Problem.invitation,
-    );
-    _id(result, 'account_id');
-    _id(result, 'staff_id');
-    _id(result, 'organisation_id');
-    if (result['status'] != 'ACTIVE' || result['login_required'] != true) {
-      throw Problem.contract;
-    }
-  }
-
-  @override
-  Future<AuthenticatorSetup> startAuthenticator(
-    OriginProof proof,
-    String password,
-  ) async {
-    _requireBusiness(proof);
-    if (!proof.setupOffered || password.isEmpty) throw Problem.invalid;
-    final result = await _request(
-      '/api/v1/business/auth/mfa/enrol',
-      requiredStatus: 201,
-      bearer: proof.accessToken,
-      body: {'kind': 'TOTP', 'password': password},
-      authError: Problem.credentials,
-    );
-    _id(result, 'method_id');
-    final expires = DateTime.tryParse(_text(result, 'expires_at'));
-    final secret = _text(result, 'secret');
-    if (result['kind'] != 'TOTP' ||
-        expires == null ||
-        !expires.isUtc ||
-        !expires.isAfter(DateTime.now()) ||
-        !RegExp(r'^[A-Z2-7]{32}$').hasMatch(secret)) {
-      throw Problem.contract;
-    }
-    return AuthenticatorSetup(secret, expires);
-  }
-
-  @override
-  Future<List<String>> confirmAuthenticator(
-    OriginProof proof,
-    String code,
-  ) async {
-    _requireBusiness(proof);
-    if (!proof.setupOffered || !RegExp(r'^\d{6}$').hasMatch(code)) {
-      throw Problem.invalid;
-    }
-    final result = await _request(
-      '/api/v1/business/auth/mfa/confirm',
-      requiredStatus: 200,
-      bearer: proof.accessToken,
-      body: {'code': code},
-      authError: Problem.challenge,
-    );
-    final codes = result['recovery_codes'];
-    if (codes is! List ||
-        codes.length != 8 ||
-        codes.toSet().length != codes.length ||
-        codes.any(
-          (v) =>
-              v is! String || !RegExp(r'^[a-z2-7]{5}-[a-z2-7]{5}$').hasMatch(v),
-        )) {
-      throw Problem.contract;
-    }
-    return List<String>.unmodifiable(codes);
-  }
-
-  @override
-  Future<OriginProof> selectOrganisation(OriginProof proof, String id) async {
-    if (proof.origin != Origin.business || !uuidV7.hasMatch(id)) {
-      throw Problem.denied;
-    }
-    final data = await _request(
-      '/api/v1/business/auth/organisation',
-      bearer: proof.accessToken,
-      body: {'organisation_id': id},
-    );
-    return OriginProof(
-      Origin.business,
-      _text(data, 'access_token'),
-      organisationId: id,
-    );
-  }
-
-  @override
-  Future<OriginProof> verify(
-    Challenge challenge,
-    String method,
-    String code,
-  ) async {
-    if (!challenge.methods.contains(method)) throw Problem.challenge;
-    if (challenge.contactId != null) {
-      final result = await _request(
-        '/api/v1/owner/me/email/verification/confirm',
-        bearer: challenge.token,
-        body: {'challenge_id': challenge.contactId, 'code': code},
-        authError: Problem.challenge,
-      );
-      if (result['status'] != 'ACTIVE') throw Problem.linking;
-      return OriginProof(Origin.owner, challenge.token);
-    }
-    final owner = challenge.origin == Origin.owner;
-    final result = await _request(
-      '/api/v1/${challenge.origin.path}/auth/mfa/verify',
-      body: {
-        'mfa_token': challenge.token,
-        'code': code,
-        if (owner) 'method': method else 'recovery': method == 'RECOVERY_CODE',
-      },
-      authError: Problem.challenge,
-    );
-    if (owner &&
-        (result['status'] != 'AUTHENTICATED' ||
-            _object(result['account'])['status'] != 'ACTIVE')) {
-      throw Problem.linking;
-    }
-    return OriginProof(
-      challenge.origin,
-      _text(owner ? _object(result['tokens']) : result, 'access_token'),
-    );
-  }
-
-  @override
-  Future<void> link(
-    Session primary,
-    OriginProof proof, {
-    required bool consent,
-  }) async {
-    if (!consent || proof.accessToken.isEmpty) throw Problem.invalid;
-    await _request(
-      '$_po/auth/link',
-      bearer: primary.accessToken,
-      body: {
-        'origin': proof.origin.code,
-        'access_token': proof.accessToken,
-        'consent': true,
-      },
-    );
-  }
-
-  @override
-  Future<Session> exchange(
-    OriginProof proof, {
-    bool createAccount = false,
-  }) async {
-    final result = await _request(
-      '$_po/auth/exchange',
-      body: {
-        'origin': proof.origin.code,
-        'access_token': proof.accessToken,
-        if (createAccount) 'create_account': true,
-      },
-      authError: Problem.linking,
-    );
-    return _session(result);
-  }
+class Gateway extends GatewayTransport
+    implements PortalApi, BusinessInventoryApi {
+  Gateway(super.origin);
+  static const _po = GatewayTransport._po;
+  static const _methods = {'TOTP', 'SMS', 'EMAIL', 'RECOVERY_CODE'};
+  late final _request = sendRequest;
 
   Future<Map<String, dynamic>> canonicalAuth(
     AccountAction action,
     Map<String, Object?> data,
-  ) => _request(
-    '$_po/auth/${action.path}',
-    body: data,
-    authError: Problem.challenge,
-  );
+  ) async {
+    final allowed = switch (action) {
+      AccountAction.register => const {'email', 'phone', 'display_name'},
+      AccountAction.login => const {'email', 'phone'},
+      AccountAction.verify => const {'challenge_id', 'code'},
+      AccountAction.sendFactor => const {'mfa_token', 'method'},
+      AccountAction.verifyFactor => const {'mfa_token', 'method', 'code'},
+      AccountAction.confirmEmail => const {
+        'setup_token',
+        'challenge_id',
+        'code',
+      },
+      AccountAction.confirmAuthenticator => const {'setup_token', 'code'},
+      AccountAction.companyDecision => const {
+        'setup_token',
+        'decision',
+        'mfa_token',
+        'method',
+        'code',
+      },
+      AccountAction.sendEmail ||
+      AccountAction.startAuthenticator ||
+      AccountAction.startCompanyProof ||
+      AccountAction.completeSetup => const {'setup_token'},
+    };
+    if (data.isEmpty ||
+        !allowed.containsAll(data.keys) ||
+        data.values.any((v) => v is! String || v.isEmpty) ||
+        action == AccountAction.login && data.length != 1) {
+      throw Problem.invalid;
+    }
+    return _request(
+      '$_po/auth/${action.path}',
+      body: data,
+      authError: Problem.challenge,
+    );
+  }
 
   String newIntent() => _idempotencyKey();
 
@@ -754,9 +509,10 @@ class Gateway
     ),
   );
 
-  Session readCanonicalSession(Map<String, dynamic> result) => _session(result);
+  Session readCanonicalSession(Map<String, dynamic> result) =>
+      decodeSession(result);
 
-  Future<Session> restoreCanonical(String refreshToken) async => _session(
+  Future<Session> restoreCanonical(String refreshToken) async => decodeSession(
     await _request('$_po/auth/refresh', body: {'refresh_token': refreshToken}),
   );
 
@@ -824,24 +580,13 @@ class Gateway
     _id(result, 'organisation_id');
   }
 
-  Session _session(_Json result) {
-    if (result['token_type'] != 'Bearer') throw Problem.contract;
-    return Session(
-      accountId: _id(result, 'account_id'),
-      id: _id(result, 'session_id'),
-      accessToken: _text(result, 'access_token'),
-      refreshToken: _text(result, 'refresh_token'),
-      expiresAt: _expiry(result),
-    );
-  }
-
   @override
   Future<Session> refresh(Session session) async {
     final result = await _request(
       '$_po/auth/refresh',
       body: {'refresh_token': session.refreshToken},
     );
-    final renewed = _session(result);
+    final renewed = decodeSession(result);
     if (renewed.accountId != session.accountId ||
         renewed.refreshToken == session.refreshToken) {
       throw Problem.contract;
@@ -1146,39 +891,6 @@ class Gateway
     return InventoryPage(id, offset, nodes);
   }
 
-  @override
-  Set<Enrollment> get available => const {
-    Enrollment.register,
-    Enrollment.personal,
-    Enrollment.organisation,
-  };
-
-  @override
-  Future<EnrollmentReceipt> register(Registration input) async {
-    final business = input.origin == Origin.business;
-    final data = await _request(
-      '/api/v1/${input.origin.path}/auth/register',
-      key: business ? _idempotencyKey() : null,
-      body: {
-        'email': input.email,
-        'password': input.password,
-        'display_name': input.name,
-        if (business) 'organisation_name': input.organisation,
-      },
-    );
-    if (business) {
-      _id(data, 'account_id');
-      _id(data, 'organisation_id');
-      return EnrollmentReceipt(_text(data, 'organisation_state'));
-    }
-    final account = _object(data['account']);
-    if (account['status'] != 'PENDING_VERIFICATION') throw Problem.contract;
-    final step = await _ownerSignIn(data);
-    if (step is! Challenge) throw Problem.contract;
-    return EnrollmentReceipt('PENDING_VERIFICATION', challenge: step);
-  }
-
-  @override
   Future<Workspace> importWorkspace(Session session, Origin origin) async {
     final data = await _request(
       '$_po/workspaces/import-origin',
