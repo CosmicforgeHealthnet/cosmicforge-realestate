@@ -737629,7 +737629,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/fees/{{obligation_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees/{{obligation_id}}?firm_id={{firm_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737639,6 +737639,12 @@
                     "property-manager",
                     "fees",
                     "{{obligation_id}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
                   ]
                 },
                 "description": "One fee obligation with its state history (Payment is the authority for settlement)."
@@ -737674,7 +737680,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/fees/{{obligation_id}}/readback",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees/{{obligation_id}}/readback?firm_id={{firm_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737685,6 +737691,12 @@
                     "fees",
                     "{{obligation_id}}",
                     "readback"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
                   ]
                 },
                 "description": "Read the fee's known allocation back from payment-service now (the worker also does); the fee moves only from payment-service's line state."
@@ -737881,7 +737893,7 @@
                 "description": "Request the payout of a settled fee's released earnings (admin approval, then payment-service pays the verified payout account).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"obligation_id\": \"{{obligation_id}}\"\n}",
+                  "raw": "{\n  \"expected_amount_minor\": 1,\n  \"expected_currency\": \"\",\n  \"expected_line_id\": \"{{expected_line_id}}\",\n  \"expected_payout_account_id\": \"{{expected_payout_account_id}}\",\n  \"firm_id\": \"{{firm_id}}\",\n  \"obligation_id\": \"{{obligation_id}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

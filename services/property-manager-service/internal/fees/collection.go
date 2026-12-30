@@ -650,7 +650,7 @@ func (m *Module) readback(ctx context.Context, o Obligation, allocation ids.ID, 
 		to = "REVERSED"
 	}
 	collection, _ := json.Marshal(map[string]any{"allocation_id": a.ID, "intent_id": a.IntentID, "quote_id": a.QuoteID, "line_id": line.ID, "net_minor": line.AmountMinor,
-		"commission_minor": o.AmountMinor - line.AmountMinor, "line_state": line.State, "released_minor": line.ReleasedMinor, "paid_minor": line.PaidMinor, "refunded_minor": line.RefundedMinor, "read_at": m.rt.Now().UTC()})
+		"commission_minor": o.AmountMinor - line.AmountMinor, "line_state": line.State, "released_minor": line.ReleasedMinor, "reserved_minor": line.ReservedMinor, "paid_minor": line.PaidMinor, "refunded_minor": line.RefundedMinor, "read_at": m.rt.Now().UTC()})
 	err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		cur, err := scan(tx.QueryRow(ctx, `SELECT `+cols+` FROM fee_obligations WHERE id=$1 FOR UPDATE`, o.ID))
 		if err != nil {
@@ -810,8 +810,37 @@ func scanPayout(row pgx.Row) (PayoutView, error) {
 }
 
 type payoutInput struct {
-	ObligationID ids.ID  `json:"obligation_id" schema:"required"`
-	FirmID       *ids.ID `json:"firm_id,omitempty"`
+	ObligationID        ids.ID  `json:"obligation_id" schema:"required"`
+	FirmID              *ids.ID `json:"firm_id,omitempty"`
+	ExpectedAmount      *int64  `json:"expected_amount_minor,omitempty" schema:"min=1"`
+	ExpectedCurrency    *string `json:"expected_currency,omitempty" schema:"pattern=^[A-Z]{3}$"`
+	ExpectedDestination *ids.ID `json:"expected_payout_account_id,omitempty"`
+	ExpectedLine        *ids.ID `json:"expected_line_id,omitempty"`
+}
+
+// Payment counts paid funds inside the total reserved. Older snapshots
+// without the reserved amount must be refreshed before a request.
+type allocationSnapshot struct {
+	LineID   ids.ID `json:"line_id"`
+	State    string `json:"line_state"`
+	Released *int64 `json:"released_minor"`
+	Reserved *int64 `json:"reserved_minor"`
+	Paid     *int64 `json:"paid_minor"`
+	Net      int64  `json:"net_minor"`
+}
+
+func (a allocationSnapshot) available() (int64, bool) {
+	if a.Released == nil || a.Reserved == nil || a.Paid == nil || *a.Paid < 0 || *a.Reserved < *a.Paid || *a.Released < *a.Reserved || a.Net < *a.Released || a.Net <= 0 {
+		return 0, false
+	}
+	switch a.State {
+	case "PAID_OUT":
+		return 0, true
+	case "AVAILABLE", "RELEASED", "WITHDRAWAL_RESERVED":
+		return *a.Released - *a.Reserved, true
+	default:
+		return 0, false
+	}
 }
 
 // requestPayout asks for the payout of a settled fee's released earnings:
@@ -829,27 +858,29 @@ func (m *Module) requestPayout(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, err
 		}
 		b, err := scanBeneficiary(tx.QueryRow(ctx, `SELECT `+bcols+` FROM fee_beneficiaries WHERE owner_type=$1 AND owner_id=$2 AND currency=$3`, h.Type, h.ID, o.Currency))
+		if apperrors.CodeOf(err) == "BENEFICIARY_NOT_FOUND" {
+			return domainkit.Change{}, apperrors.Unprocessable("PAYOUT_ACCOUNT_REQUIRED", "Register a verified payout account first.")
+		}
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		var c struct {
-			LineID   ids.ID `json:"line_id"`
-			Released int64  `json:"released_minor"`
-			Paid     int64  `json:"paid_minor"`
-			Net      int64  `json:"net_minor"`
+		var c allocationSnapshot
+		if err = json.Unmarshal(o.Collection, &c); err != nil {
+			return domainkit.Change{}, apperrors.Conflict("PAYMENT_READBACK_REQUIRED", "Refresh the fee from Payment before requesting a payout.")
 		}
-		_ = json.Unmarshal(o.Collection, &c)
-		amount := c.Released - c.Paid
-		if amount <= 0 && o.State == "SETTLED" {
-			amount = c.Net - c.Paid
-		}
+		amount, confirmed := c.available()
 		switch {
 		case o.State != "SETTLED" || c.LineID.IsZero():
 			return domainkit.Change{}, apperrors.Conflict("FEE_NOT_SETTLED", "Only a settled fee's released earnings can be paid out.")
 		case b.State != "PAYOUT_READY" || b.PayoutAccountID == nil:
 			return domainkit.Change{}, apperrors.Unprocessable("PAYOUT_ACCOUNT_REQUIRED", "Register a verified payout account first.")
+		case !confirmed:
+			return domainkit.Change{}, apperrors.Conflict("PAYMENT_READBACK_REQUIRED", "Refresh the fee from Payment before requesting a payout.")
 		case amount <= 0:
-			return domainkit.Change{}, apperrors.Conflict("NOTHING_TO_PAY_OUT", "These earnings were already paid out.")
+			return domainkit.Change{}, apperrors.Conflict("NOTHING_TO_PAY_OUT", "There are no unreserved released earnings for this fee.")
+		}
+		if (in.ExpectedAmount != nil && amount != *in.ExpectedAmount) || (in.ExpectedCurrency != nil && o.Currency != *in.ExpectedCurrency) || (in.ExpectedDestination != nil && *b.PayoutAccountID != *in.ExpectedDestination) || (in.ExpectedLine != nil && c.LineID != *in.ExpectedLine) {
+			return domainkit.Change{}, apperrors.Conflict("PAYOUT_CHANGED", "Review the new destination and available amount before confirming.")
 		}
 		p, err := scanPayout(tx.QueryRow(ctx, `INSERT INTO fee_payouts(id,beneficiary_id,obligation_id,line_id,amount_minor,currency,requested_by,state) VALUES($1,$2,$3,$4,$5,$6,$7,'PENDING_APPROVAL')
 			ON CONFLICT (line_id) DO NOTHING RETURNING `+pcols, ids.New(), b.ID, o.ID, c.LineID, amount, o.Currency, domainkit.ActorID(ctx)))

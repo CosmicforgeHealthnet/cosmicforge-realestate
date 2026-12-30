@@ -3,3 +3,5 @@
 Playwright runs a local production build with an HTTP gateway fixture. Each browser checks page width on Home at 320, 360, 375, 390, 414, 430, 479, 480, 481, 600, 767, 768, 769, 820, 1023, 1024, 1025, 1280, 1366, 1439, 1440, 1441, 1536, 1920 and 2560 CSS pixels. Chromium, Firefox and WebKit passed the layout check. The evidence folder contains illustrative fixture screenshots. The real gateway registration harness uses Chromium separately.
 
 This does not establish coverage for every module, landscape, zoom, foldable hinges, real Safari or visual regression thresholds.
+
+The expanded 25-width fixture passed Chromium, Firefox and WebKit. It checks server-backed registration guide progress with a simulated account and a lost payout response with version-bound request data. The test only measures layout overflow on Home. Firefox timed out with Android and backend builds active, then passed after inline missing-consent feedback and a separate run.

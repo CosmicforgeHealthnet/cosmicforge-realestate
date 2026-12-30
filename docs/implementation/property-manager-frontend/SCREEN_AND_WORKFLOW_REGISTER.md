@@ -19,3 +19,5 @@ The property detail workflow now includes mandate-filtered source records, step-
 Practice supports verification evidence and submission, area, capacity, package, fixed pricing, publication and pause. The native account view supports identity evidence upload. Visit detail supports online photo capture. Offline evidence remains open.
 
 Account connections present the shared ID, authenticated step-up, request by ID or verified email or phone, explicit permission choices, inbound and outbound decisions, report, restore, revoke, alerts and history. The native entry is under More. No administrative client routes are included.
+
+Web Finance covers obligations, currency-grouped statements, history, readback, additional service requests for active agreements, net and gross earnings, beneficiary registration using existing verified references, payout requests and status. Browser evidence covers settled detail and a simulated payout request only.

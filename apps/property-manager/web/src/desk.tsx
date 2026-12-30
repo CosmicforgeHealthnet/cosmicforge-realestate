@@ -18,6 +18,7 @@ import type { Operations, Result } from "./models";
 
 type Context = {
   me: Me;
+  manageFirm: boolean;
   epoch: number;
   area: Area;
   route: string;
@@ -146,7 +147,23 @@ function Action({
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={submit}
+      onInvalid={(event) => {
+        const input = event.target;
+        if (
+          input instanceof HTMLInputElement &&
+          input.type === "checkbox" &&
+          input.required
+        ) {
+          event.preventDefault();
+          input.focus();
+          fail(
+            "Review the terms and select the confirmation box before continuing.",
+          );
+        }
+      }}
+    >
       {children}
       {error && <span role="alert">{error}</span>}
       <button
@@ -2244,7 +2261,7 @@ export function Desk(ctx: Context) {
   const { area, route, workspace, refresh } = ctx,
     [path, filter = ""] = route.split("?"),
     id = path.split("/").slice(1).join("/");
-  const firm = { firm_id: workspace || undefined };
+
   const titles: Record<string, string> = {
     portfolio: "Portfolio",
     work: "Work queue",
@@ -2355,27 +2372,7 @@ export function Desk(ctx: Context) {
           )}
         </Panel>
       )}
-      {area === "finance" && (
-        <Panel
-          ctx={ctx}
-          op="P070"
-          args={{ query: { ...firm, state: filter } }}
-          title={filter ? label(filter) + " fees" : "Fee obligations"}
-        >
-          {(d) => (
-            <Rows items={d.items}>
-              {(f) => (
-                <Row
-                  key={f.id}
-                  title={money(f.amount_minor, f.currency)}
-                  sub={label(f.charge_type) + " · Due " + f.due_on}
-                  state={f.state}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {area === "finance" && <Finance ctx={ctx} id={id} filter={filter} />}
       {area === "team" &&
         (workspace ? (
           <>
@@ -3565,4 +3562,550 @@ function LinkCenter({ ctx }: { ctx: Context }) {
       </section>
     </>
   );
+}
+
+function Finance({
+  ctx,
+  id,
+  filter,
+}: {
+  ctx: Context;
+  id: string;
+  filter: string;
+}) {
+  const query = { firm_id: ctx.workspace || undefined };
+  const canManage = ctx.manageFirm;
+  const wallets = useRead("P162", { query }, ctx.epoch);
+  const payouts = useRead("P164", { query }, ctx.epoch);
+  const [range, choose] = useState<{ from?: string; to?: string }>({});
+  const [tab, set] = useState("Fees");
+  const [status, tell] = useState("");
+  const refresh = ctx.refresh;
+  async function financial(kind: string, send: (key: string) => Promise<void>) {
+    if (!navigator.locks) throw new Problem(503, "LOCK_UNAVAILABLE");
+    const salt = JSON.stringify([ctx.me.id, ctx.workspace, kind]);
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(salt),
+    );
+    const slot =
+      "pm.finance." +
+      Array.from(new Uint8Array(digest), (n) =>
+        n.toString(16).padStart(2, "0"),
+      ).join("");
+    return navigator.locks.request(slot, async () => {
+      const key = localStorage.getItem(slot) || crypto.randomUUID();
+      localStorage.setItem(slot, key);
+      try {
+        await send(key);
+        localStorage.removeItem(slot);
+      } catch (error) {
+        if (
+          error instanceof Problem &&
+          [400, 403, 404, 422].includes(error.status)
+        )
+          localStorage.removeItem(slot);
+        throw error;
+      }
+    });
+  }
+  if (id)
+    return (
+      <Panel
+        op="P072"
+        ctx={ctx}
+        args={{ query, path: { obligation_id: id } }}
+        title="Fee details"
+      >
+        {({ obligation: f, history }) => {
+          const c = f.collection,
+            amount = available(c);
+          const wallet = wallets.data?.items.find(
+            (w) =>
+              w.currency === f.currency &&
+              w.state === "PAYOUT_READY" &&
+              w.payout_account_id,
+          );
+          const existing = payouts.data?.items.find(
+            (p) => p.obligation_id === id,
+          );
+          return (
+            <>
+              <button onClick={() => ctx.go("finance")}>All fees</button>
+              <Row
+                title={money(f.amount_minor, f.currency)}
+                sub={f.description || label(f.charge_type)}
+                state={f.state}
+              />
+              <p>
+                {f.period_start} – {f.period_end} · Due {f.due_on}
+              </p>
+              {c.read_at && <p>Last confirmed by Payment {date(c.read_at)}</p>}
+              {(
+                [
+                  ["Commission", c.commission_minor],
+                  ["Net earnings", c.net_minor],
+                  ["Released", c.released_minor],
+                  ["Reserved, including paid", c.reserved_minor],
+                  ["Paid", c.paid_minor],
+                  ["Refunded", c.refunded_minor],
+                ] as const
+              ).map(
+                ([name, value]) =>
+                  value !== undefined && (
+                    <Row
+                      key={name}
+                      title={name}
+                      sub={money(value, f.currency)}
+                    />
+                  ),
+              )}
+              {c.allocation_id ? (
+                <Action
+                  name="Refresh payment status"
+                  done={refresh}
+                  run={(_, key) =>
+                    call("P073", { key, query, path: { obligation_id: id } })
+                  }
+                />
+              ) : (
+                <p>No allocation has been confirmed.</p>
+              )}
+              {existing ? (
+                <Row
+                  title={
+                    "Payout · " +
+                    money(existing.amount_minor, existing.currency)
+                  }
+                  state={existing.state}
+                  sub={date(existing.created_at)}
+                />
+              ) : (
+                f.state === "SETTLED" &&
+                canManage && (
+                  <>
+                    {!wallets.data ? (
+                      <Loading {...wallets} />
+                    ) : !wallet ? (
+                      <p>Set up a verified payout account in Finance first.</p>
+                    ) : !payouts.data ? (
+                      <Loading {...payouts} />
+                    ) : amount === null ? (
+                      <p>
+                        Refresh your payment status to confirm what is
+                        available.
+                      </p>
+                    ) : amount === 0 ? (
+                      <p>No unreserved earnings are available on this fee.</p>
+                    ) : (
+                      <>
+                        <p>
+                          Request the released balance for the verified
+                          destination ending{" "}
+                          {wallet.payout_account_id?.slice(-4)}. Payment
+                          requires separate approval.
+                        </p>
+                        <Action
+                          name={
+                            "Request payout of " + money(amount, f.currency)
+                          }
+                          confirm
+                          done={refresh}
+                          run={() =>
+                            financial("payout." + id, async (key) => {
+                              const live = await call("P073", {
+                                key: key + "_check",
+                                query,
+                                path: { obligation_id: id },
+                              });
+                              if (
+                                live.state !== "SETTLED" ||
+                                live.currency !== f.currency ||
+                                available(live.collection) !== amount ||
+                                live.collection.line_id !== c.line_id
+                              )
+                                throw new Problem(409, "VERSION_CONFLICT");
+                              await call("P165", {
+                                key,
+                                body: {
+                                  ...query,
+                                  obligation_id: id,
+                                  expected_line_id: c.line_id,
+                                  expected_currency: f.currency,
+                                  expected_amount_minor: amount,
+                                  expected_payout_account_id:
+                                    wallet.payout_account_id!,
+                                },
+                              });
+                            })
+                          }
+                        />
+                      </>
+                    )}
+                  </>
+                )
+              )}
+              <h3>Fee history</h3>
+              <Rows items={history}>
+                {(h) => (
+                  <Row
+                    key={h.created_at + h.to_state}
+                    title={label(h.to_state)}
+                    sub={
+                      date(h.created_at) +
+                      (h.reason_code ? " · " + label(h.reason_code) : "")
+                    }
+                  />
+                )}
+              </Rows>
+            </>
+          );
+        }}
+      </Panel>
+    );
+  return (
+    <>
+      <div className="actions">
+        {["Fees", "Statements", "Earnings", "Payouts", "Wallets"].map(
+          (name) => (
+            <button
+              key={name}
+              aria-pressed={tab === name}
+              className={tab === name ? "primary" : ""}
+              onClick={() => {
+                set(name);
+                tell("");
+              }}
+            >
+              {name}
+            </button>
+          ),
+        )}
+      </div>
+      {status && <p role="status">{status}</p>}
+      {tab === "Fees" && (
+        <>
+          <Panel
+            ctx={ctx}
+            op="P070"
+            args={{ query: { ...query, state: filter } }}
+            title={filter ? label(filter) + " fees" : "Fee obligations"}
+          >
+            {(d) => (
+              <>
+                {filter && (
+                  <button onClick={() => ctx.go("finance")}>
+                    Clear filter
+                  </button>
+                )}
+                <Rows items={d.items}>
+                  {(f) => (
+                    <Row
+                      key={f.id}
+                      title={money(f.amount_minor, f.currency)}
+                      sub={label(f.charge_type) + " · Due " + f.due_on}
+                      state={f.state}
+                      open={() => ctx.go("finance/" + f.id)}
+                    />
+                  )}
+                </Rows>
+              </>
+            )}
+          </Panel>
+          <details>
+            <summary>Request an additional service fee</summary>
+            <Panel ctx={ctx} op="P002" title="Active agreements">
+              {(d) => (
+                <Rows
+                  items={d.items.filter(
+                    (a) =>
+                      a.state === "ACTIVE" &&
+                      (a.firm_id || "") === ctx.workspace,
+                  )}
+                >
+                  {(a) => (
+                    <details key={a.id}>
+                      <summary>
+                        {a.terms.service.name} · {a.starts_on} · {short(a.id)}
+                      </summary>
+                      <p>
+                        The payer must approve this request before it becomes
+                        payable.
+                      </p>
+                      <Action
+                        name="Request fee"
+                        confirm
+                        done={refresh}
+                        run={(v) =>
+                          financial("extra." + a.id, async (key) => {
+                            const currency = a.terms.price.currency;
+                            const amount_minor = feeValue(v.amount, currency);
+                            if (!amount_minor)
+                              throw new Problem(400, "INVALID_AMOUNT");
+                            const request = await call("P071", {
+                              key,
+                              body: {
+                                ...query,
+                                currency,
+                                amount_minor,
+                                agreement_id: a.id,
+                                description: v.description.trim(),
+                              },
+                            });
+                            ctx.go("finance/" + request.id);
+                          })
+                        }
+                      >
+                        <label>
+                          Work provided
+                          <textarea
+                            minLength={3}
+                            maxLength={300}
+                            name="description"
+                            required
+                          />
+                        </label>
+                        <label>
+                          Amount in {a.terms.price.currency}
+                          <input
+                            required
+                            name="amount"
+                            inputMode="decimal"
+                            maxLength={16}
+                          />
+                        </label>
+                      </Action>
+                    </details>
+                  )}
+                </Rows>
+              )}
+            </Panel>
+          </details>
+        </>
+      )}
+      {tab === "Statements" && (
+        <>
+          <section>
+            <h2>Statement dates</h2>
+            <p>
+              Includes fees whose service period starts within these UTC dates.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                const from = f.get("from") + "T00:00:00Z",
+                  to = f.get("to") + "T23:59:59Z";
+                if (from >= to) {
+                  tell("Choose an end date on or after the start date.");
+                  return;
+                }
+                tell("");
+                choose({ from, to });
+              }}
+            >
+              <label>
+                From
+                <input type="date" name="from" required />
+              </label>
+              <label>
+                Through
+                <input type="date" name="to" required />
+              </label>
+              <button>Apply dates</button>
+            </form>
+          </section>
+          <Panel
+            op="P069"
+            ctx={ctx}
+            args={{ query: { ...query, ...range } }}
+            title="Statement"
+          >
+            {(d) => (
+              <>
+                <p>
+                  {d.period.from.slice(0, 10)} – {d.period.to.slice(0, 10)}
+                </p>
+                <Rows items={d.lines}>
+                  {(l) => (
+                    <Row
+                      key={l.currency + l.state + l.charge_type}
+                      title={money(l.amount_minor, l.currency)}
+                      sub={label(l.charge_type) + " · " + l.count + " fees"}
+                      state={l.state}
+                    />
+                  )}
+                </Rows>
+              </>
+            )}
+          </Panel>
+        </>
+      )}
+      {tab === "Earnings" && (
+        <Panel
+          op="P068"
+          ctx={ctx}
+          args={{ query }}
+          title="Earnings by currency"
+        >
+          {(d) => (
+            <>
+              <p>
+                Payment balances · {label(d.balances_status)}. Net fees may
+                still be awaiting release.
+              </p>
+              <Rows items={d.fees}>
+                {(l) => (
+                  <Row
+                    key={l.currency + l.state}
+                    title={money(l.net_minor, l.currency) + " net"}
+                    sub={
+                      money(l.gross_minor, l.currency) +
+                      " gross · " +
+                      money(l.commission_minor, l.currency) +
+                      " commission"
+                    }
+                    state={l.state}
+                    open={() => {
+                      set("Fees");
+                      ctx.go("finance?" + l.state);
+                    }}
+                  />
+                )}
+              </Rows>
+            </>
+          )}
+        </Panel>
+      )}
+      {tab === "Payouts" && (
+        <section>
+          <h2>Payout requests</h2>
+          {payouts.data ? (
+            <Rows items={payouts.data.items}>
+              {(p) => (
+                <Row
+                  key={p.id}
+                  title={money(p.amount_minor, p.currency)}
+                  sub={
+                    date(p.created_at) +
+                    (p.reason_code ? " · " + label(p.reason_code) : "")
+                  }
+                  state={p.state}
+                  open={() => ctx.go("finance/" + p.obligation_id)}
+                />
+              )}
+            </Rows>
+          ) : (
+            <Loading {...payouts} />
+          )}
+        </section>
+      )}
+      {tab === "Wallets" && (
+        <section>
+          <h2>Earnings wallets</h2>
+          {wallets.data ? (
+            <Rows items={wallets.data.items}>
+              {(w) => (
+                <Row
+                  key={w.id}
+                  title={w.currency + " · " + label(w.role)}
+                  state={w.state}
+                  sub={
+                    w.payout_account_id
+                      ? "Destination ending " + w.payout_account_id.slice(-4)
+                      : "No payout destination"
+                  }
+                />
+              )}
+            </Rows>
+          ) : (
+            <Loading {...wallets} />
+          )}
+          {canManage && (
+            <details>
+              <summary>Register a verified payout destination</summary>
+              <p>
+                Use a verified recipient reference from CosmicForge Pay. Never
+                enter bank or card details.
+              </p>
+              <Action
+                name="Register destination"
+                done={refresh}
+                confirm
+                run={(v) =>
+                  financial("beneficiary." + v.currency, async (key) => {
+                    await call("P163", {
+                      key,
+                      body: {
+                        ...query,
+                        currency: v.currency.toUpperCase(),
+                        beneficiary_ref: v.ref.trim(),
+                        jurisdiction: v.country.toUpperCase(),
+                      },
+                    });
+                  })
+                }
+              >
+                <label>
+                  Currency code
+                  <input
+                    name="currency"
+                    defaultValue="NGN"
+                    pattern="[A-Za-z]{3}"
+                    required
+                  />
+                </label>
+                <label>
+                  Country code
+                  <input
+                    name="country"
+                    defaultValue="NG"
+                    pattern="[A-Za-z]{2}"
+                    required
+                  />
+                </label>
+                <label>
+                  Verified recipient reference
+                  <input
+                    name="ref"
+                    maxLength={128}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+              </Action>
+            </details>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+function available(c: Result<"P072">["obligation"]["collection"]) {
+  const {
+    released_minor: r,
+    reserved_minor: s,
+    paid_minor: p,
+    net_minor: n,
+  } = c;
+  if (
+    !c.line_id ||
+    r === undefined ||
+    s === undefined ||
+    p === undefined ||
+    n === undefined ||
+    ![r, s, p, n].every(Number.isSafeInteger) ||
+    p < 0 ||
+    s < p ||
+    r < s ||
+    n < r ||
+    n <= 0
+  )
+    return null;
+  if (c.line_state === "PAID_OUT") return 0;
+  return ["RELEASED", "AVAILABLE", "WITHDRAWAL_RESERVED"].includes(
+    c.line_state || "",
+  )
+    ? r - s
+    : null;
 }

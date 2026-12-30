@@ -563,6 +563,8 @@ function Workspace({
           ) : (
             <>
               <Guide
+                key={me.id + ":" + workspace}
+                allowed={allowed}
                 {...{ guide, show, me, workspace, epoch, go, area, staff }}
               />
               <Boundary key={route + epoch}>
@@ -589,6 +591,7 @@ function Workspace({
                   </section>
                 ) : (
                   <Desk
+                    manageFirm={can("firm.manage")}
                     {...{
                       me,
                       epoch,
@@ -632,6 +635,7 @@ export function Loading({
   );
 }
 function Guide({
+  allowed,
   guide,
   show,
   me,
@@ -641,6 +645,7 @@ function Guide({
   area,
   staff,
 }: {
+  allowed: Area[];
   guide: boolean;
   show: (v: boolean) => void;
   me: Me;
@@ -658,52 +663,225 @@ function Guide({
     [closed, close] = useState(false);
   const g =
     saved && saved.revision > (state.data?.revision ?? 0) ? saved : state.data;
-  const steps = [
+  const firm = { firm_id: workspace || undefined };
+  type Lesson = [string, Area, string, string, (() => Promise<boolean>)?];
+  const lessons: Lesson[] = [
     [
       "welcome",
       "home",
       "Welcome, " + me.display_name.split(" ")[0],
-      "Choose your workspace above. Home shows current work across your authorised assignments.",
+      "Use the workspace selector to switch between personal and company work. Check a step after doing the work, or move on and return later.",
     ],
-    ...(!staff
-      ? [
-          [
-            "verification",
-            "setup",
-            "Confirm your details",
-            "Review the verification status for each credential before publishing.",
-          ],
-        ]
-      : []),
-    ...(me.account_type === "COMPANY_REPRESENTATIVE"
-      ? [
-          [
-            "team",
-            "team",
-            "Set up your team",
-            "Select a company to review its members.",
-          ],
-        ]
-      : []),
+    [
+      "registration",
+      "account",
+      "Review your sign-in details",
+      "Check that the name and verified contact on this account are yours. Use your permanent Ownesto ID only to identify your account.",
+      async () => {
+        const r = await call("P142");
+        return (
+          r.status === "ACTIVE" &&
+          !!(r.email_verified_at || r.phone_verified_at)
+        );
+      },
+    ],
+    [
+      "dashboard",
+      "home",
+      "Read your day",
+      "Select a date to change the visit schedule. Current overdue tasks, approvals and unconfirmed commands still refer to the present.",
+    ],
+  ];
+  if (!staff && !workspace)
+    lessons.push([
+      "verification",
+      "setup",
+      "Verify your identity",
+      "Open a verification case and attach your evidence. Submit when ready and check back for a verified decision.",
+      async () =>
+        (await call("P262")).items.some(
+          (v) =>
+            !v.firm_id &&
+            v.verification_type === "IDENTITY" &&
+            v.status === "VERIFIED",
+        ),
+    ]);
+  if (me.account_type === "COMPANY_REPRESENTATIVE" && !workspace)
+    lessons.push([
+      "firm",
+      "team",
+      "Create your company",
+      "Enter the registered details and select your new workspace. Company and personal progress are kept separately.",
+      async () =>
+        (await call("P144")).items.some(
+          (m) => m.state === "ACTIVE" && !!m.firm_id,
+        ),
+    ]);
+  if (workspace)
+    lessons.push(
+      [
+        "kyb",
+        "setup",
+        "Confirm your business",
+        "Check your company verification case and the requested registration evidence.",
+        async () =>
+          (await call("P262")).items.some(
+            (v) =>
+              v.firm_id === workspace &&
+              v.verification_type === "BUSINESS" &&
+              v.status === "VERIFIED",
+          ),
+      ],
+      [
+        "team",
+        "team",
+        "Check team access",
+        "Check the member, role and dates before assigning any work. A link between accounts does not assign a company role.",
+        async () =>
+          (await call("P095", { path: { firm_id: workspace } })).items.some(
+            (m) => m.account_id !== me.id && m.state === "ACTIVE",
+          ),
+      ],
+    );
+  lessons.push(
+    [
+      "profile",
+      "setup",
+      "Describe your practice",
+      "Save your professional details, experience and languages in the selected workspace.",
+      async () => !!(await call("P228", { query: firm })).id,
+    ],
+    [
+      "services",
+      "setup",
+      "Publish a service",
+      "Set a service region and capacity, then describe what your package includes and excludes. Review the terms before publication.",
+      async () =>
+        (await call("P155", { query: firm })).items.some(
+          (p) => p.state === "PUBLISHED",
+        ),
+    ],
+    [
+      "pricing",
+      "setup",
+      "Price a package",
+      "Open a published service, choose a region, billing interval and currency, then review and publish a price.",
+      async () => {
+        for (const p of (await call("P155", { query: firm })).items.filter(
+          (p) => p.state === "PUBLISHED",
+        )) {
+          if (
+            (await call("P171", { query: { package_id: p.id } })).items.some(
+              (book) => book.state === "PUBLISHED",
+            )
+          )
+            return true;
+        }
+        return false;
+      },
+    ],
+    [
+      "publication",
+      "setup",
+      "Go public",
+      "Review the information shared with potential clients. You choose whether to publish or pause your profile.",
+      async () => (await call("P228", { query: firm })).state === "PUBLISHED",
+    ],
+    [
+      "appointment",
+      "contracts",
+      "Review an appointment",
+      "Compare the property scope, quote and dates. You can decline or ask for a change before accepting.",
+      async () =>
+        (await call("P013")).items.some(
+          (a) =>
+            a.manager_owner_id === (workspace || me.id) && !!a.agreement_id,
+        ),
+    ],
+    [
+      "agreement",
+      "contracts",
+      "Review an agreement",
+      "Open the current terms and check all fees and obligations. Accepting is a separate, explicit decision.",
+      async () =>
+        (await call("P002")).items.some(
+          (a) => (a.firm_id || "") === workspace && a.state === "ACTIVE",
+        ),
+    ],
+    [
+      "mandate",
+      "portfolio",
+      "Confirm authority",
+      "An agreement alone does not grant access. Wait for a live mandate from the owner or business.",
+      async () =>
+        (
+          await call("P167", {
+            query: { ...firm, freshness: "FRESH", limit: 1 },
+          })
+        ).total > 0,
+    ],
     [
       "portfolio",
       "portfolio",
-      "Check your authority",
-      "Open a mandate to review its source and permissions. Refresh stale assignments before making changes.",
+      "Check your portfolio",
+      "Open an assignment to see its source and permissions. If you have no property yet, return after the first appointment.",
+      async () =>
+        (await call("P167", { query: { ...firm, limit: 1 } })).total > 0,
     ],
     [
       "work",
       "work",
-      "Find your next visit",
-      "Open a task to review the schedule, evidence and next step.",
+      "Prepare for a visit",
+      "Review the assignee, due date and checklist before travelling. On mobile, download permitted work before going offline.",
+    ],
+    [
+      "inspection",
+      "work",
+      "Record an inspection",
+      "Start an assigned visit, record each checklist result and provide required evidence. Submit only when ready for review.",
+    ],
+    [
+      "maintenance",
+      "portfolio",
+      "Request maintenance",
+      "Open a live property and choose Request maintenance if authorised. Check the command receipt before trying again.",
+    ],
+    [
+      "report",
+      "reports",
+      "Check a submitted report",
+      "Review report dates and freshness. A draft is not proof of submission.",
+    ],
+    [
+      "earnings",
+      "finance",
+      "Understand your earnings",
+      "Open Earnings and compare gross fees with commission and net earnings. Check the status for each currency.",
+      async () => (await call("P068", { query: firm })).fees.length > 0,
+    ],
+    [
+      "payout",
+      "finance",
+      "Request eligible earnings",
+      "Check your verified wallet. Open a settled fee, refresh Payment and review the released amount and destination. A request still needs approval.",
+      async () => (await call("P164", { query: firm })).items.length > 0,
     ],
     [
       "inbox",
       "inbox",
       "Check your receipts",
-      "Review pending decisions and unresolved commands.",
+      "Review unconfirmed commands and synchronisation conflicts. Check for an existing outcome before trying again.",
     ],
-  ];
+    [
+      "handover",
+      "contracts",
+      "Return access",
+      "Review each handover item, resolve outstanding work and balances and return all keys before completion.",
+    ],
+  );
+  const steps = lessons.filter((l) => allowed.includes(l[1]));
+  const [feedback, note] = useState("");
+  const [checking, check] = useState(false);
   const visible =
     guide || (!closed && g?.status === "ACTIVE" && area === "home");
   useEffect(() => {
@@ -737,8 +915,11 @@ function Guide({
     next: number,
     status: Operations["P270"]["body"]["status"],
     skip = false,
+    verified = false,
+    reset = false,
   ) {
     if (!g || busy) return;
+    note("");
     wait(true);
     fail("");
     try {
@@ -752,17 +933,33 @@ function Guide({
           hints: g.hints,
           position,
           status,
-          skipped: [
-            ...new Set([...(g.skipped || []), ...(skip ? [step[0]] : [])]),
-          ],
-          completed: g.completed || [],
-          modules: g.modules || [],
+          skipped: reset
+            ? []
+            : [
+                ...new Set([...(g.skipped || []), ...(skip ? [step[0]] : [])]),
+              ].filter((v) => !verified || v !== step[0]),
+          completed: reset
+            ? []
+            : [
+                ...new Set([
+                  ...(g.completed || []),
+                  ...(verified ? [step[0]] : []),
+                ]),
+              ].filter((v) => !skip || v !== step[0]),
+          modules: reset
+            ? []
+            : [
+                ...new Set([
+                  ...(g.modules || []),
+                  ...(verified ? [step[0]] : []),
+                ]),
+              ].filter((v) => !skip || v !== step[0]),
         },
       });
       save(result);
       show(status === "ACTIVE");
       close(status !== "ACTIVE");
-      if (status === "ACTIVE") go(steps[next][1]);
+      if (status === "ACTIVE" && !verified) go(steps[next][1]);
     } catch (e) {
       fail(message(e));
       state.retry();
@@ -783,6 +980,71 @@ function Guide({
       </small>
       <h2>{step[2]}</h2>
       <p>{step[3]}</p>
+      {feedback && <p role="status">{feedback}</p>}
+      <details>
+        <summary>
+          Guide checklist ·{" "}
+          {steps.filter((s) => g.completed?.includes(s[0])).length} verified
+        </summary>
+        {steps.map(([k, , title, verify], n) => (
+          <button
+            className="line"
+            key={k}
+            disabled={busy || checking}
+            onClick={() => move(n, "ACTIVE")}
+          >
+            {title}
+            <em>
+              {g.completed?.includes(k)
+                ? "Verified"
+                : g.skipped?.includes(k)
+                  ? "Skipped"
+                  : verify
+                    ? "Check progress"
+                    : "Guide"}
+            </em>
+          </button>
+        ))}
+        <button
+          disabled={busy}
+          onClick={() => {
+            if (
+              confirm("Clear this workspace’s guide history and start again?")
+            )
+              move(0, "ACTIVE", false, false, true);
+          }}
+        >
+          Reset walkthrough
+        </button>
+      </details>
+      {step[4] && step[1] === area && (
+        <button
+          disabled={checking || busy}
+          onClick={async () => {
+            const verify = step[4];
+            if (!verify) return;
+            check(true);
+            note("");
+            try {
+              if (await verify()) await move(i, "ACTIVE", false, true);
+              else
+                note(
+                  "This step isn’t confirmed yet. You can continue and check back later.",
+                );
+            } catch (e) {
+              note(
+                e instanceof Problem && e.status === 404
+                  ? "No completed record yet."
+                  : message(e),
+              );
+            } finally {
+              check(false);
+            }
+          }}
+        >
+          {checking ? "Checking…" : "Check my progress"}
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button
@@ -801,10 +1063,16 @@ function Guide({
           }
         >
           {step[1] !== area
-            ? "Open " + step[1]
+            ? "Open " + nav[step[1]][0]
             : i + 1 === steps.length
               ? "Finish tour"
               : "Next"}
+        </button>
+        <button
+          disabled={busy || checking}
+          onClick={() => move((i + 1) % steps.length, "ACTIVE", true)}
+        >
+          Skip step
         </button>
         <button onClick={() => move(i, "DEFERRED")}>Remind me later</button>
         <button onClick={() => move(i, "EXITED", true)}>Skip tour</button>

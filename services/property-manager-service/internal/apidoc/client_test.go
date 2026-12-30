@@ -20,6 +20,18 @@ func TestClientDefinitions(t *testing.T) {
 			}
 		}
 		ps, _ := op["parameters"].([]any)
+		if rt.Path == "/fees/{obligation_id}" || rt.Path == "/fees/{obligation_id}/readback" {
+			found := false
+			for _, p := range ps {
+				q := p.(schema)
+				if q["in"] == "query" && q["name"] == "firm_id" {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("%s missing firm scope", rt.Path)
+			}
+		}
 		for _, p := range ps {
 			par := p.(schema)
 			if par["name"] == "mandate_source" && par["in"] == "path" {
