@@ -728427,6 +728427,115 @@
                 },
                 "description": "Verify a mandate live at its source; a live answer makes the projection fresh again."
               }
+            },
+            {
+              "name": "GET /guide-progress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/guide-progress?firm_id={{firm_id}}&version={{version}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "guide-progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "version",
+                      "value": "{{version}}"
+                    }
+                  ]
+                },
+                "description": "Read current role and workspace guide progress. Revision zero means no previous checkpoint."
+              }
+            },
+            {
+              "name": "PUT /guide-progress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/guide-progress?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "guide-progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Save, reset or replay a guide using the last revision. Does not change verification or onboarding.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"completed\": [],\n  \"hints\": true,\n  \"modules\": [],\n  \"position\": \"\",\n  \"revision\": 1,\n  \"skipped\": [],\n  \"status\": \"ACTIVE\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             }
           ]
         },

@@ -48,7 +48,7 @@ func (m *Module) Routes() []api.Route {
 		return api.Route{Method: http.MethodPost, Path: path, Audience: api.Internal, Tag: "_Internal", Status: status, Req: req, Handler: h, Summary: summary, Callers: "admin-service"}
 	}
 	g, p, put := http.MethodGet, http.MethodPost, http.MethodPut
-	return []api.Route{
+	return append(m.guideRoutes(), []api.Route{
 		in("/legal-holds", 201, legalHoldInput{}, m.placeHold, "Place a legal hold on a manager account (admin-service only): erasure and closure are blocked while it is active."),
 		in("/legal-holds/{hold_id}/release", 200, releaseInput{}, m.releaseHold, "Release a legal hold (admin-service only)."),
 		in("/admin/privacy-requests/{request_id}/decision", 200, privacyDecisionInput{}, m.decidePrivacy, "Apply Admin's decision on a reviewed privacy request (admin-service only): restriction withdraws the public profile; erasure anonymises the account and profile, ends sessions and closes the account unless a legal hold or open obligation blocks it."),
@@ -73,7 +73,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/insurance-incidents", 200, nil, m.listIncidents, "Insurance incidents the manager reported."),
 		a(p, "/insurance-incidents", 201, incidentInput{}, m.createIncident, "Report an incident on a live mandate with evidence references; insurer outcomes are never recorded by PM."),
 		a(p, "/insurance-incidents/{incident_id}/evidence", 200, evidenceInput{}, m.addIncidentEvidence, "Add claim evidence references."),
-	}
+	}...)
 }
 
 // Events declares the event types the module produces.

@@ -310,3 +310,5 @@ I040,POST,/internal/v1/manager-reports/{report_id}/comments,internalproperty_man
 I041,GET,/internal/v1/manager-reports/{report_id}/document,internalproperty_managerGET_manager_reports_report_id_document,Server,server only
 I042,GET,/internal/v1/manager-staff-authorizations/{account_id},internalproperty_managerGET_manager_staff_authorizations_account_id,Server,server only
 I043,GET,/internal/v1/mandates/by-assignment/{id},internalproperty_managerGET_mandates_by_assignment_id,Server,server only
+P269,GET,/api/v1/property-manager/guide-progress,property_managerGET_guide_progress,Home,lifecycle
+P270,PUT,/api/v1/property-manager/guide-progress,property_managerPUT_guide_progress,Home,lifecycle
