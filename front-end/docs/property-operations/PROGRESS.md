@@ -219,3 +219,7 @@ Parent `e3a8a99eea29d4f3d2cab9662a7bbf1c7840fed4`. Resolve via `git log -1 --dif
 ### Milestone 7 · Professional handover
 
 Parent `2b3aad909f6f66c84fbf20d73ee31d87aeb2582c`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/handover_gateway.dart`. See 19 for handover checks. 1,592 required operations unmapped. Next verify signed handover together with professional reviews and complaints, then continue customer relations, business and personal workflows, device and CI checks. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional quality and redress
+
+Parent `f0104104d418670841ed1313a91235f404ffa75d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/quality_gateway.dart`. See 19 for evidence. Handover receipt verified. 1,578 required operations still lack mappings. Next verify the signed review and complaint lifecycle alongside professional visits and the timeline. Continue native, business, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.

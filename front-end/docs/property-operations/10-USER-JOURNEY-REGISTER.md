@@ -82,3 +82,5 @@ J12/J23 · Choose the exact delivered revision, review findings and signature st
 J12/J23/J29 · Review the request and its source mandate, select a file and upload missing parts. Resume from the open screen after interruption. Check scan status and confirm the source and authority before sharing. Obtain a fresh grant with a purpose to open a shared file.
 
 J12 · Start from an ended appointment. A successful handover requires an explicit selection, reason, consent and a validated service receipt.
+
+J23 · Choose the mandate, describe the issue, select eligible shared evidence and request a remedy. From My complaints review the response, accept the proposal, withdraw, escalate after eligibility or appeal dismissal. Each action needs confirmation.

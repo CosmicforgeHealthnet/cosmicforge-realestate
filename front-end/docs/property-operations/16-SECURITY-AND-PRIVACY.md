@@ -51,3 +51,5 @@ The reader parses signed content, checks content and manifest hashes against the
 No account token is sent to storage. Signed upload parts require valid ranges and expiry. The gateway issues the session under professional client ownership. Completion and READY do not share the document. Explicit sharing requires a source and consent. The client checks version before submit, but the provider submission contract has no atomic expected-version field.
 
 Only eligible standard client-visible files can be selected. No automatic transfer on termination. A changed selection requires fresh confirmation.
+
+Case documents must come from the selected mandate and be accessible. Server responses determine whether a comment is visible. An explicit opt-in is required. No financial operation follows acceptance of a proposed remedy.

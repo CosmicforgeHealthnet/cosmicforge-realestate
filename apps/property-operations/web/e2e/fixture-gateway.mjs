@@ -431,6 +431,25 @@ export const fixture=createServer(async (req, res) => {
         return output(200,{approval:{...approval,state:"APPROVED",level:1},version:2});
       }
     }
+    const complaints=professional+"/complaints",objection=professional+"/mandates/"+uuid(416)+"/review/object";
+    if(path===objection||path===complaints||path.startsWith(complaints+"/")){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const open={id:uuid(471),version:1,mandate_id:uuid(416),state:"OPEN",kind:"SERVICE",
+        statement:"The report was incomplete.",wanted:"Full report",evidence_ids:[],response:"",proposal:"",resolution:"",
+        closed_at:null,respond_by:"2099-05-01T10:00:00Z"};
+      const answered={...open,id:uuid(472),state:"ANSWERED",version:2,statement:"A visit was missed.",wanted:"Repeat visit",
+       response:"We can visit again.",proposal:"Repeat the valuation visit"};
+      const dismissed={...open,id:uuid(473),state:"DISMISSED",version:3,statement:"Survey reference missing.",resolution:"No finding"};
+      if(path===complaints)return output(200,{items:[open,answered,dismissed],next_cursor:null});
+      assert(req.headers["idempotency-key"]);
+      if(path===complaints+"/"+answered.id+"/settle"){
+        assert.deepEqual(input,{version:2,action:"ACCEPT",note:""});
+        return output(200,{...answered,state:"RESOLVED",version:3,resolution:answered.proposal});
+      }
+      if(path!==objection)assert.equal(path,complaints+"/"+dismissed.id+"/appeal");
+      assert.equal(input.reason,path===objection?"WRONG_DECISION":"NEW_EVIDENCE");
+      return output(201,{id:uuid(474),version:1,state:"OPEN",side:"CLIENT",subject_type:path===objection?"REVIEW":"COMPLAINT",subject_id:path===objection?uuid(475):dismissed.id});
+    }
     const room=professional+"/mandates/"+uuid(236)+"/evidence";
     if(path===room||path.startsWith(professional+"/files")||path.startsWith(professional+"/evidence/")){
       assert.equal(auth,"Bearer scope-"+holder);

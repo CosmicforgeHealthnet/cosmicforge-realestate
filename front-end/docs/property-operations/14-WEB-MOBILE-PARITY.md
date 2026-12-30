@@ -63,3 +63,5 @@ Delivered reports have separate web and Flutter screens. Flutter validates the d
 Both apps support PDF, JPEG and PNG up to 15 MiB in the professional document flow. Flutter uses the device picker, a separate transfer client and hash checks before save. Web opens expiring file links. Transfers resume in the open review only.
 
 Both apps support paged successor and report selection, optional files, explicit confirmation and handover receipt. Native verification pending.
+
+Review and case workflows are connected on web and Flutter. Scores have no preselected values. Native end-to-end verification is still open.

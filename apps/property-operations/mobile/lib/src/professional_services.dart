@@ -16,6 +16,7 @@ part 'company_charge.dart';
 part 'delivered_reports.dart';
 part 'room_documents.dart';
 part 'file_handover.dart';
+part 'service_feedback.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {
@@ -49,7 +50,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
-  bool reports = false, mandates = false;
+  bool cases = false, reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
@@ -252,6 +253,10 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       ),
     ),
     OutlinedButton(
+      onPressed: () => setState(() => cases = true),
+      child: const Text('My complaints'),
+    ),
+    OutlinedButton(
       onPressed: () => setState(() => reports = true),
       child: const Text('Delivered reports'),
     ),
@@ -429,7 +434,12 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         _TourBar(tour, workspace.role == 'STAFF'),
     ],
   );
-  Widget body(BuildContext context) => reports
+  Widget body(BuildContext context) => cases
+      ? _ServiceFeedback(
+          area: widget,
+          back: () => setState(() => cases = false),
+        )
+      : reports
       ? _DeliveredReports(
           area: widget,
           back: () => setState(() => reports = false),

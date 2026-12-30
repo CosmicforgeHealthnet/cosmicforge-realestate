@@ -1,5 +1,6 @@
 "use client";
 
+import {ProfessionalQuality} from "./professional-quality";
 import {DeliveredReports} from "./delivered-reports";
 import {ProfessionalMandates} from "./professional-mandates";
 import {QuoteReview} from "./quote-review";
@@ -14,6 +15,7 @@ import { Button, Field, Problem } from "./ui";
 
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [cases,showCases]=useState(false);
   const [reports,showReports]=useState(false);
   const [mandates, showMandates]=useState(false);
   const [review, setReview] = useState<string>();
@@ -26,9 +28,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected && !review && !mandates && !reports,
+    enabled: !selected && !review && !mandates && !reports && !cases,
   });
 
+  if(cases)return <ProfessionalQuality workspace={workspace} back={()=>showCases(false)}/>;
   if(reports)return <DeliveredReports workspace={workspace} back={()=>showReports(false)}/>;
   if(mandates)return <ProfessionalMandates workspace={workspace} back={()=>showMandates(false)}/>;
   if(review)return <QuoteReview workspace={workspace} requestId={review} back={()=>{setReview(undefined);records.refetch();}}/>;
@@ -43,6 +46,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   return <section className="panel stack">
     <div className="split">
       <h2>{view === "directory" ? "Professional directory" : "Quote requests"}</h2>
+      <Button variant="secondary" onClick={()=>showCases(true)}>My complaints</Button>
       <Button variant="secondary" onClick={()=>showReports(true)}>Delivered reports</Button>
       <Button variant="secondary" data-professional-step="mandates" onClick={()=>showMandates(true)}>Mandates</Button>
       <Button variant="secondary" data-professional-step={view==="directory"?"requests":undefined} onClick={() => {

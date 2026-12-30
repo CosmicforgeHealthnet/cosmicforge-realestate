@@ -107,3 +107,5 @@ Professionals → Delivered reports · list by revision, signed content, methodo
 Professionals → Mandates → Documents · requested evidence, shared versions, correction reasons, restricted download, multipart upload, scan confirmation and separate sharing.
 
 J12 · File handover. Choose an active successor, select documents and delivered reports, review and submit the transfer.
+
+J12/J23 · Professionals now has a paged complaint register and accepted mandates have service feedback. Ended work supports five scores, private comments by default, replacement reviews, withdrawal and objections.

@@ -14,7 +14,7 @@ class _MandatesState extends State<_Mandates> {
   OwnerPage<ClientMandate>? page;
   ClientMandate? selected;
   MandateSection? register;
-  bool handover = false, room = false, billing = false;
+  bool feedback = false, handover = false, room = false, billing = false;
   Map<String, dynamic>? proposal;
   String? cursor, id, error, notice, hash, intent;
   String reason = '';
@@ -254,6 +254,11 @@ class _MandatesState extends State<_Mandates> {
               onPressed: () => setState(() => room = true),
               child: const Text('Documents'),
             ),
+            if (m.raw['provider_accepted_at'] != null)
+              OutlinedButton(
+                onPressed: () => setState(() => feedback = true),
+                child: const Text('Service feedback'),
+              ),
             if (m.ended)
               OutlinedButton(
                 onPressed: () => setState(() => handover = true),
@@ -312,7 +317,16 @@ class _MandatesState extends State<_Mandates> {
   }
 
   @override
-  Widget build(BuildContext context) => handover && selected != null
+  Widget build(BuildContext context) => feedback && selected != null
+      ? _ServiceFeedback(
+          area: widget.area,
+          from: selected!,
+          back: () {
+            feedback = false;
+            load(entry: id);
+          },
+        )
+      : handover && selected != null
       ? _FileHandover(widget.area, selected!, () {
           handover = false;
           load(entry: id);

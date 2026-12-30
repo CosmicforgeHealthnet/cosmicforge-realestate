@@ -69,3 +69,5 @@ Professional report attachment delivery still needs a successful signed file tes
 Professional evidence still needs native signed exchange, successful downloads, other supported formats, larger file handling and cross-session resume. Pending approvals, payments and provider activations remain separate.
 
 Handover still needs signed evidence, company coverage and native runs.
+
+No client GET for the current review or challenge status was found under the professional mandate. The service controls eligibility for withdrawal, editing and objections. Device and signed company checks outstanding.

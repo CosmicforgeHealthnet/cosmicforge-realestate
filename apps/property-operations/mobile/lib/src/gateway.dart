@@ -24,6 +24,7 @@ part 'professional_gateway.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
 part 'handover_gateway.dart';
+part 'quality_gateway.dart';
 part 'proposal_gateway.dart';
 part 'mandates_gateway.dart';
 part 'mandate_register_gateway.dart';

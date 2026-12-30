@@ -49,3 +49,5 @@ Delivered reports is in the Professionals directory in both workspaces. Property
 Select Documents on a mandate to open the client-visible document register. Only active and paused mandates allow delivery against client requests.
 
 Professionals → Mandates → ended mandate → File handover on web and Flutter.
+
+Professionals → My complaints. Professionals → Mandates → Service feedback.

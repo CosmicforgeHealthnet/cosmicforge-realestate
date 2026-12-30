@@ -1,5 +1,6 @@
 "use client";
 
+import {ProfessionalQuality} from "./professional-quality";
 import {FileHandover} from "./file-handover";
 import {RoomDocuments} from "./room-documents";
 import {ProfessionalInvoices} from "./professional-invoices";
@@ -19,6 +20,7 @@ type Review={row:Mandate;change?:Revision;accept?:boolean};
 const day=(v:string|null)=>v?.slice(0,10);
 export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:()=>void}){
  const ref={workspaceId:workspace.id};
+ const [feedback,quality]=useState(false);
  const [handover,transfer]=useState(false);
  const [room,documents]=useState(false);
  const [billing,invoices]=useState(false);
@@ -32,7 +34,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
  const token=useRef({key:"",intent:""});
  const key=["mandates",workspace.id,workspace.membership_version];
  const list=useQuery({queryKey:[...key,cursor],enabled:!mandateId,queryFn:({signal})=>call<{items:MandateRow[];next_cursor:string|null}>("mandates",{...ref,cursor},signal)});
- const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register&&!billing&&!room&&!handover,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
+ const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register&&!billing&&!room&&!handover&&!feedback,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
  const current=mandateId?detail:list;
  const row=review?.row??detail.data;
  function choose(v?:Review){setError(undefined);tell("");open(v);}
@@ -50,6 +52,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
    await detail.refetch();
   }catch(e){setError(e);}finally{sending(false);}
  }
+ if(feedback&&row)return <ProfessionalQuality workspace={workspace} mandate={row} back={()=>{quality(false);detail.refetch();}}/>;
  if(handover&&row)return <FileHandover workspace={workspace} from={row} back={()=>{transfer(false);detail.refetch();}}/>;
  if(room&&row)return <RoomDocuments workspace={workspace} mandate={row} back={()=>{documents(false);detail.refetch();}}/>;
  if(billing&&row)return <ProfessionalInvoices workspace={workspace} mandate={row} back={()=>{invoices(false);detail.refetch();}}/>;
@@ -102,6 +105,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
        {(Object.keys(registers) as DeskSection[]).map(name=><Button variant="secondary" key={name} onClick={()=>{tell("");show(name);}}>{registers[name]}</Button>)}
        <Button variant="secondary" onClick={()=>{tell("");invoices(true);}}>Invoices</Button>
        <Button variant="secondary" onClick={()=>{tell("");documents(true);}}>Documents</Button>
+       {row.provider_accepted_at&&<Button variant="secondary" onClick={()=>quality(true)}>Service feedback</Button>}
        {row.provider_accepted_at&&["TERMINATED","COMPLETED","CLOSED","EXPIRED"].includes(row.state)&&<Button variant="secondary" onClick={()=>transfer(true)}>Hand over files</Button>}
      </nav>
      <h3>Professional team</h3>
