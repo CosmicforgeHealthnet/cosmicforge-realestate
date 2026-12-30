@@ -1,4 +1,6 @@
 import { z } from "zod";
+import {booking} from "./stay-contracts";
+import {stayActions,stayData} from "./stay-data";
 import {facilityActions,facilityData} from "./facility-data";
 import {repairActions,repairData} from "./repair-data";
 import {repair} from "./maintenance";
@@ -7,10 +9,11 @@ import { checked, gateway, GatewayError } from "./gateway";
 import { maintenanceInput, maintenanceRecord, maintenanceStatuses, stayRecord, stayStatuses } from "./operations-contracts";
 
 export const operationsActions = new Set([
-  ...facilityActions,...repairActions, "owner-maintenance", "owner-maintenance-detail", "owner-create-maintenance", "owner-stays", "owner-stay",
+  ...stayActions,...facilityActions,...repairActions, "owner-maintenance", "owner-maintenance-detail", "owner-create-maintenance", "owner-stays", "owner-stay",
 ]);
 
 export async function operationsData(action: string, value: unknown, bearer: string) {
+  if(stayActions.has(action))return stayData(action,value,bearer);
   if(facilityActions.has(action))return facilityData(action,value,bearer);
   if(repairActions.has(action))return repairData(action,value,bearer);
   const maintenance = action !== "owner-stays" && action !== "owner-stay";
@@ -22,7 +25,7 @@ export async function operationsData(action: string, value: unknown, bearer: str
   if (action === "owner-maintenance-detail" || action === "owner-stay") {
     const input = z.object({ recordId: id }).parse(value);
     const raw = await gateway(path + "/" + input.recordId, "GET", undefined, bearer);
-    const record = maintenance ? checked(repair, raw) : checked(stayRecord, raw);
+    const record = maintenance ? checked(repair, raw) : checked(booking, raw);
     if (record.id !== input.recordId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
     return record;
   }

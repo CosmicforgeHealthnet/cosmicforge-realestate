@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {StayDesk} from "./stay-desk";
+import type {Booking} from "@/lib/stay-contracts";
 import {RepairDesk} from "./repair-desk";
 import type {Repair} from "@/lib/maintenance";
 import { call } from "@/lib/browser-api";
@@ -63,6 +65,7 @@ export function PropertyOperations({ accountId, workspaceId, maintenance }: {
         {detail.data.checked_out_at && <div><dt className="caption muted">Checkout recorded</dt><dd>{new Date(detail.data.checked_out_at).toLocaleString("en-NG")}</dd></div>}
       </>}
     </dl>}
+    {detail.data&&"listing_id" in detail.data&&<StayDesk key={recordId} workspaceId={workspaceId} row={detail.data as Booking} refresh={async()=>{await detail.refetch();void results.refetch();}}/>}
     {detail.data&&"title" in detail.data&&<RepairDesk key={recordId} workspaceId={workspaceId} record={detail.data as Repair}
       refresh={async target=>{if(target&&target!==recordId)setRecordId(target);else await detail.refetch();void results.refetch();}}/>}
   </section>;

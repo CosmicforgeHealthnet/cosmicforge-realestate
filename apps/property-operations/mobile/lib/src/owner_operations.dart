@@ -16,6 +16,8 @@ part 'agreement_controls.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';
 part 'repair_controls.dart';
+part 'stay_controls.dart';
+part 'host_controls.dart';
 part 'property_claims.dart';
 part 'tenancy_controls.dart';
 part 'deposit_controls.dart';
@@ -673,6 +675,17 @@ class _OwnerOperationsState extends State<OwnerOperations> {
       if (stay.inAt.isNotEmpty) metadata('Checked in', stay.inAt),
       if (stay.outAt.isNotEmpty) metadata('Checked out', stay.outAt),
       metadata('Listing', stay.listing),
+      _StayControls(
+        key: ObjectKey(stay),
+        row: stay,
+        api: api,
+        run: run,
+        picking: widget.picking,
+        cancel: (value) {
+          if (mounted) setState(() => cancel = value);
+        },
+        reload: () => open(stay),
+      ),
     ],
     if (record case final MaintenanceTicket ticket) ...[
       metadata('Category', displayWords(ticket.category)),

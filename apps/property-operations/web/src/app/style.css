@@ -142,3 +142,11 @@ code { overflow-wrap: anywhere; }
 .claim-view .case-line p { margin-block:6px; }
 .claim-view button { width:fit-content; }
 .claim-view .case-line + .case-line { margin-top:16px; }
+
+.stay-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; font-variant-numeric:tabular-nums; }
+.stay-grid span { font-size:.78rem; color:var(--oe-muted); }
+.stay-grid button { display:grid; justify-items:center; align-content:center; min-height:48px; border:1px solid var(--line); border-radius:6px; }
+.stay-grid button:disabled,.stay-grid button[data-state=BLOCKED] { background:var(--oe-canvas); }
+.stay-grid button[aria-pressed=true] { color:var(--oe-on-action); background:var(--oe-action); }
+.stay-grid button:hover:not(:disabled) { border-color:var(--oe-accent); }
+.stay-grid button small { line-height:1; }

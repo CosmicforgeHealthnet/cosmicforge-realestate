@@ -123,6 +123,22 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(request.status)
 			return
 		}
+		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-stay" {
+			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
+			listing, invalid := ids.Parse(string(body))
+			if err != nil || invalid != nil || len(body) != 36 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			// This fixture represents only the inbound guest. All host actions run through the browser.
+			today := time.Now().In(time.FixedZone("Lagos", 3600))
+			request := p.actor(platform.MarketplaceService, visitor, "POST", "/customer-shortlet-bookings", map[string]any{
+				"listing_id": listing, "check_in": today.Format(time.DateOnly), "check_out": today.AddDate(0, 0, 2).Format(time.DateOnly), "guests": 1,
+				"guest_list": []map[string]any{{"display_name": "Test Stay Guest", "primary": true}},
+			})
+			w.WriteHeader(request.status)
+			return
+		}
 		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-inquiry" {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			listing, invalid := ids.Parse(string(body))
@@ -211,5 +227,5 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	if err := sessions.Pool.QueryRow(ctx, "SELECT count(*) FROM ownesto_browser_sessions").Scan(&count); err != nil || count != 0 {
 		t.Fatal("web session still present after logout")
 	}
-	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, property draft, company creation, verified phone sign-in and recovery cancellation passed through the signed gateway")
+	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, listings, maintenance, tenancy, short-let checkout, turnover, damage claim, company creation, verified phone sign-in and recovery cancellation passed through the signed gateway")
 }

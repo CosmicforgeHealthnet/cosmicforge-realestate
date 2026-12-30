@@ -81,3 +81,7 @@ Property details → Service charges. List budgets, inspect lines, edit a draft,
 Open Maintenance → a request. Assess responsibility and budget, choose sourcing, record a written quote, compare providers, offer a tenant split or review a decision. A work order shows events, invoices, changes, asset history, completion review, external evidence and warranty follow-up as available. Web `repair-desk.tsx`, Flutter `repair_controls.dart`.
 
 Personal property detail → Assets and servicing contains Asset register, Preventive schedules and Inspection reports. Add or edit equipment on the property or a unit, link a recurring maintenance task, pause or retire the schedule, and acknowledge or close eligible site reports. Components are `facilities.tsx` and `facilities.dart`.
+
+### Short-let hosting
+
+Listings → Short let → Stay rules, Nightly rates and Stay calendar. Short lets → Reservation details → Stay decision, Extensions, Turnover and Damage claims. Flutter uses Reservations and the same actions. Dates on the stay use property days. Turnover appointments use device time converted to an instant. Changes require an explicit review. Guest approval, payment, refunds and claim awards are distinct service states.

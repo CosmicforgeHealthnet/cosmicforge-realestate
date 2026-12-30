@@ -8,6 +8,7 @@ import {
 } from "@/lib/listing-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
 import { ViewingSlots } from "./viewing-slots";
+import {HostControls} from "./host-controls";
 import { ListingMarket } from "./listing-market";
 import { ListingPhotos } from "./listing-photos";
 import { words } from "./dashboard";
@@ -128,6 +129,7 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         }}>Manage media</Button></div>
       {["PUBLISHED","PAUSED"].includes(listing.status)&&
         <ViewingSlots key={"slots-"+listing.id} listingId={listing.id} workspaceId={workspaceId} disabled={busy}/>}
+      {listing.transaction_type==="SHORT_LET"&&<HostControls workspaceId={workspaceId} listingId={listing.id} currency={schedule.data?.active?.currency}/>}
       <ListingMarket key={listing.id} listing={listing} workspaceId={workspaceId} disabled={busy}
         saved={async (copy) => {
           setPreview(undefined);

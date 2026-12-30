@@ -81,7 +81,8 @@ extension NoticeTemplates on Gateway {
     String country,
     String kind,
   ) async {
-    if (!RegExp(r'^[A-Z]{2}$').hasMatch(country) || !noticeTypes.contains(kind)) {
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(country) ||
+        !noticeTypes.contains(kind)) {
       throw Problem.invalid;
     }
     final data = await _request(

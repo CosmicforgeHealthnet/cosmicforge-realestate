@@ -432,7 +432,9 @@ class _FileState extends State<_AgreementFile> {
     try {
       final file = await pickProof(p.picking, () => mounted);
       if (file == null || !mounted) return;
-      if ((widget.kind == 'METER_READING' || widget.kind == 'REPAIR_PHOTO') &&
+      if ((widget.kind == 'STAY_PHOTO' ||
+              widget.kind == 'METER_READING' ||
+              widget.kind == 'REPAIR_PHOTO') &&
           !file.mime.startsWith('image/')) {
         setState(() => error = 'Select a JPEG or PNG photo.');
         return;
@@ -451,7 +453,10 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is UtilityLedger || p is ServiceCharges || p is _RepairControls
+          p is UtilityLedger ||
+                  p is ServiceCharges ||
+                  p is _RepairControls ||
+                  p is _StayControls
               ? widget.kind!
               : p is _ClaimState
               ? 'PROPERTY_CLAIM'

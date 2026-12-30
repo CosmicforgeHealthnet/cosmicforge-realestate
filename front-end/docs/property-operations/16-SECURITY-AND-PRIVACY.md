@@ -31,3 +31,5 @@ Late fee review checks scope, period, amount, policy and agreement before an ide
 Provider account suffix is limited to four alphanumeric characters. Meter images and bill documents use the owner media flow, domain-restricted classification and readiness checks. Utility service commands do not call a charge endpoint.
 
 Repairs are restricted to personal origin access. Triage and change decisions pin the version. Written quotes, completion photos and external receipts require a ready media reference. Owners cannot submit provider payment acknowledgement. Platform settlement on acceptance is gated pending a separate review.
+
+Short-let turnover records must match both the listing and the booking. Revisions protect job and stay edits. A job type stays unavailable until cancellation, matching the database uniqueness rule. Damage photos and external receipts go through existing private media processing. Platform settlements are unavailable in the manual receipt form. A proposal leaves the guest decision outstanding. No approval or checkout is evidence of settlement.
