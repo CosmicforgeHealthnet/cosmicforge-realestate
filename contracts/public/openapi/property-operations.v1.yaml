@@ -7143,6 +7143,258 @@
         "description": "The seller objects. Before the decision a second reviewer decides; afterwards a case is opened and nothing moves back by itself."
       }
     },
+    "/api/v1/property-operations/workspaces/{id}/works-permissions": {
+      "get": {
+        "operationId": "listWorksPermissions",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorksPermissions"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "What tenants of this workspace asked to be allowed to do in their place."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/works-permissions/{permission_id}/files/{position}": {
+      "get": {
+        "operationId": "getWorksPermissionFile",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorksPermissionFile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "permission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "description": "One file that the tenant added."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/works-permissions/{permission_id}/answer": {
+      "post": {
+        "operationId": "answerWorksPermission",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorksPermission"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The purchase, the share, the account link or the workspace does not allow it now, or the version is old; `code` says which"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "GRANT",
+                      "REFUSE",
+                      "REVOKE"
+                    ]
+                  },
+                  "conditions": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "version",
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "permission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "description": "Grants until a day, refuses or takes a permission back. Taking it back stops contracts and payments that rely on it."
+      }
+    },
     "/api/v1/property-operations/auth/register": {
       "post": {
         "operationId": "registerIdentity",
@@ -18239,6 +18491,114 @@
           "items"
         ],
         "additionalProperties": false
+      },
+      "WorksPermission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_domain": {
+            "type": "string"
+          },
+          "tenancy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "works": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "GRANTED",
+              "REFUSED",
+              "WITHDRAWN",
+              "REVOKED"
+            ]
+          },
+          "conditions": {
+            "type": "string"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "answered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "files": {
+            "type": "integer",
+            "description": "How many files the tenant added. Open one by its position, from 0."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "source_domain",
+          "tenancy_id",
+          "property_id",
+          "unit_id",
+          "title",
+          "works",
+          "state",
+          "conditions",
+          "until",
+          "answered_at",
+          "files",
+          "version",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "WorksPermissions": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorksPermission"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "WorksPermissionFile": {
+        "type": "object",
+        "description": "A download link of a few minutes.",
+        "additionalProperties": true
       },
       "SignInAnswer": {
         "oneOf": [

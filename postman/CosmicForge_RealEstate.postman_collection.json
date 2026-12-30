@@ -15142,6 +15142,1507 @@
           ]
         },
         {
+          "name": "Construction projects",
+          "item": [
+            {
+              "name": "GET /projects",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects"
+                  ]
+                },
+                "description": "My building projects, also those where I help somebody"
+              }
+            },
+            {
+              "name": "POST /projects",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects"
+                  ]
+                },
+                "description": "Open a project on a place I bought, or for works that the owner allowed. No landlord account is needed",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brief\": {\n    \"purpose\": \"\"\n  },\n  \"ends_on\": \"\",\n  \"kind\": \"NEW_BUILD\",\n  \"starts_on\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}"
+                  ]
+                },
+                "description": "Everything about one project. may_build says whether the right to build stands now, and barrier what is missing"
+              }
+            },
+            {
+              "name": "GET /projects/{id}/aftercare",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/aftercare",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "aftercare"
+                  ]
+                },
+                "description": "Servicing, inspections and warranty checks after the handover"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/aftercare",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/aftercare",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "aftercare"
+                  ]
+                },
+                "description": "Plan something after the handover",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"due_on\": \"\",\n  \"kind\": \"CLEANING\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/aftercare/{task_id}/done",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/aftercare/{{task_id}}/done",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "aftercare",
+                    "{{task_id}}",
+                    "done"
+                  ]
+                },
+                "description": "Mark it done. A repeated task gets its next date",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PATCH /projects/{id}/brief",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/brief",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "brief"
+                  ]
+                },
+                "description": "Change the plan of a draft. Every other buyer agrees again",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brief\": {\n    \"purpose\": \"\"\n  },\n  \"ends_on\": \"\",\n  \"kind\": \"NEW_BUILD\",\n  \"starts_on\": \"\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/budget",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/budget",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "budget"
+                  ]
+                },
+                "description": "Original budget, approved changes, commitments, approved payments and the estimate to finish, apart from each other"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/cancel",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "End a project before it is finished. Contracts must be ended first",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/changes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "changes"
+                  ]
+                },
+                "description": "Changes of cost, scope and time, and who asked for them"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/changes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "changes"
+                  ]
+                },
+                "description": "Change the cost, the scope or the end of a running project",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"SCOPE\",\n  \"reason\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/changes/{change_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/changes/{{change_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "changes",
+                    "{{change_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Approve or refuse what the contractor asked for",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accept\": false,\n  \"note\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/complete",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/complete",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "complete"
+                  ]
+                },
+                "description": "Close the project with what was really built. Finished units enter the property record once, now or when the purchase is received in Property Operations",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"units\": [],\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/consents",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/consents",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "consents"
+                  ]
+                },
+                "description": "Agree to the plan as another buyer of the place, or refuse",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"agree\": false,\n  \"plan_version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/defects",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/defects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "defects"
+                  ]
+                },
+                "description": "Defects reported after the handover, their repair and what the inspector found"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/defects",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/defects",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "defects"
+                  ]
+                },
+                "description": "Report a defect. The contractor repairs and the inspector decides",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"handover_digest\": \"\",\n  \"issue\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/files",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/files",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "files"
+                  ]
+                },
+                "description": "Papers and pictures, what each is worth and what does not fit"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/files",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/files",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "files"
+                  ]
+                },
+                "description": "Add a survey, a design, an approval or evidence",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"SURVEY\",\n  \"title\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/files/{file_id}/link",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/files/{{file_id}}/link",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "files",
+                    "{{file_id}}",
+                    "link"
+                  ]
+                },
+                "description": "A short-lived link to one paper or picture"
+              }
+            },
+            {
+              "name": "GET /projects/{id}/handover",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/handover",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "The finished works as the inspector approved them, with quantities, waste and warranties"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/handover",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/handover",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "handover"
+                  ]
+                },
+                "description": "Accept exactly this handover. Bills stay separate decisions",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/handover/photo",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/handover/photo",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "handover",
+                    "photo"
+                  ]
+                },
+                "description": "A short-lived link to a picture of an accepted visit",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phase\": \"BEFORE\",\n  \"report_digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/inspections",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/inspections",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "inspections"
+                  ]
+                },
+                "description": "The stages that were reported or inspected, with what the inspector found"
+              }
+            },
+            {
+              "name": "GET /projects/{id}/milestones",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/milestones",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "milestones"
+                  ]
+                },
+                "description": "The stages, what they wait for and which are late"
+              }
+            },
+            {
+              "name": "PUT /projects/{id}/milestones",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/milestones",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "milestones"
+                  ]
+                },
+                "description": "Plan the stages, their order, dates, cost and evidence",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"milestones\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/milestones/{milestone_id}/decision",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/milestones/{{milestone_id}}/decision",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "milestones",
+                    "{{milestone_id}}",
+                    "decision"
+                  ]
+                },
+                "description": "Accept inspected work, send it back, hold it or drop it. This never pays anybody",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"ACCEPT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/people",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/people",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "people"
+                  ]
+                },
+                "description": "Ask a member of my group to look after the project for a time. They never approve money or contracts",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"\",\n  \"permissions\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/people/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/people/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "people",
+                    "answer"
+                  ]
+                },
+                "description": "Accept or decline to represent somebody",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accept\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /projects/{id}/people/{person_id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/people/{{person_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "people",
+                    "{{person_id}}"
+                  ]
+                },
+                "description": "End a representation at once"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/start",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/start",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "start"
+                  ]
+                },
+                "description": "Begin. The right to build and the agreement of all buyers are checked now",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/units",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/units",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "units"
+                  ]
+                },
+                "description": "Plan the buildings and units",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"units\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/units/record",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/units/record",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "units",
+                    "record"
+                  ]
+                },
+                "description": "Try again to enter finished units into the property record"
+              }
+            },
+            {
+              "name": "GET /projects/{id}/works",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works"
+                  ]
+                },
+                "description": "The contracts of the project. Professionals are found, invited and compared under /professionals/requests and /professionals/tenders with this project as project_ref"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/works",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works"
+                  ]
+                },
+                "description": "Offer a contract to a verified contractor with an inspector who is somebody else",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scope\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/works/{works_id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works/{{works_id}}/approve",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works",
+                    "{{works_id}}",
+                    "approve"
+                  ]
+                },
+                "description": "Approve the contract exactly as it was shown. It commits the budget and pays nothing",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/works/{works_id}/quantities",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works/{{works_id}}/quantities",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works",
+                    "{{works_id}}",
+                    "quantities"
+                  ]
+                },
+                "description": "The bill of quantities as the inspector reviewed it"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/works/{works_id}/quantities",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works/{{works_id}}/quantities",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works",
+                    "{{works_id}}",
+                    "quantities"
+                  ]
+                },
+                "description": "Approve exactly this bill of quantities. Suppliers can be asked after that",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/works/{works_id}/revoke",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/works/{{works_id}}/revoke",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "works",
+                    "{{works_id}}",
+                    "revoke"
+                  ]
+                },
+                "description": "End a contract. Contractor and inspector lose access at once",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"digest\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Dashboard",
           "item": [
             {
@@ -16175,6 +17676,362 @@
                   ]
                 },
                 "description": "Which information is used, why, by whom and for how long"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Project payments",
+          "item": [
+            {
+              "name": "GET /projects/{id}/charges",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges"
+                  ]
+                },
+                "description": "The payments I approved in one contract"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/charges",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges"
+                  ]
+                },
+                "description": "Approve exactly these terms. Accepting work never does this",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"approval_digest\": \"\",\n  \"phase\": \"DEPOSIT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/charges/terms",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/terms",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "terms"
+                  ]
+                },
+                "description": "What one payment would be, with tax. Nothing is approved",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"phase\": \"DEPOSIT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/charges/{charge_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/{{charge_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "{{charge_id}}"
+                  ]
+                },
+                "description": "One payment, as Payment knows it"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/charges/{charge_id}/checkout",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/{{charge_id}}/checkout",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "{{charge_id}}",
+                    "checkout"
+                  ]
+                },
+                "description": "Pay an approved payment. Returning from the payment page proves nothing; read the payment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"works_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/charges/{charge_id}/refunds/{refund_id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/{{charge_id}}/refunds/{{refund_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "{{charge_id}}",
+                    "refunds",
+                    "{{refund_id}}"
+                  ]
+                },
+                "description": "What became of a refund"
+              }
+            },
+            {
+              "name": "POST /projects/{id}/charges/{charge_id}/release",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/{{charge_id}}/release",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "{{charge_id}}",
+                    "release"
+                  ]
+                },
+                "description": "Release set-aside money after the goods or the visit were accepted",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"works_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /projects/{id}/charges/{charge_id}/set-aside",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/charges/{{charge_id}}/set-aside",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "charges",
+                    "{{charge_id}}",
+                    "set-aside"
+                  ]
+                },
+                "description": "Set confirmed money aside for the supplier or artisan. They do not have it yet",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"works_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /projects/{id}/orders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/projects/{{id}}/orders",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "projects",
+                    "{{id}}",
+                    "orders"
+                  ]
+                },
+                "description": "Orders and visits of one contract that can be paid, and whether they were received"
               }
             }
           ]
@@ -18311,6 +20168,126 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"amount_minor\": 1,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Works in a rented place",
+          "item": [
+            {
+              "name": "GET /works-permissions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/works-permissions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "works-permissions"
+                  ]
+                },
+                "description": "What I asked the owner to allow in the place I rent"
+              }
+            },
+            {
+              "name": "POST /works-permissions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/works-permissions",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "works-permissions"
+                  ]
+                },
+                "description": "Ask the owner to allow works. tenancy_id is my own tenancy record",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"works\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /works-permissions/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/works-permissions/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "works-permissions",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Take back a request or give up a permission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -790744,6 +792721,114 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /project-contracts/{id}/site",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/site",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "site"
+              ]
+            },
+            "description": "Stages, planned units, papers and changes of a customer's project, as its contractor or inspector. The customer is not named."
+          }
+        },
+        {
+          "name": "POST /project-contracts/{id}/site",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/site",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "site"
+              ]
+            },
+            "description": "One step on site. The contractor may START and REPORT a stage, ASK_CHANGE and ADD_FILES; the inspector may PASS or FAIL a reported stage and ADD_FILES. A report pays nobody.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"\",\n  \"milestone_id\": \"{{milestone_id}}\",\n  \"version\": 1,\n  \"percent\": 1,\n  \"text\": \"\",\n  \"files\": [],\n  \"change\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /project-contracts/{id}/site/files/{file_id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{professional_services_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/professional-services/project-contracts/{{id}}/site/files/{{file_id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "professional-services",
+                "project-contracts",
+                "{{id}}",
+                "site",
+                "files",
+                "{{file_id}}"
+              ]
+            },
+            "description": "A short-lived link to one paper or picture of the project."
           }
         },
         {

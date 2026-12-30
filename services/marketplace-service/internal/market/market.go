@@ -36,6 +36,10 @@ type Service struct {
 	Notifications *httpx.Client
 	// Verification checks identities and companies (nil: no check can start).
 	Verification *httpx.Client
+	// Payments moves money (nil: a project can be planned, not paid).
+	Payments *httpx.Client
+	// Cashier knows the customer's wallet and the fees in force.
+	Cashier Cashier
 }
 
 const (

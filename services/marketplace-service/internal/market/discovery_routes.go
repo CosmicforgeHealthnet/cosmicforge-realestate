@@ -2,7 +2,7 @@ package market
 
 // Routes are all operations of this package.
 func (s *Service) Routes() []Route {
-	return append(append(s.discoveryRoutes(), s.customerRoutes()...), s.acquisitionRoutes()...)
+	return append(append(s.discoveryRoutes(), s.customerRoutes()...), append(s.acquisitionRoutes(), s.projectRoutes()...)...)
 }
 
 func (s *Service) discoveryRoutes() []Route {

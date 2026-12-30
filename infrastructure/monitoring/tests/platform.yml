@@ -211,3 +211,12 @@ tests:
         exp_alerts:
           - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "notices_oldest_seconds", "state": "DUE", "job": "j", "instance": "i"}
             exp_annotations: {"summary": "People have not been told about their property claim for an hour.", "runbook": "docs/deployment/monitoring.md#propertynoticeslate"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"units_not_recorded\",state=\"BUILT\",job=\"j\",instance=\"i\"}", values: "6x50"}
+    alert_rule_test:
+      - alertname: BuiltUnitsNotRecorded
+        eval_time: 45m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "units_not_recorded", "state": "BUILT", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "6 finished buildings or units are missing in the property record of their owner.", "runbook": "docs/deployment/monitoring.md#builtunitsnotrecorded"}

@@ -570,6 +570,8 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-project-contracts",
+                "customer-projects",
                 "deletion-requests",
                 "document-access",
                 "document-downloads",
@@ -681,6 +683,7 @@
                 "verifications",
                 "wallet-transfers",
                 "wallets",
+                "works-permissions",
                 "workspace-members",
                 "workspaces"
               ]
@@ -796,6 +799,8 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-project-contracts",
+                "customer-projects",
                 "deletion-requests",
                 "document-access",
                 "document-downloads",
@@ -907,6 +912,7 @@
                 "verifications",
                 "wallet-transfers",
                 "wallets",
+                "works-permissions",
                 "workspace-members",
                 "workspaces"
               ]
@@ -1003,6 +1009,8 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-project-contracts",
+                "customer-projects",
                 "deletion-requests",
                 "document-access",
                 "document-downloads",
@@ -1114,6 +1122,7 @@
                 "verifications",
                 "wallet-transfers",
                 "wallets",
+                "works-permissions",
                 "workspace-members",
                 "workspaces"
               ]

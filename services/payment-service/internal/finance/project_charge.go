@@ -18,13 +18,14 @@ import (
 
 // ConfigureProjectSources pins each approval read to its original service
 // audience even when both source identities share a consolidated host.
-func (s *Service) ConfigureProjectSources(signer *serviceauth.Signer, owner, business string) error {
+func (s *Service) ConfigureProjectSources(signer *serviceauth.Signer, owner, business, projects string) error {
 	sources := map[platform.Domain]*httpx.Client{}
 	for _, source := range []struct {
 		domain        platform.Domain
 		base, service string
 	}{{platform.DomainIndividualOwner, owner, string(platform.IndividualOwnerService)},
-		{platform.DomainBusinessOperations, business, string(platform.BusinessOperationsService)}} {
+		{platform.DomainBusinessOperations, business, string(platform.BusinessOperationsService)},
+		{platform.DomainMarketplace, projects, string(platform.PropertyOperationsService)}} {
 		if source.base == "" {
 			continue
 		}
@@ -51,7 +52,7 @@ func ProjectPayer(ctx context.Context, c domainkit.ProjectCharge) error {
 	d := p.Delegation
 	if core.DomainCaller(ctx, string(c.Source)) != nil || !d.HasActor() || d.ActorDomain != c.Source || d.ActorID != c.Actor ||
 		!(c.Source == platform.DomainBusinessOperations && d.OrganizationID == c.Sponsor && c.Sponsor.ValidateV7() == nil ||
-			c.Source == platform.DomainIndividualOwner && d.OrganizationID.IsZero() && c.Actor == c.Sponsor) {
+			(c.Source == platform.DomainIndividualOwner || c.Source == platform.DomainMarketplace) && d.OrganizationID.IsZero() && c.Actor == c.Sponsor) {
 		return core.Fail(403, "PROJECT_PAYER_SCOPE_REQUIRED")
 	}
 	return nil
@@ -74,6 +75,8 @@ func (s *Service) VerifyProjectApproval(ctx context.Context, c domainkit.Project
 	ctx = requestcontext.WithOrganization(ctx, p.Delegation.OrganizationID)
 	if c.Source == platform.DomainBusinessOperations {
 		path = domainkit.BusinessPrefix
+	} else if c.Source == platform.DomainMarketplace {
+		path = domainkit.CustomerProjects
 	}
 	path += "/project-authorizations/" + c.Grant.String() + "/charges/" + c.ID.String()
 	var out struct {

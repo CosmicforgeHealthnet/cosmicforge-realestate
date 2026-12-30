@@ -141,7 +141,7 @@ func newProjectFixture(t *testing.T, business, trade, fees bool) *projectFixture
 		}{approved, c.Expires.Add(-time.Hour)}})
 	}))
 	t.Cleanup(server.Close)
-	if err = f.s.ConfigureProjectSources(signer, server.URL, server.URL); err != nil {
+	if err = f.s.ConfigureProjectSources(signer, server.URL, server.URL, server.URL); err != nil {
 		t.Fatal(err)
 	}
 	return f

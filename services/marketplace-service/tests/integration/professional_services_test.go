@@ -55,11 +55,17 @@ func TestCustomersReachProfessionals(t *testing.T) {
 		}
 		keys[p.Key] = true
 	}
-	// A customer never claims to own a property or to run its project.
+	// A customer never claims to own a property or to run a project they do not.
 	home, before := ids.New(), len(remote.Calls())
 	for _, m := range []map[string]any{{"property_ref": home, "party_role": "OWNER"}, {"sale_ref": home, "party_role": "SELLER"}, {"property_ref": home}, {"project_ref": home, "party_role": "BUYER"}} {
+		// Only Property Operations can say whose project it is; without it the
+		// claim is refused.
+		want := 403
+		if m["project_ref"] != nil {
+			want = 503
+		}
 		for _, path := range []string{"/requests", "/tenders", "/tenders/" + home.String() + "/terms"} {
-			if r := k.Actor(ada, "POST", "/professional-services/client"+path, ids.New().String(), m); r.Status != 403 {
+			if r := k.Actor(ada, "POST", "/professional-services/client"+path, ids.New().String(), m); r.Status != want {
 				t.Fatalf("%s claim %v: %d %s", path, m, r.Status, r.Raw)
 			}
 		}

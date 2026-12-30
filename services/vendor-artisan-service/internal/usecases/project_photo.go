@@ -19,8 +19,8 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := in.Photo
-	caller, e := domainkit.RequireCaller(ctx, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.BusinessOperationsService)
-	source, _ := platform.DomainForService(caller.Service)
+	caller, e := domainkit.RequireCaller(ctx, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService)
+	source := domainkit.ProjectSourceOf(caller.Service)
 	inspect := caller.Service == platform.ProfessionalServicesService
 	if e != nil || !p.Valid() || inspect != (in.Grant == nil) {
 		domainkit.Fail(w, r, missingProject())

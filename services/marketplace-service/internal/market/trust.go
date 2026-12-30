@@ -799,7 +799,7 @@ func (s *Service) sharedDocument(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	if err == nil {
-		link, err = s.mediaLink(r.Context(), *in.MediaID, "VIEW")
+		link, err = s.RT.MediaLink(r.Context(), *in.MediaID, "VIEW")
 	}
 	private(w)
 	s.reply(w, r, link, err)

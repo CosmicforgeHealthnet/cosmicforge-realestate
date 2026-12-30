@@ -1,4 +1,4 @@
-package projectpayments
+package projectcharge
 
 import (
 	"context"

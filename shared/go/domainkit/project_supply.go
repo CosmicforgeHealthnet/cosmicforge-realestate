@@ -62,6 +62,26 @@ func (g ProjectGrant) ComputeDigest() string {
 	data, _ := json.Marshal(g)
 	return security.SHA256Hex(data)
 }
+
+// CustomerProjects is where Property Operations answers for the projects of
+// Marketplace customers. It decides about them under its own identity.
+const CustomerProjects = "/internal/v1/property-operations/customer-projects"
+
+// ProjectSourceOf names the source that a calling service speaks for.
+func ProjectSourceOf(s platform.Service) platform.Domain {
+	if s == platform.PropertyOperationsService {
+		return platform.DomainMarketplace
+	}
+	d, _ := platform.DomainForService(s)
+	return d
+}
+
+// ProjectSource says who may commission building work: an owner, a company or
+// a customer of Marketplace whose right to build was confirmed.
+func ProjectSource(d platform.Domain) bool {
+	return d == platform.DomainBusinessOperations || d == platform.DomainIndividualOwner || d == platform.DomainMarketplace
+}
+
 func (g ProjectGrant) Valid(now time.Time) bool {
 	if g.Company != nil && (g.Company.ValidateV7() != nil || *g.Company == g.Contractor || *g.Company == g.Inspector) {
 		return false
@@ -76,7 +96,7 @@ func (g ProjectGrant) Valid(now time.Time) bool {
 	}
 	return g.Contractor != g.Inspector && g.State == "APPROVED" && g.Version > 0 && g.Currency == "NGN" && g.Budget > 0 && g.Budget <= 9000000000000000 &&
 		g.Expires.After(now) && len(strings.TrimSpace(g.Scope)) >= 3 && len(g.Scope) <= 1500 &&
-		(g.Source == platform.DomainBusinessOperations || g.Source == platform.DomainIndividualOwner) && g.Digest == g.ComputeDigest()
+		ProjectSource(g.Source) && g.Digest == g.ComputeDigest()
 }
 
 type ProjectLine struct {

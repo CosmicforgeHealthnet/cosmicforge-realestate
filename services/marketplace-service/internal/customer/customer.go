@@ -127,7 +127,7 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 // NewWith composes the service with explicit collaborators.
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
-	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification}
+	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification, Payments: d.Payment, Cashier: s}
 	s.places = places
 	rt.EnableRecovery(nil)
 	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")

@@ -43,6 +43,18 @@ var canonicalViews = []oversight.View{
 		Columns: []string{"id", "acquisition_id", "account_id", "workspace_id", "origin", "state", "missing", "contested_by", "reason_code", "decided_by", "decided_at", "attached_property", "expires_at", "version", "created_at"},
 		Filters: map[string]string{"state": "state", "account_id": "account_id", "acquisition_id": "acquisition_id"},
 		State:   "state", Time: "created_at"},
+	{Name: "customer-projects", Title: "Building projects of customers", From: "property_operations.customer_projects", Key: "id",
+		Columns: []string{"id", "customer_id", "acquisition_id", "permission_id", "property_ref", "kind", "state", "budget_minor", "changes_minor", "currency", "starts_on", "ends_on", "plan_version", "completed_at", "(SELECT count(*) FROM property_operations.customer_project_units u WHERE u.project_id=customer_projects.id AND u.state='BUILT' AND u.record_id IS NULL) AS units_not_recorded", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "customer_id": "customer_id", "acquisition_id": "acquisition_id", "property_ref": "property_ref"},
+		State:   "state", Time: "created_at"},
+	{Name: "customer-project-contracts", Title: "Contracts of customers' building projects", From: "property_operations.customer_project_works", Key: "id",
+		Columns: []string{"id", "project_id", "contract_id", "contractor", "inspector", "state", "revoked_reason", "(grant_data->>'budget_minor')::bigint AS ceiling_minor", "schedule IS NOT NULL AS quantities_approved", "handover_at", "created_at"},
+		Filters: map[string]string{"state": "state", "project_id": "project_id", "contract_id": "contract_id", "contractor": "contractor", "inspector": "inspector"},
+		State:   "state", Time: "created_at"},
+	{Name: "works-permissions", Title: "Works that tenants asked their owner to allow", From: "property_operations.works_permissions", Key: "id",
+		Columns: []string{"id", "source_domain", "tenancy_id", "property_id", "unit_id", "customer_id", "state", "until", "answered_at", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "customer_id": "customer_id", "property_id": "property_id"},
+		State:   "state", Time: "created_at"},
 }
 
 var ownerViews = []oversight.View{

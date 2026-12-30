@@ -38,7 +38,7 @@ func newFixtureOn(t *testing.T, db *testkit.Database, setup ...func(*domainkit.R
 	t.Helper()
 	registry := serviceauth.NewRegistry()
 	signers := map[platform.Service]*serviceauth.Signer{}
-	for _, service := range []platform.Service{platform.APIGateway, platform.PropertyManagerService, platform.PropertyOperationsService, platform.MarketplaceService, platform.AdminService} {
+	for _, service := range []platform.Service{platform.APIGateway, platform.PropertyManagerService, platform.PropertyOperationsService, platform.MarketplaceService, platform.AdminService, platform.ProfessionalServicesService, platform.ArtisanService, platform.PaymentService} {
 		key := testkit.SigningKey(t, string(service)+"-service")
 		if err := registry.Add(service, key.KID, key.PublicKey()); err != nil {
 			t.Fatal(err)

@@ -598,7 +598,7 @@ func (s *Service) media(w http.ResponseWriter, r *http.Request) {
 	}
 	var out json.RawMessage
 	if err == nil {
-		out, err = s.mediaLink(r.Context(), file, "marketplace property")
+		out, err = s.RT.MediaLink(r.Context(), file, "marketplace property")
 	}
 	s.reply(w, r, out, err)
 }

@@ -48,6 +48,9 @@ func (s *svc) approvedProjectCharge(ctx context.Context, in projectEarningsReque
 	case platform.DomainBusinessOperations:
 		client, prefix = s.rt.Business, domainkit.BusinessPrefix
 		ctx = requestcontext.WithOrganization(ctx, in.Sponsor)
+	case platform.DomainMarketplace:
+		client, prefix = s.rt.Projects, domainkit.CustomerProjects
+		query.Set("sponsor_id", in.Sponsor.String())
 	default:
 		return env.Data, missingProject()
 	}

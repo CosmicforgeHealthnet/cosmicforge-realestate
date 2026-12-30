@@ -78,7 +78,9 @@ func BindPropertyOperations(rt *domainkit.Runtime) error {
 		return err
 	}
 	rt.Owner, rt.Business = owner, business
-	return nil
+	rt.Projects, err = httpx.NewClient(httpx.ClientConfig{BaseURL: raw, Audience: string(platform.PropertyOperationsService),
+		Tokens: cfg.Identity.Signer, Transport: transport, Timeout: 8 * time.Second, MaxAttempts: 3, MaxResponseBytes: 1 << 20})
+	return err
 }
 
 // The two typed clients keep their domainkit DTOs, error handling, retries

@@ -60,6 +60,9 @@ type Runtime struct {
 	Business *httpx.Client
 	// Owner is individual-owner-service (nil when not configured).
 	Owner *httpx.Client
+	// Projects reads the building projects of Marketplace customers, where a
+	// service was given the Property Operations address.
+	Projects *httpx.Client
 	// Media is media-document-service (nil when not configured).
 	Media *httpx.Client
 	Now   func() time.Time

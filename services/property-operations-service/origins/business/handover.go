@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/projects"
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -19,4 +20,8 @@ func (a *API) Release(ctx context.Context, tx pgx.Tx, org ids.ID, h passport.Han
 
 func (a *API) Receive(ctx context.Context, tx pgx.Tx, h passport.Handover, asset passport.Asset) (ids.ID, error) {
 	return businesshttp.ReceivePurchase(ctx, tx, a.accounts.Outbox, h, asset)
+}
+
+func (a *API) RecordBuilt(ctx context.Context, tx pgx.Tx, property ids.ID, b projects.Built) (map[ids.ID]ids.ID, error) {
+	return businesshttp.RecordBuilt(ctx, tx, a.accounts.Outbox, property, b)
 }

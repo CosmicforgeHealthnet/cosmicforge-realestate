@@ -343,6 +343,17 @@ Warning after 30m. CONFLICT names in `reason_code` what stops the move, for exam
 Warning after 10m. The canonical worker of Property Operations sends them. Look at its log and at Notification.
 
 
+#### BuiltUnitsNotRecorded
+
+A customer finished a building project, holds the place in Property Operations,
+and the finished buildings or units are not in the property record. Find the
+project in the staff view `customer-projects` (`units_not_recorded` above 0) and
+read the API log for "finished buildings were not entered": it names the
+purchase and the reason, usually a building or unit code that the owner used
+meanwhile. Correct that record, then ask the customer to use "Try again" in the
+project (`POST /projects/{id}/units/record`). Never insert units by hand: the
+project keeps the number of every unit it creates.
+
 ### Resources
 
 #### MemoryNearLimit

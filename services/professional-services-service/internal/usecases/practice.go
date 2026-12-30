@@ -133,6 +133,9 @@ func (s *svc) app() domainkit.App {
 			r.Get("/project-contracts/{id}/handover", s.readInspection(false))
 			r.Post("/project-contracts/{id}/handover", s.handoverProject(false))
 			r.Post("/project-contracts/{id}/handover/review", s.handoverProject(true))
+			r.Get("/project-contracts/{id}/site", s.site)
+			r.Post("/project-contracts/{id}/site", s.siteReport)
+			r.Get("/project-contracts/{id}/site/files/{file_id}", s.siteFile)
 			r.Get("/project-contracts/{id}/defects", s.projectDefects("read"))
 			r.Post("/project-contracts/{id}/defects/repair", s.projectDefects("repair"))
 			r.Post("/project-contracts/{id}/defects/review", s.projectDefects("review"))
@@ -140,7 +143,7 @@ func (s *svc) app() domainkit.App {
 			r.Get("/owner-engagements/{id}", s.getOwnerEngagement)
 			r.Post("/owner-engagements/{id}/updates", s.sendOwnerUpdate)
 		},
-		InternalCallers: []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService},
+		InternalCallers: []platform.Service{platform.ArtisanService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService, platform.PropertyOperationsService},
 		Internal: func(r chi.Router) {
 			r.Get("/professionals/owner-engagements/{id}/updates/{update_id}/evidence", s.ownerReportEvidence)
 			r.Get("/professionals/project-contracts/{id}/schedule", s.projectReadback)

@@ -66,11 +66,18 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 	const passport = "POST /api/v1/owner/properties/{property_id}/passport"
 	withoutStepUp := []string{passport + "/grants/{grant_id}/revoke", passport + "/legal-reviews", passport + "/cases/{case_id}/answer"}
 	remaining := map[string]bool{}
-	for _, op := range append(spec.Operations, passports.Operations...) {
+	// Reads for the manager the owner appointed. Property Manager is their only
+	// caller, and its own contract describes what a manager sees.
+	delegated := []string{
+		"GET /internal/v1/owner/managed/properties/{property_id}/controls",
+		"GET /internal/v1/owner/managed/properties/{property_id}/reservations",
+	}
+	for _, op := range slices.Concat(spec.Operations, passports.Operations, delegated) {
 		remaining[op] = true
 	}
 	vars := map[string]bool{}
 	folders := map[string][]json.RawMessage{}
+	inserted := map[string]json.RawMessage{}
 	for _, surface := range []string{PublicSpec, InternalSpec} {
 		original, err := os.ReadFile(filepath.Join(root, surface))
 		if err != nil {
@@ -112,6 +119,10 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 			if err != nil {
 				t.Fatal(err)
 			}
+			if slices.Contains(delegated, op) {
+				inserted[op] = b
+				continue
+			}
 			folders[rt.Tag] = append(folders[rt.Tag], b)
 		}
 		for name := range components {
@@ -151,6 +162,27 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 				t.Fatal("missing examples", tag)
 			}
 			top.Item = append(top.Item, b)
+		}
+		for j, item := range top.Item { // the reads stand among the older ones
+			var f folder
+			if err := json.Unmarshal(item, &f); err != nil {
+				t.Fatal(err)
+			}
+			at, changed := 0, false
+			for _, rt := range ohttp.DomainRoutes() {
+				if rt.Tag != f.Name {
+					continue
+				}
+				if b, ok := inserted[rt.Method+" "+rt.FullPath()]; ok {
+					f.Item, changed = slices.Insert(f.Item, at, b), true
+				}
+				at++
+			}
+			if changed {
+				if top.Item[j], err = rawJSON(f); err != nil {
+					t.Fatal(err)
+				}
+			}
 		}
 		want.Item[i], err = rawJSON(top)
 		if err != nil {

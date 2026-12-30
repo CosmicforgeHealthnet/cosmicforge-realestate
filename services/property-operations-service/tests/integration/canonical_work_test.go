@@ -153,7 +153,7 @@ func hostedDatabase(t *testing.T) *testkit.Database {
 }
 
 // canonicalFixture runs the canonical API with both real origins inside it.
-func canonicalFixture(t *testing.T) (*fixture, *professionalDouble) {
+func canonicalFixture(t *testing.T, peers ...string) (*fixture, *professionalDouble) {
 	t.Helper()
 	double := &professionalDouble{}
 	inbox := &mailbox{codes: map[string][]string{}}
@@ -202,7 +202,11 @@ func canonicalFixture(t *testing.T) (*fixture, *professionalDouble) {
 			return map[string]string{"BUSINESS_ACCESS_KEY_ID": kid, "BUSINESS_ACCESS_PRIVATE_KEY": private, "BUSINESS_CODE_PEPPER": strings.Repeat("y", 40), "BUSINESS_MFA_KEY_ID": "fixture", "BUSINESS_MFA_KEY": seal}
 		})
 		trust, _ := json.Marshal(issuers)
-		rt.Cfg.Loader = config.FromMap(map[string]string{"PROPERTY_OPERATIONS_RUN_ORIGINS": "true", "PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS": string(trust)})
+		env := map[string]string{"PROPERTY_OPERATIONS_RUN_ORIGINS": "true", "PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS": string(trust)}
+		if len(peers) == 1 {
+			env["PROFESSIONAL_SERVICES_SERVICE_URL"], env["VENDOR_ARTISAN_SERVICE_URL"] = peers[0], peers[0]
+		}
+		rt.Cfg.Loader = config.FromMap(env)
 		a, err := app.Configure(rt)
 		if err != nil {
 			t.Fatal(err)

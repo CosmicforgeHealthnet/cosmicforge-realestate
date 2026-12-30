@@ -13,16 +13,16 @@ import (
 )
 
 func projectSourceMatches(ctx context.Context, in domainkit.ProjectPayableRequest) bool {
-	caller, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService)
+	caller, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService)
 	if e != nil || in.Sponsor.ValidateV7() != nil {
 		return false
 	}
-	source, _ := platform.DomainForService(caller.Service)
+	source := domainkit.ProjectSourceOf(caller.Service)
 	d := caller.Delegation
 	if in.Schedule.Grant.Source != source {
 		return false
 	}
-	if source == platform.DomainIndividualOwner {
+	if source != platform.DomainBusinessOperations {
 		return d.ActorDomain == source && d.ActorID == in.Sponsor && d.OrganizationID.IsZero()
 	}
 	return d.OrganizationID == in.Sponsor && ((d.ActorDomain == "" && d.ActorID.IsZero()) || (d.ActorDomain == source && d.ActorID.ValidateV7() == nil))

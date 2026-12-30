@@ -21744,7 +21744,8 @@
                     "type": "string",
                     "enum": [
                       "individual-owner",
-                      "business-operations"
+                      "business-operations",
+                      "marketplace"
                     ]
                   },
                   "sponsor_id": {
@@ -68039,7 +68040,8 @@
                     "type": "string",
                     "enum": [
                       "individual-owner",
-                      "business-operations"
+                      "business-operations",
+                      "marketplace"
                     ]
                   },
                   "sponsor_id": {

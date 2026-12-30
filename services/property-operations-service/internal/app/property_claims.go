@@ -12,6 +12,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/authority"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/projects"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
@@ -144,10 +145,11 @@ type propertyClaims struct {
 	rt       *domainkit.Runtime
 	personal *owner.Origin
 	company  *business.API
+	record   projects.Recorder
 }
 
 func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *owner.Origin, company *business.API) {
-	h := propertyClaims{s, rt, personal, company}
+	h := propertyClaims{s, rt, personal, company, recordBuilt(personal, company)}
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(domainkit.MaxBody))
 		r.Get(Prefix+"/property-claims", h.list)
@@ -159,6 +161,7 @@ func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *o
 		}
 		r.Get(Prefix+"/workspaces/{id}/sold-claims", h.sold)
 		r.Post(Prefix+"/workspaces/{id}/sold-claims/{claim_id}/contest", h.object)
+		h.mountWorksPermissions(r)
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderAuthorization), serviceauth.RequireCaller(platform.AdminService), httpx.MaxBody(domainkit.MaxBody))
@@ -384,6 +387,10 @@ func (h propertyClaims) decide(w http.ResponseWriter, r *http.Request) {
 		return err
 	}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		out, err := passport.DecideClaim(ctx, tx, id, who, linked, in, h.move, h.rt.Now())
+		if err == nil && out.State == "ATTACHED" {
+			// What the buyer built before they came goes into the record now.
+			customerProjects{rt: h.rt, record: h.record}.enter(ctx, tx, out.Acquisition)
+		}
 		return domainkit.Change{Status: http.StatusOK, Body: out, Audit: &audit.Event{Action: "property_claim.decided", TargetType: "property_claim", TargetID: id, Changes: map[string]any{"decision": in.Decision, "state": out.State}}}, err
 	})
 }

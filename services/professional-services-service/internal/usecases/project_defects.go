@@ -43,11 +43,11 @@ func (s *svc) defectScope(ctx context.Context, id ids.ID, internal bool) (finalI
 	actor := domainkit.ActorID(ctx)
 	org := ""
 	if internal {
-		principal, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService)
+		principal, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService)
 		if e != nil {
 			return f, out, e
 		}
-		source, _ := platform.DomainForService(principal.Service)
+		source := domainkit.ProjectSourceOf(principal.Service)
 		if source == platform.DomainBusinessOperations {
 			if principal.Delegation.OrganizationID.ValidateV7() != nil {
 				return f, out, projectDenied()

@@ -378,7 +378,8 @@ func (s *Service) CreateIntent(ctx context.Context, in IntentInput, key string) 
 					return Intent{}, core.Fail(409, "PERIOD_ALREADY_AUTHORIZED")
 				}
 			}
-			if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" {
+			if (in.Category == "VENDOR_GOODS" || in.Category == "VENDOR_WHOLESALE" || in.Category == "MIXED_GOODS_SERVICES") && domain == "marketplace" && project == nil {
+				// A project buys from its own approved orders, not from the shop.
 				var locked ids.ID
 				if err := tx.QueryRow(ctx, `SELECT q.quote_id FROM locked_quotes q JOIN goods_commitments g USING(quote_id) WHERE q.quote_id=$1 FOR UPDATE OF q`, *in.LockedQuoteID).Scan(&locked); err != nil {
 					if errors.Is(err, pgx.ErrNoRows) {

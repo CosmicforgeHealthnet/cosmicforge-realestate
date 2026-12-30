@@ -36,8 +36,8 @@ type purchases struct {
 	reviewer, second serviceauth.Delegation
 }
 
-func purchaseFixture(t *testing.T) *purchases {
-	f, _ := canonicalFixture(t)
+func purchaseFixture(t *testing.T, peers ...string) *purchases {
+	f, _ := canonicalFixture(t, peers...)
 	reg := &linkRegistry{links: map[string][]map[string]any{}}
 	srv := httptest.NewServer(reg)
 	t.Cleanup(srv.Close)

@@ -241,7 +241,7 @@ func (s *Service) openPaper(w http.ResponseWriter, r *http.Request) {
 	}
 	var link json.RawMessage
 	if err == nil {
-		link, err = s.mediaLink(r.Context(), id, "VIEW")
+		link, err = s.RT.MediaLink(r.Context(), id, "VIEW")
 	}
 	s.reply(w, r, link, err)
 }

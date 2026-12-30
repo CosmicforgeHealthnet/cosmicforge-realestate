@@ -654,7 +654,7 @@ func (s *svc) app() domainkit.App {
 				r.Post("/owner-work-requests/{id}/job-events", s.recordOwnerJobEvent)
 			})
 		},
-		InternalCallers: []platform.Service{platform.ProfessionalServicesService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService, platform.MarketplaceService},
+		InternalCallers: []platform.Service{platform.ProfessionalServicesService, platform.BusinessOperationsService, platform.AdminService, platform.PropertyManagerService, platform.IndividualOwnerService, platform.MarketplaceService, platform.PropertyOperationsService},
 		Internal: func(r chi.Router) {
 			r.Get("/vendor-artisan/project-supply/contracts/{id}/progress", onlyCallers(s.projectProgress, platform.ProfessionalServicesService))
 			r.Get("/vendor-artisan/project-supply/contracts/{id}/completion", onlyCallers(s.projectCompletion, platform.ProfessionalServicesService))

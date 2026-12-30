@@ -10,6 +10,10 @@ var canonicalMeasures = []vitals.Measure{
  UNION ALL SELECT 'property','reviews_oldest_seconds','CASE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.risk_cases WHERE state IN ('OPEN','APPEALED')`,
 	`SELECT 'property','claim_conflicts',state,count(*)::float8 FROM property_operations.property_claims WHERE state='CONFLICT' OR state='APPROVED' AND updated_at<now()-interval '15 minutes' GROUP BY state`,
 	`SELECT 'property','notices_oldest_seconds','DUE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.claim_notices WHERE state='DUE'`,
+	// The place is held, the project ended, and its buildings are not in the
+	// property record.
+	`SELECT 'property','units_not_recorded','BUILT',count(*)::float8 FROM property_operations.customer_project_units u JOIN property_operations.customer_projects p ON p.id=u.project_id JOIN property_operations.acquisitions a ON a.id=p.acquisition_id
+ WHERE u.state='BUILT' AND u.record_id IS NULL AND p.state='COMPLETED' AND a.state IN ('ATTACHED','TRANSFERRED') AND greatest(u.updated_at,a.updated_at)<now()-interval '15 minutes'`,
 }
 
 // ownerMeasures are read from the database of owners.

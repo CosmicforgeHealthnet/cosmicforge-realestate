@@ -11347,7 +11347,7 @@
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:728"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:732"
      ]
     },
     {
@@ -17800,14 +17800,14 @@
      "name": "TestPSJ11CanonicalSignInAndProfessionalWork",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:462"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:466"
      ]
     },
     {
      "name": "TestPSJ11ColleagueWorksWithinCompanyPermissions",
      "result": "pass",
      "at": [
-      "services/property-operations-service/tests/integration/canonical_work_test.go:728"
+      "services/property-operations-service/tests/integration/canonical_work_test.go:732"
      ]
     },
     {

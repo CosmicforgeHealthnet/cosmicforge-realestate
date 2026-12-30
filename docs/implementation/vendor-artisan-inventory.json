@@ -20,10 +20,10 @@
       "media-document-service": 3,
       "notification-service": 22,
       "payment-service": 15,
-      "professional-services-service": 27,
+      "professional-services-service": 28,
       "property-manager-service": 32,
-      "property-operations-service": 13,
-      "vendor-artisan-service": 214,
+      "property-operations-service": 14,
+      "vendor-artisan-service": 215,
       "verification-service": 8
     }
   },
@@ -1891,6 +1891,10 @@
       {
         "file": "00027_account_links.sql",
         "sha256_lf": "77d32635fd89b7757d475a92a3687ad918648eaeaec17d8e0dfe4ffd99e7424e"
+      },
+      {
+        "file": "00028_customer_projects.sql",
+        "sha256_lf": "dab92f08f54e2a081901aa5e27b01986ba58319299cb7ec1aaf98c4fd248c548"
       }
     ],
     "property-manager-service": [
@@ -2075,6 +2079,10 @@
       {
         "file": "00013_acquisitions.sql",
         "sha256_lf": "ecda26aacda6db60359e57416194cfef81963011cb164e3011cc08965fddebf6"
+      },
+      {
+        "file": "00014_customer_projects.sql",
+        "sha256_lf": "68eeb5fe51a4602109b49c9a61d72771412a284bc3f7d3bfb4f0c254c5b0fac2"
       }
     ],
     "vendor-artisan-service": [
@@ -3636,6 +3644,11 @@
           "ownesto_profiles",
           "ownesto_contact_codes"
         ]
+      },
+      {
+        "file": "00215_customer_projects.sql",
+        "sha256_lf": "210e84821c54c0769244a0124292bf5899cb25b4566640b771e9c100f763852a",
+        "tables_introduced": []
       }
     ],
     "verification-service": [

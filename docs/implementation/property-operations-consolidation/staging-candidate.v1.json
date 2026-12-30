@@ -40,7 +40,7 @@
     "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
   },
   "activated": false,
-  "current_compose_sha256": "4399d9c0ab78674b1a13fe713318fe557274cda28b403f879568a452edcf5d05",
+  "current_compose_sha256": "bfeced371beed7259d3c39e1f2e30e775363a88a50a4dae7d17f2902bc139f32",
   "current_env_template_sha256": "082af78b0b6ca1484ab4fcb7d56fd53bd968a2a76f7e53c4f39ae66468a444ff",
   "evidence_plan": {
     "mixed_release_allowed": false,
@@ -409,7 +409,7 @@
   "pending_template_files": [
     {
       "path": "infrastructure/docker/service-env/property-operations-api.env.example",
-      "sha256": "587c597ef0181ef56e7f035107800c15c614164ea25ccb91f7ab0f930df027b0"
+      "sha256": "ea6706636fd10388fd9c7b71d16b5d2a86cda7cc6966cc1e9abe7e8bcd54d63e"
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-migrate.env.example",

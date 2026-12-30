@@ -33,6 +33,8 @@ type marketKit struct {
 	checks  *domaintest.FakeBusiness
 	verdict func(domaintest.Call) (int, any)
 	notices *domaintest.FakeBusiness
+	pay     func(domaintest.Call) (int, any)
+	experts *domaintest.FakeBusiness
 	service *market.Service
 	reply   func(domaintest.Call) (int, any)
 	at      time.Time
@@ -66,6 +68,16 @@ func newMarket(t *testing.T) *marketKit {
 		m.notices, notices = k.NewRecorder(platform.NotificationService, func(c domaintest.Call) (int, any) { return 503, nil })
 		deps.Properties, deps.Notifications = client(platform.PropertyOperationsService, origin), client(platform.NotificationService, notices)
 		deps.Verification = client(platform.VerificationService, checks)
+		_, money := k.NewRecorder(platform.PaymentService, func(c domaintest.Call) (int, any) {
+			if m.pay == nil {
+				return 503, nil
+			}
+			return m.pay(c)
+		})
+		var experts string
+		m.experts, experts = k.NewRecorder(platform.ProfessionalServicesService, func(domaintest.Call) (int, any) { return 200, map[string]any{} })
+		deps.Professionals = client(platform.ProfessionalServicesService, experts)
+		deps.Payment, deps.LegalEntity = client(platform.PaymentService, money), "cosmicforge-ng"
 		m.service = &market.Service{RT: k.RT, Properties: deps.Properties, Notifications: deps.Notifications, Verification: deps.Verification}
 	})
 	return m

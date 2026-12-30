@@ -102,7 +102,7 @@ func (c ProjectCharge) Valid(now time.Time) bool {
 			return false
 		}
 	}
-	if c.Source != platform.DomainBusinessOperations && (c.Source != platform.DomainIndividualOwner || c.Sponsor != c.Actor) {
+	if !ProjectSource(c.Source) || c.Source != platform.DomainBusinessOperations && c.Sponsor != c.Actor {
 		return false
 	}
 	switch c.Phase {

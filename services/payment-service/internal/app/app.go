@@ -43,12 +43,12 @@ func Build(ctx context.Context, c *config.Config, log *slog.Logger) (*App, error
 		return nil, e
 	}
 	s := finance.New(core.New(db), c.Environment)
-	if !c.Worker && (c.OwnerURL != "" || c.BusinessURL != "") {
+	if !c.Worker && (c.OwnerURL != "" || c.BusinessURL != "" || c.PropertyOperationsURL != "") {
 		if c.Identity == nil {
 			db.Close()
 			return nil, errors.New("payment service identity required")
 		}
-		if err := s.ConfigureProjectSources(c.Identity.Signer, c.OwnerURL, c.BusinessURL); err != nil {
+		if err := s.ConfigureProjectSources(c.Identity.Signer, c.OwnerURL, c.BusinessURL, c.PropertyOperationsURL); err != nil {
 			db.Close()
 			return nil, err
 		}

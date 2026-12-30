@@ -100,8 +100,9 @@ earlier days there, `FUND-30000` and `FUND-2500`.
 
 ## Approved project payments
 
-Configure the Payment API with `INDIVIDUAL_OWNER_SERVICE_URL` and
-`BUSINESS_OPERATIONS_SERVICE_URL` for the participating origins. The two
+Configure the Payment API with `INDIVIDUAL_OWNER_SERVICE_URL`,
+`BUSINESS_OPERATIONS_SERVICE_URL` and `PROPERTY_OPERATIONS_SERVICE_URL`
+(projects of Marketplace customers) for the participating origins. The
 URLs may resolve to the consolidated host. The original signed service,
 payer account and company delegation still have to match. An unconfigured
 origin cannot authorize a project payment.

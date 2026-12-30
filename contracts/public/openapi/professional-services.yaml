@@ -63554,7 +63554,8 @@
                   "source_domain": {
                     "enum": [
                       "business-operations",
-                      "individual-owner"
+                      "individual-owner",
+                      "marketplace"
                     ]
                   },
                   "digest": {
@@ -63699,7 +63700,8 @@
                   "source_domain": {
                     "enum": [
                       "business-operations",
-                      "individual-owner"
+                      "individual-owner",
+                      "marketplace"
                     ]
                   },
                   "digest": {
@@ -63791,7 +63793,8 @@
                   "source_domain": {
                     "enum": [
                       "business-operations",
-                      "individual-owner"
+                      "individual-owner",
+                      "marketplace"
                     ]
                   },
                   "digest": {
@@ -105544,7 +105547,8 @@
                   "source_domain": {
                     "enum": [
                       "business-operations",
-                      "individual-owner"
+                      "individual-owner",
+                      "marketplace"
                     ]
                   },
                   "digest": {
@@ -106325,6 +106329,303 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/professional-services/project-contracts/{id}/site": {
+      "get": {
+        "summary": "Stages, planned units, papers and changes of a customer's project, as its contractor or inspector. The customer is not named.",
+        "operationId": "professional_servicesGET_project_contracts_id_site",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "One step on site. The contractor may START and REPORT a stage, ASK_CHANGE and ADD_FILES; the inspector may PASS or FAIL a reported stage and ADD_FILES. A report pays nobody.",
+        "operationId": "professional_servicesPOST_project_contracts_id_site",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "START",
+                      "REPORT",
+                      "ASK_CHANGE",
+                      "ADD_FILES",
+                      "PASS",
+                      "FAIL"
+                    ]
+                  },
+                  "milestone_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "percent": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "SURVEY",
+                            "DESIGN",
+                            "STRUCTURAL",
+                            "APPROVAL",
+                            "QUANTITIES",
+                            "SOIL",
+                            "ENVIRONMENT",
+                            "PHOTO",
+                            "VIDEO",
+                            "WALKTHROUGH",
+                            "REPORT",
+                            "CERTIFICATE",
+                            "WARRANTY",
+                            "MANUAL",
+                            "OTHER"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "media_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "replaces": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "captured_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "latitude": {
+                          "type": "number"
+                        },
+                        "longitude": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "title",
+                        "media_id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "change": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "SCOPE",
+                          "COST",
+                          "TIME"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "amount_minor": {
+                        "type": "integer"
+                      },
+                      "ends_on": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "action",
+                  "milestone_id",
+                  "version",
+                  "percent",
+                  "text",
+                  "files",
+                  "change"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/professional-services/project-contracts/{id}/site/files/{file_id}": {
+      "get": {
+        "summary": "A short-lived link to one paper or picture of the project.",
+        "operationId": "professional_servicesGET_project_contracts_id_site_files_file_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account with role PROFESSIONAL.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/professional-services/project-supply/evidence": {

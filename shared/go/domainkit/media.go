@@ -2,6 +2,7 @@ package domainkit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 )
 
 // MediaRef is the Media & Document metadata a domain service checks before
@@ -103,4 +105,18 @@ func (rt *Runtime) ShareMediaWith(ctx context.Context, id ids.ID, services ...pl
 		return httpx.ToAppError(err)
 	}
 	return nil
+}
+
+// MediaLink asks Media for a short-lived link to a file this service may
+// read. The caller has checked before that its person may see the file.
+func (rt *Runtime) MediaLink(ctx context.Context, id ids.ID, purpose string) (json.RawMessage, error) {
+	if rt.Media == nil {
+		return nil, apperrors.Unavailable("Media is not configured.")
+	}
+	ctx = requestcontext.WithOrganization(requestcontext.WithActor(ctx, requestcontext.Actor{}), ids.Nil)
+	var out struct{ Data json.RawMessage }
+	if err := rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + url.PathEscape(id.String()) + "/download-url", Body: map[string]string{"purpose": purpose}}, &out); err != nil {
+		return nil, httpx.ToAppError(err)
+	}
+	return out.Data, nil
 }

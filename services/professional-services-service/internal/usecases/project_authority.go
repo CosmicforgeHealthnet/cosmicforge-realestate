@@ -35,6 +35,8 @@ func (s *svc) projectSource(source platform.Domain, id ids.ID) (*httpx.Client, s
 		client, prefix = s.rt.Owner, "/internal/v1/owner"
 	case platform.DomainBusinessOperations:
 		client, prefix = s.rt.Business, "/internal/v1/business-supply"
+	case platform.DomainMarketplace:
+		client, prefix = s.rt.Projects, domainkit.CustomerProjects
 	default:
 		return nil, "", projectDenied()
 	}
@@ -91,6 +93,16 @@ func designAuthor(ctx context.Context, db projectReader, g domainkit.ProjectGran
  AND a.purpose IN ('OTHER','SURVEY') AND p.profession IN ('ARCHITECT','ENGINEER')
  AND u.body->>'report_signed'='true' AND u.body->>'report_media_id' IS NOT NULL
  ORDER BY u.created_at DESC,u.id DESC LIMIT 1 FOR SHARE OF a,p,d`, *g.DesignAppointment, g.Property).Scan(&account, &role, &report)
+	} else if g.Source == platform.DomainMarketplace {
+		// A customer's design is the signed and delivered report of a mandate
+		// that named this project. Its architect or engineer signed it.
+		e = db.QueryRow(ctx, `SELECT p.account_id,p.profession,r.id
+ FROM mandates m JOIN reports r ON r.mandate_id=m.id AND r.state='SIGNED' AND r.delivered_at IS NOT NULL AND (r.valid_until IS NULL OR r.valid_until>=current_date)
+ JOIN report_signatures x ON x.report_id=r.id AND x.manifest_digest=r.manifest_digest
+ JOIN professional_profiles p ON p.account_id=x.account_id AND p.profession IN ('ARCHITECT','ENGINEER')
+ JOIN domain_accounts d ON d.id=p.account_id AND d.status='ACTIVE'
+ WHERE m.id=$1 AND m.party_domain='marketplace' AND m.project_ref=$2 AND m.provider_accepted_at IS NOT NULL AND m.state NOT IN ('PENDING','TERMINATED')
+ ORDER BY r.signed_at DESC,r.id DESC,x.created_at,x.id LIMIT 1 FOR SHARE OF m,r,p,d`, *g.DesignAppointment, g.Project).Scan(&account, &role, &report)
 	} else {
 		return ids.Nil, "", projectDenied()
 	}
@@ -206,7 +218,7 @@ func (p projectProofs) check(ctx context.Context, db projectReader, g domainkit.
 // readback additionally needs the source's live approval of this exact BOQ.
 func (s *svc) projectReadback(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	caller, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.ArtisanService)
+	caller, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService, platform.ArtisanService)
 	if e != nil {
 		domainkit.Fail(w, r, e)
 		return
@@ -223,7 +235,7 @@ func (s *svc) projectReadback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g := p.Grant
-	domain, _ := platform.DomainForService(caller.Service)
+	domain := domainkit.ProjectSourceOf(caller.Service)
 	if !p.Valid(s.rt.Now()) || g.Contract != id || caller.Service != platform.ArtisanService && domain != g.Source {
 		domainkit.Fail(w, r, projectDenied())
 		return

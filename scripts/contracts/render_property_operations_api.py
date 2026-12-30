@@ -309,6 +309,9 @@ def claim_schemas():
         "PropertyClaims": every({"items": {"type": "array", "items": ref("PropertyClaim")}}),
         "SoldClaim": every({"id": UUID, "source_property_id": UUID, "source_unit_id": maybe, "sale_id": UUID, "title": text, "state": text, "can_contest": {"type": "boolean"}, "version": number, "updated_at": when}),
         "SoldClaims": every({"items": {"type": "array", "items": ref("SoldClaim")}}),
+        "WorksPermission": every({"id": UUID, "source_domain": text, "tenancy_id": UUID, "property_id": UUID, "unit_id": maybe, "title": text, "works": text, "state": {"type": "string", "enum": ["REQUESTED", "GRANTED", "REFUSED", "WITHDRAWN", "REVOKED"]}, "conditions": text, "until": {"type": ["string", "null"], "format": "date-time"}, "answered_at": {"type": ["string", "null"], "format": "date-time"}, "files": {**number, "description": "How many files the tenant added. Open one by its position, from 0."}, "version": number, "created_at": when}),
+        "WorksPermissions": every({"items": {"type": "array", "items": ref("WorksPermission")}}),
+        "WorksPermissionFile": {"type": "object", "description": "A download link of a few minutes.", "additionalProperties": True},
     }
 
 
@@ -330,7 +333,10 @@ def claim_paths():
             ("post", "/property-claims/{id}/withdraw", "withdrawPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Ends a claim that is not decided."),
             ("post", "/property-claims/{id}/contest", "contestPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Asks another reviewer to look at a refusal."),
             ("get", "/workspaces/{id}/sold-claims", "listSoldPropertyClaims", 200, "SoldClaims", None, [path_id()], "Claims on properties that this workspace sold. The buyer is not named."),
-            ("post", "/workspaces/{id}/sold-claims/{claim_id}/contest", "contestSoldPropertyClaim", 200, "SoldClaims", step, [path_id(), claim_id, key], "The seller objects. Before the decision a second reviewer decides; afterwards a case is opened and nothing moves back by itself.")):
+            ("post", "/workspaces/{id}/sold-claims/{claim_id}/contest", "contestSoldPropertyClaim", 200, "SoldClaims", step, [path_id(), claim_id, key], "The seller objects. Before the decision a second reviewer decides; afterwards a case is opened and nothing moves back by itself."),
+            ("get", "/workspaces/{id}/works-permissions", "listWorksPermissions", 200, "WorksPermissions", None, [path_id()], "What tenants of this workspace asked to be allowed to do in their place."),
+            ("get", "/workspaces/{id}/works-permissions/{permission_id}/files/{position}", "getWorksPermissionFile", 200, "WorksPermissionFile", None, [path_id(), {"name": "permission_id", "in": "path", "required": True, "schema": UUID}, {"name": "position", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 0}}], "One file that the tenant added."),
+            ("post", "/workspaces/{id}/works-permissions/{permission_id}/answer", "answerWorksPermission", 200, "WorksPermission", obj({"version": {"type": "integer", "minimum": 1}, "decision": {"type": "string", "enum": ["GRANT", "REFUSE", "REVOKE"]}, "conditions": {"type": "string", "maxLength": 2000}, "until": {"type": "string", "format": "date"}}, ["version", "decision"]), [path_id(), {"name": "permission_id", "in": "path", "required": True, "schema": UUID}, key], "Grants until a day, refuses or takes a permission back. Taking it back stops contracts and payments that rely on it.")):
         spec = operation(name, ref(result), body, parameters=parameters)
         spec["description"] = note
         spec["responses"][str(status)] = spec["responses"].pop("200")

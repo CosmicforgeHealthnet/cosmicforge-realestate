@@ -14,7 +14,7 @@ import (
 )
 
 type Config struct {
-	OwnerURL, BusinessURL                                          string
+	OwnerURL, BusinessURL, PropertyOperationsURL                   string
 	Environment, HTTPAddr, NATSURL, SubjectPrefix, ProviderBaseURL string
 	CosmicForgePayURL, CosmicForgePayReturnURL                     string
 	DatabaseURL                                                    security.Secret
@@ -43,6 +43,7 @@ func Load(l *sharedcfg.Loader, worker bool) (*Config, error) {
 	c.SampleRatio = l.Float("OTEL_TRACES_SAMPLER_RATIO", 0.1)
 	c.OwnerURL = l.String("INDIVIDUAL_OWNER_SERVICE_URL", "")
 	c.BusinessURL = l.String("BUSINESS_OPERATIONS_SERVICE_URL", "")
+	c.PropertyOperationsURL = l.String("PROPERTY_OPERATIONS_SERVICE_URL", "")
 	if worker {
 		c.Worker = true
 		c.HTTPAddr = l.String("HTTP_ADDR", ":8081")

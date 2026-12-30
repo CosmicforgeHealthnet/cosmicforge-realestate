@@ -37,11 +37,11 @@ func (s *svc) inspectSupply(ctx context.Context, id ids.ID, internal bool) (fina
 		return f, projectChanged()
 	}
 	if internal {
-		principal, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService)
+		principal, e := domainkit.RequireCaller(ctx, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService)
 		if e != nil {
 			return f, e
 		}
-		domain, _ := platform.DomainForService(principal.Service)
+		domain := domainkit.ProjectSourceOf(principal.Service)
 		if domain != g.Source || f.Report == nil || !f.Report.Approved(f.plan, s.rt.Now()) {
 			return f, projectDenied()
 		}

@@ -2663,6 +2663,18 @@
     },
     {
       "service": "property-operations-service",
+      "name": "customer-project-contracts",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "customer-projects",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "event-deliveries",
       "module": "operations",
       "permission": "operations.read"
@@ -2816,6 +2828,12 @@
       "name": "purchases",
       "module": "properties",
       "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "works-permissions",
+      "module": "projects",
+      "permission": "projects.read"
     },
     {
       "service": "property-operations-service",

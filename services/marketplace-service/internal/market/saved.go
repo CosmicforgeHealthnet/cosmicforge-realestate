@@ -13,26 +13,11 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
-	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
-
-// mediaLink asks Media for a short-lived link to a file this service may read.
-func (s *Service) mediaLink(ctx context.Context, id ids.ID, purpose string) (json.RawMessage, error) {
-	if s.RT.Media == nil {
-		return nil, apperrors.Unavailable("Media is not configured.")
-	}
-	v := requestcontext.From(ctx)
-	v.Actor, v.OrganizationID = requestcontext.Actor{}, ids.Nil
-	var out struct{ Data json.RawMessage }
-	if err := s.RT.Media.Do(requestcontext.With(ctx, v), httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + id.String() + "/download-url", Body: map[string]string{"purpose": purpose}}, &out); err != nil {
-		return nil, httpx.ToAppError(err)
-	}
-	return out.Data, nil
-}
 
 // remember keeps the last places and searches of a person who allows it.
 func (s *Service) remember(ctx context.Context, account ids.ID, kind string, property ids.ID, f map[string]string) error {

@@ -45,16 +45,6 @@ type AuthorizedCharge struct {
 	AuthorizedAt time.Time `json:"authorized_at"`
 }
 
-func Changed() error {
-	return apperrors.Conflict("PROJECT_CHARGE_CHANGED", "Refresh the exact project payable, phase and payment authorization.")
-}
-
-func Unavailable() error {
-	return apperrors.Unavailable("The project payment service is unavailable. Retry with the same charge reference.")
-}
-
-// Payables uses the original source signer and preserves the actor and
-// company delegation from the authorized request context.
 func Payables(ctx context.Context, supplier *httpx.Client, in domainkit.ProjectPayableRequest) ([]domainkit.ProjectPayable, error) {
 	var result struct {
 		Data struct {

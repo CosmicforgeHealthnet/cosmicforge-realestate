@@ -38,7 +38,7 @@ func validateProjectQuote(ctx context.Context, db query, p Policy, q Quote) erro
 		q.Schedule != "ONE_TIME" || len(q.Components) == 0 {
 		return changed
 	}
-	if c.Source == platform.DomainBusinessOperations && q.PayerType != "BUSINESS" || c.Source == platform.DomainIndividualOwner && q.PayerType != "OWNER" {
+	if c.Source == platform.DomainBusinessOperations && q.PayerType != "BUSINESS" || c.Source == platform.DomainIndividualOwner && q.PayerType != "OWNER" || c.Source == platform.DomainMarketplace && q.PayerType != "CUSTOMER" {
 		return changed
 	}
 	component, category := "GOODS", c.Payable.Category

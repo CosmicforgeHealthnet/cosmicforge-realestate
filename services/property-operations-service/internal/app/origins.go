@@ -75,7 +75,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 13)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 14)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -184,9 +184,15 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 	}
 	apiReadiness(rt)
 	a.Oversight = append(a.Oversight, oversight.Source{Pool: pools.owner, Views: ownerViews}, oversight.Source{Pool: pools.business, Views: businessViews})
+	projectsAPI, err := newCustomerProjects(rt, recordBuilt(personal, enterprise))
+	if err != nil {
+		a.Close()
+		return domainkit.App{}, err
+	}
 	mount := a.Raw
 	a.Raw = func(r chi.Router) {
 		mount(r)
+		projectsAPI.mount(r)
 		mountProfessionalWork(r, rt, personal, legacyview.Personal, authority.Owner)
 		mountProfessionalWork(r, rt, enterprise, legacyview.Business, authority.Business)
 		mountFeatureViews(r, rt, personal, enterprise)
