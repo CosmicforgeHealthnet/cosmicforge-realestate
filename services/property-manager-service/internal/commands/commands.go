@@ -17,6 +17,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -80,9 +81,9 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/rentals", 200, nil, m.listSupply(domainkit.ManagedRental), "My equipment requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/supply-handovers", 200, nil, m.sourceList("supply-handovers", firms.CapMaintenance), "Read source-approved residual status under a replacement mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
-		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action."),
+		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions.", api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
-		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first."),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery.", api.Param{Name: "command_key"}),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
@@ -131,8 +132,45 @@ func (m *Module) Events() []api.Event {
 		Required: []string{"command_id", "mandate_source", "mandate_id", "action", "state"}}}
 }
 
-func (m *Module) listActions(w http.ResponseWriter, _ *http.Request) {
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": Registry})
+const FreshFor = 24 * time.Hour
+
+func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if !q.Has("mandate_id") && !q.Has("mandate_source") {
+		domainkit.Data(w, http.StatusOK, map[string]any{"items": Registry})
+		return
+	}
+	id, err := ids.ParseV7(q.Get("mandate_id"))
+	source := q.Get("mandate_source")
+	if err != nil || (source != "OWNER" && source != "BUSINESS") {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Supply OWNER or BUSINESS with its canonical mandate_id."))
+		return
+	}
+	// Resolve each distinct staff capability once. Never infer staff scope from the source grant alone.
+	allowed := map[string]Mandate{}
+	out := []Action{}
+	for _, a := range Registry {
+		cap := a.SourceCapability(source)
+		if cap == "" {
+			continue
+		}
+		md, seen := allowed[a.FirmCapability]
+		if !seen {
+			md, err = m.resolve(r.Context(), m.rt.Pool, source, id, a.FirmCapability)
+			if err != nil {
+				if apperrors.From(err).Status != http.StatusForbidden {
+					domainkit.Fail(w, r, err)
+					return
+				}
+				md = Mandate{}
+			}
+			allowed[a.FirmCapability] = md
+		}
+		if md.Live && m.rt.Now().Sub(md.SyncedAt) <= FreshFor && slices.Contains(md.Capabilities, cap) {
+			out = append(out, a)
+		}
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }
 
 // ---- mandate resolution ----
@@ -181,11 +219,12 @@ func ResolveMandate(ctx context.Context, rt *domainkit.Runtime, q Querier, sourc
 	switch source {
 	case "OWNER":
 		var status string
+		var starts time.Time
 		var pv int64
-		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM owner_mandates WHERE id=$1`, id).
-			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &ends, &md.SyncedAt)
+		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,starts_at,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM owner_mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &starts, &ends, &md.SyncedAt)
 		md.PermissionVersion = &pv
-		md.Live = (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
+		md.Live = !now.Before(starts) && (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
 		md.NotLiveReason = "The owner mandate is " + strings.ToLower(status) + " or out of term."
 	case "BUSINESS":
 		var org ids.ID
@@ -206,7 +245,7 @@ func ResolveMandate(ctx context.Context, rt *domainkit.Runtime, q Querier, sourc
 		return md, err
 	}
 	actor := domainkit.ActorID(ctx)
-	if actor == md.ManagerAccountID {
+	if actor == md.ManagerAccountID && md.FirmID == nil {
 		return md, nil
 	}
 	if md.FirmID == nil {
@@ -364,7 +403,11 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	}
 	md, err := m.resolve(ctx, m.rt.Pool, in.MandateSource, in.MandateID, a.FirmCapability)
 	if err == nil {
-		err = check(a, md, in.Payload)
+		if m.rt.Now().Sub(md.SyncedAt) > FreshFor {
+			err = apperrors.Conflict("MANDATE_STALE", "Refresh mandate authority before submitting.")
+		} else {
+			err = check(a, md, in.Payload)
+		}
 	}
 	digest := Digest(a.Key, md.AssignmentID, in.Payload)
 	if err == nil {
@@ -590,7 +633,13 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+	q := r.URL.Query()
+	key := q.Get("command_key")
+	if q.Has("command_key") && (key == "" || len(key) > 128) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded command key is required."))
+		return
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), key)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -716,7 +765,11 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 	}
 	md, err := m.resolve(ctx, m.rt.Pool, in.MandateSource, in.MandateID, a.FirmCapability)
 	if err == nil {
-		err = check(a, md, in.Payload)
+		if m.rt.Now().Sub(md.SyncedAt) > FreshFor {
+			err = apperrors.Conflict("MANDATE_STALE", "Refresh mandate authority before submitting.")
+		} else {
+			err = check(a, md, in.Payload)
+		}
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)

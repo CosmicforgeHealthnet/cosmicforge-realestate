@@ -66,6 +66,17 @@ const tasks = [
   version: 1,
   due_at: now,
 }));
+let commands = 0;
+const receipt = {
+  id: randomUUID(),
+  mandate_id: mandate,
+  actor_account_id: user,
+  mandate_source: "OWNER",
+  state: "UNKNOWN_PENDING_READBACK",
+  action: "MAINTENANCE_CREATE",
+  command_key: "",
+  created_at: now,
+};
 const dashboard = {
   generated_at: now,
   mandates: { fresh: 3, stale: 1, total: 4, not_live: 0 },
@@ -148,6 +159,25 @@ test.beforeAll(async () => {
       t.inspection.finished_at = now;
       return send(t);
     }
+    if (path === "delegated-actions")
+      return send({
+        items: [
+          {
+            action: "MAINTENANCE_CREATE",
+            category: "MAINTENANCE",
+            approval: "NONE",
+          },
+        ],
+      });
+    if (path === "delegated-commands" && req.method === "POST") {
+      commands++;
+      receipt.command_key = String(req.headers["idempotency-key"]);
+      res.destroy();
+      return;
+    }
+    if (path === "delegated-commands")
+      return send({ items: commands ? [receipt] : [] });
+    if (path === "delegated-commands/" + receipt.id) return send(receipt);
     if (path === "agreements") return send({ items: [agreement] });
     if (path === "agreements/" + agreement.id) return send(agreement);
     if (path === "agreements/" + agreement.id + "/accept") {
@@ -191,7 +221,7 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((ok) =>
     server.listen(
-      Number(process.env.PM_TEST_PORT || 4189) + 1,
+      Number(process.env.PM_TEST_PORT || 4312) + 1,
       "127.0.0.1",
       ok,
     ),
@@ -256,7 +286,9 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Start work").click();
   await page.getByText("Open inspection").click();
   await page.getByText(/Roof condition/).click();
-  await expect(page.getByRole("button",{name:"Finish inspection"})).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Finish inspection" }),
+  ).toHaveCount(0);
   await page.getByRole("combobox", { name: "Result" }).selectOption("FAIL");
   await page
     .getByLabel("Severity (required for failures)")
@@ -267,12 +299,14 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.getByText("1 of 1 recorded", { exact: false }),
   ).toBeVisible();
-  await page.getByRole("button",{name:"Finish inspection"}).click();
+  await page.getByRole("button", { name: "Finish inspection" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Confirm" })
     .click();
-  await expect(page.getByRole("button",{name:"Submit for review"})).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Submit for review" }),
+  ).toBeVisible();
   await shot("inspection");
 
   await page.getByRole("button", { name: "Appointments", exact: true }).click();
@@ -294,6 +328,38 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(page.getByText("Signed", { exact: true })).toBeVisible();
   expect(signed).toBe(agreement.digest);
   expect(acceptKey).not.toBe("");
+  await page.getByRole("button", { name: "Portfolio", exact: true }).click();
+  await page
+    .getByText("Property · " + property.slice(-8).toUpperCase())
+    .click();
+  await page
+    .locator("summary")
+    .getByText("Request maintenance")
+    .or(page.locator("summary").filter({ hasText: "Request maintenance" }))
+    .first()
+    .click();
+  await page.getByLabel("Issue", { exact: true }).fill("Kitchen leak");
+  await page.getByLabel("Describe the problem").fill("Water under sink");
+  const submitRequest = async () => {
+    await page
+      .getByRole("button", { name: "Request maintenance", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByText("Confirm", { exact: true })
+      .click();
+  };
+  await submitRequest();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(commands).toBe(1);
+  await submitRequest();
+  await expect(page.getByText(/Do not send it again/)).toBeVisible();
+  expect(commands).toBe(1);
+  await shot("pending");
+  receipt.state = "COMMITTED";
+  await page.getByText("Check progress").click();
+  await expect(page.getByText("Committed", { exact: true })).toBeVisible();
+  await page.getByText("Return to inbox").click();
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);

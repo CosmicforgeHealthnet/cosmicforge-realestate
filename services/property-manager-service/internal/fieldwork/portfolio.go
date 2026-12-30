@@ -49,7 +49,7 @@ type PortfolioItem struct {
 const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
 p AS (
  SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
-   greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.ends_at>now()) AS live,m.manager_account_id
+   greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.starts_at<=now() AND m.ends_at>now()) AS live,m.manager_account_id
  FROM owner_mandates m
  UNION ALL
  SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,

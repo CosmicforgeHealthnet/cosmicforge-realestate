@@ -12,3 +12,5 @@
 The process run preceded the later handover and inspection changes. Provider delivery, money movement and real devices are not represented. Local Playwright fixture tests cover passwordless sign-in, guide choice, Home layout, task detail, inspection decisions, signed terms consent and logout. Native tests exercise the widget route and queue in isolation.
 
 All 30 requested end-to-end scenarios remain open at full three-platform scope. REQUIREMENTS_REGISTER.md lists the journey families. The next signed browser proof should extend registration through the scanned verification evidence and published catalogue used in tests/e2e/pm_registration_journey_test.go.
+
+The later pm-commands run repeated all 92 Go checks. A local three-browser fixture drops the first maintenance reply and verifies that the retry recovers an existing command, shows uncertainty, waits for committed readback and sends exactly one command. This fixture uses ports 4312 and 4313. The earlier CI configuration used a port rejected by Node fetch.

@@ -72,8 +72,8 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | GET | `/api/v1/property-manager/consents` | The current consent per purpose (profile publication, marketing communications, product analytics). |
 | POST | `/api/v1/property-manager/consents` | Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile. |
 | GET | `/api/v1/property-manager/dashboard` | Counts, calendar, workload and quick actions (each with allowed + reason code). |
-| GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. |
-| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. |
+| GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions. |
+| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery. |
 | POST | `/api/v1/property-manager/delegated-commands` | Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key. |
 | GET | `/api/v1/property-manager/delegated-commands/{command_id}` | One command; an unknown outcome is read back from the source first. |
 | GET | `/api/v1/property-manager/deposit-obligations` | Deposits of a managed property with the payment state the source read back from payment-service (no PM copy). |

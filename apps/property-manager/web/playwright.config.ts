@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-const port = Number(process.env.PM_TEST_PORT || 4189);
+const port = Number(process.env.PM_TEST_PORT || 4312);
 export default defineConfig({
   timeout: 180000,
   workers: 1,

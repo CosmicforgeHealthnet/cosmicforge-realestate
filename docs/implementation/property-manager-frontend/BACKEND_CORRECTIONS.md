@@ -6,3 +6,7 @@
 - Inspection detail now reads items from the exact immutable checklist version. The contract describes inspection responses and excludes geographic coordinates from that view.
 
 Reconciliation remains open for supplier and professional pass-through data, arbitrary source records, dynamic fields, error variants, step-up semantics and complete examples. The operation directory is not a conformance certificate.
+
+## Delegated actions
+
+GET delegated-actions accepts optional paired mandate_source and mandate_id. Without them the original registry is unchanged. With both, match source grants to firm capabilities, current effective scope, active term and freshness. GET delegated-commands optionally filters by command_key within the current actor. Future owner terms, stale writes and missing staff scope are refused. TestDelegatedCommandsAgainstOwnerSource exercises malformed and mismatched selectors, hidden mandates, revocation and key recovery. The pm-commands rerun records 92 passing service and gateway tests.

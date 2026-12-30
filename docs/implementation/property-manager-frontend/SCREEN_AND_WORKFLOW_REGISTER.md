@@ -13,3 +13,5 @@
 | Account | Sessions, preferences and security controls | Session list |
 
 Each entry describes a surface. Full lifecycle tests remain required. See the platform CSV files for missing calls and the delegated registry for missing editors.
+
+The property detail workflow now includes mandate-filtered source records, step-up, selected delegated actions, maintenance quote comparison, approval readback and withdrawal. DELEGATED_ACTION_COVERAGE.csv distinguishes partial editors from open work. Source-specific payloads and approval paths require further testing.

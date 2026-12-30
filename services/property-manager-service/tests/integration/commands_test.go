@@ -97,6 +97,21 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if n := len(k.Actor(admin, "GET", "/delegated-actions", "", nil).Items()); n < 55 {
 		t.Fatalf("registry %d actions", n)
 	}
+	scope := "/delegated-actions?mandate_source=OWNER&mandate_id=" + mandate
+	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) == 0 {
+		t.Fatalf("missing scoped actions %s", r.Raw)
+	}
+	for _, test := range []struct {
+		path   string
+		status int
+	}{{"/delegated-actions?mandate_source=OTHER&mandate_id=" + mandate, 400}, {"/delegated-actions?mandate_source=OWNER&mandate_id=bad", 400}, {"/delegated-actions?mandate_source=BUSINESS&mandate_id=" + mandate, 404}} {
+		if r := k.Actor(admin, "GET", test.path, "", nil); r.Status != test.status {
+			t.Fatalf("scope %s %d", test.path, r.Status)
+		}
+	}
+	if r := k.Actor(k.Account("other-scope@pm.test"), "GET", scope, "", nil); r.Status != 404 {
+		t.Fatalf("other manager got %d", r.Status)
+	}
 	src.answer["MAINTENANCE_CREATE"] = committed(map[string]any{"request_id": ids.New().String(), "version": 1})
 	leak := map[string]any{"title": "Kitchen leak", "property_id": property.String()}
 	r := cmd(admin, "c-1", "MAINTENANCE_CREATE", leak, "")
@@ -108,6 +123,9 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if sent.Actor != admin || sent.Path != "/internal/v1/owner/delegated-commands" || sent.Body["digest"] != commands.Digest("MAINTENANCE_CREATE", assignment, leak) ||
 		sent.Body["assignment_id"] != assignment.String() || sent.Body["permission_version"].(float64) != 1 || sent.Key != "pm-command:"+r.Data()["id"].(string) {
 		t.Fatalf("envelope %+v", sent)
+	}
+	if receipt := k.Actor(admin, "GET", "/delegated-commands?command_key=c-1", "", nil); len(receipt.Items()) != 1 {
+		t.Fatal("command key recovery failed")
 	}
 	if again := cmd(admin, "c-1", "MAINTENANCE_CREATE", leak, ""); again.Status != 200 || again.Data()["id"] != r.Data()["id"] {
 		t.Fatalf("replay %d %s", again.Status, again.Raw)
@@ -285,6 +303,9 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	// A revoked mandate stops commands at once.
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)
+	}
+	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) > 0 {
+		t.Fatalf("revoked actions %d", r.Status)
 	}
 	if d := cmd(admin, "c-after", "MAINTENANCE_CREATE", leak, ""); d.Status != 403 {
 		t.Fatalf("revoked mandate: %d %s", d.Status, d.Raw)

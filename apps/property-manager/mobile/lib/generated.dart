@@ -426,14 +426,19 @@ const routes = {
     "path": "/api/v1/property-manager/delegated-actions",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "mandate_source",
+      "mandate_id"
+    ]
   },
   "P058": {
     "method": "GET",
     "path": "/api/v1/property-manager/delegated-commands",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "command_key"
+    ]
   },
   "P059": {
     "method": "POST",
@@ -5909,6 +5914,12 @@ class P056Result {
   P056ResultWindow get window => P056ResultWindow(data['window'] as Json);
   Json get workload => data['workload'] as Json;
 }
+class P057Query {
+  final Json data;
+  const P057Query(this.data);
+  String? get mandate_source => data['mandate_source'] == null ? null : data['mandate_source'] as String;
+  String? get mandate_id => data['mandate_id'] == null ? null : data['mandate_id'] as String;
+}
 class P057ResultItemsItem {
   final Json data;
   const P057ResultItemsItem(this.data);
@@ -5929,6 +5940,11 @@ class P057Result {
   final Json data;
   const P057Result(this.data);
   List<P057ResultItemsItem> get items => (data['items'] as List).map<P057ResultItemsItem>((item) => P057ResultItemsItem(item as Json)).toList();
+}
+class P058Query {
+  final Json data;
+  const P058Query(this.data);
+  String? get command_key => data['command_key'] == null ? null : data['command_key'] as String;
 }
 class P058ResultItemsItem {
   final Json data;
@@ -7392,7 +7408,6 @@ class P083Path {
 class P083Body {
   final Json data;
   const P083Body(this.data);
-  String? get RecordedAt => data['RecordedAt'] == null ? null : data['RecordedAt'] as String;
   List<String>? get evidence_media => data['evidence_media'] == null ? null : (data['evidence_media'] as List).map<String>((item) => item as String).toList();
   String get item_key => data['item_key'] as String;
   String? get note => data['note'] == null ? null : data['note'] as String;
@@ -15264,8 +15279,8 @@ class ManagerClient {
   Future<P054Result> p054() async => P054Result(await send('P054'));
   Future<P055Result> p055({P055Body? body, required String key}) async => P055Result(await send('P055', body: body?.data, key: key));
   Future<P056Result> p056({P056Query? query}) async => P056Result(await send('P056', query: query?.data));
-  Future<P057Result> p057() async => P057Result(await send('P057'));
-  Future<P058Result> p058() async => P058Result(await send('P058'));
+  Future<P057Result> p057({P057Query? query}) async => P057Result(await send('P057', query: query?.data));
+  Future<P058Result> p058({P058Query? query}) async => P058Result(await send('P058', query: query?.data));
   Future<P059Result> p059({P059Body? body, required String key}) async => P059Result(await send('P059', body: body?.data, key: key));
   Future<P060Result> p060({P060Path? path}) async => P060Result(await send('P060', path: path?.data));
   Future<P061Result> p061({P061Query? query}) async => P061Result(await send('P061', query: query?.data));
