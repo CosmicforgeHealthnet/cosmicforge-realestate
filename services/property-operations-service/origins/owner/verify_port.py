@@ -20,7 +20,7 @@ COMPOSITION = {
     "internal/http/router.go",
     "internal/usecases/login.go",
 }
-ADDITIONS = {"owner.go", "handover.go", "recovery.go", "sign_in.go", "internal/usecases/managed_session.go", "tests/propertyfixture/view.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
+ADDITIONS = {"internal/usecases/managed_stays_test.go", "owner.go", "handover.go", "recovery.go", "sign_in.go", "internal/usecases/managed_session.go", "tests/propertyfixture/view.go", "internal/http/routes_project_payments.go", "internal/usecases/project_payments.go",
              "internal/apidoc/project_payment_contract_test.go", "internal/apidoc/shortlet_contract_test.go", "internal/http/canonical.go", "internal/usecases/owner_report.go", "internal/usecases/owner_report_test.go",
              "internal/http/routes_passport.go", "internal/usecases/passport.go",
              "internal/http/professional_client.go", "internal/usecases/professional_client.go"}
@@ -40,6 +40,7 @@ def main():
         cwd=REPO,
     )
     covered = set()
+    manager = runpy.run_path(str(HERE.parent / "owner_manager_changes.py"))["apply"]
     passport = runpy.run_path(str(HERE.parent / "passport_hooks.py"))["apply"]
     with tarfile.open(fileobj=io.BytesIO(archive)) as files:
         for record in files:
@@ -211,7 +212,7 @@ def main():
                                 + b", \"REVERIFICATION_REQUIRED\"); err != nil {\n" + brace + b"\treturn err\n" + brace + b"}\n" + rest)
             if path in REMOVED:
                 continue
-            expected = passport("owner", path, expected)
+            expected = manager(path, passport("owner", path, expected))
             current = normalize((HERE / path).read_bytes())
             if path not in COMPOSITION | REWRITTEN and current != expected:
                 raise SystemExit(f"Unreviewed source change at {path}")
