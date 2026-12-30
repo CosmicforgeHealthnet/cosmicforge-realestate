@@ -1,0 +1,181 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer, type Server } from "node:http";
+import { randomUUID } from "node:crypto";
+let server: Server;
+const user = randomUUID(),
+  task = randomUUID(),
+  mandate = randomUUID(),
+  property = randomUUID();
+const now = new Date().toISOString();
+const account = {
+  id: user,
+  display_name: "Ada Okafor",
+  status: "ACTIVE",
+  account_type: "INDEPENDENT_MANAGER",
+  email: "ada@example.test",
+  timezone: "Africa/Lagos",
+  locale: "en-NG",
+};
+const tasks = [
+  "Check the roof at Palm Close",
+  "Inspect the water meter",
+  "Review a repaired entrance",
+].map((title, i) => ({
+  id: i ? randomUUID() : task,
+  title,
+  kind: i === 1 ? "METER_READING" : "INSPECTION",
+  scheduled_start: new Date(Date.now() + i * 3600000).toISOString(),
+  assignee_id: user,
+  timezone: "Africa/Lagos",
+  state: "ASSIGNED",
+  priority: "NORMAL",
+  version: 1,
+  due_at: now,
+}));
+const dashboard = {
+  generated_at: now,
+  mandates: { fresh: 3, stale: 1, total: 4, not_live: 0 },
+  commands: { unknown_outcome: 1 },
+  approvals: { pending: 2 },
+  reconciliation: { open: 1 },
+  tasks: { overdue: 0, by_state: { ASSIGNED: 3, COMPLETED: 7, REVIEW: 2 } },
+  calendar: tasks.map((t) => ({ ...t, task_id: t.id })),
+  workload: { [user]: 3 },
+};
+let guide,
+  check = 0;
+test.beforeAll(async () => {
+  guide = {
+    position: "welcome",
+    version: 1,
+    revision: 0,
+    status: "ACTIVE",
+    skipped: [],
+    completed: [],
+    modules: [],
+    hints: true,
+  };
+  server = createServer(async (req, res) => {
+    const path = req
+      .url!.split("?")[0]
+      .replace("/api/v1/property-manager/", "");
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    function send(data: unknown, status = 200) {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ data }));
+    }
+    if (path === "auth/otp/request")
+      return send(
+        {
+          challenge_id: randomUUID(),
+          channel: "EMAIL",
+          expires_at: now,
+          resend_after_seconds: 30,
+        },
+        202,
+      );
+    if (path === "auth/otp/verify")
+      return send({
+        access_token: "fixture-access",
+        refresh_token: "fixture-refresh",
+        refresh_token_expires_at: new Date(Date.now() + 300000).toISOString(),
+        access_token_expires_at: new Date(Date.now() + 200000).toISOString(),
+      });
+    if (req.headers.authorization !== "Bearer fixture-access")
+      return send({}, 401);
+    if (path === "guide-progress" && req.method === "PUT") {
+      guide = { ...JSON.parse(body), revision: ++check };
+    }
+    const replies = {
+      me: account,
+      memberships: { items: [] },
+      firms: { items: [] },
+      dashboard,
+      portfolio: {
+        items: [
+          {
+            mandate_id: mandate,
+            property_id: property,
+            mandate_source: "OWNER",
+            source_state: "ACTIVE",
+            freshness: "FRESH",
+            open_tasks: 3,
+            last_synced_at: now,
+          },
+        ],
+        total: 1,
+      },
+      "guide-progress": guide,
+      "field-tasks": { items: tasks },
+      ["field-tasks/" + task]: tasks[0],
+      earnings: {
+        fees: [{ currency: "NGN", state: "SETTLED", net_minor: 3000500 }],
+      },
+      performance: { metrics: [], period: { from: now, to: now } },
+      "auth/logout": { revoked: true },
+    };
+    send(replies[path] || { items: [] });
+  });
+  await new Promise<void>((ok) => server.listen(43719, "127.0.0.1", ok));
+});
+test.afterAll(async () => {
+  server.closeAllConnections();
+  await new Promise<void>((done) => server.close(() => done()));
+});
+test("OTP, guide, responsive dashboard, task readback and logout with gateway fixture", async ({
+  page,
+  browserName,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/manager/home");
+  await page.getByLabel("Email or verified phone").fill(account.email);
+  await page.getByText("Send code").click();
+  await page.getByLabel("Verification code").fill("123456");
+  await page.getByText("Verify code").click();
+  await expect(page.getByRole("heading", { name: "Today, Ada" })).toBeVisible({
+    timeout: 20000,
+  });
+  expect(await page.evaluate(() => document.cookie)).not.toContain("pm_local");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "fixture-",
+  );
+  const shot = (name: string) =>
+    page.screenshot({
+      path: "test-results/" + browserName + "-" + name + ".png",
+      fullPage: page.viewportSize()!.width >= 1024,
+    });
+  await shot("guide");
+  await page.getByText("Skip tour").click();
+  await expect(page.getByText("Skip tour")).toHaveCount(0);
+  for (const width of [
+    320, 360, 375, 390, 414, 430, 479, 480, 481, 600, 767, 768, 769, 820, 1023,
+    1024, 1025, 1280, 1366, 1439, 1440, 1441, 1536, 1920, 2560,
+  ]) {
+    await page.setViewportSize({ width, height: width < 600 ? 820 : 1000 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      String(width),
+    ).toBeLessThanOrEqual(width);
+    if ([390, 820, 1440].includes(width)) await shot(String(width));
+  }
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.getByLabel("Switch colour theme").click();
+  await shot("dark");
+  if (browserName === "chromium") {
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+  }
+  await page.getByText(tasks[0].title).click();
+  await expect(page.getByText("Start work")).toBeVisible();
+  await shot("task");
+  await page.getByText("Sign out", { exact: true }).click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  expect(errors).toEqual([]);
+});
