@@ -287,6 +287,59 @@ def market_paths():
     return paths
 
 
+def claim_schemas():
+    text, when, number = {"type": "string"}, {"type": "string", "format": "date-time"}, {"type": "integer"}
+    maybe = {"type": ["string", "null"], "format": "uuid"}
+    def every(fields):
+        return obj(fields, fields)
+    facts = every({"payment": text, "possession": text, "registration": text})
+    facts["description"] = "What the selling side recorded about each question, kept apart. A payment does not prove a title, and nothing here is an official registration."
+    missing = {"type": "array", "items": text}
+    common = {"title": text, "place": text, "is_unit": {"type": "boolean"}, "buyer_kind": {"type": "string", "enum": ["PERSON", "COMPANY"]}, "buyer_name": text,
+              "share_bps": {"type": "integer", "minimum": 1, "maximum": 10000}, "title_state": {"type": "string", "enum": ["PENDING", "UNDER_REVIEW", "CLEARED", "INSUFFICIENT", "CONTESTED"]}, "facts": facts}
+    step = every({"action": text, "from_state": text, "to_state": text, "summary": text, "created_at": when})
+    claim = every({"id": UUID, "state": {"type": "string", "enum": ["REQUESTED", "EVIDENCE_REQUIRED", "UNDER_REVIEW", "APPROVED", "ATTACHED", "CONFLICT", "REJECTED", "WITHDRAWN", "EXPIRED", "CONTESTED"]},
+                   "missing": missing, "workspace_id": UUID, **common, "statement": text, "evidence": {"type": "array", "items": UUID}, "contested": {"type": "boolean"}, "reason_code": text, "decision_reason": text,
+                   "source_property_id": maybe, "origin": ORIGIN, "next_actions": missing, "notice": text, "expires_at": when, "version": number, "updated_at": when})
+    claim["properties"]["history"] = {"type": "array", "items": step}
+    return {
+        "PropertyClaimCandidate": every({"candidate_ref": UUID, "consent_ref": UUID, "expected_version": number, **common, "closed_at": when, "registration_number": text, "joint": {"type": "boolean"}, "missing": missing}),
+        "PropertyClaimCandidates": every({"items": {"type": "array", "items": ref("PropertyClaimCandidate")}, "waiting_at_marketplace": {**number, "description": "Purchases of a linked account that the buyer has not shared yet. Nothing else is said about them."}}),
+        "PropertyClaim": claim,
+        "PropertyClaims": every({"items": {"type": "array", "items": ref("PropertyClaim")}}),
+        "SoldClaim": every({"id": UUID, "source_property_id": UUID, "source_unit_id": maybe, "sale_id": UUID, "title": text, "state": text, "can_contest": {"type": "boolean"}, "version": number, "updated_at": when}),
+        "SoldClaims": every({"items": {"type": "array", "items": ref("SoldClaim")}}),
+    }
+
+
+def claim_paths():
+    """A buyer receives what they bought before they had an account here."""
+    key = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}}
+    claim_id = {"name": "claim_id", "in": "path", "required": True, "schema": UUID}
+    step = obj({"version": {"type": "integer", "minimum": 1}, "statement": {"type": "string", "maxLength": 2000}, "evidence": {"type": "array", "items": UUID, "maxItems": 20}}, ["version"])
+    start = {"candidate_ref": UUID, "workspace_id": UUID, "consent_ref": UUID, "expected_version": {"type": "integer", "minimum": 1}}
+    conflict = "The purchase, the share, the account link or the workspace does not allow it now, or the version is old; `code` says which"
+    paths = {}
+    for method, path, name, status, result, body, parameters, note in (
+            ("get", "/property-claims", "listPropertyClaims", 200, "PropertyClaims", None, [], "Every claim of the signed-in person."),
+            ("get", "/property-claims/candidates", "listPropertyClaimCandidates", 200, "PropertyClaimCandidates", None, [], "Purchases that a linked Marketplace account of the same person shared. There is no search: another buyer's purchase cannot be found."),
+            ("post", "/property-claims", "startPropertyClaim", 201, "PropertyClaim", obj(start, start), [key], "Asks for one shared purchase in one verified workspace: a person's purchase in their personal workspace, a company's purchase in the workspace of that company, by its representative."),
+            ("get", "/property-claims/{id}", "getPropertyClaim", 200, "PropertyClaim", None, [path_id()], "A claim with its history."),
+            ("post", "/property-claims/{id}/confirm", "confirmPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Sends the claim to a reviewer. Everything is checked again."),
+            ("post", "/property-claims/{id}/correct", "correctPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Adds a statement or evidence."),
+            ("post", "/property-claims/{id}/withdraw", "withdrawPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Ends a claim that is not decided."),
+            ("post", "/property-claims/{id}/contest", "contestPropertyClaim", 200, "PropertyClaim", step, [path_id(), key], "Asks another reviewer to look at a refusal."),
+            ("get", "/workspaces/{id}/sold-claims", "listSoldPropertyClaims", 200, "SoldClaims", None, [path_id()], "Claims on properties that this workspace sold. The buyer is not named."),
+            ("post", "/workspaces/{id}/sold-claims/{claim_id}/contest", "contestSoldPropertyClaim", 200, "SoldClaims", step, [path_id(), claim_id, key], "The seller objects. Before the decision a second reviewer decides; afterwards a case is opened and nothing moves back by itself.")):
+        spec = operation(name, ref(result), body, parameters=parameters)
+        spec["description"] = note
+        spec["responses"][str(status)] = spec["responses"].pop("200")
+        if body:
+            spec["responses"]["409"] = {"description": conflict}
+        paths.setdefault(path, {})[method] = spec
+    return paths
+
+
 def sign_in_schemas():
     text = {"type": "string"}
     when = {"type": "string", "format": "date-time"}
@@ -564,6 +617,8 @@ def build():
     paths.update(passport_paths())
     schemas.update(passport_schemas())
     paths.update(market_paths())
+    paths.update(claim_paths())
+    schemas.update(claim_schemas())
     paths.update(sign_in_paths())
     schemas.update(sign_in_schemas())
     paths.update(professional_work_paths())

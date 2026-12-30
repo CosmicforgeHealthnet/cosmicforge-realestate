@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -74,7 +75,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 12)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 13)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -129,6 +130,16 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		}
 		a.WorkerLoops = []func(context.Context) error{ownerWorker.Run, businessWorker.Run}
 		finishProfessionalPayments(rt, &a, ownerWorker, businessWorker)
+		purchases, before := sweepPurchases(rt), a.Sweep
+		a.Sweep = func(ctx context.Context) error {
+			if before == nil {
+				return purchases(ctx)
+			}
+			return errors.Join(before(ctx), purchases(ctx))
+		}
+		if a.SweepEvery == 0 {
+			a.SweepEvery = 15 * time.Second
+		}
 		rt.AdditionalReadiness = append(rt.AdditionalReadiness,
 			health.Check{Name: "owner_broker", Fn: ownerWorker.WorkerReady},
 			health.Check{Name: "business_broker", Fn: businessWorker.Ready})
@@ -181,6 +192,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		mountFeatureViews(r, rt, personal, enterprise)
 		for _, api := range signIn {
 			mountSignIn(r, rt, api, personal, enterprise)
+			mountPropertyClaims(r, rt, api, personal, enterprise)
 		}
 		mountWorkspaceImport(r, rt, ownerCase, businessCase)
 		mountProfessionals(r, personal, "/api/v1/owner"+professionalWork)

@@ -79,6 +79,10 @@ var ownerViews = map[string]string{
 // details reads the record at its origin as this customer may see it.
 func (s *Service) details(ctx context.Context, account ids.ID, r Record) (json.RawMessage, error) {
 	var out json.RawMessage
+	if r.Kind == "acquisition" {
+		err := s.call(ctx, account, ids.Nil, http.MethodGet, purchasesPath+"/"+r.SourceID.String(), "", nil, &out)
+		return out, err
+	}
 	if r.Source == "COMPANY" {
 		err := s.call(ctx, account, *r.Organisation, http.MethodGet, companyPrefix+"/customer-records/"+r.Kind+"/"+r.SourceID.String(), "", nil, &out)
 		return out, err
@@ -368,8 +372,8 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 	if err != nil {
 		return RecordPage{}, err
 	}
-	if holder != c.Account && slices.Contains([]string{"CONFIRM_SIGNATURE", "SIGN"}, in.Action) {
-		return RecordPage{}, apperrors.PermissionDenied("Only the person named in the agreement can sign it.")
+	if holder != c.Account && slices.Contains([]string{"CONFIRM_SIGNATURE", "SIGN", "CONFIRM_SHARE", "DECLINE_SHARE"}, in.Action) {
+		return RecordPage{}, apperrors.PermissionDenied("Only the person who is named can answer this.")
 	}
 	if in.Version != r.Version {
 		return RecordPage{}, apperrors.Conflict("VERSION_CONFLICT", "The record changed. Read it again.")
@@ -380,7 +384,9 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 	if err = s.lend(ctx, c.Account, in.Evidence); err != nil {
 		return RecordPage{}, err
 	}
-	if r.Source == "COMPANY" {
+	if r.Kind == "acquisition" {
+		err = s.actOnPurchase(ctx, c, r, in.Action, key)
+	} else if r.Source == "COMPANY" {
 		err = s.call(ctx, holder, *r.Organisation, http.MethodPost, companyPrefix+"/customer-records/"+r.Kind+"/"+r.SourceID.String()+"/actions", key,
 			compactBody(map[string]any{"version": in.Version, "action": in.Action, "option": in.Option, "starts_at": in.StartsAt, "amount_minor": in.AmountMinor, "currency": in.Currency, "statement": in.Statement, "evidence": in.Evidence}), nil)
 	} else {

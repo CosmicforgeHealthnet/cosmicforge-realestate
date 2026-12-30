@@ -148,3 +148,66 @@ tests:
         exp_alerts:
           - exp_labels: {"severity": "critical", "area": "linking", "database": "marketplace", "family": "linking", "kind": "reports_oldest_seconds", "state": "PENDING", "job": "j", "instance": "i"}
             exp_annotations: {"summary": "Accounts of marketplace have not reached the Ownesto ID registry for 15 minutes.", "runbook": "docs/deployment/monitoring.md#accountreportslate"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"cases_overdue\",state=\"PRIVACY\",job=\"j\",instance=\"i\"}", values: "2x50"}
+    alert_rule_test:
+      - alertname: CustomerCasesOverdue
+        eval_time: 45m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "customers", "database": "marketplace", "family": "customers", "kind": "cases_overdue", "state": "PRIVACY", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "2 customer cases about PRIVACY are past their answer date.", "runbook": "docs/deployment/monitoring.md#customercasesoverdue"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"urgent_oldest_seconds\",state=\"OPEN\",job=\"j\",instance=\"i\"}", values: "2400x20"}
+    alert_rule_test:
+      - alertname: UrgentCaseUntaken
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "customers", "database": "marketplace", "family": "customers", "kind": "urgent_oldest_seconds", "state": "OPEN", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "Nobody has taken an urgent customer report for half an hour.", "runbook": "docs/deployment/monitoring.md#urgentcaseuntaken"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"records_failing\",state=\"WAITING\",job=\"j\",instance=\"i\"}", values: "3x50"}
+    alert_rule_test:
+      - alertname: CustomerRecordsStale
+        eval_time: 45m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "customers", "database": "marketplace", "family": "customers", "kind": "records_failing", "state": "WAITING", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "The transactions of 3 customers cannot be brought up to date.", "runbook": "docs/deployment/monitoring.md#customerrecordsstale"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"customers\",kind=\"closures_overdue\",state=\"WAITING\",job=\"j\",instance=\"i\"}", values: "1x90"}
+    alert_rule_test:
+      - alertname: ClosureOverdue
+        eval_time: 75m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "customers", "database": "marketplace", "family": "customers", "kind": "closures_overdue", "state": "WAITING", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "1 accounts should have been closed already.", "runbook": "docs/deployment/monitoring.md#closureoverdue"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"reviews_oldest_seconds\",state=\"CLAIM\",job=\"j\",instance=\"i\"}", values: "200000x90"}
+    alert_rule_test:
+      - alertname: PropertyReviewsLate
+        eval_time: 75m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "reviews_oldest_seconds", "state": "CLAIM", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "A property review of the kind CLAIM has waited for two days.", "runbook": "docs/deployment/monitoring.md#propertyreviewslate"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"claim_conflicts\",state=\"CONFLICT\",job=\"j\",instance=\"i\"}", values: "1x50"}
+    alert_rule_test:
+      - alertname: PropertyClaimStuck
+        eval_time: 45m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "claim_conflicts", "state": "CONFLICT", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "1 approved property claims are CONFLICT and not attached.", "runbook": "docs/deployment/monitoring.md#propertyclaimstuck"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"property-operations\",family=\"property\",kind=\"notices_oldest_seconds\",state=\"DUE\",job=\"j\",instance=\"i\"}", values: "7200x30"}
+    alert_rule_test:
+      - alertname: PropertyNoticesLate
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "notices_oldest_seconds", "state": "DUE", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "People have not been told about their property claim for an hour.", "runbook": "docs/deployment/monitoring.md#propertynoticeslate"}

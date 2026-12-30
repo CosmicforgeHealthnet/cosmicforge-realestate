@@ -26,9 +26,10 @@ REMOVED = {
 ADDED = {
     "owner": {"internal/usecases/company_link.go", "migrations/00042_passwordless.sql",
               "internal/usecases/account_recovery.go", "migrations/00043_account_recovery.sql",
-              "migrations/00044_account_changes.sql", "internal/usecases/verification_subjects.go", "migrations/00045_market_desk.sql"},
+              "migrations/00044_account_changes.sql", "internal/usecases/verification_subjects.go", "migrations/00045_market_desk.sql",
+              "internal/usecases/purchase.go"},
     "business": {"internal/auth/factor.go", "migrations/00059_one_identity.sql",
                  "internal/http/platform_administration.go", "migrations/00060_platform_holds.sql", "tests/integration/platform_hold_test.go",
                  "internal/workers/verification_subjects.go", "migrations/00061_market_offers.sql", "internal/http/market_offers.go",
-                 "internal/http/market_desk.go", "internal/http/market_reviews.go", "tests/integration/market_desk_test.go"},
+                 "internal/http/market_desk.go", "internal/http/market_reviews.go", "internal/http/purchases.go", "tests/integration/market_desk_test.go"},
 }

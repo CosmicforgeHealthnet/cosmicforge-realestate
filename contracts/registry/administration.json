@@ -313,6 +313,84 @@
       "no_body": false
     },
     {
+      "id": "properties.purchases.list",
+      "module": "verification",
+      "title": "Purchases whose documents wait for a review",
+      "kind": "READ",
+      "permission": "verification.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/property-purchases",
+      "target": "/internal/v1/property-operations/passports/purchases",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.purchases.read",
+      "module": "verification",
+      "title": "One purchase with its buyers, documents and claims",
+      "kind": "READ",
+      "permission": "verification.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/property-purchases/{id}",
+      "target": "/internal/v1/property-operations/passports/purchases/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.purchases.decide",
+      "module": "verification",
+      "title": "Decide the documents of a purchase, or hold it",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "property-operations-service",
+      "method": "POST",
+      "path": "/property-purchases/{id}/decision",
+      "target": "/internal/v1/property-operations/passports/purchases/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.claims.list",
+      "module": "verification",
+      "title": "Buyers who ask for the property they bought",
+      "kind": "READ",
+      "permission": "verification.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/property-claims",
+      "target": "/internal/v1/property-operations/passports/claims",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.claims.read",
+      "module": "verification",
+      "title": "One claim with its purchase",
+      "kind": "READ",
+      "permission": "verification.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/property-claims/{id}",
+      "target": "/internal/v1/property-operations/passports/claims/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.claims.decide",
+      "module": "verification",
+      "title": "Give a bought property to its buyer, refuse, or ask for evidence",
+      "kind": "ACTION",
+      "permission": "verification.decide",
+      "service": "property-operations-service",
+      "method": "POST",
+      "path": "/property-claims/{id}/decision",
+      "target": "/internal/v1/property-operations/passports/claims/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
       "id": "links.decide",
       "module": "verification",
       "title": "Clear or end a link between accounts that was reported or held",
@@ -543,6 +621,84 @@
       "method": "POST",
       "path": "/marketplace/accounts/{id}/decisions",
       "target": "/internal/v1/account-administration/{id}/decisions",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.cases.queue",
+      "module": "disputes",
+      "title": "Customer reports, disputes and requests, urgent first",
+      "kind": "READ",
+      "permission": "disputes.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/cases",
+      "target": "/internal/v1/marketplace/cases",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.cases.view",
+      "module": "disputes",
+      "title": "One customer case with internal notes",
+      "kind": "READ",
+      "permission": "disputes.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/cases/{id}",
+      "target": "/internal/v1/marketplace/cases/{id}",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.cases.work",
+      "module": "disputes",
+      "title": "Take, note, ask, decide or close a customer case",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/cases/{id}/work",
+      "target": "/internal/v1/marketplace/cases/{id}/work",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.areas.list",
+      "module": "marketplace",
+      "title": "The recorded facts about areas",
+      "kind": "READ",
+      "permission": "marketplace.read",
+      "service": "marketplace-service",
+      "method": "GET",
+      "path": "/marketplace/area-indicators",
+      "target": "/internal/v1/marketplace/area-indicators",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.areas.record",
+      "module": "listings",
+      "title": "Record a sourced fact about an area",
+      "kind": "ACTION",
+      "permission": "listings.moderate",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/area-indicators",
+      "target": "/internal/v1/marketplace/area-indicators",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "marketplace.areas.withdraw",
+      "module": "listings",
+      "title": "Withdraw a fact about an area",
+      "kind": "ACTION",
+      "permission": "listings.moderate",
+      "service": "marketplace-service",
+      "method": "POST",
+      "path": "/marketplace/area-indicators/{id}/withdraw",
+      "target": "/internal/v1/marketplace/area-indicators/{id}/withdraw",
       "two_people": false,
       "no_body": false
     },
@@ -1907,6 +2063,12 @@
     },
     {
       "service": "marketplace-service",
+      "name": "area-indicators",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
       "name": "audit-events",
       "module": "audit",
       "permission": "audit.read"
@@ -1931,7 +2093,19 @@
     },
     {
       "service": "marketplace-service",
+      "name": "marketplace-cases",
+      "module": "disputes",
+      "permission": "disputes.read"
+    },
+    {
+      "service": "marketplace-service",
       "name": "marketplace-checkouts",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-closures",
       "module": "marketplace",
       "permission": "marketplace.read"
     },
@@ -1950,6 +2124,18 @@
     {
       "service": "marketplace-service",
       "name": "marketplace-orders",
+      "module": "marketplace",
+      "permission": "marketplace.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-properties",
+      "module": "listings",
+      "permission": "listings.read"
+    },
+    {
+      "service": "marketplace-service",
+      "name": "marketplace-transactions",
       "module": "marketplace",
       "permission": "marketplace.read"
     },
@@ -2483,6 +2669,12 @@
     },
     {
       "service": "property-operations-service",
+      "name": "legal-reviews",
+      "module": "verification",
+      "permission": "verification.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "owner-applications",
       "module": "bookings",
       "permission": "bookings.read"
@@ -2604,6 +2796,24 @@
     {
       "service": "property-operations-service",
       "name": "portfolio",
+      "module": "properties",
+      "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "property-cases",
+      "module": "fraud",
+      "permission": "fraud.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "property-claims",
+      "module": "properties",
+      "permission": "properties.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "purchases",
       "module": "properties",
       "permission": "properties.read"
     },

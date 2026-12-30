@@ -27,6 +27,22 @@ var canonicalViews = []oversight.View{
 		Columns: []string{"id", "state", "version", "created_at", "(SELECT jsonb_agg(jsonb_build_object('origin',o.origin,'property_id',o.source_property_id)) FROM property_operations.property_origins o WHERE o.property_id=properties.id) AS origins", "(SELECT jsonb_agg(jsonb_build_object('workspace_id',g.workspace_id,'state',g.state,'expires_at',g.expires_at)) FROM property_operations.property_workspace_grants g WHERE g.property_id=properties.id) AS workspaces"},
 		Filters: map[string]string{"state": "state"},
 		State:   "state", Time: "created_at"},
+	{Name: "legal-reviews", Title: "Legal reviews before publication", From: "property_operations.legal_reviews", Key: "id",
+		Columns: []string{"id", "source_domain", "property_id", "state", "intended_use", "decided_by", "decided_at", "valid_until", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "property_id": "property_id", "source_domain": "source_domain"},
+		State:   "state", Time: "created_at"},
+	{Name: "property-cases", Title: "Doubts about properties", From: "property_operations.risk_cases", Key: "id",
+		Columns: []string{"id", "source_domain", "property_id", "listing_id", "category", "state", "held", "opened_by", "decided_by", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "property_id": "property_id", "category": "category"},
+		State:   "state", Time: "created_at"},
+	{Name: "purchases", Title: "Completed purchases of customers", From: "property_operations.acquisitions", Key: "id",
+		Columns: []string{"id", "source_domain", "sale_kind", "sale_id", "property_id", "unit_id", "buyer_id", "closed_at", "state", "title_state", "build_state", "build_until", "reviewed_by", "held_origin", "held_property", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "title_state": "title_state", "property_id": "property_id", "buyer_id": "buyer_id"},
+		State:   "title_state", Time: "created_at"},
+	{Name: "property-claims", Title: "Buyers who ask for their property", From: "property_operations.property_claims", Key: "id",
+		Columns: []string{"id", "acquisition_id", "account_id", "workspace_id", "origin", "state", "missing", "contested_by", "reason_code", "decided_by", "decided_at", "attached_property", "expires_at", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "account_id": "account_id", "acquisition_id": "acquisition_id"},
+		State:   "state", Time: "created_at"},
 }
 
 var ownerViews = []oversight.View{

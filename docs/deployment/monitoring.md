@@ -309,6 +309,40 @@ Warning after 10m. One source: block it. Many: a client repeats too fast, or the
 Critical after 5m. A key was changed on one side only, or a clock is wrong. Compare `SERVICE_AUTH_TRUSTED_KEYS`.
 
 
+### Marketplace customers
+
+#### CustomerCasesOverdue
+
+Warning after 30m. Open the customer cases in administration, oldest first. Answer, or ask the customer for what is missing; the date is a promise to them.
+
+#### UrgentCaseUntaken
+
+Critical after 5m. Somebody reported danger. Take the case now, then see why nobody was on duty.
+
+#### CustomerRecordsStale
+
+Warning after 30m. Marketplace cannot read Property Operations for them. Customers see their last state with the time it was read. Look for refused service identities first, then at `last_error` in `market_record_sync`.
+
+#### ClosureOverdue
+
+Warning after 1h. The Marketplace worker closes accounts after the waiting time. Look at its log. An obligation that began meanwhile holds the closure and is shown to the customer.
+
+
+### Property reviews and claims
+
+#### PropertyReviewsLate
+
+Warning after 1h. LEGAL_REVIEW holds a publication, PURCHASE a buyer's documents, CLAIM a buyer's property, CASE a doubt. Nothing is approved by waiting; assign a reviewer.
+
+#### PropertyClaimStuck
+
+Warning after 30m. CONFLICT names in `reason_code` what stops the move, for example an open tenancy at the seller. Settle that and decide again; a refused move leaves nothing half done. APPROVED for longer than minutes means the decision was interrupted: decide it again.
+
+#### PropertyNoticesLate
+
+Warning after 10m. The canonical worker of Property Operations sends them. Look at its log and at Notification.
+
+
 ### Resources
 
 #### MemoryNearLimit
