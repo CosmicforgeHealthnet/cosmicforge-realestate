@@ -39,6 +39,8 @@ func parameterSchema(name, path string) schema {
 		return timestamp
 	case "offset":
 		return schema{"type": "integer", "minimum": 0}
+	case "version":
+		return api.Int
 	case "limit":
 		return schema{"type": "integer", "minimum": 1}
 	case "max_from_price_minor":
@@ -331,6 +333,8 @@ func success(rt api.Route) schema {
 		return obj(schema{"id": id, "state": str})
 	case "/performance":
 		return obj(schema{"subject": subject, "period": period, "computed_at": timestamp, "freshness": str, "metrics": array(model(reports.Metric{}))})
+	case "/guide-progress":
+		return model(workspace.GuideProgress{})
 	case "/dashboard":
 		counts := schema{"type": "object", "additionalProperties": n}
 		return obj(schema{"window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts,
