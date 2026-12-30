@@ -16301,5 +16301,26 @@
     "Test": "TestPropertyManagerNativeJourney",
     "Action": "pass",
     "Elapsed": 262.68
+  },
+  {
+    "run": "pm-report-pdf",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 63.58
+  },
+  {
+    "run": "pm-pdf-brand",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestScheduledReportsRenderedToMedia",
+    "Action": "pass",
+    "Elapsed": 2.53
+  },
+  {
+    "run": "pm-pdf-brand",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestReportsSnapshotsSourceCommentsAndPerformance",
+    "Action": "pass",
+    "Elapsed": 2.34
   }
 ]

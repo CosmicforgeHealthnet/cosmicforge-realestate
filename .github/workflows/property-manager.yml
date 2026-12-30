@@ -65,6 +65,9 @@ jobs:
       - run: flutter test --no-pub
       - if: runner.os == 'Linux'
         run: flutter build apk --debug --no-pub
+      - name: Compile Android release with an unreachable gateway
+        if: runner.os == 'Linux'
+        run: flutter build apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
       - if: runner.os == 'macOS'
         run: flutter build ios --simulator --debug --no-pub
       - name: Archive simulator app before runtime verification

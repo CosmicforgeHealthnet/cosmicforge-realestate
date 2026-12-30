@@ -88,10 +88,10 @@ func TestScheduledReportsRenderedToMedia(t *testing.T) {
 	mu.Lock()
 	pdf := string(stored)
 	mu.Unlock()
-	if !strings.HasPrefix(pdf, "%PDF-1.4") || !strings.Contains(pdf, "Content digest") || !strings.HasSuffix(strings.TrimSpace(pdf), "%%EOF") {
+	if !strings.HasPrefix(pdf, "%PDF-1.4") || !strings.Contains(pdf, "Ownesto Property Manager report") || !strings.Contains(pdf, "Content digest") || !strings.HasSuffix(strings.TrimSpace(pdf), "%%EOF") {
 		t.Fatalf("rendered PDF %q", pdf[:min(len(pdf), 80)])
 	}
-	if r := k.Actor(mgr, "GET", "/reports/"+rid+"/document", "", nil); r.Status != 409 {
+	if r := k.Actor(mgr, "GET", "/reports/"+rid+"/document", "", nil); r.Status != 409 || !strings.Contains(string(r.Raw), "DOCUMENT_NOT_READY") {
 		t.Fatalf("not ready while Media scans: %d %s", r.Status, r.Raw)
 	}
 	mu.Lock()
@@ -116,4 +116,11 @@ func TestScheduledReportsRenderedToMedia(t *testing.T) {
 	if n := k.scalar(`SELECT count(*) FROM information_schema.columns WHERE table_name='report_documents' AND data_type='bytea'`).(int64); n != 0 {
 		t.Fatal("no document bytes in PM")
 	}
+	if _, err := k.RT.Pool.Exec(ctx, "UPDATE report_documents SET state='FAILED',media_id=NULL WHERE report_id=$1", rid); err != nil {
+		t.Fatal(err)
+	}
+	if r := k.Actor(mgr, "GET", "/reports/"+rid+"/document", "", nil); r.Status != 409 || !strings.Contains(string(r.Raw), "DOCUMENT_FAILED") || strings.Contains(string(r.Raw), "download") {
+		t.Fatal("terminal failure must not return a download or a transient error")
+	}
+
 }

@@ -265,6 +265,7 @@ test.beforeAll(async () => {
     modules: [],
     hints: true,
   };
+  let pdfAttempts = 0;
   server = createServer(async (req, res) => {
     const path = req
       .url!.split("?")[0]
@@ -433,6 +434,18 @@ test.beforeAll(async () => {
       if (path.endsWith("submit")) report.state = "SUBMITTED";
       else report.summary = "Current version";
       return send(report);
+    }
+    if (path === "reports/" + report.id + "/document") {
+      res.writeHead(409, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          error: {
+            code:
+              pdfAttempts++ === 0 ? "DOCUMENT_NOT_READY" : "DOCUMENT_FAILED",
+          },
+        }),
+      );
+      return;
     }
     if (path === "reports/" + report.id + "/comments") {
       report.comments.push({
@@ -1769,6 +1782,13 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   ).toBeVisible();
   expect(report.version).toBe(3);
   await shot("report");
+  await page.getByText("Download PDF", { exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("being prepared");
+  await page.getByText("Download PDF", { exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("could not be prepared");
+  await expect(
+    page.getByText("Report reference · " + report.id, { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Finance", exact: true }).click();
   await page.getByText(/Management · Due/).click();
   const requestPayout = async () => {

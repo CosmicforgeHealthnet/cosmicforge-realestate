@@ -250,6 +250,7 @@ function Report({ ctx, r }: { ctx: Context; r: Result<"P241"> }) {
           {date(r.window_start)} – {date(r.window_end)}
         </p>
         <p>{r.summary}</p>
+        <p>Report reference · {r.id}</p>
         {r.due_at && <p>Due {date(r.due_at)}</p>}
         <Counts title="Field tasks" items={c.tasks_by_kind_state} />
         <Counts title="Delegated work" items={c.source_commands} />

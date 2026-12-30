@@ -342,6 +342,80 @@ try {
       .getByRole("heading", { name: "Work orders", exact: true })
       .waitFor();
   }
+  if (business) {
+    step = "inspection report";
+    await click("Reports");
+    const properties = page.getByLabel("Filter by property");
+    await expect(properties).toContainText(property.slice(-8));
+    await properties.selectOption({ index: 1 });
+    await page.getByLabel("Report type").selectOption("INSPECTION");
+    const localDate = (offset) => {
+      const t = new Date(Date.now() + offset);
+      return new Date(+t - t.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+    };
+    await page.getByLabel("Period start").fill(localDate(-3600000));
+    await page.getByLabel("Period end").fill(localDate(120000));
+    await page
+      .getByLabel("Summary", { exact: true })
+      .fill("Arrival inspection and follow-up");
+    await submit("P240", "Generate draft");
+    await page.getByRole("heading", { name: "Review draft" }).waitFor();
+    await expect(
+      page.getByText("Inspect the entry", { exact: true }).first(),
+    ).toBeVisible();
+    const refreshed = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P241"),
+    );
+    await submit("P244", "Regenerate snapshot", true);
+    expect((await refreshed).ok()).toBe(true);
+    await page.getByLabel(/I have reviewed this version/).check();
+    await submit("P245", "Submit report", true);
+    await page.getByRole("heading", { name: "Submitted report" }).waitFor();
+    await page
+      .getByLabel("Comment", { exact: true })
+      .fill("Cabinet leak was reported for maintenance.");
+    await submit("P242", "Post reply");
+    await expect(
+      page.getByText("Cabinet leak was reported for maintenance.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    if (process.env.PM_REVIEW_DIR)
+      await page.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-business-report.png",
+        fullPage: true,
+      });
+    step = "render and scan the submitted report";
+    let downloaded;
+    page.on("download", (d) => {
+      downloaded = d;
+    });
+    for (let i = 0; i < 36; i++) {
+      const waiting = page.waitForResponse((r) =>
+        r.url().endsWith("/session/P243"),
+      );
+      await click("Download PDF");
+      const result = await waiting;
+      if (result.ok()) break;
+      if (
+        result.status() !== 409 ||
+        (await result.json()).error?.code !== "DOCUMENT_NOT_READY"
+      )
+        throw Error("Report unavailable");
+      await page.waitForTimeout(3000);
+    }
+    await expect.poll(() => !!downloaded, { timeout: 20000 }).toBe(true);
+    const stream = await downloaded.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString("latin1");
+    expect(raw.startsWith("%PDF-")).toBe(true);
+    expect(raw.includes("Content digest")).toBe(true);
+    expect(raw.trim().endsWith("%%EOF")).toBe(true);
+    await downloaded.delete();
+  }
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();
   console.log(JSON.stringify(seen));
