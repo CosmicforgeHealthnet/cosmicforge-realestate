@@ -83,7 +83,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions.", api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
-		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery.", api.Param{Name: "command_key"}),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history.", api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
@@ -151,7 +151,7 @@ func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
 	out := []Action{}
 	for _, a := range Registry {
 		cap := a.SourceCapability(source)
-		if cap == "" {
+		if cap == "" || !a.directCommand(source) {
 			continue
 		}
 		md, seen := allowed[a.FirmCapability]
@@ -639,7 +639,17 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded command key is required."))
 		return
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), key)
+	source := q.Get("mandate_source")
+	var mandate *ids.ID
+	if q.Has("mandate_id") || q.Has("mandate_source") {
+		id, err := ids.ParseV7(q.Get("mandate_id"))
+		if err != nil || (source != "OWNER" && source != "BUSINESS") {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Supply OWNER or BUSINESS with its canonical mandate_id."))
+			return
+		}
+		mandate = &id
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) ORDER BY created_at DESC,id DESC LIMIT 200`, domainkit.ActorID(r.Context()), key, mandate, source)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -653,6 +663,10 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = append(out, c)
+	}
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }
@@ -1011,7 +1025,7 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, err)
 			return
 		}
-		if kind == "supply-handovers" && !md.Live {
+		if !md.Live {
 			domainkit.Fail(w, r, apperrors.PermissionDenied(md.NotLiveReason))
 			return
 		}
@@ -1074,7 +1088,7 @@ func (m *Module) businessOnlyList(kind, firmCap string) http.HandlerFunc {
 func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firmCap string, id ids.ID) {
 	ctx := r.Context()
 	md, err := m.resolve(ctx, m.rt.Pool, "BUSINESS", id, firmCap)
-	if err == nil && kind == "supply-handovers" {
+	if err == nil {
 		w.Header().Set("Cache-Control", "private, no-store")
 		if !md.Live {
 			err = apperrors.PermissionDenied(md.NotLiveReason)
@@ -1088,12 +1102,18 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 		return
 	}
 	var out struct {
-		Items  []json.RawMessage `json:"items"`
-		ReadAt time.Time         `json:"read_at"`
+		PropertyID   ids.ID            `json:"property_id"`
+		DelegationID ids.ID            `json:"delegation_id"`
+		Items        []json.RawMessage `json:"items"`
+		ReadAt       time.Time         `json:"read_at"`
 	}
 	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {kind}}
 	if err = m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
 		domainkit.Fail(w, r, err)
+		return
+	}
+	if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
+		domainkit.Fail(w, r, apperrors.Unavailable("Business did not confirm the requested delegation and property."))
 		return
 	}
 	if out.Items == nil {

@@ -207,15 +207,27 @@ class Gateway {
             await (_rotating ??= _refresh()))) {
       response = await request();
     }
+    if (auth && generation != _generation) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
     if (auth && response.statusCode == 401) await clear();
     if (response.statusCode == 204) return {};
-    final payload = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
-    if (response.statusCode < 200 || response.statusCode >= 300) {
+    final failed = response.statusCode < 200 || response.statusCode >= 300;
+    Object? payload;
+    try {
+      payload = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
       throw GatewayError(
-        response.statusCode,
-        payload['error']?['code'] ?? 'FAILED',
+        failed ? response.statusCode : 502,
+        'INVALID_RESPONSE',
       );
     }
+    if (failed) {
+      final error = payload is Json ? payload['error'] : null;
+      final code = error is Json ? error['code'] : null;
+      throw GatewayError(response.statusCode, code is String ? code : 'FAILED');
+    }
+    if (payload is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
     final data = payload['data'];
     if (data is List) return {'items': data};
     if (data is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
