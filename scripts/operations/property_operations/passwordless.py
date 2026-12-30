@@ -157,7 +157,10 @@ def snapshot(db):
 def interruption(db):
     """Stop the upgrade inside each origin in turn. The caller then finishes and compares it."""
     # An object in the way makes one migration fail after the ones before it have been committed.
-    for origin, table, owner, business in (("OWNER", "account_recoveries", 42, 58), ("BUSINESS", "platform_decisions", 43, 59)):
+    # Owner must reach the complete current chain before Business starts.
+    # The two obstruction points themselves are fixed historical versions.
+    for origin, table, owner, business in (("OWNER", "account_recoveries", 42, 58),
+                                           ("BUSINESS", "platform_decisions", current("po_owner"), 59)):
         schema = ORIGINS[origin][2]
         db.sql(TARGET, f'CREATE TABLE "{schema}"."{table}"(blocker integer);')
         try:
