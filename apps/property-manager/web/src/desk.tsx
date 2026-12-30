@@ -512,7 +512,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     ["P045", "Commercial", "COMMERCIAL"],
     ["P247", "Sales", "SALE"],
     ["P183", "Professional visits", "PROFESSIONAL"],
-    ["P246", "Reservations", "HOTEL"],
+    ["P246", "Reservations", owner ? "SHORTLET" : "HOTEL"],
     ["P107", "Guest requests", "HOTEL"],
     ["P113", "Housekeeping", "HOTEL"],
     ["P145", "Night audits", "HOTEL"],

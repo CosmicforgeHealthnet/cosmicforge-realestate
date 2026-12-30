@@ -31,6 +31,8 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 		switch {
 		case strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/listings"):
 			return 200, []map[string]any{{"id": listing, "property_id": property, "status": "PUBLISHED"}}
+		case strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/reservations"):
+			return 200, []map[string]any{{"id": assignment, "version": 7, "status": "CONFIRMED"}}
 		case strings.HasSuffix(c.Path, "/maintenance"):
 			return 403, map[string]any{"code": "PERMISSION_DENIED", "message": "maintenance.request is not granted"}
 		case strings.Contains(c.Path, "/managed/properties/"+property.String()+"/"):
@@ -70,7 +72,14 @@ func TestSourceListsReadLiveFromTheOwner(t *testing.T) {
 			t.Fatalf("owner records are not Business records: %s %d %s", kind, r.Status, r.Raw)
 		}
 	}
-	for _, kind := range []string{"reservations", "guest-requests", "night-audits", "housekeeping-tasks"} {
+	if stay := read(mgr, "reservations", q); stay.Status != 200 || len(stay.Items()) != 1 || stay.Items()[0].(map[string]any)["status"] != "CONFIRMED" || stay.Data()["source"] != "individual-owner-service" {
+		t.Fatal("owner reservation projection missing")
+	}
+	calls := len(k.Owner.Calls())
+	if stay := read(k.Account("otherstay@pm.test"), "reservations", q); (stay.Status != 403 && stay.Status != 404) || len(k.Owner.Calls()) != calls {
+		t.Fatal("cross-account stay lookup must stop before source dispatch")
+	}
+	for _, kind := range []string{"guest-requests", "night-audits", "housekeeping-tasks"} {
 		if r := read(mgr, kind, q); r.Status != 422 || errCode(r) != "NOT_HELD_BY_SOURCE" {
 			t.Fatalf("hotel records are Business records: %s %d %s", kind, r.Status, r.Raw)
 		}

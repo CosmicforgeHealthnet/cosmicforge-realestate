@@ -739,6 +739,7 @@ GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/l
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/maintenance	managerListMaintenance	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/professional-appointments	managerListProfessionalAppointments	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/rent-obligations	managerListRentObligations	property-manager-service
+GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/reservations	managerListReservations	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/sales	managerListSales	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/supply-handovers	managerSupplyHandovers	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/tenancies	managerListTenancies	property-manager-service

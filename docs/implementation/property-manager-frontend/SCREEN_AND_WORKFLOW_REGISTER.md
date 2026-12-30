@@ -41,3 +41,5 @@ Service configuration manages service areas, availability, capacity and pricing.
 Flutter Portfolio includes appointments with live quote comparison, agreement versions and signing, term amendment proposals, amendment decisions, termination notices, handover cases and checklist decisions, residual work and completion. Fresh mandates support scheduled visit creation with pinned checklist versions. Work supports paginated filters, assignment, blocking, cancellation, review and rework.
 
 Native property actions now include approval proposals, owner review, cancellation and explicit dispatch. Material and rental totals include supplier-quoted tax and any deposit. Dispatch and supplier states are shown separately. Service complaints, review and appeal use the source receipt digest and version.
+
+Flutter Professional Services now includes invitations and conversation consent, engagement disclosure, file scanning and verified report retrieval, charge disputes, complaints and appeals. Provider calls and the full signed workflow are unverified. On both clients, owner stays use the live P246 version and state. Business front desk actions remain excluded by the source.

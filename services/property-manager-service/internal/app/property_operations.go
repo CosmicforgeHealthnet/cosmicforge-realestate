@@ -165,6 +165,7 @@ var personalOperations = map[string]bool{
 	"GET /managed/properties/{id}/maintenance":               true,
 	"GET /managed/properties/{id}/professional-appointments": true,
 	"GET /managed/properties/{id}/rent-obligations":          true,
+	"GET /managed/properties/{id}/reservations":              true,
 	"GET /managed/properties/{id}/sales":                     true,
 	"GET /managed/properties/{id}/supply-handovers":          true,
 	"GET /managed/properties/{id}/tenancies":                 true,

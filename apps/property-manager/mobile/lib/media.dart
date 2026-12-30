@@ -20,7 +20,7 @@ String fileType(Uint8List data) {
   throw const GatewayError(400, 'INVALID_DOCUMENT');
 }
 
-Future<Uint8List?> chooseProof(bool camera) async {
+Future<Uint8List?> chooseProof(bool camera, {int maxBytes = limit}) async {
   if (camera) {
     final capture = await ImagePicker().pickImage(
       source: ImageSource.camera,
@@ -47,7 +47,7 @@ Future<Uint8List?> chooseProof(bool camera) async {
   if (picked == null) return null;
   final data = BytesBuilder(copy: false);
   await for (final part in picked.readAsByteStream()) {
-    if (data.length + part.length > limit) {
+    if (data.length + part.length > maxBytes) {
       throw const GatewayError(400, 'SIZE_LIMIT');
     }
     data.add(part);
@@ -365,11 +365,31 @@ Future<void> sendRecoveryFile(
   );
 }
 
-Future<void> savePrivatePdf(
+Future<void> savePrivatePdf(Gateway g, Json ticket, String id, String name) =>
+    _saveDocument(g, ticket, name, id);
+Future<void> saveProfessionalAttachment(Gateway g, Json ticket) =>
+    _saveDocument(g, ticket, 'ownesto-evidence', null);
+const professionalLimit = 50 * 1024 * 1024;
+
+String checkedExtension(Uint8List bytes, String? checksum) {
+  final mime = fileType(bytes);
+  if (checksum == null && mime != 'application/pdf' ||
+      checksum != null &&
+          sha256.convert(bytes).toString() != checksum.toLowerCase()) {
+    throw const GatewayError(502, 'INVALID_DOCUMENT');
+  }
+  return mime == 'application/pdf'
+      ? 'pdf'
+      : mime == 'image/jpeg'
+      ? 'jpg'
+      : 'png';
+}
+
+Future<void> _saveDocument(
   Gateway g,
   Json ticket,
-  String id,
   String name,
+  String? id,
 ) async {
   final uri = Uri.parse(ticket['url'] as String);
   const local = ['127.0.0.1', 'localhost', '10.0.2.2'];
@@ -382,7 +402,10 @@ Future<void> savePrivatePdf(
           local.contains(uri.host);
   if (!valid ||
       ticket['method'] != 'GET' ||
-      ticket['media_id'] != id ||
+      (id != null && ticket['media_id'] != id) ||
+      (id == null &&
+          (ticket['sha256'] is! String ||
+              !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(ticket['sha256']))) ||
       uri.userInfo.isNotEmpty ||
       uri.hasFragment ||
       g.expired.value ||
@@ -397,24 +420,245 @@ Future<void> savePrivatePdf(
   }
   final data = BytesBuilder(copy: false);
   await for (final part in r.stream.timeout(const Duration(seconds: 30))) {
-    if (data.length + part.length > limit) {
+    if (data.length + part.length > (id == null ? professionalLimit : limit)) {
       throw const GatewayError(422, 'SIZE_LIMIT');
     }
     data.add(part);
   }
   final bytes = data.takeBytes();
   try {
-    if (g.expired.value || fileType(bytes) != 'application/pdf') {
+    if (g.expired.value) {
       throw const GatewayError(502, 'INVALID_DOCUMENT');
     }
+    final ext = checkedExtension(bytes, id == null ? ticket["sha256"] : null);
     g.picking = true;
     await FilePicker.saveFile(
-      fileName: '$name.pdf',
+      fileName: '$name.$ext',
       bytes: bytes,
-      mimeType: 'application/pdf',
+      mimeType: fileType(bytes),
     );
   } finally {
     g.picking = false;
     bytes.fillRange(0, bytes.length, 0);
   }
+}
+
+class ProfessionalUpload extends StatefulWidget {
+  const ProfessionalUpload(this.g, this.path, this.done, {super.key});
+  final Gateway g;
+  final Json path;
+  final VoidCallback done;
+  @override
+  State<ProfessionalUpload> createState() => _ProfessionalUploadState();
+}
+
+class _ProfessionalUploadState extends State<ProfessionalUpload> {
+  String key = intent(), source = '', progress = '';
+  String? id;
+  bool uploaded = false, finished = false, busy = false;
+  Uint8List? bytes;
+  void tell(String text) {
+    if (mounted) setState(() => progress = text);
+  }
+
+  @override
+  void dispose() {
+    bytes?.fillRange(0, bytes!.length, 0);
+    super.dispose();
+  }
+
+  Future<void> pick() async {
+    if (busy) return;
+    final g = widget.g;
+    g.picking = true;
+    try {
+      final b = await chooseProof(false, maxBytes: professionalLimit);
+      if (b == null) return;
+      if (!mounted || g.expired.value) {
+        b.fillRange(0, b.length, 0);
+        return;
+      }
+      final mime = fileType(b);
+      bytes?.fillRange(0, bytes!.length, 0);
+      bytes = b;
+      key = intent();
+      id = null;
+      uploaded = finished = false;
+      tell('$mime · ${b.length} bytes selected');
+    } catch (_) {
+      tell('Choose a PDF, JPEG or PNG up to 50 MB.');
+    } finally {
+      g.picking = false;
+    }
+  }
+
+  Future<void> submit() async {
+    final b = bytes, g = widget.g, sdk = g.sdk;
+    if (busy || b == null || source.length < 3) {
+      tell('Choose a file and explain its source.');
+      return;
+    }
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Share this evidence?'),
+        content: Text(
+          'This file will be shared in the professional data room. Source · $source',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Share'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted || busy || g.expired.value) return;
+    setState(() => busy = true);
+    final bound = {...widget.path}..remove('id');
+    try {
+      if (!uploaded) {
+        final type = fileType(b);
+        tell('Preparing secure transfer…');
+        final ticket = await sdk.p198(
+          path: P198Path(bound),
+          key: key,
+          body: P198Body({
+            'filename': 'evidence.${type.split('/').last}',
+            'mime_type': type,
+            'size_bytes': b.length,
+            'checksum_sha256': sha256.convert(b).toString(),
+            'resumable': b.length > 8 * 1024 * 1024,
+          }),
+        );
+        if (ticket.media_id == null || id != null && ticket.media_id != id) {
+          throw const GatewayError(409, 'INVALID_TICKET');
+        }
+        id = ticket.media_id;
+        if (ticket.parts == null) {
+          await transferProof(g, ticket.data, b, tell);
+        } else {
+          int last = -1;
+          while (mounted && !g.expired.value) {
+            final plan = await sdk.p201(
+              path: P201Path({...bound, 'media_id': id}),
+            );
+            final count = plan.received?.toSet().length ?? 0;
+            if (plan.part_count == null || plan.part_count! < 1) {
+              throw const GatewayError(502, 'INVALID_PLAN');
+            }
+            if (count == plan.part_count) break;
+            if (count <= last ||
+                plan.next?.isNotEmpty != true ||
+                plan.part_size_bytes == null) {
+              throw const GatewayError(502, 'INVALID_PLAN');
+            }
+            last = count;
+            for (final part in plan.next!) {
+              if (!mounted || g.expired.value) return;
+              final slice = professionalPart(
+                b,
+                plan.part_size_bytes!,
+                part.number,
+                part.size_bytes,
+              );
+              await transferProof(g, part.data, slice, tell);
+              tell('Part ${part.number} of ${plan.part_count} sent.');
+            }
+          }
+        }
+        uploaded = true;
+      }
+      if (!mounted || g.expired.value) return;
+      final path = {...bound, 'media_id': id};
+      if (!finished) {
+        final f = await sdk.p200(path: P200Path(path), key: '$key-finish');
+        if (f.media_id != id) throw const GatewayError(409, 'INVALID_TICKET');
+        finished = true;
+      }
+      tell('Checking security scan…');
+      for (int attempt = 0; attempt < 30; attempt++) {
+        if (!mounted || g.expired.value) return;
+        final read = await sdk.p199(path: P199Path(path));
+        if (read.media_id != id) {
+          throw const GatewayError(409, 'INVALID_TICKET');
+        }
+        if (read.status == 'READY') {
+          if (!mounted || g.expired.value) return;
+          await sdk.p197(
+            path: P197Path(widget.path),
+            key: '$key-link',
+            body: P197Body({'media_id': id, 'provenance': source}),
+          );
+          b.fillRange(0, b.length, 0);
+          bytes = null;
+          if (mounted) widget.done();
+          return;
+        }
+        if ([
+          'REJECTED',
+          'QUARANTINED',
+          'DELETED',
+          'FAILED',
+        ].contains(read.status)) {
+          tell('This file was rejected. Choose another document.');
+          return;
+        }
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+      tell('Scan pending. Retry to check this upload.');
+    } catch (_) {
+      tell('Transfer unconfirmed. Retry the same file to check progress.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      OutlinedButton(
+        onPressed: busy ? null : pick,
+        child: const Text('Choose evidence'),
+      ),
+      TextField(
+        enabled: !busy,
+        maxLength: 500,
+        decoration: const InputDecoration(
+          labelText: 'Where did this document come from?',
+        ),
+        onChanged: (v) => source = v.trim(),
+      ),
+      if (progress.isNotEmpty)
+        Semantics(liveRegion: true, child: Text(progress)),
+      if (bytes != null)
+        FilledButton(
+          onPressed: busy ? null : submit,
+          child: Text(finished ? 'Check upload' : 'Upload evidence'),
+        ),
+    ],
+  );
+}
+
+Uint8List professionalPart(Uint8List data, int size, int? number, int? bytes) {
+  if (size < 1 ||
+      size > data.length ||
+      number == null ||
+      number < 1 ||
+      number > 1 + (data.length - 1) ~/ size ||
+      bytes == null ||
+      bytes < 1 ||
+      bytes > size) {
+    throw const GatewayError(502, 'INVALID_PLAN');
+  }
+  final start = (number - 1) * size;
+  if (start + bytes > data.length ||
+      bytes < size && start + bytes != data.length) {
+    throw const GatewayError(502, 'INVALID_PLAN');
+  }
+  return Uint8List.sublistView(data, start, start + bytes);
 }

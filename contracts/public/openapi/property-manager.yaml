@@ -66812,7 +66812,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Reservations of a managed Business hospitality property, read live from Business under the delegation's pms or reservations capability (no PM copy)."
+        "summary": "Reservations read live from Owner (shortlet.bookings) or Business (pms or reservations). Owner stays include dates, guest count and booking version without guest identity."
       }
     },
     "/api/v1/property-manager/sales": {

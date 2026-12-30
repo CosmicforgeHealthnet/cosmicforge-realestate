@@ -46,8 +46,9 @@ P220Body quoteInput(
 }
 
 class ProfessionalPanel extends StatefulWidget {
-  const ProfessionalPanel(this.sdk, this.mandate, this.name, {super.key});
-  final ManagerClient sdk;
+  const ProfessionalPanel(this.gateway, this.mandate, this.name, {super.key});
+  final Gateway gateway;
+  ManagerClient get sdk => gateway.sdk;
   final P167ResultItemsItem mandate;
   final String name;
   @override
@@ -110,6 +111,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
             'Visits',
             'Engagements',
             'Reports',
+            'Complaints',
             'Timeline',
           ])
             DropdownMenuItem(value: option, child: Text(option)),
@@ -268,6 +270,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                         ],
                       ),
                     ),
+                    if (x.id != null) _EngagementCases(sdk, ref(x.id), reset),
                     ExpansionTile(
                       title: const Text('Questions'),
                       children: [
@@ -319,9 +322,31 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                           () => sdk.p208(path: P208Path(ref(x.id))),
                           (d) => records(
                             (d.items ?? []).map(
-                              (i) => ListTile(
+                              (i) => ExpansionTile(
                                 title: Text(i.label ?? 'Document'),
                                 subtitle: Text(title(i.state ?? '')),
+                                children: [
+                                  if (i.id != null &&
+                                      i.media_id != null &&
+                                      [
+                                        'PROVIDED',
+                                        'ACCEPTED',
+                                      ].contains(i.state))
+                                    _Attachment(widget.gateway, ref(i.id)),
+                                  if (i.id != null &&
+                                      i.requested_from == 'CLIENT' &&
+                                      [
+                                        'REQUESTED',
+                                        'UNAVAILABLE',
+                                        'REJECTED',
+                                      ].contains(i.state))
+                                    ProfessionalUpload(
+                                      widget.gateway,
+                                      ref(i.id),
+                                      reset,
+                                      key: ValueKey(i.id),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
@@ -345,11 +370,15 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                                     () => sdk.p202(path: P202Path(ref(i.id))),
                                     (d) => records(
                                       (d.charges ?? []).map(
-                                        (c) => ListTile(
+                                        (c) => ExpansionTile(
                                           title: Text(c.label ?? 'Charge'),
                                           subtitle: Text(
                                             '${value(c.amount_minor, c.currency)} · ${title(c.state ?? '')}',
                                           ),
+                                          children: [
+                                            if (c.id != null)
+                                              _Charge(sdk, ref(c.id), reset),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -365,6 +394,15 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                 ),
               ),
               d.next_cursor,
+            ),
+          ),
+          'Complaints' => Load(
+            () => sdk.p188(path: P188Path(path), query: P188Query(page)),
+            (p) => pages(
+              (p.items ?? []).map(
+                (item) => _Complaint(sdk, ref(item.id), item, reset),
+              ),
+              p.next_cursor,
             ),
           ),
           'Reports' => Load(
@@ -439,6 +477,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
     return Column(
       children: [
         Text(r.scope ?? ''),
+        if (r.id != null) _Conversation(sdk, path, r.id!, key: ValueKey(r.id)),
         if (r.conflict != null)
           Load(
             () => sdk.p222(path: P222Path(ref(r.id))),
@@ -447,6 +486,29 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                 Text('Conflicts · ${title(c.outcome ?? '')}'),
                 Text(c.statement ?? ''),
                 ...c.findings?.map((t) => Text(t.detail ?? '')) ?? [],
+                if (active &&
+                    c.outcome == 'WAIVER_REQUIRED' &&
+                    c.digest != null &&
+                    r.id != null) ...[
+                  _ConfirmIdentity(sdk),
+                  _CommandForm(
+                    'Waive disclosed conflict',
+                    const ['full_name'],
+                    const {},
+                    (v, key) async {
+                      await sdk.p223(
+                        key: key,
+                        path: P223Path(ref(r.id)),
+                        body: P223Body({
+                          'digest': c.digest,
+                          'name': v['full_name'],
+                        }),
+                      );
+                    },
+                    reset,
+                    key: ValueKey(c.digest),
+                  ),
+                ],
               ],
             ),
           ),
@@ -513,6 +575,9 @@ class _ProfessionalState extends State<ProfessionalPanel> {
           title: Text('${title(item.severity)} · ${item.title}'),
           subtitle: Text('${item.detail}\n${item.recommendation ?? ''}'),
         ),
+      if (verifiedCopy(r) && r.id != null)
+        for (final e in r.body?.attachments ?? <String>[])
+          _Attachment(widget.gateway, ref(r.id), e),
       Text(r.body?.conclusion ?? ''),
       Text(r.body?.limitations ?? ''),
       Text(r.body?.reliance ?? ''),
