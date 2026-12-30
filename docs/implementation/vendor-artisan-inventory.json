@@ -21,7 +21,7 @@
       "notification-service": 22,
       "payment-service": 15,
       "professional-services-service": 27,
-      "property-manager-service": 30,
+      "property-manager-service": 31,
       "property-operations-service": 13,
       "vendor-artisan-service": 214,
       "verification-service": 8
@@ -2013,6 +2013,10 @@
       {
         "file": "00030_account_links.sql",
         "sha256_lf": "7df13fc68c95dbfb27a4e3d5565ab0be53507c884a834e88f71882ab83be28b7"
+      },
+      {
+        "file": "00031_dashboard_preferences.sql",
+        "sha256_lf": "cef44a875cadb9a9e878ae8526113f77a2f482f7867631708be9e7682223c35b"
       }
     ],
     "property-operations-service": [
