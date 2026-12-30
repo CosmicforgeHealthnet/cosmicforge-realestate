@@ -7,6 +7,7 @@ import {
   transactionType, pricePeriod, paymentCycle, type ListingDetail, type ListingPreview, type PricingSchedule,
 } from "@/lib/listing-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
+import { ListingPhotos } from "./listing-photos";
 import { words } from "./dashboard";
 import { Button, Field, Problem } from "./ui";
 
@@ -17,6 +18,7 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
   const [cursor, setCursor] = useState<string>();
   const [preview, setPreview] = useState<ListingPreview>();
   const [pending, setPending] = useState<"publish" | "pause" | "withdraw" | "archive">();
+  const [photos, setPhotos] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>();
   const intent = useRef<{ key: string; identity: string } | undefined>(undefined);
@@ -36,6 +38,10 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
     enabled: Boolean(listingId),
   });
   const listing = detail.data;
+  // PublishListing moves a ready draft through READY_FOR_REVIEW in one transaction.
+  const canRequestPublication = listing && listing.pause_source !== "ADMIN" &&
+    (listing.allowed_next_statuses.includes("PUBLISHED") ||
+     (listing.status === "DRAFT" && listing.allowed_next_statuses.includes("READY_FOR_REVIEW")));
 
   function key(action: string, value: unknown) {
     const identity = JSON.stringify([action, value]);
@@ -89,7 +95,14 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <ListingFields />
         <div><Button type="submit" disabled={busy}>Save listing draft</Button></div>
       </form> : <p className="muted">{propertyChoices.isPending ? "Loading available properties…" : "A property record is needed to create a listing."}</p>
-    ) : listing ? <>
+    ) : listing && photos ? <>
+      <Button variant="ghost" onClick={() => setPhotos(false)}>Back to editor</Button>
+      <ListingPhotos listing={listing} workspaceId={workspaceId} saved={async () => {
+        await detail.refetch();
+        setPhotos(false);
+        onChanged();
+      }} />
+    </> : listing ? <>
       <p className="muted">{words(listing.status)} · {words(listing.transaction_type ?? "")}</p>
       <form className="stack" key={listing.version} onSubmit={(event) => {
         event.preventDefault();
@@ -107,6 +120,10 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <div><Button variant="secondary" type="submit" disabled={busy}>Save details</Button></div>
       </form>
       <hr className="separator" />
+      <div className="split"><strong>Listing media · {listing.media?.length ?? 0}</strong>
+        <Button variant="secondary" disabled={busy} onClick={() => {
+          setPreview(undefined); setPending(undefined); setPhotos(true);
+        }}>Manage media</Button></div>
       <h3 className="font-bold">Pricing</h3>
       <Problem value={schedule.error} />
       {schedule.data && (schedule.data.active ?
@@ -155,7 +172,7 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <h3 className="font-bold">{preview.snapshot.title}</h3>
         {preview.snapshot.description && <p>{preview.snapshot.description}</p>}
         {preview.problems.length > 0 && <ul className="list-disc ps-6">{preview.problems.map(({ code, message }, index) => <li key={code + index}>{message}</li>)}</ul>}
-        {preview.publishable && listing.allowed_next_statuses.includes("PUBLISHED") &&
+        {preview.publishable && canRequestPublication &&
           <div><Button disabled={busy} onClick={() => setPending("publish")}>Review publication</Button></div>}
       </section>}
       {pending && <section className="panel stack" aria-label="Confirm change">

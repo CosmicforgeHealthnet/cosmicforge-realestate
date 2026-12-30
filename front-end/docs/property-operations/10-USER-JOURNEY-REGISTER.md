@@ -20,3 +20,5 @@ IDs here follow the master assignment.
 | J30 | Logout tested with browser fixture. Two real identities in the same live client session and restored browser tabs await verification. |
 
 [API rows and status](12-API-INTEGRATION-MATRIX.csv)
+
+J07 personal rental draft through three ready photos, cover, preview, publish and pause passed in signed Chromium. Device publication, non-rental variants and company workflows remain open.

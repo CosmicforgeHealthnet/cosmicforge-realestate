@@ -18,3 +18,5 @@
 | Deployment readiness | Staging release and production deployment readiness are open. |
 
 [Open requirements and blockers](21-REMAINING-GAPS.md) · [Test evidence](19-TEST-EVIDENCE.md)
+
+Listing media checkpoint following 38cd2829. INTERNAL_BLOCKER_REMAINS. See PROGRESS.md for signed results, outstanding mappings and cancelled jobs.

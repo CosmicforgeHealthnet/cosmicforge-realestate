@@ -133,13 +133,31 @@ class OwnerListing extends OperationRecord {
       version = detail ? _revision(raw, 'version') : null,
       super(raw) {
     if (detail) {
+      final images = raw['media'] ?? [];
+      if (images is! List) {
+        throw Problem.contract;
+      }
+      final sorted = images.map(_object).toList()
+        ..sort((a, b) {
+          if ((a['is_cover'] == true) != (b['is_cover'] == true)) {
+            return a['is_cover'] == true ? -1 : 1;
+          }
+          return _integer(a, 'position').compareTo(_integer(b, 'position'));
+        });
+      media = sorted.map((row) => _id(row, 'media_id')).toList();
       final states = raw['allowed_next_statuses'];
       if (states is! List || states.any((v) => v is! String)) {
         throw Problem.contract;
       }
-      actions = ListingAction.values
-          .where((a) => states.contains(a.next))
-          .toList();
+      actions = ListingAction.values.where((a) {
+        if (a != ListingAction.publish) {
+          return states.contains(a.next);
+        }
+        // The publish command performs the intermediate draft review atomically.
+        return raw['pause_source'] != 'ADMIN' &&
+            (states.contains(a.next) ||
+                (status == 'DRAFT' && states.contains('READY_FOR_REVIEW')));
+      }).toList();
     }
   }
   @override
@@ -147,6 +165,7 @@ class OwnerListing extends OperationRecord {
   final String type, description;
   final Map<String, dynamic> details;
   final int? version;
+  List<String> media = const [];
   List<ListingAction> actions = const [];
 }
 

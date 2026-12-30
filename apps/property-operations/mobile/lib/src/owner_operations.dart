@@ -1,21 +1,26 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'gateway.dart';
+import 'evidence_review.dart';
+import 'package:dio/dio.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 part 'listing_controls.dart';
+part 'listing_photos.dart';
 
 class OwnerOperations extends StatefulWidget {
   const OwnerOperations({
     super.key,
     required this.tool,
+    required this.picking,
     required this.session,
     required this.api,
     this.status,
   });
   final OwnerTool tool;
+  final ValueChanged<bool> picking;
   final SessionController session;
   final Gateway api;
   final String? status;
@@ -30,6 +35,7 @@ class _OwnerOperationsState extends State<OwnerOperations> {
   OwnerPage<OperationRecord>? page;
   OwnerPage<RentDue>? dues;
   OperationRecord? detail;
+  VoidCallback? cancel;
   bool busy = false, choosing = false;
   int shown = 20;
   String? notice, cursor, rentCursor, propertyCursor;
@@ -361,6 +367,8 @@ class _OwnerOperationsState extends State<OwnerOperations> {
       _ListingControls(
         key: ValueKey([l.id, l.version, l.status].join('/')),
         record: l,
+        picking: widget.picking,
+        cancel: (v) => setState(() => cancel = v),
         api: api,
         run: run,
         updated: (result) {
@@ -471,8 +479,20 @@ class _OwnerOperationsState extends State<OwnerOperations> {
               label: Text('All ${tool.label.toLowerCase()}'),
             ),
           ),
-        if (busy) const LinearProgressIndicator(),
-        if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
+        // Keep the editor at the same sliver index across requests.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (busy) const LinearProgressIndicator(),
+            if (cancel != null)
+              TextButton(
+                onPressed: cancel,
+                child: const Text("Cancel transfer"),
+              ),
+            if (notice != null)
+              Semantics(liveRegion: true, child: Text(notice!)),
+          ],
+        ),
         IgnorePointer(
           ignoring: busy,
           child: Column(

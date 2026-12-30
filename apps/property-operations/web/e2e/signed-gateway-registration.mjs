@@ -205,6 +205,10 @@ try {
   await wait(checkCase);
   await checkCase.click();
   await wait(page.getByText("Verified", { exact: true }));
+  await button("Back to property").click();
+  await page.getByText("Use this property for professional services", { exact: true }).click();
+  await throughGateway("Register verified property", "property-register");
+  await wait(page.getByText(/Workspace reference/));
   await throughGateway("Listings", "owner-listings");
   await button("Create listing").click();
   await page.getByLabel("Listing title").fill("Ikeja garden apartment");
@@ -223,6 +227,42 @@ try {
   await throughGateway("Preview listing", "listing-preview");
   await wait(page.getByText(/ready photos are required/));
   assert.equal(await button("Review publication").count(), 0);
+  await button("Manage media").click();
+  for (let index = 0; index < 3; index++) {
+    const bytes = await page.evaluate((i) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 480; canvas.height = 360;
+      const paint = canvas.getContext("2d");
+      paint.fillStyle = ["#103f32", "#faf7ee", "#b58b49"][i];
+      paint.fillRect(0, 0, canvas.width, canvas.height);
+      paint.fillStyle = "#192c25";
+      paint.fillRect(50, 80, 260, 145);
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    }, index);
+    await page.getByLabel("Add a property photo").setInputFiles({
+      name: "test-property-" + index + ".jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes, "base64"),
+    });
+    const check = button("Check photo status");
+    await wait(check);
+    for (let attempt = 0; attempt < 20 && !await page.getByLabel("Photo caption").isVisible(); attempt++) {
+      await check.click();
+      await delay(800);
+    }
+    const caption = "Test garden " + index;
+    await page.getByLabel("Photo caption").fill(caption);
+    await throughGateway("Attach photo to property", "photo-attach");
+    await page.getByRole("checkbox", { name: new RegExp(caption) }).check();
+  }
+  await throughGateway("Save listing media", "listing-photos");
+  await wait(button("Manage media"));
+  const ready = await throughGateway("Preview listing", "listing-preview");
+  assert.ok(ready.data.publishable, "Readiness failed for " + ready.data.problems.map(item => item.code).join(", "));
+  await button("Review publication").click();
+  await throughGateway("Publish listing", "listing-transition");
+  await wait(page.getByText(/^Published · /));
+  await button("Pause").click();
+  await throughGateway("Pause listing", "listing-transition");
+  await wait(page.getByText(/^Paused · /));
   await throughGateway("Tenancies", "owner-tenancies");
   await throughGateway("Short lets", "owner-stays");
   await throughGateway("Maintenance", "owner-maintenance");

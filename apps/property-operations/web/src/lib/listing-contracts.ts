@@ -26,7 +26,9 @@ export const listingEdit = listingCopy.extend({ details: terms.optional() });
 export const listingDraft = listingCopy.extend({ property_id: id, transaction_type: transactionType });
 export const listingDetail = listing.extend({
   details: terms.optional(),
+  media: z.array(z.object({ media_id: id, position: z.number().int(), is_cover: z.boolean() })).optional(),
   title: z.string(), description: z.string().nullish(),
+  pause_source: z.string().nullish(),
   allowed_next_statuses: z.array(z.string()), version: z.number().int().positive(),
 });
 export const pricePeriod = z.enum(["MONTH", "YEAR", "NIGHT", "TOTAL"]);

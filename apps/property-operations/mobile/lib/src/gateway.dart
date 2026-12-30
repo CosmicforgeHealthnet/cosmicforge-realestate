@@ -11,6 +11,7 @@ import 'models.dart';
 
 part 'dashboard_data.dart';
 part 'business_analytics.dart';
+part 'listing_media.dart';
 part 'property_gateway.dart';
 part 'company_gateway.dart';
 part 'staff_gateway.dart';

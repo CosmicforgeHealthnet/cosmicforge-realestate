@@ -71,6 +71,39 @@ class _RegisterState extends State<PropertyRegisterPanel> {
     return result;
   }
 
+  PropertyDetails? registered;
+
+  Future<void> register() async {
+    final workspace = widget.session.current;
+    if (workspace == null ||
+        workspace.kind != WorkspaceKind.individual ||
+        workspace.role != 'OWNER' ||
+        busy) {
+      return;
+    }
+    setState(() {
+      busy = true;
+      registered = null;
+    });
+    final result = await widget.session.scopedRequest(workspace, (s) async {
+      final mapped = await api.importProperty(s, Origin.owner, id);
+      if (mapped.status != 'VERIFIED') {
+        throw Problem.denied;
+      }
+      final source = await api.details(s, WorkspaceKind.individual, mapped.id);
+      if (source.sourceId != id) {
+        throw Problem.contract;
+      }
+      return source;
+    }, write: true);
+    if (mounted) {
+      setState(() {
+        busy = false;
+        registered = result;
+      });
+    }
+  }
+
   Future<void> load() async {
     final data = await action((s) => api.propertyDetails(s, id));
     if (data != null) {

@@ -73,12 +73,16 @@ class _ListingControls extends StatefulWidget {
   const _ListingControls({
     super.key,
     required this.record,
+    required this.picking,
+    required this.cancel,
     required this.run,
     required this.api,
     required this.updated,
     required this.refresh,
   });
   final OwnerListing record;
+  final ValueChanged<bool> picking;
+  final ValueChanged<VoidCallback?> cancel;
   final Gateway api;
   final Future<T?> Function<T>(Future<T> Function(Session)) run;
   final ValueChanged<OwnerListing> updated;
@@ -88,6 +92,7 @@ class _ListingControls extends StatefulWidget {
 }
 
 class _ListingState extends State<_ListingControls> {
+  bool photos = false;
   OwnerListing get row => widget.record;
   late final title = TextEditingController(text: row.title),
       description = TextEditingController(text: row.description);
@@ -278,113 +283,138 @@ class _ListingState extends State<_ListingControls> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(displayWords(row.type)),
-      const SizedBox(height: 12),
-      _CopyFields(title, description, onChange: changed),
-      ExpansionTile(
-        maintainState: true,
-        title: Text('${displayWords(row.type)} details'),
-        children: [for (final field in listingFields(row.type)) term(field)],
-      ),
-      OutlinedButton(onPressed: save, child: const Text('Save details')),
-      const Divider(height: 32),
-      Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
-      if (price case final schedule?) ...[
-        if (schedule.amount case final minor?)
-          Text(
-            '${formatAmount(schedule.currency!, minor)} per ${schedule.period!.toLowerCase()} · ${displayWords(schedule.cycle!)}',
-          )
-        else ...[
-          TextField(
-            controller: amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Base price in NGN'),
-            onChanged: (_) => changed(),
-          ),
-          const SizedBox(height: 12),
-          _Choice(
-            label: 'Rate period',
-            choices: pricePeriods,
-            value: period,
-            onChanged: (v) {
-              period = v;
-              changed();
-            },
-          ),
-          _Choice(
-            label: 'Payment cycle',
-            choices: paymentCycles,
-            value: cycle,
-            onChanged: (v) {
-              cycle = v;
-              changed();
-            },
-          ),
-          OutlinedButton(
-            onPressed: savePrice,
-            child: const Text('Save base price'),
-          ),
-        ],
-      ] else
-        OutlinedButton(
-          onPressed: loadPrice,
-          child: const Text('Reload pricing'),
-        ),
-      if (warning != null) Semantics(liveRegion: true, child: Text(warning!)),
-      const Divider(height: 32),
-      if (dirty)
-        const Text(
-          'Save your changes before previewing or changing the listing status.',
-        ),
-      FilledButton(
-        onPressed: dirty ? null : check,
-        child: const Text('Preview listing'),
-      ),
-      if (preview case final result?)
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => photos
+      ? _PhotoEditor(
+          controls: widget,
+          close: () => setState(() => photos = false),
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(displayWords(row.type)),
+            const SizedBox(height: 12),
+            _CopyFields(title, description, onChange: changed),
+            ExpansionTile(
+              maintainState: true,
+              title: Text('${displayWords(row.type)} details'),
               children: [
-                Text(
-                  result.title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Text(result.description),
-                for (final problem in result.problems) Text('• $problem'),
-                if (!result.canPublish && result.problems.isEmpty)
-                  const Text('This listing is not eligible for publication.'),
+                for (final field in listingFields(row.type)) term(field),
               ],
             ),
-          ),
-        ),
-      if (confirm case final action?) ...[
-        Text(
-          '${displayWords(action.name)} “${row.title}”?',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        Text('Property · ${row.propertyId}'),
-        FilledButton(
-          onPressed: () => transition(action),
-          child: Text('Confirm ${action.name}'),
-        ),
-        TextButton(
-          onPressed: () => setState(() => confirm = null),
-          child: const Text('Cancel'),
-        ),
-      ] else if (!dirty)
-        for (final action in row.actions)
-          if (action != ListingAction.publish || preview?.canPublish == true)
-            OutlinedButton(
-              onPressed: () => setState(() => confirm = action),
-              child: Text(displayWords(action.name)),
+            OutlinedButton(onPressed: save, child: const Text('Save details')),
+            const Divider(height: 32),
+            OutlinedButton.icon(
+              onPressed: dirty
+                  ? null
+                  : () {
+                      changed();
+                      setState(() => photos = true);
+                    },
+              icon: const Icon(Icons.collections_outlined),
+              label: Text('Manage media · ${row.media.length}'),
             ),
-    ],
-  );
+            Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
+            if (price case final schedule?) ...[
+              if (schedule.amount case final minor?)
+                Text(
+                  '${formatAmount(schedule.currency!, minor)} per ${schedule.period!.toLowerCase()} · ${displayWords(schedule.cycle!)}',
+                )
+              else ...[
+                TextField(
+                  controller: amount,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Base price in NGN',
+                  ),
+                  onChanged: (_) => changed(),
+                ),
+                const SizedBox(height: 12),
+                _Choice(
+                  label: 'Rate period',
+                  choices: pricePeriods,
+                  value: period,
+                  onChanged: (v) {
+                    period = v;
+                    changed();
+                  },
+                ),
+                _Choice(
+                  label: 'Payment cycle',
+                  choices: paymentCycles,
+                  value: cycle,
+                  onChanged: (v) {
+                    cycle = v;
+                    changed();
+                  },
+                ),
+                OutlinedButton(
+                  onPressed: savePrice,
+                  child: const Text('Save base price'),
+                ),
+              ],
+            ] else
+              OutlinedButton(
+                onPressed: loadPrice,
+                child: const Text('Reload pricing'),
+              ),
+            if (warning != null)
+              Semantics(liveRegion: true, child: Text(warning!)),
+            const Divider(height: 32),
+            if (dirty)
+              const Text(
+                'Save your changes before previewing or changing the listing status.',
+              ),
+            FilledButton(
+              onPressed: dirty ? null : check,
+              child: const Text('Preview listing'),
+            ),
+            if (preview case final result?)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        result.title,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(result.description),
+                      for (final problem in result.problems) Text('• $problem'),
+                      if (!result.canPublish && result.problems.isEmpty)
+                        const Text(
+                          'This listing is not eligible for publication.',
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            if (confirm case final action?) ...[
+              Text(
+                '${displayWords(action.name)} “${row.title}”?',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text('Property · ${row.propertyId}'),
+              FilledButton(
+                onPressed: () => transition(action),
+                child: Text('Confirm ${action.name}'),
+              ),
+              TextButton(
+                onPressed: () => setState(() => confirm = null),
+                child: const Text('Cancel'),
+              ),
+            ] else if (!dirty)
+              for (final action in row.actions)
+                if (action != ListingAction.publish ||
+                    preview?.canPublish == true)
+                  OutlinedButton(
+                    onPressed: () => setState(() => confirm = action),
+                    child: Text(displayWords(action.name)),
+                  ),
+          ],
+        );
 }
 
 const _termLimits = {

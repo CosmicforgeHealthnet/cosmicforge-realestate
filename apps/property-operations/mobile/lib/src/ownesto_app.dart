@@ -456,6 +456,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 session: _session,
                                 api: widget.gateway,
                                 tool: _tool!,
+                                picking: (v) => _picking = v,
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard

@@ -14,6 +14,7 @@ const sizes = ["bedrooms", "bathrooms", "floor_area_sqm"] as const;
 export function PropertyControls({ workspaceId, record, changed }: {
   workspaceId: string; record: PropertyDetail; changed: (next: PropertyDetail) => void;
 }) {
+  const [registered, setRegistered] = useState<{ id: string; title: string }>();
   const [action, setAction] = useState<Action>();
   const [selected, setSelected] = useState<Unit>();
   const [archived, setArchived] = useState(false);
@@ -87,6 +88,20 @@ export function PropertyControls({ workspaceId, record, changed }: {
       {editable && <Button variant="ghost" disabled={busy} onClick={() => show("archive")}>Archive property</Button>}
     </div>
     <Problem value={error} />
+    {editable && <details className="stack">
+      <summary>Use this property for professional services</summary>
+      <p>Register this exact record in your personal workspace after ownership review. The service checks your current authority and preserves the original identifier.</p>
+      <Button disabled={busy} variant="secondary" onClick={async () => {
+        setBusy(true);
+        setError(undefined);
+        setRegistered(undefined);
+        try {
+          setRegistered(await call<{ id: string; title: string }>("property-register", target));
+        } catch (problem) { setError(problem); }
+        finally { setBusy(false); }
+      }}>Register verified property</Button>
+      {registered && <p role="status">{registered.title} · Workspace reference <code>{registered.id}</code></p>}
+    </details>}
     {action === "history" ? <>
       <h3>Property history</h3>
       <Problem value={history.error} />

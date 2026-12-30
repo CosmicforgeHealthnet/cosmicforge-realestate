@@ -1,8 +1,9 @@
+import { photoActions, photoData } from "./photo-data";
 import { propertyActions, propertyData } from "./property-data";
 import { staffActions, staffData } from "./staff-data";
 import { ownershipActions, ownershipData } from "./ownership-data";
 import { z } from "zod";
-import { id, workspace } from "./contracts";
+import { id, property, workspace } from "./contracts";
 import { basePrice, listingEdit, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
 import { reportActions, reportData } from "./report-data";
 import { operationsActions, operationsData } from "./operations-data";
@@ -19,7 +20,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  "property-register", ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -30,6 +31,17 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   const request = z.object({ workspaceId: id }).parse(payload);
   const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if (action === "property-register") {
+    const { propertyId } = z.strictObject({ workspaceId: id, propertyId: id }).parse(payload);
+    if (scope.workspace.kind !== "INDIVIDUAL" || scope.workspace.role !== "OWNER") throw new GatewayError(403, "PERMISSION_DENIED");
+    const result = checked(property, await gateway(prefix + `/workspaces/${scope.workspace.id}/properties/import-origin`,
+      "POST", { origin: "OWNER", source_property_id: propertyId }, scope.access_token));
+    if (result.state !== "VERIFIED") throw new GatewayError(409, "VERIFICATION_REQUIRED");
+    // Only the canonical reference returned by the service may be used for a scoped read.
+    const source = checked(propertyDetail, await gateway(prefix + `/personal/properties/${result.id}`, "GET", undefined, scope.access_token));
+    if (source.id !== propertyId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    return { ...result, title: source.title };
+  }
   if (staffActions.has(action)) {
     if (scope.workspace.kind !== "BUSINESS" || scope.workspace.role !== "REPRESENTATIVE") {
       throw new GatewayError(403, "PERMISSION_DENIED");
@@ -70,6 +82,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if (photoActions.has(action)) return photoData(action, payload, access_token);
   if (propertyActions.has(action)) return propertyData(action, payload, access_token);
   if (ownershipActions.has(action)) return ownershipData(action, payload, access_token);
   if (reportActions.has(action)) return reportData(action, payload, access_token);

@@ -15,3 +15,5 @@ The implementation is a partial Phase 1 and Phase 2 delivery. Current milestones
 | Providers | Follow the backend activation register. Windows supports the isolated email rehearsal through loopback SMTP. The phone journey still needs a supported test capture. |
 
 Next implementation steps are to extend the verified Android email journey to iOS and controlled SMS, complete correction and listing media coverage, then continue with the tenancy, hospitality and professional-service milestones while attaching operation-level evidence.
+
+After listing photography, 1,769 of 1,883 provisionally applicable operations still lack a client mapping. Native photo and publication evidence, other transaction types and end-to-end business journeys remain required.

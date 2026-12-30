@@ -26,6 +26,82 @@ void main() {
     'allowed_next_statuses': ['ARCHIVED'],
   };
   test(
+    'publication command covers the intermediate review and respects administrative pauses',
+    () {
+      final ready = OwnerListing({
+        ...listing,
+        'allowed_next_statuses': ['READY_FOR_REVIEW', 'ARCHIVED'],
+      }, detail: true);
+      expect(ready.actions, contains(ListingAction.publish));
+      final blocked = OwnerListing({
+        ...listing,
+        'status': 'PAUSED',
+        'pause_source': 'ADMIN',
+        'allowed_next_statuses': ['PUBLISHED'],
+      }, detail: true);
+      expect(blocked.actions, isEmpty);
+    },
+  );
+  test(
+    'listing media retains the selected cover, refuses duplicates and excludes private records',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() => server.close(force: true));
+      addTearDown(api.close);
+      final draft = OwnerListing({
+        ...listing,
+        'media': [
+          {'media_id': other, 'position': 0, 'is_cover': false},
+          {'media_id': id, 'position': 1, 'is_cover': true},
+        ],
+      }, detail: true);
+      expect(draft.media, [id, other]);
+      var calls = 0;
+      server.listen((r) async {
+        calls++;
+        final res = r.response;
+        res.headers.contentType = ContentType.json;
+        await r.drain<void>();
+        if (r.uri.path.endsWith('/auth/origin-access')) {
+          res.write(
+            jsonEncode({
+              'data': {'origin': 'OWNER', 'access_token': 'fixture-owner'},
+            }),
+          );
+        } else {
+          expect(r.uri.path, '/api/v1/owner/properties/$property/media');
+          res.write(
+            jsonEncode({
+              'data': [
+                {
+                  'id': id,
+                  'media_id': other,
+                  'purpose': 'PHOTO',
+                  'media_status': 'READY',
+                },
+                {
+                  'id': other,
+                  'media_id': id,
+                  'purpose': 'DOCUMENT',
+                  'media_status': 'READY',
+                },
+              ],
+              'page': {'has_more': false},
+            }),
+          );
+        }
+        await res.close();
+      });
+      await expectLater(
+        api.setPhotos(session, draft, [other, other]),
+        throwsA(Problem.invalid),
+      );
+      expect((await api.propertyPhotos(session, draft)).single.media, other);
+      expect(calls, 2);
+    },
+  );
+  test(
     'unit hierarchy enforces the owning property and rejects self-parenting',
     () {
       const raw = {
