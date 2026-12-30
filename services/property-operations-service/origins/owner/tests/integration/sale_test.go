@@ -1,9 +1,13 @@
 package integration
 
 import (
+	"context"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"strings"
+	"testing"
 )
 
 func (h *harness) propertyOf(o *owner, line1, category, typ string) usecases.PropertyView {
@@ -48,4 +52,56 @@ func (h *harness) offer(c *serviceauth.Delegation, l usecases.ListingView, amoun
 	var o usecases.SaleOfferView
 	r.data(h.t, &o)
 	return o
+}
+
+func TestSaleAdviceKeepsLegalAuthorityWithOwner(t *testing.T) {
+	h := newHarness(t)
+	o, l := h.saleListing("59 Sage Drive")
+	offer := h.offer(customer(), l, 8000000000)
+	mgr := h.activeManagerWithGrants(o, l.PropertyID, 100000, 100000, "ACT_WITHIN_LIMIT", "FULL_MANAGEMENT", []string{"property.view", "offers.manage"})
+	var assignment ids.ID
+	if err := h.db.Pool.QueryRow(context.Background(), "SELECT id FROM manager_assignments WHERE manager_ref_id=$1 AND property_id=$2", mgr.ActorID, l.PropertyID).Scan(&assignment); err != nil {
+		t.Fatal(err)
+	}
+	read := func() map[string]any {
+		r := h.do(call{method: "GET", path: internal + "/managed/properties/" + l.PropertyID.String() + "/sales?section=OFFERS", as: platform.PropertyManagerService, delegate: mgr})
+		h.expect(r, 200, "")
+		var choices []map[string]any
+		r.data(t, &choices)
+		if len(choices) != 1 || choices[0]["id"] != offer.ID.String() || strings.Contains(string(r.body), "buyer_") || strings.Contains(string(r.body), "proof_of_funds") {
+			t.Fatal("expected redacted offer")
+		}
+		return choices[0]
+	}
+	row := read()
+	p := map[string]any{"sale_id": row["sale_id"], "version": row["version"], "intent": "RECOMMENDATION", "offer_id": row["id"], "offer_version": row["offer_version"], "decision": "COUNTER", "amount_minor": 8700000000, "offered_minor": 8000000000, "currency": "NGN"}
+	approval := ids.New()
+	propose := func(amount int64) result {
+		return h.do(call{method: "POST", path: internal + "/manager-approval-requests", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"approval_request_id": approval, "assignment_id": assignment, "property_id": l.PropertyID, "action": "SALE_OFFER", "payload": p, "digest": digestOf("SALE_OFFER", assignment, p), "amount_minor": amount, "currency": "NGN", "summary": "Recommend a counteroffer"}})
+	}
+	h.expect(propose(2), 400, "")
+	p["offer_version"] = 1000
+	h.expect(propose(8700000000), 409, "OFFER_CHANGED")
+	p["offer_version"] = row["offer_version"]
+	h.expect(propose(8700000000), 201, "")
+	submit := func() result {
+		return h.do(call{method: "POST", path: internal + "/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"command_id": ids.New(), "approval_request_id": approval, "assignment_id": assignment, "property_id": l.PropertyID, "action": "SALE_OFFER", "capability": "offers.manage", "payload": p, "digest": digestOf("SALE_OFFER", assignment, p), "permission_version": 1, "performed_by": mgr.ActorID, "account_id": mgr.ActorID}})
+	}
+	h.expect(submit(), 409, "APPROVAL_NOT_APPROVED")
+	var requests []usecases.ManagerApprovalView
+	h.get(o, "/manager-approval-requests?property_id="+l.PropertyID.String()).data(t, &requests)
+	if len(requests) != 1 {
+		t.Fatal("owner request")
+	}
+	h.expect(h.post(o, "/manager-approval-requests/"+approval.String()+"/decision", map[string]any{"decision": "APPROVE", "version": requests[0].Version}), 200, "")
+	r := submit()
+	h.expect(r, 201, "")
+	if !strings.Contains(string(r.body), "RECOMMENDATION_RECORDED") {
+		t.Fatal("advice receipt")
+	}
+	h.expect(submit(), 409, "APPROVAL_NOT_APPROVED")
+	after := read()
+	if after["version"] != row["version"] || after["offer_version"] != row["offer_version"] || after["status"] != "SUBMITTED" {
+		t.Fatal("advice changed owner's transaction")
+	}
 }

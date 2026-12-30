@@ -817,6 +817,37 @@ test.beforeAll(async () => {
       });
     if (path === "approval-requests/" + supplyApproval)
       return send({ ...renewal, id: supplyApproval, state: "APPROVED" });
+    if (path === "sales") {
+      const offers =
+        new URL(req.url!, "http://local").searchParams.get("section") ===
+        "OFFERS";
+      const common = {
+        id: randomUUID(),
+        currency: "NGN",
+        version: 5,
+        created_at: now,
+      };
+      return send({
+        mandate_source: "OWNER",
+        mandate_id: mandate,
+        property_id: property,
+        items: offers
+          ? [
+              {
+                ...common,
+                record: "OFFER",
+                sale_id: randomUUID(),
+                offer_version: 7,
+                status: "SUBMITTED",
+                amount_minor: 85000000,
+                condition_count: 2,
+                financing: "CASH",
+                expires_at: "2099-10-10T01:00:00Z",
+              },
+            ]
+          : [{ ...common, record: "SALE", status: "DUE_DILIGENCE" }],
+      });
+    }
     if (path === "property-controls") {
       const control = new URL(req.url!, "http://local").searchParams.get(
         "control",
@@ -863,6 +894,19 @@ test.beforeAll(async () => {
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "SALE_OFFER",
+            category: "SALE",
+            approval: "ALWAYS",
+            mfa: true,
+          },
+          { action: "SALE_CONDITION", category: "SALE", approval: "NONE" },
+          {
+            action: "SALE_HANDOVER",
+            category: "SALE",
+            approval: "ALWAYS",
+            mfa: true,
+          },
           {
             action: "ACCESS_ISSUE",
             category: "ACCESS",
@@ -1433,6 +1477,34 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     "required",
     "",
   );
+  await page.getByRole("button", { name: "Buyer offers", exact: true }).click();
+  await expect(page.getByText(/2 conditions/)).toBeVisible();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Recommend a counteroffer" })
+    .click();
+  await page.getByLabel("Counteroffer in NGN").fill("950000.00");
+  await page
+    .locator("details[open]")
+    .filter({ hasText: "Counteroffer in NGN" })
+    .last()
+    .getByLabel("Summary for the owner")
+    .fill("Consider the revised price");
+  await page
+    .locator("details[open]")
+    .filter({ hasText: "Counteroffer in NGN" })
+    .last()
+    .getByRole("button", { name: "Request approval", exact: true })
+    .click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  await page.getByRole("button", { name: "Sales", exact: true }).click();
+  await expect(
+    page.locator("summary").filter({ hasText: "Recommend contracting" }),
+  ).toHaveCount(1);
+  await expect(
+    page.locator("summary").filter({ hasText: "Recommend final handover" }),
+  ).toHaveCount(0);
+  expect(commands).toBe(0);
   await page.getByRole("button", { name: "Viewings", exact: true }).click();
   await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
   await page

@@ -557,13 +557,23 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       (a) => a.category === category || a.action.startsWith(category + "_"),
     ),
   );
+  const offers = owner && view === "offers" && can("SALE_OFFER");
   const orders = view === "orders" && !owner;
   const budgets =
     view === "budgets" && owner && can("COMMERCIAL_SERVICE_CHARGE");
   const rooms = view === "rooms" && !owner && can("HOTEL_ROOM_STATUS");
   const active = available.find(
     ([op]) =>
-      op === (rooms ? "P246" : orders ? "P127" : budgets ? "P045" : view),
+      op ===
+      (offers
+        ? "P247"
+        : rooms
+          ? "P246"
+          : orders
+            ? "P127"
+            : budgets
+              ? "P045"
+              : view),
   );
   const control = controls.find(
     ([id, code]) => owner && id === view && can(code),
@@ -791,6 +801,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                     </button>
                   ),
               )}
+            {owner && can("SALE_OFFER") && (
+              <button
+                aria-pressed={offers}
+                className={offers ? "primary" : "secondary"}
+                onClick={() => choose(offers ? "" : "offers")}
+              >
+                Buyer offers
+              </button>
+            )}
             {available.map(([ref, name]) => (
               <button
                 key={ref}
@@ -842,22 +861,30 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               ctx={ctx}
               op={active[0]}
               args={{
-                query: rooms
-                  ? { ...query, room_view: "ROOMS" as const }
-                  : budgets
-                    ? { ...query, section: "BUDGETS" as const }
-                    : orders
-                      ? { ...query, record_kind: "WORK_ORDER" as const }
-                      : query,
+                query: offers
+                  ? {
+                      ...query,
+                      mandate_source: "OWNER" as const,
+                      section: "OFFERS" as const,
+                    }
+                  : rooms
+                    ? { ...query, room_view: "ROOMS" as const }
+                    : budgets
+                      ? { ...query, section: "BUDGETS" as const }
+                      : orders
+                        ? { ...query, record_kind: "WORK_ORDER" as const }
+                        : query,
               }}
               title={
-                rooms
-                  ? "Room status"
-                  : orders
-                    ? "Work orders"
-                    : budgets
-                      ? "Approved service charge budgets"
-                      : active[1]
+                offers
+                  ? "Buyer offers"
+                  : rooms
+                    ? "Room status"
+                    : orders
+                      ? "Work orders"
+                      : budgets
+                        ? "Approved service charge budgets"
+                        : active[1]
               }
             >
               {(d) => {
@@ -2689,6 +2716,32 @@ function Inbox({
                 ? "We’re checking whether this went through. Do not send it again."
                 : label(c.state)}
             </p>
+            {c.state === "COMMITTED" && (
+              <>
+                {(c.result as { state?: string } | null)?.state ===
+                  "RECOMMENDATION_RECORDED" && (
+                  <p>
+                    The recommendation was recorded. The owner must make the
+                    sale decision.
+                  </p>
+                )}
+                {c.action === "ACCESS_KEY_TRANSFER" && (
+                  <p>
+                    Owner approval recorded. Return to Key custody to confirm
+                    physical transfer.
+                  </p>
+                )}
+                {c.action === "ACCESS_ISSUE" && (
+                  <p>Awaiting owner approval. Access has not been issued.</p>
+                )}
+                {c.action === "INSURANCE_INCIDENT" && (
+                  <p>
+                    Incident recorded. The owner must contact the insurer
+                    separately.
+                  </p>
+                )}
+              </>
+            )}
             <p>{c.message}</p>
             <p>
               Reference {c.id} · {date(c.created_at)}

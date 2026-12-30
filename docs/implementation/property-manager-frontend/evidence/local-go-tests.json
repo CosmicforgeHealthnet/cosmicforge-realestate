@@ -14369,5 +14369,61 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 2.3
+  },
+  {
+    "run": "pm-sales",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/legacyview",
+    "Test": "TestDispatchInventory",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-sales",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestMaintenanceInsurerReferral",
+    "Action": "pass",
+    "Elapsed": 2.71
+  },
+  {
+    "run": "pm-sales",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestSaleAdviceKeepsLegalAuthorityWithOwner",
+    "Action": "pass",
+    "Elapsed": 2.67
+  },
+  {
+    "run": "pm-salespm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestRoutesAreUniqueAndServed",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-salespm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.07
+  },
+  {
+    "run": "pm-salespm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.29
+  },
+  {
+    "run": "pm-salespm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysBalancesAndLegalHolds",
+    "Action": "pass",
+    "Elapsed": 1.84
+  },
+  {
+    "run": "pm-salespm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
+    "Action": "pass",
+    "Elapsed": 1.82
   }
 ]

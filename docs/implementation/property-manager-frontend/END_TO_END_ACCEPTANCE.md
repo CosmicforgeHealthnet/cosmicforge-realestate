@@ -64,3 +64,5 @@ pm-hotel2 used a real Business service harness and database, signed PM calls, co
 pm-controls3 exercised the signed Owner receiver. The grant remained REQUESTED, a stale version failed and the current version revoked it. Neither receipt exposed the guest. The access fixture checked a contractor window beyond 14 days and compromise options. No physical lock, insurance settlement or end-to-end client claim was tested.
 
 pm-keys2 completed a transfer through PM with a source double after missing approval and wrong-version refusals. The second key and replay were denied. The recipient could see the key and an out-of-scope former recorder could not. No signed client transfer or physical handover was executed.
+
+pm-sales and pm-salespm exercised the Owner receiver and PM proxy separately. Wrong approval amount, changed offer version, unapproved and repeated dispatch were rejected. A valid approved counter recommendation left the original SUBMITTED offer and sale versions unchanged. Nine Playwright tests and 54 Flutter tests passed. No sale executed.

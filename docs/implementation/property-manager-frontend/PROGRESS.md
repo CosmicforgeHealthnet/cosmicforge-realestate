@@ -70,3 +70,5 @@ P246 serves property-scoped Business room status and reservation-specific option
 P290 added scoped choices for temporary access, revocation and recorded insurance policies. Web and Flutter have 290 public references each. Gateway process coverage is still 99 distinct web references, seven Android and zero iOS. Continue with key approval binding and sales authority, signed screen tests and device verification.
 
 Owner key custody now requires the exact approval and command receipt. Added P058 key filtering, scoped P120 visibility and version-bound C57. Five targeted Go tests, 53 Flutter tests, Flutter analysis, web production build, lint and nine browser simulations passed. Next close the sale recommendation gap.
+
+P247 now separates the active offer list from property sales. C42–44 permit explicit recommendations. Legal changes remain owner-only. 59 partial editors and two related workflows with no unclassified action. Direct source and fixture coverage is not three-platform integration. Next add measured, scoped historical task activity and drill-down.

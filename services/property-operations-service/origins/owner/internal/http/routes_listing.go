@@ -467,6 +467,9 @@ func listingInternalRoutes() []Route {
 			}).Internal(),
 		Get("/managed/properties/{property_id}/sales", "managerListSales", tagInternal, "Delegated manager lists a property's sale transactions, without buyer identities; sale authority stays the owner's (property.view)",
 			func(c *Call) ([]json.RawMessage, error) {
+				if c.Query("section") == "OFFERS" {
+					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sale-offers")
+				}
 				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sales")
 			}).Internal(),
 		Get("/managed/listings/{listing_id}", "managerGetListing", tagInternal, "Delegated manager reads a listing (listing.manage)",

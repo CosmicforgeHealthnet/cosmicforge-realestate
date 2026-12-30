@@ -147,6 +147,43 @@ Json viewingWindow(Json v, {required bool owner, bool reschedule = false}) {
   };
 }
 
+const saleNext = {
+  'OFFER_ACCEPTED': 'DUE_DILIGENCE',
+  'DUE_DILIGENCE': 'CONTRACTING',
+  'CONTRACTING': 'CONDITIONS_PENDING',
+  'CONDITIONS_PENDING': 'CLOSING',
+  'CLOSING': 'COMPLETED',
+};
+Json offerAdvice(Json r, String decision, String? counter, DateTime now) {
+  final amount = r['amount_minor'];
+  if (!['ACCEPT', 'DECLINE', 'COUNTER'].contains(decision) ||
+      r['record'] != 'OFFER' ||
+      r['status'] != 'SUBMITTED' ||
+      amount is! int ||
+      amount <= 0 ||
+      r['version'] is! int ||
+      r['offer_version'] is! int ||
+      r['sale_id'] is! String ||
+      r['id'] is! String ||
+      r['currency'] is! String ||
+      DateTime.tryParse(r['expires_at'] ?? '')?.isAfter(now) != true) {
+    throw const GatewayError(409, 'OFFER_CHANGED');
+  }
+  return {
+    'sale_id': r['sale_id'],
+    'version': r['version'],
+    'intent': 'RECOMMENDATION',
+    'offer_id': r['id'],
+    'offer_version': r['offer_version'],
+    'decision': decision,
+    'amount_minor': decision == 'COUNTER'
+        ? inputMinor(counter ?? '', r['currency'])
+        : amount,
+    'offered_minor': amount,
+    'currency': r['currency'],
+  };
+}
+
 class PropertyWork extends StatefulWidget {
   const PropertyWork(this.g, this.user, this.x, {super.key});
   final Gateway g;
@@ -182,6 +219,9 @@ class _PropertyWorkState extends State<PropertyWork> {
         query: P045Query({...q, 'section': 'BUDGETS'}),
       )).data,
       'Sales' => (await sdk.p247(query: P247Query(q))).data,
+      'Buyer offers' => (await sdk.p247(
+        query: P247Query({...q, 'section': 'OFFERS'}),
+      )).data,
       'Visits' => (await sdk.p183(query: P183Query(q))).data,
       'Reservations' => (await sdk.p246(query: P246Query(q))).data,
       'Room status' => (await sdk.p246(
@@ -215,6 +255,26 @@ class _PropertyWorkState extends State<PropertyWork> {
           subtitle: SelectableText('${title(c.state)} · ${c.id}'),
         ),
         if (!commandFinal(c.state)) const Text(commandPending),
+        if (c.state == 'COMMITTED') ...[
+          if (c.action.startsWith('SALE_') &&
+              c.result is Json &&
+              (c.result as Json)['state'] == 'RECOMMENDATION_RECORDED')
+            const Text(
+              'Recommendation recorded. The owner makes the sale decision.',
+            ),
+          if (c.action == 'ACCESS_KEY_TRANSFER')
+            const Text(
+              'Approval recorded. Return to Keys to confirm physical transfer.',
+            ),
+          if (c.action == 'ACCESS_ISSUE')
+            const Text(
+              'Request recorded. The owner still needs to approve access.',
+            ),
+          if (c.action == 'INSURANCE_INCIDENT')
+            const Text(
+              'Incident recorded. The owner must contact the insurer separately.',
+            ),
+        ],
         if (c.state == 'CONFLICT')
           const Text('Read the updated record before deciding again.'),
         if (c.state == 'DENIED')
@@ -251,7 +311,9 @@ class _PropertyWorkState extends State<PropertyWork> {
             'Commercial': 'COMMERCIAL',
             if (owner && actions.containsKey('COMMERCIAL_SERVICE_CHARGE'))
               'Service charges': 'COMMERCIAL',
-            'Sales': 'SALE',
+            if (owner) 'Sales': 'SALE',
+            if (owner && actions.containsKey('SALE_OFFER'))
+              'Buyer offers': 'SALE',
             'Visits': 'PROFESSIONAL',
             'Reservations': owner ? 'SHORTLET' : 'HOTEL',
             if (!owner && actions.containsKey('HOTEL_ROOM_STATUS'))
@@ -293,6 +355,7 @@ class _PropertyWorkState extends State<PropertyWork> {
           Widget row(Json r) {
             final id = r['id'];
             final version = r['version'];
+            final next = saleNext[r['status']];
             final state = r['status'] ?? r['state'];
             return ExpansionTile(
               key: ValueKey('$section.$id'),
@@ -404,13 +467,59 @@ class _PropertyWorkState extends State<PropertyWork> {
                         'decision': ['APPROVED', 'REJECTED'],
                       },
                     ),
+                  if (section == 'Sales' || section == 'Buyer offers')
+                    const Text(
+                      'Only the owner can decide a buyer offer or change the sale stage. You can record a recommendation.',
+                    ),
+                  if (section == 'Buyer offers' &&
+                      r['record'] == 'OFFER' &&
+                      state == 'SUBMITTED' &&
+                      actions.containsKey('SALE_OFFER')) ...[
+                    _fact('Funding', title(r['financing'])),
+                    _fact('Conditions', r['condition_count'].toString()),
+                    _fact(
+                      'Expires',
+                      DateFormat.yMMMd().add_jm().format(
+                        DateTime.parse(r['expires_at']).toLocal(),
+                      ),
+                    ),
+                    if (DateTime.parse(r['expires_at']).isAfter(DateTime.now()))
+                      for (final d in const ['ACCEPT', 'DECLINE', 'COUNTER'])
+                        _Proposal(
+                          log,
+                          'SALE_OFFER',
+                          d == 'COUNTER'
+                              ? 'Recommend a counteroffer'
+                              : 'Recommend ${title(d).toLowerCase()}',
+                          (v) => offerAdvice(
+                            r,
+                            d,
+                            v['counteroffer'],
+                            DateTime.now(),
+                          ),
+                          updated,
+                          fields: d == 'COUNTER'
+                              ? const ['counteroffer']
+                              : const [],
+                          key: ValueKey('$id.$d.$version'),
+                        )
+                    else
+                      const Text('Expired. Review the current offers.'),
+                  ],
                   if (section == 'Sales' &&
+                      next == 'COMPLETED' &&
+                      version is int &&
                       actions.containsKey('SALE_HANDOVER'))
                     _Proposal(
                       log,
                       'SALE_HANDOVER',
-                      'Request final handover',
-                      (_) => {'sale_id': id, 'to': 'COMPLETED'},
+                      'Recommend final handover',
+                      (_) => {
+                        'sale_id': id,
+                        'to': 'COMPLETED',
+                        'intent': 'RECOMMENDATION',
+                        'version': version,
+                      },
                       updated,
                     ),
                   if (section == 'Tenancies') ...[
@@ -1006,18 +1115,18 @@ class _PropertyWorkState extends State<PropertyWork> {
                         ],
                       },
                     ),
-                  if (section == 'Sales')
+                  if (section == 'Sales' &&
+                      version is int &&
+                      next != null &&
+                      next != 'COMPLETED')
                     action(
                       'SALE_CONDITION',
-                      'Update sale stage',
-                      {'sale_id': id},
-                      picks: {
-                        'to': [
-                          'DUE_DILIGENCE',
-                          'CONTRACTING',
-                          'CONDITIONS_PENDING',
-                          'CLOSING',
-                        ],
+                      'Recommend ${title(next).toLowerCase()}',
+                      {
+                        'sale_id': id,
+                        'version': version,
+                        'to': next,
+                        'intent': 'RECOMMENDATION',
                       },
                     ),
                 ],

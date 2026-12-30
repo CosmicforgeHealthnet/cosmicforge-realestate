@@ -255,6 +255,9 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
     return false;
   }
   final p = a.payload as Json;
+  if (a.action.startsWith('SALE_') && p['intent'] != 'RECOMMENDATION') {
+    return false;
+  }
   if (p.isEmpty ||
       p.values.any((v) => v is! String && v is! int && v is! bool)) {
     return false;

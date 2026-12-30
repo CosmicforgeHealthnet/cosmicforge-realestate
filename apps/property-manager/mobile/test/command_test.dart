@@ -8,6 +8,40 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    'a sale recommendation preserves the source versions and expires with the offer',
+    () {
+      const r = {
+        'record': 'OFFER',
+        'status': 'SUBMITTED',
+        'sale_id': 'sale',
+        'id': 'buyer proposal',
+        'currency': 'NGN',
+        'amount_minor': 120099,
+        'version': 4,
+        'offer_version': 2,
+        'expires_at': '2027-01-02T00:00:00Z',
+      };
+      final terms = offerAdvice(
+        r,
+        'COUNTER',
+        '1250.46',
+        DateTime.utc(2027, 1, 1),
+      );
+      expect(terms['amount_minor'], 125046);
+      expect(terms['offered_minor'], 120099);
+      expect(terms['intent'], 'RECOMMENDATION');
+      expect(terms['offer_version'], 2);
+      expect(terms['version'], 4);
+      expect(
+        () => offerAdvice(r, 'ACCEPT', null, DateTime.utc(2027, 1, 2)),
+        throwsA(isA<GatewayError>()),
+      );
+      expect(saleNext['DUE_DILIGENCE'], 'CONTRACTING');
+      expect(saleNext['COMPLETED'], isNull);
+    },
+  );
+
   test('only an exact committed key receipt enables a physical transfer', () {
     const item = P120ResultItemsItem({
       'id': 'key',

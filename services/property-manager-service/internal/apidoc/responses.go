@@ -37,11 +37,14 @@ func parameterSchema(name, path string) schema {
 	case "room_view":
 		return api.Enum("ROOMS", "OPTIONS")
 	case "section":
+		if path == "/sales" {
+			return api.Enum("SALES", "OFFERS")
+		}
 		return api.Enum("TERMS", "BUDGETS")
 	case "record_kind":
 		return api.Enum("REQUEST", "WORK_ORDER")
 	case "mandate_source", "source":
-		if path == "/property-controls" {
+		if path == "/property-controls" || path == "/sales" {
 			return api.Enum("OWNER")
 		}
 		return api.Enum("OWNER", "BUSINESS")
@@ -424,6 +427,13 @@ func success(rt api.Route) schema {
 		return record(path, fees.Beneficiary{})
 	case "/payouts":
 		return record(path, fees.PayoutView{})
+	case "/sales":
+		sale := obj(schema{"record": api.Enum("SALE", "OFFER"), "id": id, "version": n, "status": str, "currency": str, "created_at": timestamp})
+		extra := schema{"sale_id": id, "offer_version": n, "amount_minor": n, "financing": str, "condition_count": n, "expires_at": timestamp, "unit_id": nullable(id), "listing_id": nullable(id), "sale_kind": str, "asking_price_minor": nullable(n), "target_closing_date": nullable(schema{"type": "string", "format": "date"}), "completed_at": nullable(timestamp)}
+		for name, value := range extra {
+			sale["properties"].(schema)[name] = value
+		}
+		return obj(schema{"items": array(sale), "mandate_id": id, "property_id": id, "mandate_source": api.Enum("OWNER"), "source": str})
 	case "/property-controls":
 		item := model(commands.Choice{})
 		fields := item["properties"].(schema)
@@ -516,7 +526,7 @@ func success(rt api.Route) schema {
 		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
 	case "/artisans", "/professionals":
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
-	case "/applications", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/sales", "/supply-handovers", "/tenancies", "/viewings":
+	case "/applications", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers", "/tenancies", "/viewings":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		return s

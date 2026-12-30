@@ -125,6 +125,26 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("control choices %s", r.Raw)
 	}
 	k.Owner.Reply = src.reply
+	offerPath := "/sales?mandate_source=OWNER&mandate_id=" + mandate + "&section="
+	if r := k.Actor(admin, "GET", offerPath+"OFFERS", "", nil); r.Status != 403 {
+		t.Fatalf("offers without authority %s", r.Raw)
+	}
+	if r := k.Actor(admin, "GET", offerPath+"FOREIGN", "", nil); r.Status != 400 {
+		t.Fatalf("unknown section %s", r.Raw)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE owner_mandates SET capabilities=array_append(capabilities,'offers.manage'),version=version+1 WHERE id=$1", mandate); err != nil {
+		t.Fatal(err)
+	}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Actor != admin || !strings.Contains(c.Query, "section=OFFERS") || !strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/sales") {
+			t.Error("wrong sale scope")
+		}
+		return 200, []map[string]any{{"record": "OFFER", "id": ids.New(), "status": "SUBMITTED"}}
+	}
+	if r := k.Actor(admin, "GET", offerPath+"OFFERS", "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("sale choices %s", r.Raw)
+	}
+	k.Owner.Reply = src.reply
 	budgetPath := "/commercial?mandate_source=OWNER&mandate_id=" + mandate + "&section="
 	if r := k.Actor(admin, "GET", budgetPath+"BUDGETS", "", nil); r.Status != 403 {
 		t.Fatalf("no charge authority %d", r.Status)

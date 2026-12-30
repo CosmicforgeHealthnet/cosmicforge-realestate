@@ -243,7 +243,12 @@ var managedRecordKinds = map[string]struct {
 	"reservations": {authz.CapShortletBookings, `SELECT jsonb_build_object('id',id,'listing_id',listing_id,'status',status,'version',version,
         'check_in',check_in,'check_out',check_out,'guests',guests)
         FROM shortlet_bookings WHERE property_id=$1 ORDER BY check_in DESC,id DESC LIMIT 100`},
-	"sales": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'unit_id',unit_id,'listing_id',listing_id,'sale_kind',sale_kind,'status',status,'currency',currency,
+	"sale-offers": {authz.CapOffersManage, `SELECT jsonb_build_object('record','OFFER','id',o.id,'sale_id',s.id,'version',s.version,
+        'offer_version',o.version,'status',o.status,'currency',o.currency,'amount_minor',o.amount_minor,
+        'financing',o.financing,'condition_count',coalesce(cardinality(o.conditions),0),'expires_at',o.expires_at,'created_at',o.created_at)
+        FROM sale_offers o JOIN sale_transactions s ON o.sale_id=s.id WHERE s.property_id=$1 AND s.status='OFFERING'
+        AND o.status='SUBMITTED' AND o.made_by='BUYER' ORDER BY o.expires_at,o.id LIMIT 100`},
+	"sales": {authz.CapPropertyView, `SELECT jsonb_build_object('record','SALE','id',id,'version',version,'unit_id' ,unit_id,'listing_id',listing_id,'sale_kind',sale_kind,'status',status,'currency',currency,
 		'asking_price_minor',asking_price_minor,'target_closing_date',target_closing_date,'completed_at',completed_at,'created_at',created_at)
 		FROM sale_transactions WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
 }

@@ -67381,8 +67381,7 @@
             "required": true,
             "schema": {
               "enum": [
-                "OWNER",
-                "BUSINESS"
+                "OWNER"
               ],
               "type": "string"
             }
@@ -67393,6 +67392,19 @@
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "SALES by default or OFFERS for delegated, redacted offer review.",
+            "in": "query",
+            "name": "section",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SALES",
+                "OFFERS"
+              ],
               "type": "string"
             }
           }
@@ -67407,6 +67419,117 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "asking_price_minor": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "completed_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "condition_count": {
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "financing": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "offer_version": {
+                                "type": "integer"
+                              },
+                              "record": {
+                                "enum": [
+                                  "SALE",
+                                  "OFFER"
+                                ],
+                                "type": "string"
+                              },
+                              "sale_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "sale_kind": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "target_closing_date": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "unit_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "currency",
+                              "id",
+                              "record",
+                              "status",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -67417,17 +67540,12 @@
                         },
                         "mandate_source": {
                           "enum": [
-                            "OWNER",
-                            "BUSINESS"
+                            "OWNER"
                           ],
                           "type": "string"
                         },
                         "property_id": {
                           "format": "uuid",
-                          "type": "string"
-                        },
-                        "read_at": {
-                          "format": "date-time",
                           "type": "string"
                         },
                         "source": {

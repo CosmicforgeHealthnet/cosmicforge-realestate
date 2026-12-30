@@ -106,7 +106,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/land", 200, nil, m.ownerOnlyList("land", firms.CapInspection), "Land terms of a managed owner property, read live (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/sales", 200, nil, m.ownerOnlyList("sales", firms.CapListing), "Sale transactions of a managed owner property, without buyer identities, read live; sale authority stays the owner's (no PM copy).",
-			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "section", Description: "SALES by default or OFFERS for delegated, redacted offer review."}),
 		a(g, "/reservations", 200, nil, m.sourceList("reservations", firms.CapShortlet), "Reservations read live from Owner (shortlet.bookings) or Business (pms or reservations). Owner stays include dates, guest count and booking version without guest identity.",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "room_view", Description: "Optional Business room inventory or assignment options."}, api.Param{Name: "reservation_id", Description: "Required for OPTIONS only."}),
 		a(g, "/guest-requests", 200, nil, m.businessOnlyList("guest-requests", firms.CapShortlet), "Guest requests of a managed Business hospitality property, read live from Business (no PM copy).",
@@ -1121,6 +1121,10 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 		}
 		ctx := r.Context()
 		scope := firmCap
+		if kind == "sales" && q.Get("section") != "" && q.Get("section") != "SALES" && q.Get("section") != "OFFERS" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose SALES or OFFERS."))
+			return
+		}
 		budgets := kind == "commercial" && q.Get("section") == "BUDGETS"
 		if budgets {
 			scope = firms.CapTenancy
@@ -1138,6 +1142,18 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			return
 		}
 		v := url.Values{"limit": {"100"}}
+		if kind == "sales" && q.Get("section") == "OFFERS" {
+			if !slices.Contains(md.Capabilities, "offers.manage") {
+				domainkit.Fail(w, r, apperrors.PermissionDenied("Offer review authority required."))
+				return
+			}
+			if m.rt.Now().Sub(md.SyncedAt) > FreshFor {
+				domainkit.Fail(w, r, apperrors.Conflict("MANDATE_STALE", "Refresh your assignment to review offers."))
+				return
+			}
+			v.Set("section", "OFFERS")
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
 		if budgets {
 			if !slices.Contains(md.Capabilities, "service_charges.manage") {
 				domainkit.Fail(w, r, apperrors.PermissionDenied("Service charge authority required."))

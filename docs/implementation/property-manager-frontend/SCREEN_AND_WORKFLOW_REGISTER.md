@@ -47,3 +47,5 @@ Flutter Professional Services now includes invitations and conversation consent,
 Portfolio now has signed acceptance for both mandate types through Work and back to Repairs. Viewing edits send paired times, source-specific cancellation reasons and Business prospect references. Browser simulation covers cancellation before dispatch.
 
 Property → Manage this property → Temporary access, Review access or Insurance claims. P290 resolves current source choices by action. Scanned evidence is required before recording a claim. The owner approves access issuance and remains responsible for insurer submission.
+
+Manage this property → Buyer offers or Sales. Managers can recommend accepting, declining or countering a submitted offer and recommend only the next legal stage. The primary owner decides legal changes. This feature does not handle execution, funds or transfer of title.
