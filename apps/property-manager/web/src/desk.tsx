@@ -2565,93 +2565,169 @@ function Agreement({
     </Panel>
   );
 }
+type ContractListProps = { title: string; ctx: Context } & (
+  | {
+      op: "P002";
+      active?: boolean;
+      children: (data: Result<"P002">) => ReactNode;
+    }
+  | { op: "P013"; children: (data: Result<"P013">) => ReactNode }
+);
+function ContractList(props: ContractListProps) {
+  const { ctx, title } = props;
+  const [pages, setPages] = useState<string[]>([]);
+  const query = {
+    manager_owner_id: ctx.workspace || ctx.me.id,
+    limit: 20,
+    cursor: pages.at(-1),
+  };
+  const navigation = (next?: string | null) =>
+    pages.length > 0 || next ? (
+      <div role="group" aria-label={title + " pages"} className="actions">
+        <button
+          disabled={!pages.length}
+          onClick={() => setPages(pages.slice(0, -1))}
+        >
+          Newer {props.op === "P013" ? "requests" : "agreements"}
+        </button>
+        <span>Page {pages.length + 1}</span>
+        <button
+          disabled={!next}
+          onClick={() => next && setPages([...pages, next])}
+        >
+          Older {props.op === "P013" ? "requests" : "agreements"}
+        </button>
+      </div>
+    ) : null;
+  return props.op === "P013" ? (
+    <Panel
+      key={pages.length}
+      op="P013"
+      ctx={ctx}
+      title={title}
+      args={{ query }}
+    >
+      {(data) => (
+        <>
+          {props.children(data)}
+          {navigation(data.next_cursor)}
+        </>
+      )}
+    </Panel>
+  ) : (
+    <Panel
+      key={pages.length}
+      op="P002"
+      ctx={ctx}
+      title={title}
+      args={{ query: { ...query, view: props.active ? "ACTIVE" : "ALL" } }}
+    >
+      {(data) => (
+        <>
+          {props.children(data)}
+          {navigation(data.next_cursor)}
+        </>
+      )}
+    </Panel>
+  );
+}
 function Appointment({ ctx, id }: { ctx: Context; id: string }) {
   const path = { appointment_id: id };
   return (
     <Panel op="P014" ctx={ctx} args={{ path }} title="Appointment review">
-      {(a) => (
-        <>
-          <em>{label(a.state)}</em>
-          <p>
-            {label(a.source)} · Expires {date(a.expires_at)}
-          </p>
-          {a.quote && (
-            <>
-              <h2>
-                {money(a.quote.total_minor, a.quote.currency)} ·{" "}
-                {label(a.quote.interval)}
-              </h2>
+      {(a) =>
+        a.id !== id ||
+        a.manager_owner_type !== (ctx.workspace ? "FIRM" : "ACCOUNT") ||
+        a.manager_owner_id !== (ctx.workspace || ctx.me.id) ? (
+          <p role="alert">This appointment is unavailable in this workspace.</p>
+        ) : (
+          <>
+            <em>{label(a.state)}</em>
+            <p>
+              {label(a.source)} · Respond by {date(a.expires_at)}
+            </p>
+            {a.reason && <p>{a.reason}</p>}
+            {a.state === "REQUOTE_REQUIRED" && (
               <p>
-                {a.quote.property_count} properties · {a.quote.unit_count} units
-                · {a.quote.term_months} months
+                The owner will need a new quote before you can accept a revised
+                appointment.
               </p>
-              {a.quote.lines?.map((l, i) => (
-                <Row
-                  key={i}
-                  title={l.description}
-                  sub={money(l.amount_minor, a.quote!.currency)}
-                />
-              ))}
-              <p>
-                Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
-                {priceFormula(a.quote.formula, a.quote.currency)}
-              </p>
-              <QuoteDetail ctx={ctx} quote={a.quote} />
-              {a.quote.scope?.map((s) => (
-                <Row
-                  key={s.property_id}
-                  title={label(s.property_category) + " · " + s.region_code}
-                  sub={s.property_id}
-                />
-              ))}
-            </>
-          )}
-          {a.state === "REQUESTED" &&
-            a.quote &&
-            Date.parse(a.expires_at) > Date.now() && (
+            )}
+            {a.quote && (
               <>
-                <Action
-                  name="Accept quoted appointment"
-                  confirm
-                  run={(_, key) =>
-                    call("P015", { key, path, body: { version: a.version } })
-                  }
-                  done={ctx.refresh}
-                />
-                <Action
-                  name="Send response"
-                  confirm
-                  run={(v, key) =>
-                    call(v.answer === "decline" ? "P016" : "P017", {
-                      path,
-                      key,
-                      body: { reason: v.reason, version: a.version },
-                    })
-                  }
-                  done={ctx.refresh}
-                >
-                  <label>
-                    Alternative response
-                    <select name="answer">
-                      <option value="change">Request a scope change</option>
-                      <option value="decline">Decline</option>
-                    </select>
-                  </label>
-                  <label>
-                    Reason
-                    <textarea name="reason" required minLength={3} />
-                  </label>
-                </Action>
+                <h2>
+                  {money(a.quote.total_minor, a.quote.currency)} ·{" "}
+                  {label(a.quote.interval)}
+                </h2>
+                <p>
+                  {a.quote.property_count} properties · {a.quote.unit_count}{" "}
+                  units · {a.quote.term_months} months
+                </p>
+                {a.quote.lines?.map((l, i) => (
+                  <Row
+                    key={i}
+                    title={l.description}
+                    sub={money(l.amount_minor, a.quote!.currency)}
+                  />
+                ))}
+                <p>
+                  Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
+                  {priceFormula(a.quote.formula, a.quote.currency)}
+                </p>
+                <QuoteDetail ctx={ctx} appointment={a} quote={a.quote} />
+                {a.quote.scope?.map((s) => (
+                  <Row
+                    key={s.property_id}
+                    title={label(s.property_category) + " · " + s.region_code}
+                    sub={s.property_id}
+                  />
+                ))}
               </>
             )}
-          {a.agreement_id && (
-            <p>
-              Agreement {a.agreement_id}. Signed terms still need source
-              confirmation before work can begin.
-            </p>
-          )}
-        </>
-      )}
+            {a.state === "REQUESTED" &&
+              a.quote &&
+              Date.parse(a.expires_at) > Date.now() && (
+                <>
+                  <Action
+                    name="Send response"
+                    confirm
+                    run={(v, key) =>
+                      call(v.answer === "decline" ? "P016" : "P017", {
+                        path,
+                        key,
+                        body: { reason: v.reason, version: a.version },
+                      })
+                    }
+                    done={ctx.refresh}
+                  >
+                    <label>
+                      Alternative response
+                      <select name="answer">
+                        <option value="change">Request a scope change</option>
+                        <option value="decline">Decline</option>
+                      </select>
+                    </label>
+                    <label>
+                      Reason
+                      <textarea
+                        name="reason"
+                        required
+                        minLength={3}
+                        maxLength={500}
+                      />
+                    </label>
+                  </Action>
+                </>
+              )}
+            {a.agreement_id && (
+              <p>
+                Agreement {a.agreement_id}. Signed terms still need source
+                confirmation before work can begin.
+              </p>
+            )}
+          </>
+        )
+      }
     </Panel>
   );
 }
@@ -3019,9 +3095,16 @@ export function Desk(ctx: Context) {
           )
         ) : (
           <>
-            <Panel op="P013" ctx={ctx} title="Appointment requests">
+            <ContractList op="P013" ctx={ctx} title="Appointment requests">
               {(d) => (
-                <Rows items={d.items}>
+                <Rows
+                  items={d.items.filter(
+                    (a) =>
+                      a.manager_owner_type ===
+                        (ctx.workspace ? "FIRM" : "ACCOUNT") &&
+                      a.manager_owner_id === (ctx.workspace || ctx.me.id),
+                  )}
+                >
                   {(a) => (
                     <Row
                       key={a.id}
@@ -3033,7 +3116,7 @@ export function Desk(ctx: Context) {
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
             <Panel
               op="P108"
               ctx={ctx}
@@ -3053,7 +3136,7 @@ export function Desk(ctx: Context) {
                 </Rows>
               )}
             </Panel>
-            <Panel op="P002" ctx={ctx} title="Management agreements">
+            <ContractList op="P002" ctx={ctx} title="Management agreements">
               {(d) => (
                 <Rows
                   items={d.items.filter(
@@ -3071,7 +3154,7 @@ export function Desk(ctx: Context) {
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
           </>
         ))}
       {area === "reports" && <Reports ctx={ctx} id={id} />}
@@ -4625,7 +4708,7 @@ function Finance({
           </Panel>
           <details>
             <summary>Request an additional service fee</summary>
-            <Panel ctx={ctx} op="P002" title="Active agreements">
+            <ContractList ctx={ctx} op="P002" active title="Active agreements">
               {(d) => (
                 <Rows
                   items={d.items.filter(
@@ -4691,7 +4774,7 @@ function Finance({
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
           </details>
         </>
       )}

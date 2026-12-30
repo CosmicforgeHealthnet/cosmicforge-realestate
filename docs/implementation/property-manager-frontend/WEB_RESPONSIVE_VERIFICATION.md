@@ -55,3 +55,5 @@ All nine Playwright fixture tests passed in pm-sync-web2, including P076 access 
 pm-ntf-web4 passed all nine browser fixture checks including queued email under quiet hours, suppression on a later page, reset after filtering and failed delivery. Two prior Firefox runs timed out opening the recovery form. Selecting the recovery button by role and checking the heading passed in Firefox isolation and in the three-engine suite.
 
 pm-comms-web passed the production build, lint and all nine browser fixture tests across Chromium, WebKit and Firefox. The new checks page forward, back and forward again, exclude records from another property and open a participant list.
+
+pm-appt-web passed the production build and lint and all 12 Playwright checks in 2.4 minutes across Chromium, Firefox and WebKit. Each engine project ran the added quote consistency test, which is a pure function test. It checks mismatch in party, pricing version, tax, quantity, total and scope. The three-decision signed journey ran separately in Chromium.

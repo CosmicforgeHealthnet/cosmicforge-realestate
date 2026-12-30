@@ -102,7 +102,19 @@ func (p *platformEnv) appointPublishedManager(t *testing.T, m managedAgreement, 
 	}, "appointment request never reached the manager")
 	if browser {
 		email := dataMap(t, m.pm("GET", "/me", nil), 200)["email"].(string)
-		runManagerClient(t, p, email, freeAddr(t), "appointment-browser.mjs", "PM_TEST_REQUEST="+appt["id"].(string))
+		alternative := func(months int) string {
+			q := dataMap(t, m.owner("POST", "/manager-quotes", map[string]any{"profile_id": profile, "price_book_id": book, "property_id": m.propertyID, "billing_start": time.Now().UTC().Format("2006-01-02"), "term_months": months}), 201)
+			return dataMap(t, m.owner("POST", "/manager-appointments", map[string]any{"quote_id": q["id"]}), 201)["id"].(string)
+		}
+		decline, scope := alternative(6), alternative(9)
+		runManagerClient(t, p, email, freeAddr(t), "appointment-browser.mjs", "PM_TEST_REQUEST="+appt["id"].(string), "PM_TEST_DECLINE="+decline, "PM_TEST_SCOPE="+scope)
+		for id, state := range map[string]string{decline: "DECLINED", scope: "REQUOTE_REQUIRED"} {
+			result := dataMap(t, m.pm("GET", "/appointment-requests/"+id, nil), 200)
+			if result["state"] != state || result["agreement_id"] != nil || result["reason"] == nil {
+				t.Fatalf("alternative decision %v", result["state"])
+			}
+			mustStatus(t, m.pm("POST", "/appointment-requests/"+id+"/accept", map[string]any{"version": result["version"]}), 409)
+		}
 		agreement := firstItem(t, m.pm("GET", "/agreements", nil))
 		if agreement == nil || agreement["state"] != "PENDING_SIGNATURES" {
 			t.Fatal("manager signature alone must not activate a mandate")

@@ -11,7 +11,12 @@
     "path": "/api/v1/property-manager/agreements",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P003": {
     "method": "GET",
@@ -95,7 +100,12 @@
     "path": "/api/v1/property-manager/appointment-requests",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P014": {
     "method": "GET",

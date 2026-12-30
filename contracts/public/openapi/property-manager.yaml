@@ -1349,6 +1349,52 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_agreements",
+        "parameters": [
+          {
+            "description": "Page size from 1 to 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use next_cursor with the same filters.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Limit results to the signed-in account or a permitted firm.",
+            "in": "query",
+            "name": "manager_owner_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Show all records, only appointments with an agreement, or only active agreements, as applicable.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ALL",
+                "ACTIVE"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2196,10 +2242,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }
@@ -12567,6 +12624,52 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_appointment_requests",
+        "parameters": [
+          {
+            "description": "Page size from 1 to 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Use next_cursor with the same filters.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Limit results to the signed-in account or a permitted firm.",
+            "in": "query",
+            "name": "manager_owner_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Show all records, only appointments with an agreement, or only active agreements, as applicable.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ALL",
+                "WITH_AGREEMENT"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -12903,10 +13006,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }

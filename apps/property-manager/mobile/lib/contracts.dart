@@ -1,31 +1,138 @@
 part of 'main.dart';
 
+class _ContractPages<T> extends StatefulWidget {
+  const _ContractPages(this.fetch, this.render, this.cursor, this.label);
+  final Future<T> Function(Json page) fetch;
+  final Widget Function(T data) render;
+  final String? Function(T data) cursor;
+  final String label;
+  @override
+  State<_ContractPages<T>> createState() => _ContractPagesState<T>();
+}
+
+class _ContractPagesState<T> extends State<_ContractPages<T>> {
+  final pages = <String>[];
+  @override
+  Widget build(BuildContext context) => Load<T>(
+    () =>
+        widget.fetch({'limit': 20, if (pages.isNotEmpty) 'cursor': pages.last}),
+    (data) {
+      final next = widget.cursor(data);
+      return Column(
+        children: [
+          widget.render(data),
+          if (pages.isNotEmpty || next != null)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: pages.isEmpty
+                      ? null
+                      : () => setState(() => pages.removeLast()),
+                  child: Text('Newer ${widget.label}'),
+                ),
+                Text('Page ${pages.length + 1}'),
+                TextButton(
+                  onPressed: next == null
+                      ? null
+                      : () => setState(() => pages.add(next)),
+                  child: Text('Older ${widget.label}'),
+                ),
+              ],
+            ),
+        ],
+      );
+    },
+    key: ValueKey(pages.length),
+  );
+}
+
 String handoverReason(String value) =>
     RegExp(r'^[A-Z][A-Z_]+$').hasMatch(value) ? title(value) : value;
 
-bool sameAppointmentQuote(Json expected, Json live, Json breakdown) =>
+bool sameAppointmentQuote(Json expected, Json live, Json breakdown) {
+  bool same(Json other, List<String> fields) =>
+      fields.every((k) => live[k] != null && live[k] == other[k]);
+  const charges = [
+    'total_minor',
+    'currency',
+    'tax_minor',
+    'gross_minor',
+    'interval',
+    'estimated',
+    'formula',
+    'unit_count',
+    'property_count',
+  ];
+  bool linesMatch(Json other) {
+    final lines = live['lines'], theirs = other['lines'];
+    if (lines is! List ||
+        lines.isEmpty ||
+        theirs is! List ||
+        lines.length != theirs.length) {
+      return false;
+    }
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i], candidate = theirs[i];
+      if (line is! Json ||
+          candidate is! Json ||
+          line['amount_minor'] is! int ||
+          line['unit_amount_minor'] is! int) {
+        return false;
+      }
+      for (final k in [
+        'kind',
+        'description',
+        'amount_minor',
+        'unit_amount_minor',
+        'quantity',
+        'tier_from',
+        'tier_to',
+      ]) {
+        if (line[k] != candidate[k]) return false;
+      }
+    }
+    return true;
+  }
+
+  return same(expected, [
+        'id',
+        'state',
+        'source',
+        'source_party_id',
+        'profile_id',
+        'manager_owner_id',
+        'manager_owner_type',
+        'scope_digest',
+        'package_version_id',
+        'price_book_version_id',
+        'term_months',
+        'billing_start',
+        ...charges,
+      ]) &&
+      breakdown['quote_id'] == live['id'] &&
+      same(breakdown, charges) &&
+      linesMatch(expected) &&
+      linesMatch(breakdown);
+}
+
+// The requester has already accepted the quote. The manager's separate
+// deadline is the expiry of the appointment request.
+bool appointmentOpen(Json appointment, Json quote, {DateTime? clock}) =>
+    appointment['state'] == 'REQUESTED' &&
+    quote['state'] == 'ACCEPTED' &&
+    appointment['quote_id'] == quote['id'] &&
     [
-      'id',
       'source',
       'source_party_id',
-      'manager_owner_id',
+      'profile_id',
       'manager_owner_type',
-      'scope_digest',
-      'package_version_id',
-      'price_book_version_id',
-      'total_minor',
-      'currency',
-      'term_months',
-    ].every((k) => expected[k] != null && expected[k] == live[k]) &&
-    breakdown['quote_id'] == live['id'] &&
-    [
-      'total_minor',
-      'currency',
-      'tax_minor',
-      'gross_minor',
-      'interval',
-      'estimated',
-    ].every((k) => breakdown[k] != null && breakdown[k] == live[k]);
+      'manager_owner_id',
+    ].every((k) => appointment[k] != null && appointment[k] == quote[k]) &&
+    DateTime.tryParse(
+          appointment['expires_at'] as String? ?? '',
+        )?.isAfter(clock ?? DateTime.now()) ==
+        true;
 
 bool readyToSign(Json record, {Json? current, DateTime? clock}) {
   final t = record['terms'];
@@ -232,6 +339,11 @@ class _ContractsState extends State<ContractsPanel> {
             title(a.source),
             "${title(a.state)} · Expires ${when(a.expires_at)}",
           ),
+          if (a.reason != null) Text(a.reason!),
+          if (a.state == 'REQUOTE_REQUIRED')
+            const Text(
+              'The owner will need a new quote before you can accept a revised appointment.',
+            ),
           if (q != null)
             Load(
               () => sdk.p178(path: P178Path({'quote_id': q.id})),
@@ -249,15 +361,14 @@ class _ContractsState extends State<ContractsPanel> {
                 }
                 return Column(
                   children: [
-                    _fact('Quote valid until', when(live.expires_at)),
+                    _fact('Quote', title(live.state)),
                     _fact(
                       'Scope',
                       "${live.property_count} properties · ${live.unit_count} units · ${live.term_months} months",
                     ),
                     _properties(live.data['scope']),
                     _charges(live.data),
-                    if (pending &&
-                        DateTime.parse(live.expires_at).isAfter(DateTime.now()))
+                    if (appointmentOpen(a.data, live.data))
                       NativeDecision('Accept quoted appointment', (key) async {
                         await sdk.p015(
                           key: key,
@@ -571,8 +682,13 @@ class _ContractsState extends State<ContractsPanel> {
           'Appointments' =>
             id.isNotEmpty
                 ? appointment()
-                : Load(
-                    () => sdk.p013(),
+                : _ContractPages<P013Result>(
+                    (page) => sdk.p013(
+                      query: P013Query({
+                        ...page,
+                        'manager_owner_id': widget.firm ?? widget.account,
+                      }),
+                    ),
                     (p) => records(
                       p.items
                           .where(
@@ -587,12 +703,19 @@ class _ContractsState extends State<ContractsPanel> {
                             ),
                           ),
                     ),
+                    (data) => data.next_cursor,
+                    'requests',
                   ),
           'Agreements' =>
             id.isNotEmpty
                 ? agreement()
-                : Load(
-                    () => sdk.p002(),
+                : _ContractPages<P002Result>(
+                    (page) => sdk.p002(
+                      query: P002Query({
+                        ...page,
+                        'manager_owner_id': widget.firm ?? widget.account,
+                      }),
+                    ),
                     (p) => records(
                       p.items
                           .where((g) => g.firm_id == widget.firm)
@@ -604,6 +727,8 @@ class _ContractsState extends State<ContractsPanel> {
                             ),
                           ),
                     ),
+                    (data) => data.next_cursor,
+                    'agreements',
                   ),
           'Handovers' =>
             id.isNotEmpty

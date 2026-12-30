@@ -734943,7 +734943,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements?limit={{limit}}&cursor={{cursor}}&manager_owner_id={{manager_owner_id}}&view={{view}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -734952,6 +734952,24 @@
                     "v1",
                     "property-manager",
                     "agreements"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "manager_owner_id",
+                      "value": "{{manager_owner_id}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    }
                   ]
                 },
                 "description": "Management agreements of the manager or their firms."
@@ -735432,7 +735450,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests?limit={{limit}}&cursor={{cursor}}&manager_owner_id={{manager_owner_id}}&view={{view}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -735441,6 +735459,24 @@
                     "v1",
                     "property-manager",
                     "appointment-requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "manager_owner_id",
+                      "value": "{{manager_owner_id}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    }
                   ]
                 },
                 "description": "Appointment requests addressed to the manager or their firms (mandate.respond)."

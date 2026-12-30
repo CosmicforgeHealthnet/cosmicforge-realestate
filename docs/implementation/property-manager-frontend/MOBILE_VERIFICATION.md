@@ -121,3 +121,7 @@ pm-native13 passed TestPropertyManagerNativeJourney with the Android API 35 emul
 Flutter analysis and 92 tests passed including personal delivery pages, suppression, filter reset and a staff role without the report action. Provider delivery and a real handset were not part of this fixture.
 
 pm-comms-flutter passed analysis and 93 tests. Conversation widget coverage verifies returning to the same page after detail, paging back, suppressing cross-property data and no inactive join action.
+
+pm-native14 passed the signed API 35 emulator journey in 410.022s. After registration, verification, publication, logout and a second manager signing in, the manager paused a listing, opened personal email history, returned to the portfolio, created a conversation, registered the actual synthetic Owner reference, revoked that participant, closed the context and confirmed two revoked entries with no further add action. The test continued through network failure, photo retry, checklist and task submission. The 70 observed successes plus P166 on an earlier run give 71 cumulative. This build preceded the updated quote comparison and contract paging.
+
+pm-appt-flutter passed 93 tests, including the independent manager deadline, line-item changes, selected-workspace agreement pagination and digest confirmation. The subsequent analysis rerun passed after adding braces. Signed Android appointment coverage remains open.

@@ -134,7 +134,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	}
 	cmd := exec.Command("flutter", "test", "--no-pub", "-r", "expanded", "-d", device,
 		"--dart-define=PM_GATEWAY="+p.gateway, "--dart-define=TEST_INBOX="+inbox.URL,
-		"--dart-define=TEST_MANAGER="+m.mgrEmail, "--dart-define=TEST_PROPERTY="+m.propertyID.String(),
+		"--dart-define=TEST_PARTY="+m.ownerID.String(), "--dart-define=TEST_MANAGER="+m.mgrEmail, "--dart-define=TEST_PROPERTY="+m.propertyID.String(),
 		"--dart-define=TEST_ADDRESS="+email, "--dart-define=TEST_PHONE="+testPhone(email),
 		"integration_test/manager_test.dart")
 	cmd.Dir = "../../apps/property-manager/mobile"

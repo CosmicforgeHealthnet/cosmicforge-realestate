@@ -36,7 +36,18 @@ func providerProfession() schema {
 func deliveryStates() schema { return api.Enum("QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED") }
 
 func parameterSchema(name, path string) schema {
-	if path == "/communication-contexts" {
+	if path == "/appointment-requests" || path == "/agreements" {
+		if name == "manager_owner_id" {
+			return api.UUID
+		}
+		if name == "view" {
+			if path == "/agreements" {
+				return api.Enum("ALL", "ACTIVE")
+			}
+			return api.Enum("ALL", "WITH_AGREEMENT")
+		}
+	}
+	if path == "/communication-contexts" || path == "/appointment-requests" || path == "/agreements" {
 		switch name {
 		case "limit":
 			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
@@ -375,6 +386,12 @@ func success(rt api.Route) schema {
 		return model(v)
 	}
 	id, str, n := api.UUID, api.Str, api.Int
+	if read && path == "/agreements" {
+		return obj(schema{"items": array(model(appointments.Agreement{})), "next_cursor": nullable(str)})
+	}
+	if read && path == "/appointment-requests" {
+		return obj(schema{"items": array(model(appointments.Appointment{})), "next_cursor": nullable(str)})
+	}
 	if read && path == "/communication-contexts" {
 		return obj(schema{"items": array(model(communication.Context{})), "next_cursor": nullable(str)})
 	}

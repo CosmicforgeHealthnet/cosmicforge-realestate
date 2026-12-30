@@ -1002,7 +1002,15 @@ function Guide({
       "Review an appointment",
       "Compare the property scope, quote and dates. You can decline or ask for a change before accepting.",
       async () =>
-        (await call("P013")).items.some(
+        (
+          await call("P013", {
+            query: {
+              manager_owner_id: workspace || me.id,
+              limit: 1,
+              view: "WITH_AGREEMENT",
+            },
+          })
+        ).items.some(
           (a) =>
             a.manager_owner_id === (workspace || me.id) && !!a.agreement_id,
         ),
@@ -1013,7 +1021,15 @@ function Guide({
       "Review an agreement",
       "Open the current terms and check all fees and obligations. Accepting is a separate, explicit decision.",
       async () =>
-        (await call("P002")).items.some(
+        (
+          await call("P002", {
+            query: {
+              manager_owner_id: workspace || me.id,
+              limit: 1,
+              view: "ACTIVE",
+            },
+          })
+        ).items.some(
           (a) => (a.firm_id || "") === workspace && a.state === "ACTIVE",
         ),
     ],

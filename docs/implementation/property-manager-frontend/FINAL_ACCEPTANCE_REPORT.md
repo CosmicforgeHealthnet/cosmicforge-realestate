@@ -11,8 +11,8 @@ The separate web client uses a browser session server. The native Flutter client
 |Measure|Web|Android|iOS|
 |---|---:|---:|---:|
 |Public operation references|290|290|290|
-|Operations observed succeeding through a signed process journey|188|61|38|
-|Without that evidence|102|229|252|
+|Operations observed succeeding through a signed process journey|192|71|38|
+|Without that evidence|98|219|252|
 |Operations fully verified across all three clients|0|0|0|
 
 These are distinct operation identifiers across runs. A read may return an empty collection. A successful response proves neither every error branch nor the full business outcome. The 290 operations comprise 282 workflow and eight lifecycle entries. [Operation register](API_COVERAGE_MATRIX.csv) · [Web](WEB_COVERAGE.csv) · [Android](ANDROID_COVERAGE.csv) · [iOS](IOS_COVERAGE.csv) · [Backend only](BACKEND_ONLY.csv).

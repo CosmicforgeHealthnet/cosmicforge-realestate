@@ -15,7 +15,12 @@ const routes = {
     "path": "/api/v1/property-manager/agreements",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P003": {
     "method": "GET",
@@ -99,7 +104,12 @@ const routes = {
     "path": "/api/v1/property-manager/appointment-requests",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P014": {
     "method": "GET",
@@ -2369,6 +2379,14 @@ class P001Result {
   String get retention => data['retention'] as String;
   String get state => data['state'] as String;
 }
+class P002Query {
+  final Json data;
+  const P002Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  String? get manager_owner_id => data['manager_owner_id'] == null ? null : data['manager_owner_id'] as String;
+  String? get view => data['view'] == null ? null : data['view'] as String;
+}
 class P002ResultItemsItemAcceptancesItem {
   final Json data;
   const P002ResultItemsItemAcceptancesItem(this.data);
@@ -2581,6 +2599,7 @@ class P002Result {
   final Json data;
   const P002Result(this.data);
   List<P002ResultItemsItem> get items => (data['items'] as List).map<P002ResultItemsItem>((item) => P002ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P003Path {
   final Json data;
@@ -5032,6 +5051,14 @@ class P012Result {
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
+class P013Query {
+  final Json data;
+  const P013Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  String? get manager_owner_id => data['manager_owner_id'] == null ? null : data['manager_owner_id'] as String;
+  String? get view => data['view'] == null ? null : data['view'] as String;
+}
 class P013ResultItemsItemQuoteLinesItem {
   final Json data;
   const P013ResultItemsItemQuoteLinesItem(this.data);
@@ -5105,6 +5132,7 @@ class P013Result {
   final Json data;
   const P013Result(this.data);
   List<P013ResultItemsItem> get items => (data['items'] as List).map<P013ResultItemsItem>((item) => P013ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P014Path {
   final Json data;
@@ -17087,7 +17115,7 @@ class ManagerClient {
   final Send send;
   const ManagerClient(this.send);
   Future<P001Result> p001({P001Body? body, required String key}) async => P001Result(await send('P001', body: body?.data, key: key));
-  Future<P002Result> p002() async => P002Result(await send('P002'));
+  Future<P002Result> p002({P002Query? query}) async => P002Result(await send('P002', query: query?.data));
   Future<P003Result> p003({P003Path? path}) async => P003Result(await send('P003', path: path?.data));
   Future<P004Result> p004({P004Path? path, P004Body? body, required String key}) async => P004Result(await send('P004', path: path?.data, body: body?.data, key: key));
   Future<P005Result> p005({P005Path? path, P005Body? body, required String key}) async => P005Result(await send('P005', path: path?.data, body: body?.data, key: key));
@@ -17098,7 +17126,7 @@ class ManagerClient {
   Future<P010Result> p010({P010Path? path, P010Body? body, required String key}) async => P010Result(await send('P010', path: path?.data, body: body?.data, key: key));
   Future<P011Result> p011({P011Path? path}) async => P011Result(await send('P011', path: path?.data));
   Future<P012Result> p012({P012Query? query}) async => P012Result(await send('P012', query: query?.data));
-  Future<P013Result> p013() async => P013Result(await send('P013'));
+  Future<P013Result> p013({P013Query? query}) async => P013Result(await send('P013', query: query?.data));
   Future<P014Result> p014({P014Path? path}) async => P014Result(await send('P014', path: path?.data));
   Future<P015Result> p015({P015Path? path, P015Body? body, required String key}) async => P015Result(await send('P015', path: path?.data, body: body?.data, key: key));
   Future<P016Result> p016({P016Path? path, P016Body? body, required String key}) async => P016Result(await send('P016', path: path?.data, body: body?.data, key: key));

@@ -52,6 +52,35 @@ try {
   await click("Verify code");
   await click("Skip tour");
   await expect(button("Skip tour")).toHaveCount(0);
+  for (const [id, choice, op, state, reason] of [
+    [
+      process.env.PM_TEST_DECLINE,
+      "decline",
+      "P016",
+      "Declined",
+      "The proposed term is too short.",
+    ],
+    [
+      process.env.PM_TEST_SCOPE,
+      "change",
+      "P017",
+      "Requote required",
+      "Please confirm a full year of management.",
+    ],
+  ]) {
+    step = choice;
+    await click("Appointments");
+    await page
+      .getByText(new RegExp(id.slice(-8), "i"))
+      .first()
+      .click();
+    await page.getByLabel("Alternative response").selectOption(choice);
+    await page.getByLabel("Reason", { exact: true }).fill(reason);
+    await submit(op, "Send response", true);
+    await expect(page.getByText(state, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(reason, { exact: true })).toBeVisible();
+    await expect(button("Send response")).toHaveCount(0);
+  }
   step = "appointment";
   await click("Appointments");
   await page
@@ -62,6 +91,13 @@ try {
     .getByText(/12 months/)
     .first()
     .waitFor();
+  await expect(button("Accept quoted appointment")).toHaveCount(0);
+  await click("Check quote and breakdown");
+  await expect(
+    page.getByText("Charge breakdown", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Tax .*Total .*50,000/)).toBeVisible();
+  for (const op of ["P178", "P179"]) expect(seen).toContainEqual([op, 200]);
   await submit("P015", "Accept quoted appointment", true);
   await click("Appointments");
   step = "pending agreement";

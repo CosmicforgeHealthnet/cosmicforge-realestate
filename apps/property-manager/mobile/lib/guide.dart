@@ -279,15 +279,25 @@ class _GuideState extends State<GuideCard> {
         }
         return false;
       case 'appointment':
-        return (await sdk.p013()).items.any(
+        return (await sdk.p013(
+          query: P013Query({
+            'manager_owner_id': firm ?? widget.me.id,
+            'limit': 1,
+            'view': 'WITH_AGREEMENT',
+          }),
+        )).items.any(
           (a) =>
               a.manager_owner_id == (firm ?? widget.me.id) &&
               a.agreement_id != null,
         );
       case 'agreement':
-        return (await sdk.p002()).items.any(
-          (a) => a.firm_id == firm && a.state == 'ACTIVE',
-        );
+        return (await sdk.p002(
+          query: P002Query({
+            'manager_owner_id': firm ?? widget.me.id,
+            'limit': 1,
+            'view': 'ACTIVE',
+          }),
+        )).items.any((a) => a.firm_id == firm && a.state == 'ACTIVE');
       case 'portfolio':
       case 'mandate':
         for (int page = 0; ; page++) {

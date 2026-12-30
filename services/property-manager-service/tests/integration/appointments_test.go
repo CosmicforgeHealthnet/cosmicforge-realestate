@@ -2,6 +2,8 @@ package integration
 
 import (
 	"context"
+	"net/url"
+	"reflect"
 	"testing"
 	"time"
 
@@ -182,6 +184,34 @@ func TestPricedAppointmentAgreementAndSourceBinding(t *testing.T) {
 	if s := ownerCall(k, owner, "GET", "/manager-appointments/"+apID, "", nil).Data()["state"]; s != "ACTIVE" {
 		t.Fatalf("appointment active %v", s)
 	}
+	for _, path := range []string{"/appointment-requests", "/agreements"} {
+		if r := k.Actor(mgr, "GET", path+"?manager_owner_id="+other.String(), "", nil); r.Status != 200 || len(r.Items()) != 0 {
+			t.Fatalf("workspace filter %d", r.Status)
+		}
+		if r := k.Actor(other, "GET", path+"?manager_owner_id="+mgr.String(), "", nil); r.Status != 200 || len(r.Items()) != 0 {
+			t.Fatalf("cross manager %d", r.Status)
+		}
+		for _, bad := range []string{"limit=201", "limit=-1", "cursor=wrong", "manager_owner_id=1", "view=UNKNOWN", "view=ALL&view=ALL"} {
+			if r := k.Actor(mgr, "GET", path+"?"+bad, "", nil); r.Status != 400 {
+				t.Fatalf("%s %s %d", path, bad, r.Status)
+			}
+		}
+	}
+	full := k.Actor(mgr, "GET", "/agreements/"+agID, "", nil)
+	filtered := k.Actor(mgr, "GET", "/agreements?view=ACTIVE&limit=1&manager_owner_id="+mgr.String(), "", nil)
+	if filtered.Status != 200 || len(filtered.Items()) != 1 || filtered.Data()["next_cursor"] != nil || !reflect.DeepEqual(full.Data(), filtered.Items()[0]) {
+		if len(filtered.Items()) == 1 {
+			for name, field := range full.Data() {
+				if !reflect.DeepEqual(field, filtered.Items()[0].(map[string]any)[name]) {
+					t.Errorf("agreement field differs: %s", name)
+				}
+			}
+		}
+		t.Fatalf("agreement readback differs: %d", filtered.Status)
+	}
+	if r := k.Actor(mgr, "GET", "/appointment-requests?view=WITH_AGREEMENT", "", nil); len(r.Items()) != 1 {
+		t.Fatal("missing accepted appointment")
+	}
 	if s := k.scalar(`SELECT state FROM capacity_reservations`); s != "CONFIRMED" {
 		t.Fatalf("capacity confirmed %v", s)
 	}
@@ -274,6 +304,30 @@ func TestAppointmentDeclineExpiryAndBusinessSource(t *testing.T) {
 	o := oap.Data()
 	if r := k.Actor(mgr, "POST", "/appointment-requests/"+o["id"].(string)+"/request-scope-change", "rq-1", map[string]any{"version": o["version"], "reason": "Two units are commercial"}); r.Status != 200 || r.Data()["state"] != "REQUOTE_REQUIRED" {
 		t.Fatalf("requote %d %s", r.Status, r.Raw)
+	}
+	base := "/appointment-requests?manager_owner_id=" + mgr.String() + "&limit=1"
+	next := base
+	seen := map[string]bool{}
+	for len(seen) < 4 {
+		page := k.Actor(mgr, "GET", next, "", nil)
+		if page.Status != 200 || len(page.Items()) != 1 {
+			t.Fatalf("page %d %s", page.Status, page.Raw)
+		}
+		id := page.Items()[0].(map[string]any)["id"].(string)
+		if seen[id] {
+			t.Fatal("duplicate appointment")
+		}
+		seen[id] = true
+		if page.Data()["next_cursor"] == nil {
+			break
+		}
+		next = base + "&cursor=" + url.QueryEscape(page.Data()["next_cursor"].(string))
+	}
+	if len(seen) != 3 || !seen[b["id"].(string)] || !seen[o["id"].(string)] {
+		t.Fatal("missing appointment")
+	}
+	if r := k.Actor(mgr, "GET", base+"&view=WITH_AGREEMENT", "", nil); len(r.Items()) != 0 {
+		t.Fatal("a response is not a signed agreement")
 	}
 	// Expiry releases capacity and grants nothing.
 	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE appointment_requests SET expires_at=now()-interval '1 second' WHERE state='REQUESTED'`); err != nil {

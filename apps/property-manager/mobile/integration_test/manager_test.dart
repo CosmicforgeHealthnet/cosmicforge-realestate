@@ -450,6 +450,51 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect((await http.post(inbox.resolve('/listing'))).statusCode, 200);
+      await tap('Inbox');
+      await scroll('Personal email history');
+      await waitFor(find.text('Management authority changed'));
+      expect(seen, contains('P146'));
+      await tap('Management authority changed');
+      await tap('Open portfolio');
+      await waitFor(find.text('Portfolio'));
+      const topic = 'Courtyard visit notes';
+      Future<void> conversations({bool detail = true}) async {
+        await top();
+        await tap('Owner · ${property.substring(28)}');
+        await read('CF Meet conversations', 'P046');
+        if (detail) await read(topic, 'P048');
+      }
+
+      await conversations(detail: false);
+      await tap('Create conversation');
+      await fill('Title', topic);
+      await tap('Purpose');
+      await tap('Inspection', last: true);
+      await commit('Create conversation', 'P047');
+      await conversations();
+      expect(find.text('Join'), findsNothing);
+      await tap('Add participant');
+      await fill(
+        'Account reference',
+        const String.fromEnvironment('TEST_PARTY'),
+      );
+      await tap('Role');
+      await tap('Owner', last: true);
+      await commit('Add participant', 'P050');
+      await conversations();
+      await tap('Owner', last: true);
+      await tap('Revoke participant');
+      await fill('Details', 'The owner has left the inspection.');
+      await commit('Revoke participant', 'P051');
+      await conversations();
+      await waitFor(find.text('Revoked'));
+      await tap('Close and revoke everyone');
+      await fill('Details', 'The inspection meeting has finished.');
+      await commit('Close and revoke everyone', 'P049');
+      await conversations();
+      await waitFor(find.text('Closed'));
+      expect(find.text('Revoked'), findsNWidgets(2));
+      expect(find.text('Add participant'), findsNothing);
       await tap('Work');
       const visit = 'Courtyard inspection';
       Future<void> openVisit() async {

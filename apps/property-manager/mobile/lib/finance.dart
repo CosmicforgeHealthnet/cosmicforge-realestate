@@ -147,8 +147,14 @@ class _FinanceState extends State<FinancePanel> {
       const Text(
         'A new fee becomes payable only after the payer approves. Check existing fees before trying again.',
       ),
-      Load(
-        () => sdk.p002(),
+      _ContractPages<P002Result>(
+        (page) => sdk.p002(
+          query: P002Query({
+            ...page,
+            'manager_owner_id': widget.firm ?? widget.user,
+            'view': 'ACTIVE',
+          }),
+        ),
         (p) => records(
           p.items
               .where((a) => a.state == 'ACTIVE' && a.firm_id == widget.firm)
@@ -189,6 +195,8 @@ class _FinanceState extends State<FinancePanel> {
                 );
               }),
         ),
+        (data) => data.next_cursor,
+        'agreements',
       ),
     ],
   );

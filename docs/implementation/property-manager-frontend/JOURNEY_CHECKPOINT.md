@@ -7,7 +7,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |1|Independent practice|pm-catalogue2 and pm-native12. Android registered, verified, configured services, published, checked directory and signed out|iOS parity, correction, resubmission and physical file selection|
 |2|Company|pm-company2, company application and approved workspace|Native KYB and rejection recovery|
 |3|Staff|pm-company2 and pm-staff-visit5, invitation, role restrictions, zero before grant and one authorised property afterwards|Repeat on native devices with more than one assignment and an expired grant|
-|4|Owner mandate|pm-agreement-money2, quote and signature through owner countersignature and activation. pm-controls-live covers property work|Exercise changes in consent and amendments on both native clients|
+|4|Owner mandate|pm-appt-live verifies a declined request and scope change each resist later acceptance, then checks the locked quote, breakdown and signature through owner countersignature and activation. pm-controls-live covers property work|Exercise changes in consent and amendments on both native clients|
 |5|Business mandate|pm-bizorders, acceptance and property work|Rejection, stale authority and refreshed capabilities|
 |6|Repricing|pm-price-live3, publish a same-book revision, request a quote without extending the term, sign the exact digest, owner rejects stale digest, countersigns and both version totals verified|Business pricing, future effective date and native parity|
 |7|Inspection|pm-staff-visit5, two staff sessions with returned work, corrected answer, re-submission and completed review. pm-native10 and iOS run 52841018441 submitted a two-item inspection|Repeat with staff review, photo and notice delivery on both native platforms|
