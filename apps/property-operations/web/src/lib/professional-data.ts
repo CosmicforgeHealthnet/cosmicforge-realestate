@@ -1,3 +1,4 @@
+import {billingActions,billingData} from "./professional-billing";
 import {deskActions,deskData} from "./mandate-register";
 import {mandateActions,mandateData} from "./mandate-data";
 import {reviewActions,reviewData} from "./proposal-data";
@@ -7,7 +8,7 @@ import { checked, gateway, GatewayError, prefix } from "./gateway";
 import { professionalOffering, professionalRequest, professionalRequestDraft } from "./professional-contracts";
 
 export const professionalActions = new Set([
-  ...deskActions,...mandateActions, ...reviewActions, "professional-directory", "professional-offering", "professional-requests", "professional-request",
+  ...billingActions,...deskActions,...mandateActions, ...reviewActions, "professional-directory", "professional-offering", "professional-requests", "professional-request",
 ]);
 
 export async function professionalData(
@@ -15,6 +16,7 @@ export async function professionalData(
 ) {
   const personal = scoped.workspace.kind === "INDIVIDUAL";
   const path = prefix + `/${personal ? "personal" : "business"}/professional-services`;
+  if(billingActions.has(action))return billingData(action,value,path,scoped.access_token);
   if(deskActions.has(action))return deskData(action,value,path,scoped.access_token);
   if(mandateActions.has(action))return mandateData(action,value,path,scoped.access_token);
   if(reviewActions.has(action))return reviewData(action,value,path,scoped.access_token);

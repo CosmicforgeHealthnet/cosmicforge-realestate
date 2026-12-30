@@ -41,3 +41,5 @@ Change decisions require the mandate ID, change ID, current mandate version at p
 The new walkthroughs store the task identifier, mode and step under the current account and workspace. They store no firm or property identifiers, brief text, documents, decision or authorisation content. All professional reads and writes remain subject to workspace checks in the normal application.
 
 Mandate actions re-read the scoped cursor page and require matching record, mandate and version. Work approvals additionally require matching terms digest. The application preserves the idempotency reference for an unchanged retry. No automatic POST after a timeout, no implicit charge. Only the server determines whether the user may make a decision.
+
+No automatic transaction follows work approval, invoice viewing, consent, a redirect or a timeout. The charge read lacks a full pre-authorisation quote with beneficiary, fees and total. The pay operation starts checkout and remains unavailable pending an authoritative preview. The refresh action is explicit and applies to an existing collection.

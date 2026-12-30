@@ -97,3 +97,5 @@ Professionals → Mandates → Open mandate. Both apps show current status, clie
 Professionals / Professional guides and web Help launch task guidance directly on the existing quote, request and mandate views. Flutter uses a persistent lower panel above navigation and hides it during keyboard entry.
 
 Professionals → Mandates → Safety warnings, Work approvals or Questions. Each view loads one page of this mandate’s records with cursor navigation, refresh and return. The client can read safety advice, confirm receipt, inspect decision details, approve or decline work, ask a question and answer an open provider question.
+
+Professionals → Mandates → Invoices opens itemised professional invoices with included tax, original total and charges. Review one charge to inspect collection state, dispute, consent, respond to a receipt or refresh an existing collection. Company review checks the independent request against this charge.

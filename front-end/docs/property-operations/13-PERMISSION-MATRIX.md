@@ -43,3 +43,5 @@ Professional decisions use the canonical personal or business professional-servi
 Mandate reads and writes keep the current workspace bearer. The company grant and recent second factor requirements appear in 12. The interface limits actions by state. The service remains the authority for fresh credentials and role grants.
 
 A professional work decision needs the current party, an active or paused mandate, the exact pending item and digest, and the origin’s binding authority. Personal commitments require recent second factor. Acknowledgement requires an open warning. Only an open question from the professional can be answered. Company customer communications require support:read or support:write, and reviews require reviews:read or reviews:write at the relevant property. Works permissions resolve the verified holder account or organisation. See customer_relations.go and customer_projects.go.
+
+Professional charge decisions stay in the current personal or company origin. Company approval checks the organisation, amount, operation and digest before sending a versioned decision. Eligibility, separation of duties and step-up remain service decisions.

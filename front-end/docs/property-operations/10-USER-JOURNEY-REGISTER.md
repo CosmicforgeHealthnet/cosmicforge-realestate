@@ -72,3 +72,5 @@ J12 mandate review begins with the workspace’s paginated mandates. Select the 
 J26 and J27 extend to J12 on both clients. Choose a service, check availability, select a property, enter the brief and submit. Only a scoped success receipt completes the request path. Quote and mandate review finish separately from any commercial decision.
 
 J12 follows an active mandate into its data room. The owner asks or answers a question. The warnings register acknowledges an open warning without resolving it. J16 work reviews pin the terms digest and show cost details. Approval and decline are independent of J17 payment authorisation.
+
+J12/J17/J21/J23 · Select an invoice in a mandate, inspect line items, then decide on an individual charge. A company can request an independent decision using the supplied approval terms. A conflict requires another review. The professional dispute and consent actions have no checkout side effect.

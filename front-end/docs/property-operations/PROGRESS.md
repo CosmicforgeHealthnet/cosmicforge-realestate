@@ -199,3 +199,7 @@ Parent `c715af37a5130de8533bb9b77d5e66229b6328c8`. Resolve via `git log -1 --dif
 ### Milestone 7 · Professional mandate records
 
 Parent `93abd2e17a499354e5f8d03ea6f45c7e1cfcefba`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/mandate_register.dart`. Questions, safety and work decisions on both clients, 14 mappings. Review 19 for the 56 Chromium and 133 Flutter results. Inventory updated to 4,960 declarations after the staging merge, 1,640 unmapped required. New signed question test awaits live run. Rerun Android after the registration 503 and signed browser on separate databases, then update evidence. Next add invoice detail, charge decisions and disputes, then handover, documents, customer relations and remaining workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Milestones 7 and 9 · Professional invoices and separate charge approvals
+
+Parent `82146877b78d65ee3082c89c3e5990ebee06b99a`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/professional_invoices.dart`. Added 18 mappings. See 19 for the signed personal browser and earlier native Android passes, 60 Chromium fixtures and 136 Flutter tests. 1,622 required operations still unmapped. Verify CI including the inspection conflict fix. Next implement company approval queues, professional handover, documents, customer relations and remaining workflows. Payment preview, iOS device and full end-to-end verification outstanding. INTERNAL_BLOCKER_REMAINS.

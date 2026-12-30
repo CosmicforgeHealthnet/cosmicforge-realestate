@@ -53,3 +53,5 @@ Both apps show the request and price terms, conflict declarations, consent, clar
 Both clients support the three professional paths. Web also starts the paths from Help. Flutter restores an interrupted guide paused and uses a bottom panel, while web uses an inline panel and focusable controls.
 
 Web and Flutter both implement the three mandate registers and their five decision choices (ask, reply, acknowledge, approve or decline). No payment, listing or contract action is performed by a guide.
+
+Invoices, charge details, external record decisions, disputes and charge-specific business approvals have web and Flutter controls. Signed browser evidence is limited to the personal subset in 19. The native gateway run predates invoice changes.

@@ -376,7 +376,27 @@ export const fixture=createServer(async (req, res) => {
       publishable: false, problems: [{ code: "MISSING_EVIDENCE", message: "Add approved ownership evidence." }],
       snapshot: { title: "Test listing" },
     });
-    const professional = root + "/personal/professional-services";
+    const companyCharge=path.startsWith(root+"/business/");
+    const holder=companyCharge?companyA:home;
+    const professional=root+(companyCharge?"/business":"/personal")+"/professional-services";
+    const grantRoot=root+"/business/approvals";
+    const proposal={professional_charge_id:uuid(341),decision:"APPROVE_PROFESSIONAL_CHARGE",digest:"c".repeat(64)};
+    const action="COMMERCIAL_EXPENSE_APPROVAL";
+    const terms={scope_id:uuid(350),scope_kind:"COMPANY",operation:proposal,amount_minor:5000000,currency:"NGN"};
+    if(path.startsWith(grantRoot)){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      const approval={id:uuid(351),requester_id:uuid(352),scope:{kind:"COMPANY",id:terms.scope_id},policy:{action,levels:[{capability:"finance:approve",count:1}]},level:0,deadline:"2035-09-10T00:00:00Z",state:"PENDING"};
+      if(path===grantRoot){
+        assert.deepEqual(input,{...terms,action,reason:"Valuation due"});
+        return output(201,{approval,version:1});
+      }
+      if(path===grantRoot+"/"+approval.id)return output(200,{approval,version:1,context:{operation:proposal,reason:"Valuation due",amount_minor:terms.amount_minor,currency:terms.currency}});
+      if(path===grantRoot+"/"+uuid(355))return output(200,{approval:{...approval,id:uuid(355)},version:1,context:{operation:{...proposal,digest:"f".repeat(64)},reason:"Other",amount_minor:terms.amount_minor,currency:terms.currency}});
+      if(path===grantRoot+"/"+approval.id+"/decision"){
+        assert.deepEqual(input,{level:0,version:1,outcome:"APPROVED",reason:"Checked independently"});
+        return output(200,{approval:{...approval,state:"APPROVED",level:1},version:2});
+      }
+    }
     const offering = {
       id: uuid(44), provider_name: "Test Valuers", verified_firm: false, service: "VALUATION",
       title: "Test valuation service", description: "A fixture valuation for browser review.",
@@ -384,17 +404,41 @@ export const fixture=createServer(async (req, res) => {
       notice: "This record belongs to the isolated test fixture.",
     };
     if (path === professional + "/offerings") {
-      assert.equal(auth, `Bearer scope-${home}`);
+      assert.equal(auth, `Bearer scope-${holder}`);
       return output(200, { items: [offering], next_cursor: null });
     }
     if (path === professional + "/offerings/" + offering.id) {
-      assert.equal(auth, `Bearer scope-${home}`);
+      assert.equal(auth, `Bearer scope-${holder}`);
       return output(200, offering);
     }
     const quote = {
       id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
       service: "VALUATION", jurisdiction: "NG", currency: "NGN",
     };
+    if(path.includes("/professional-services/")&&(path.includes("/invoices")||path.includes("/charges/")||path.includes("/external-payments/"))){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const at="2026-03-01T10:00:00Z";
+      const invoice={id:uuid(340),mandate_id:uuid(236),number:"TEST-040",version:2,state:"ISSUED",currency:"NGN",fee_minor:5000000,expense_minor:0,
+        total_minor:5000000,credited_minor:0,tax_minor:250000,notes:"Check property address",digest:"a".repeat(64),issued_at:at,reason:"",
+        lines:[{component:"MILESTONE",description:"Full valuation",amount_minor:5000000,tax_minor:250000,tax_code:"TEST",tax_bps:500}],
+        instalments:[{label:"Full amount",amount_minor:5000000,due_on:"2026-03-15"}]};
+      const charge={id:uuid(341),invoice_id:invoice.id,mandate_id:invoice.mandate_id,version:1,sequence:1,state:"PROPOSED",label:"Full amount",
+        component:"MILESTONE",amount_minor:5000000,currency:"NGN",due_on:at,digest:"c".repeat(64),approved_at:null,reason:"",intent_id:null,line_state:"",
+        checked_at:null,net_minor:0,released_minor:0,reserved_minor:0,paid_out_minor:0,refunded_minor:0,disputed_at:null,dispute:""};
+      const external={id:uuid(342),charge_id:charge.id,state:"RECORDED",version:1,amount_minor:5000000,currency:"NGN",method:"TRANSFER",reference:"TEST-RECEIPT-1",paid_on:at,reason:"",decided_at:null,media_id:uuid(343),sha256:"e".repeat(64)};
+      if(path===professional+"/mandates/"+invoice.mandate_id+"/invoices")return output(200,{items:[invoice],next_cursor:null});
+      if(path===professional+"/invoices/"+invoice.id)return output(200,{...invoice,charges:[charge],external_payments:[external],refunds:[],credit_notes:[]});
+      if(companyCharge&&path===professional+"/charges/"+charge.id+"/company-approval")return output(200,{...terms,approval_action:action,state:"PROPOSED"});
+      if(path===professional+"/charges/"+charge.id)return output(200,charge);
+      if(path===professional+"/charges/"+charge.id+"/answer"){
+        assert.equal(input.approve,true);assert.equal(input.digest,charge.digest);assert.ok(req.headers["idempotency-key"]);
+        return output(409,"TERMS_CHANGED");
+      }
+      if(path===professional+"/external-payments/"+external.id+"/confirm"){
+        assert.equal(input.approve,false);assert.equal(input.reason,"Unknown receipt");assert.equal(input.version,1);assert.ok(req.headers["idempotency-key"]);
+        return output(200,{...external,version:2,state:"REJECTED",decided_at:at,reason:input.reason});
+      }
+    }
     if(path.startsWith(professional+"/approvals/")||path.startsWith(professional+"/escalations/")||path.startsWith(professional+"/mandates/")){
       const mandate_id=uuid(236),root=professional+"/mandates/"+mandate_id;
       const warning={mandate_id,id:uuid(293),case_id:uuid(294),title:"Access restricted",advice:"Use the east entrance.",resolution:"",acknowledged_at:null,resolved_at:null,state:"OPEN",version:1};
@@ -402,24 +446,24 @@ export const fixture=createServer(async (req, res) => {
         title:"Revised allowance",amount_minor:250000,currency:"NGN",detail:{cost_before_minor:1200000,cost_after_minor:1450000,variation:{title:"Second site visit"}},
         digest:"b".repeat(64),decided_at:null,reason:""};
       if(path===root+"/escalations"||path===root+"/approvals"){
-        assert.equal(auth,"Bearer scope-"+home);
+        assert.equal(auth,"Bearer scope-"+holder);
         return output(200,{items:[path.endsWith("approvals")?review:warning],next_cursor:null});
       }
       if(path===professional+"/escalations/"+warning.id+"/acknowledge"){
-        assert.equal(auth,"Bearer scope-"+home);assert.ok(req.headers["idempotency-key"]);
+        assert.equal(auth,"Bearer scope-"+holder);assert.ok(req.headers["idempotency-key"]);
         return output(200,{...warning,version:2,state:"ACKNOWLEDGED",acknowledged_at:"2026-03-01T10:00:00Z"});
       }
       if(path===professional+"/approvals/"+review.id+"/decide"){
-        assert.equal(auth,"Bearer scope-"+home);assert.ok(req.headers["idempotency-key"]);
+        assert.equal(auth,"Bearer scope-"+holder);assert.ok(req.headers["idempotency-key"]);
         assert.equal(input.digest,review.digest);assert.equal(input.reason,"Access agreed");
         return output(200,{...review,version:3,state:input.approve?"APPROVED":"DECLINED",decided_at:"2026-03-02T10:00:00Z"});
       }
     }
     if(path.startsWith(professional+"/mandates")){
-      assert.equal(auth,"Bearer scope-"+home);
+      assert.equal(auth,"Bearer scope-"+holder);
       const root=professional+"/mandates";
       const pending={id:uuid(236),title:"Test valuation mandate",version:2,state:"ACTIVE",request_id:quote.id,service:"VALUATION",jurisdiction:"NG",
-        currency:"NGN",fee_minor:5000000,expense_cap_minor:200000,source_fee:false,property_label:"Test apartment",property_ref:propertyB,
+        currency:"NGN",fee_minor:5000000,expense_cap_minor:200000,source_fee:false,property_label:"Test apartment",property_ref:companyCharge?propertyA:propertyB,
         client_accepted_by:"Test Client",client_accepted_at:"2026-03-01T10:00:00Z",provider_accepted_at:"2026-03-01T12:00:00Z",
         starts_on:null,ends_on:"2030-04-04T00:00:00Z",end_reason:"",completed_at:null};
       const route=root+"/"+pending.id;

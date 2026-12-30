@@ -59,3 +59,5 @@ Mandates still require signed company, expired extensions, negative authority an
 The signed browser mandate rerun succeeded for personal use. Business and populated native decisions, additional guides, independent step previews, and the remaining unconnected operations are outstanding.
 
 Customer project permissions, holder conversations and reviews, guest service requests and wallet statements have been inventoried. Delivery and gateway evidence remain open. Professional approval and safety mutations have fixture evidence only. Additional work includes linked evidence questions and all remaining coverage gaps.
+
+Billing still needs signed company and receipt scenarios, funded sandbox reconciliation, native device verification, an authoritative payment preview before checkout, and general approval queue coverage. Earlier registration and record 503 responses did not recur on the isolated reruns. Root cause remains open.

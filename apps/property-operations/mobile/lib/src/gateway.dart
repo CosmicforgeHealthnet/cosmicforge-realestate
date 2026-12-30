@@ -23,6 +23,8 @@ part 'professional_gateway.dart';
 part 'proposal_gateway.dart';
 part 'mandates_gateway.dart';
 part 'mandate_register_gateway.dart';
+part 'professional_billing.dart';
+part 'charge_approval.dart';
 part 'reports_gateway.dart';
 part 'operations_gateway.dart';
 part 'repair_gateway.dart';

@@ -78,3 +78,5 @@ Maintenance adds 15 mapped personal operations, 11 with signed browser evidence.
 Personal mandate reads, acceptance of a proposed scope revision and termination now have signed browser evidence. The professional walkthrough checks are frontend tests. INTERNAL_BLOCKER_REMAINS.
 
 4,960 classified operations. 1,949 required including 11 background operations. 308 web mappings, 309 Flutter mappings and 1,640 with neither. 225 have a gateway evidence entry. INTERNAL_BLOCKER_REMAINS.
+
+Professional billing checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified, 1,949 required including background, 326 web mappings, 327 Flutter mappings, 235 with some gateway evidence and 1,622 unmapped required. These are operation counts, not full journey passes.
