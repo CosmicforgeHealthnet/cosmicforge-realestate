@@ -14,7 +14,13 @@ class GatewayError implements Exception {
   final String code;
   const GatewayError(this.status, this.code);
   @override
-  String toString() => code == 'STEP_UP_REQUIRED'
+  String toString() => code == 'CLOSURE_BLOCKED'
+      ? 'Resolve open obligations and handovers before closing your account.'
+      : code == 'EVIDENCE_NOT_READY'
+      ? 'Security checks are still running. Submit again shortly.'
+      : code == 'INVALID_RECOVERY'
+      ? 'This recovery is no longer available. Request a new code.'
+      : code == 'STEP_UP_REQUIRED'
       ? 'Confirm your identity with a security code, then try again.'
       : switch (status) {
           401 => 'Sign in again to continue.',
@@ -85,6 +91,7 @@ class Gateway {
         DateTime.tryParse(t.access_token_expires_at) == null) {
       throw const GatewayError(502, 'INVALID_TOKENS');
     }
+    await storage.delete(key: '$storageKey.recovery');
     await storage.write(key: storageKey, value: jsonEncode(data));
     _session = data;
     expired.value = false;
@@ -200,15 +207,27 @@ class Gateway {
             await (_rotating ??= _refresh()))) {
       response = await request();
     }
+    if (auth && generation != _generation) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
     if (auth && response.statusCode == 401) await clear();
     if (response.statusCode == 204) return {};
-    final payload = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
-    if (response.statusCode < 200 || response.statusCode >= 300) {
+    final failed = response.statusCode < 200 || response.statusCode >= 300;
+    Object? payload;
+    try {
+      payload = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
       throw GatewayError(
-        response.statusCode,
-        payload['error']?['code'] ?? 'FAILED',
+        failed ? response.statusCode : 502,
+        'INVALID_RESPONSE',
       );
     }
+    if (failed) {
+      final error = payload is Json ? payload['error'] : null;
+      final code = error is Json ? error['code'] : null;
+      throw GatewayError(response.statusCode, code is String ? code : 'FAILED');
+    }
+    if (payload is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
     final data = payload['data'];
     if (data is List) return {'items': data};
     if (data is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');

@@ -90,44 +90,8 @@ Future<String> uploadMedia(
     },
   );
   final target = ticket['upload'] as Json;
-  final uri = Uri.parse(target['url']);
   final id = ticket['media']['media_id'] as String;
-  const local = ['127.0.0.1', 'localhost', '10.0.2.2'];
-  const allowed = String.fromEnvironment('PM_MEDIA_ORIGIN');
-  final approved =
-      uri.scheme == 'https' && uri.origin == allowed ||
-      kDebugMode &&
-          uri.scheme == 'http' &&
-          local.contains(g.origin.host) &&
-          local.contains(uri.host);
-  if (!approved ||
-      target['method'] != 'PUT' ||
-      uri.userInfo.isNotEmpty ||
-      uri.hasFragment ||
-      g.expired.value) {
-    throw const GatewayError(502, 'INVALID_TICKET');
-  }
-  final put = http.Request('PUT', uri)..followRedirects = false;
-  for (final e in ((target['headers'] ?? {}) as Map).entries) {
-    final k = e.key.toString().toLowerCase();
-    if (['host', 'content-length'].contains(k)) continue;
-    if ([
-      'authorization',
-      'cookie',
-      'proxy-authorization',
-      'transfer-encoding',
-    ].contains(k)) {
-      throw const GatewayError(502, 'INVALID_HEADERS');
-    }
-    put.headers[k] = e.value as String;
-  }
-  put.bodyBytes = bytes;
-  progress('Uploading securely…');
-  final result = await g.client.send(put).timeout(const Duration(seconds: 90));
-  await result.stream.drain<void>().timeout(const Duration(seconds: 30));
-  if (result.statusCode < 200 || result.statusCode >= 300) {
-    throw const GatewayError(502, 'UPLOAD_FAILED');
-  }
+  await transferProof(g, target, bytes, progress);
   final path = {'id': id};
   await g.send('mediaFinish', path: path, key: '${key}_finish', body: {});
   progress('Checking security scan…');
@@ -289,4 +253,135 @@ class _AttachState extends State<AttachProof> {
       ),
     ],
   );
+}
+
+Future<void> transferProof(
+  Gateway g,
+  Json target,
+  Uint8List bytes,
+  ValueChanged<String> progress, {
+  bool recovery = false,
+}) async {
+  final uri = Uri.parse(target['url']);
+  const local = ['127.0.0.1', 'localhost', '10.0.2.2'];
+  const allowed = String.fromEnvironment('PM_MEDIA_ORIGIN');
+  final approved =
+      uri.scheme == 'https' && uri.origin == allowed ||
+      kDebugMode &&
+          uri.scheme == 'http' &&
+          local.contains(g.origin.host) &&
+          local.contains(uri.host);
+  if (!approved ||
+      target['method'] != 'PUT' ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasFragment ||
+      (!recovery && g.expired.value)) {
+    throw const GatewayError(502, 'INVALID_TICKET');
+  }
+  final put = http.Request('PUT', uri)..followRedirects = false;
+  for (final e in ((target['headers'] ?? {}) as Map).entries) {
+    final k = e.key.toString().toLowerCase();
+    if (['host', 'content-length'].contains(k)) continue;
+    if ([
+      'authorization',
+      'cookie',
+      'proxy-authorization',
+      'transfer-encoding',
+    ].contains(k)) {
+      throw const GatewayError(502, 'INVALID_HEADERS');
+    }
+    put.headers[k] = e.value as String;
+  }
+  put.bodyBytes = bytes;
+  progress('Uploading securely…');
+  final result = await g.client.send(put).timeout(const Duration(seconds: 90));
+  await result.stream.drain<void>().timeout(const Duration(seconds: 30));
+  if (result.statusCode < 200 || result.statusCode >= 300) {
+    throw const GatewayError(502, 'UPLOAD_FAILED');
+  }
+}
+
+Future<void> sendRecoveryFile(
+  Gateway g,
+  Uint8List bytes,
+  String token,
+  String kind,
+  ValueChanged<String> progress,
+) async {
+  final type = fileType(bytes);
+  if (bytes.length > limit ||
+      kind == 'PHOTO_WITH_DOCUMENT' && type == 'application/pdf') {
+    throw const GatewayError(422, 'INVALID_DOCUMENT');
+  }
+  final ticket = await g.sdk.p027(
+    body: P027Body({
+      'recovery_token': token,
+      'evidence_type': kind,
+      'filename': 'evidence.${type.split('/').last}',
+      'mime_type': type,
+      'size_bytes': bytes.length,
+      'checksum_sha256': sha256.convert(bytes).toString(),
+    }),
+  );
+  if (!DateTime.parse(ticket.upload.expires_at).isAfter(DateTime.now())) {
+    throw const GatewayError(409, 'EXPIRED');
+  }
+  await transferProof(g, ticket.upload.data, bytes, progress, recovery: true);
+  await g.sdk.p028(
+    body: P028Body({'recovery_token': token, 'media_id': ticket.media_id}),
+  );
+}
+
+Future<void> savePrivatePdf(
+  Gateway g,
+  Json ticket,
+  String id,
+  String name,
+) async {
+  final uri = Uri.parse(ticket['url'] as String);
+  const local = ['127.0.0.1', 'localhost', '10.0.2.2'];
+  const allowed = String.fromEnvironment('PM_MEDIA_ORIGIN');
+  final valid =
+      uri.scheme == 'https' && uri.origin == allowed ||
+      kDebugMode &&
+          uri.scheme == 'http' &&
+          local.contains(g.origin.host) &&
+          local.contains(uri.host);
+  if (!valid ||
+      ticket['method'] != 'GET' ||
+      ticket['media_id'] != id ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasFragment ||
+      g.expired.value ||
+      !DateTime.parse(ticket['expires_at'] as String).isAfter(DateTime.now())) {
+    throw const GatewayError(502, 'INVALID_TICKET');
+  }
+  final r = await g.client
+      .send(http.Request('GET', uri)..followRedirects = false)
+      .timeout(const Duration(seconds: 25));
+  if (r.statusCode != 200) {
+    throw const GatewayError(502, 'DOCUMENT_UNAVAILABLE');
+  }
+  final data = BytesBuilder(copy: false);
+  await for (final part in r.stream.timeout(const Duration(seconds: 30))) {
+    if (data.length + part.length > limit) {
+      throw const GatewayError(422, 'SIZE_LIMIT');
+    }
+    data.add(part);
+  }
+  final bytes = data.takeBytes();
+  try {
+    if (g.expired.value || fileType(bytes) != 'application/pdf') {
+      throw const GatewayError(502, 'INVALID_DOCUMENT');
+    }
+    g.picking = true;
+    await FilePicker.saveFile(
+      fileName: '$name.pdf',
+      bytes: bytes,
+      mimeType: 'application/pdf',
+    );
+  } finally {
+    g.picking = false;
+    bytes.fillRange(0, bytes.length, 0);
+  }
 }

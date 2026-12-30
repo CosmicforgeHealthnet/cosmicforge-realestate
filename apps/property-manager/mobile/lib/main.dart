@@ -9,8 +9,12 @@ import 'field_queue.dart';
 import 'field_views.dart';
 
 part 'links.dart';
+part 'commands.dart';
+part 'mandates.dart';
 part 'company.dart';
 part 'finance.dart';
+part 'security.dart';
+part 'reports.dart';
 part 'professionals.dart';
 
 void main() {
@@ -435,6 +439,17 @@ class _EntryState extends State<Entry> {
                           : 'Create a manager account',
                     ),
                   ),
+                  if (!register && challenge == null)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => RecoveryScreen(widget.g),
+                              ),
+                            ),
+                      child: const Text('Lost access to your contact details?'),
+                    ),
                 ],
               ),
             ),
@@ -753,6 +768,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                    if (tab == 1 && firm == null) SourceOffers(sdk, reload),
                     if (tab == 1)
                       Load(
                         () => sdk.p167(query: P167Query({'firm_id': ?firm})),
@@ -789,6 +805,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         sdk,
                                         x,
                                         widget.me.display_name,
+                                      ),
+                                    if (x.freshness == 'FRESH')
+                                      PropertyWork(
+                                        g,
+                                        widget.me.id,
+                                        x,
+                                        key: ValueKey(x.mandate_id),
                                       ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
@@ -949,6 +972,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       if (scope?.can('finance.view') ??
                           widget.me.account_type != 'STAFF')
                         FinancePanel(g, widget.me.id, firm, canVerify, reload),
+                      if (scope?.can('report.submit') ??
+                          widget.me.account_type != 'STAFF')
+                        ReportPanel(g, firm),
                       if (canVerify) const Text('Verification'),
                       if (canVerify)
                         Load(
@@ -1033,6 +1059,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
+                      SecurityPanel(g, reload),
                       Connections(g),
                       const Text('Active sessions'),
                       Load(
@@ -1046,6 +1073,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                     : x.device?.name ?? 'Session',
                               ),
                               subtitle: Text('Expires ${when(x.expires_at)}'),
+                              trailing: x.current
+                                  ? null
+                                  : NativeDecision('Revoke', (_) async {
+                                      await sdk.p254(
+                                        path: P254Path({'id': x.id}),
+                                      );
+                                    }, reload),
                             ),
                           ),
                         ),

@@ -733313,7 +733313,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?command_key={{command_key}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -733327,10 +733327,18 @@
                     {
                       "key": "command_key",
                       "value": "{{command_key}}"
+                    },
+                    {
+                      "key": "mandate_source",
+                      "value": "{{mandate_source}}"
+                    },
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
                     }
                   ]
                 },
-                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery."
+                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history."
               }
             },
             {
@@ -741089,7 +741097,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reports?mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports?mandate_id={{mandate_id}}&firm_id={{firm_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -741103,10 +741111,22 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },
-                "description": "Reports the actor can see."
+                "description": "Report history in current scope, newest first. Limit defaults to 200, maximum 200."
               }
             },
             {
@@ -742491,7 +742511,7 @@
                 "description": "Replace preferences (version-checked).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accessibility\": \"\",\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": \"\",\n  \"timezone\": \"\",\n  \"version\": 1\n}",
+                  "raw": "{\n  \"accessibility\": \"\",\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": {},\n  \"timezone\": \"\",\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"

@@ -172,3 +172,16 @@ func Digest(action string, assignment ids.ID, payload map[string]any) string {
 	sum := sha256.Sum256(canonical)
 	return hex.EncodeToString(sum[:])
 }
+
+// directCommand distinguishes the full catalogue from the scoped menu.
+// Reports and insurance attachments have dedicated PM routes. Business
+// reserves guest settlement, tenancy activation and spend changes to staff.
+func (a Action) directCommand(source string) bool {
+	switch a.Key {
+	case "REPORT_SUBMIT", "INSURANCE_CLAIM_EVIDENCE":
+		return false
+	case "TENANCY_MOVE_IN", "SHORTLET_CHECK_IN", "SHORTLET_CHECK_OUT", "SHORTLET_BOOKING_CHANGE", "MAINTENANCE_CHANGE_ORDER":
+		return source == "OWNER"
+	}
+	return a.SourceCapability(source) != ""
+}

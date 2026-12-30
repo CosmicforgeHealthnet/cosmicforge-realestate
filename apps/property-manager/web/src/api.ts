@@ -5,7 +5,9 @@ export type Ref = keyof Operations;
 export type Args<K extends Ref> = {
   path?: Operations[K]["path"];
   query?: Operations[K]["query"];
-  body?: Operations[K]["body"];
+  body?: K extends "P027" | "P028" | "P030"
+    ? Omit<Operations[K]["body"], "recovery_token">
+    : Operations[K]["body"];
   key?: string;
 };
 export class Problem extends Error {
@@ -14,33 +16,39 @@ export class Problem extends Error {
     readonly code: string,
   ) {
     super(
-      code === "NO_SCOPES"
-        ? "Choose at least one permission."
-        : code === "STEP_UP_REQUIRED"
-          ? "Confirm your identity with a security code first."
-          : code === "CONTACT_NOT_CONFIRMED"
-            ? "Verify this address or phone with a new code."
-            : code === "KEYS_IN_CUSTODY"
-              ? "Return or account for all keys before finishing this item."
-              : code === "BALANCES_OPEN"
-                ? "Payment still shows unsettled fees. Check Finance before continuing."
-                : code === "OPEN_TASKS_REMAIN"
-                  ? "Close or cancel outstanding field tasks first."
-                  : code === "VERSION_CONFLICT"
-                    ? "This record changed. Reload and review it before continuing."
-                    : status === 401
-                      ? "Your session has ended. Sign in again."
-                      : status === 403
-                        ? "You don’t have access in this workspace."
-                        : status === 404
-                          ? "This record is unavailable."
-                          : status === 429
-                            ? "Too many attempts. Please wait before trying again."
-                            : status === 409
-                              ? "The record has changed. Check its current status."
-                              : status === 400 || status === 422
-                                ? "Check your entries and try again."
-                                : "Unable to confirm the result. Check your connection and refresh.",
+      code === "CLOSURE_BLOCKED"
+        ? "Resolve open obligations and handovers before closing your account."
+        : code === "INVALID_RECOVERY"
+          ? "Your recovery session has expired or is unavailable. Request a new code."
+          : code === "EVIDENCE_NOT_READY"
+            ? "The security scan is still in progress. Try submitting again shortly."
+            : code === "NO_SCOPES"
+              ? "Choose at least one permission."
+              : code === "STEP_UP_REQUIRED"
+                ? "Confirm your identity with a security code first."
+                : code === "CONTACT_NOT_CONFIRMED"
+                  ? "Verify this address or phone with a new code."
+                  : code === "KEYS_IN_CUSTODY"
+                    ? "Return or account for all keys before finishing this item."
+                    : code === "BALANCES_OPEN"
+                      ? "Payment still shows unsettled fees. Check Finance before continuing."
+                      : code === "OPEN_TASKS_REMAIN"
+                        ? "Close or cancel outstanding field tasks first."
+                        : code === "VERSION_CONFLICT"
+                          ? "This record changed. Reload and review it before continuing."
+                          : status === 401
+                            ? "Your session has ended. Sign in again."
+                            : status === 403
+                              ? "You don’t have access in this workspace."
+                              : status === 404
+                                ? "This record is unavailable."
+                                : status === 429
+                                  ? "Too many attempts. Please wait before trying again."
+                                  : status === 409
+                                    ? "The record has changed. Check its current status."
+                                    : status === 400 || status === 422
+                                      ? "Check your entries and try again."
+                                      : "Unable to confirm the result. Check your connection and refresh.",
     );
   }
 }
@@ -48,7 +56,13 @@ export async function call<K extends Ref>(
   ref: K,
   args: Args<K> = {},
   signal?: AbortSignal,
-): Promise<K extends "P035" ? { authenticated: true } : Result<K>> {
+): Promise<
+  K extends "P035"
+    ? { authenticated: true }
+    : K extends "P031"
+      ? Omit<Result<"P031">, "recovery_token">
+      : Result<K>
+> {
   const r = await fetch("/session/" + ref, {
     signal,
     method: "POST",

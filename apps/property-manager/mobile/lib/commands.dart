@@ -1,0 +1,494 @@
+part of 'main.dart';
+
+bool commandFinal(String state) =>
+    const {'DENIED', 'COMMITTED', 'CONFLICT'}.contains(state);
+const commandPending =
+    'The source has not confirmed this action. Check the original request before trying again.';
+final _sending = <String>{};
+
+/// One outstanding command per actor, property mandate and action. The slot
+/// survives termination. Only the original key is retained in secure storage.
+class CommandJournal {
+  CommandJournal(this.g, this.user, this.x);
+  final Gateway g;
+  final String user;
+  final P167ResultItemsItem x;
+  Json get scope => {
+    'mandate_id': x.mandate_id,
+    'mandate_source': x.mandate_source,
+  };
+  String slot(String action) =>
+      '${g.storageKey}.cmd.$user.${x.mandate_source}.${x.mandate_id}.$action';
+  bool matches(Json c, String action, String key) =>
+      c['command_key'] == key &&
+      c['actor_account_id'] == user &&
+      c['action'] == action &&
+      c['mandate_source'] == x.mandate_source &&
+      c['mandate_id'] == x.mandate_id &&
+      c['property_id'] == x.property_id;
+  Future<P059Result> verified(Json receipt, String action, String key) async {
+    if (!matches(receipt, action, key) ||
+        receipt['id'] is! String ||
+        receipt['state'] is! String) {
+      throw const GatewayError(502, 'UNVERIFIED_RECEIPT');
+    }
+    final c = P059Result(receipt);
+    if (commandFinal(c.state) &&
+        await g.storage.read(key: slot(action)) == key) {
+      await g.storage.delete(key: slot(action));
+    }
+    return c;
+  }
+
+  Future<P059Result> check(String action, String key, String id) async {
+    final read = await g.sdk.p060(path: P060Path({'command_id': id}));
+    if (read.id != id) throw const GatewayError(502, 'UNVERIFIED_RECEIPT');
+    return verified(read.data, action, key);
+  }
+
+  Future<P059Result> perform(
+    String action,
+    Json payload,
+    String key, {
+    String? approval,
+  }) async {
+    final name = slot(action);
+    if (!_sending.add(name)) {
+      throw const GatewayError(409, 'COMMAND_IN_PROGRESS');
+    }
+    try {
+      final saved = await g.storage.read(key: name);
+      if (saved != null) {
+        final r = await g.sdk.p058(query: P058Query({'command_key': saved}));
+        for (final c in r.items) {
+          if (c.command_key == saved) {
+            if (!matches(c.data, action, saved)) {
+              throw const GatewayError(502, 'UNVERIFIED_RECEIPT');
+            }
+            return await check(action, saved, c.id);
+          }
+        }
+      }
+      final original = saved ?? key;
+      if (saved == null) await g.storage.write(key: name, value: original);
+      try {
+        final result = await g.sdk.p059(
+          body: P059Body({
+            ...scope,
+            'payload': payload,
+            'action': action,
+            'approval_request_id': ?approval,
+          }),
+          key: original,
+        );
+        return await verified(result.data, action, original);
+      } on GatewayError catch (e) {
+        if (saved == null &&
+            const {400, 401, 403, 404, 422}.contains(e.status)) {
+          await g.storage.delete(key: name);
+        }
+        rethrow;
+      }
+    } finally {
+      _sending.remove(name);
+    }
+  }
+}
+
+class PropertyWork extends StatefulWidget {
+  const PropertyWork(this.g, this.user, this.x, {super.key});
+  final Gateway g;
+  final String user;
+  final P167ResultItemsItem x;
+  @override
+  State<PropertyWork> createState() => _PropertyWorkState();
+}
+
+class _PropertyWorkState extends State<PropertyWork> {
+  late final log = CommandJournal(widget.g, widget.user, widget.x);
+  ManagerClient get sdk => widget.g.sdk;
+  P059Result? last;
+  int refresh = 0;
+  String section = '';
+  bool get owner => widget.x.mandate_source == 'OWNER';
+  Future<Json> read(String s) async {
+    final q = log.scope;
+    final result = switch (s) {
+      'Listings' => (await sdk.p126(query: P126Query(q))).data,
+      'Viewings' => (await sdk.p267(query: P267Query(q))).data,
+      'Applications' => (await sdk.p012(query: P012Query(q))).data,
+      'Tenancies' => (await sdk.p260(query: P260Query(q))).data,
+      'Deposits' => (await sdk.p061(query: P061Query(q))).data,
+      'Rent' => (await sdk.p237(query: P237Query(q))).data,
+      'Repairs' => (await sdk.p127(query: P127Query(q))).data,
+      'Land' => (await sdk.p125(query: P125Query(q))).data,
+      'Commercial' => (await sdk.p045(query: P045Query(q))).data,
+      'Sales' => (await sdk.p247(query: P247Query(q))).data,
+      'Visits' => (await sdk.p183(query: P183Query(q))).data,
+      'Reservations' => (await sdk.p246(query: P246Query(q))).data,
+      'Guest requests' => (await sdk.p107(query: P107Query(q))).data,
+      'Housekeeping' => (await sdk.p113(query: P113Query(q))).data,
+      'Night audits' => (await sdk.p145(query: P145Query(q))).data,
+      'Supply handovers' => (await sdk.p258(query: P258Query(q))).data,
+      _ => throw const GatewayError(400, 'UNSUPPORTED'),
+    };
+    if (result['mandate_source'] != widget.x.mandate_source ||
+        result['mandate_id'] != widget.x.mandate_id ||
+        result['property_id'] != widget.x.property_id) {
+      throw const GatewayError(403, 'WRONG_PROPERTY');
+    }
+    return result;
+  }
+
+  void updated() {
+    if (mounted) {
+      setState(() => refresh++);
+    }
+  }
+
+  Widget receipt(P059Result c) => Card(
+    child: Column(
+      children: [
+        ListTile(
+          title: Text(title(c.action)),
+          subtitle: SelectableText('${title(c.state)} · ${c.id}'),
+        ),
+        if (!commandFinal(c.state)) const Text(commandPending),
+        if (c.state == 'CONFLICT')
+          const Text('Read the updated record before deciding again.'),
+        if (c.state == 'DENIED')
+          Text(title(c.reason_code ?? 'Authority declined')),
+        if (!commandFinal(c.state))
+          NativeDecision('Check original request', (_) async {
+            last = await log.check(c.action, c.command_key, c.id);
+          }, updated),
+      ],
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    title: const Text('Manage this property'),
+    children: [
+      if (last != null) receipt(last!),
+      Load(
+        () => sdk.p057(query: P057Query(log.scope)),
+        (registry) {
+          final actions = {for (final a in registry.items) a.action: a};
+          bool has(String group) => registry.items.any(
+            (a) => a.category == group || a.action.startsWith('${group}_'),
+          );
+          final sections = {
+            'Listings': 'LISTING',
+            'Viewings': 'VIEWING',
+            'Applications': 'APPLICATION',
+            'Tenancies': 'TENANCY',
+            'Rent': 'TENANCY',
+            'Deposits': 'TENANCY',
+            'Repairs': 'MAINTENANCE',
+            'Land': 'LAND',
+            'Commercial': 'COMMERCIAL',
+            'Sales': 'SALE',
+            'Visits': 'PROFESSIONAL',
+            'Reservations': 'HOTEL',
+            'Guest requests': 'HOTEL',
+            'Housekeeping': 'HOTEL',
+            'Night audits': 'HOTEL',
+            'Supply handovers': 'SUPPLY',
+          };
+          Widget action(
+            String code,
+            String name,
+            Json base, {
+            List<String> fields = const [],
+            Map<String, List<String>> picks = const {},
+          }) {
+            final rule = actions[code];
+            if (rule == null || rule.approval == 'ALWAYS') {
+              return const SizedBox.shrink();
+            }
+            return _CommandForm(
+              name,
+              fields,
+              picks,
+              (values, key) async {
+                last = await log.perform(code, {...base, ...values}, key);
+              },
+              updated,
+              key: ValueKey('$code.${base.values.join(".")}.$refresh'),
+            );
+          }
+
+          Widget row(Json r) {
+            final id = r['id'];
+            final version = r['version'];
+            final state = r['status'] ?? r['state'];
+            return ExpansionTile(
+              key: ValueKey('$section.$id'),
+              title: Text(
+                (r['title'] ??
+                        r['tenant_display_name'] ??
+                        r['professional_label'] ??
+                        r['kind'] ??
+                        section)
+                    .toString(),
+              ),
+              subtitle: Text(title(state?.toString() ?? 'Record')),
+              children: [
+                if (id is String) SelectableText(id),
+                for (final k in [
+                  'description',
+                  'scope',
+                  'start_date',
+                  'end_date',
+                  'due_date',
+                  'last_payment_status',
+                  'request',
+                  'business_date',
+                ])
+                  if (r[k] is String)
+                    ListTile(title: Text(title(k)), subtitle: Text(r[k])),
+                for (final k in [
+                  'rent_minor',
+                  'amount_minor',
+                  'paid_minor',
+                  'refunded_minor',
+                  'asking_price_minor',
+                ])
+                  if (r[k] is int && r['currency'] is String)
+                    ListTile(
+                      title: Text(title(k.replaceAll('_minor', ''))),
+                      subtitle: Text(minorAmount(r[k], r['currency'])),
+                    ),
+                if (id is String) ...[
+                  if (section == 'Repairs') ...[
+                    action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
+                      'request_id': id,
+                    }),
+                    action(
+                      'MAINTENANCE_REWORK',
+                      'Request rework',
+                      {'request_id': id},
+                      fields: ['reason'],
+                    ),
+                    action('MAINTENANCE_COMPLETE', 'Confirm completed work', {
+                      'request_id': id,
+                    }),
+                  ],
+                  if (section == 'Listings') ...[
+                    if (state == 'PUBLISHED')
+                      action(
+                        'LISTING_PAUSE',
+                        'Pause because all viewings are full',
+                        {
+                          'listing_id': id,
+                          'version': ?version,
+                          'reason_code': 'VIEWINGS_FULL',
+                        },
+                      ),
+                    if (['DRAFT', 'PAUSED', 'READY'].contains(state) &&
+                        (owner || version != null))
+                      action('LISTING_PUBLISH', 'Submit for publication', {
+                        'listing_id': id,
+                        'version': ?version,
+                      }),
+                    action(
+                      'LISTING_AVAILABILITY_CONFIRM',
+                      'Confirm availability',
+                      {'listing_id': id},
+                    ),
+                  ],
+                  if (section == 'Viewings') ...[
+                    if (state == 'REQUESTED')
+                      action('VIEWING_CONFIRM', 'Confirm viewing', {
+                        'viewing_id': id,
+                      }),
+                    if (['CONFIRMED', 'REQUESTED'].contains(state))
+                      action(
+                        'VIEWING_CANCEL',
+                        'Cancel visit',
+                        {'viewing_id': id},
+                        fields: ['reason'],
+                      ),
+                  ],
+                  if (section == 'Tenancies' && owner)
+                    action('TENANCY_MOVE_IN', 'Record move-in', {
+                      'tenancy_id': id,
+                    }),
+                  if (section == 'Visits' && version is int)
+                    action(
+                      'PROFESSIONAL_DATA_ROOM_REVOKE',
+                      'Revoke document access',
+                      {'appointment_id': id, 'version': version},
+                    ),
+                  if (section == 'Reservations')
+                    action(
+                      'HOTEL_GUEST_REQUEST',
+                      'Record guest request',
+                      {'reservation_id': id},
+                      fields: ['request'],
+                      picks: {
+                        'kind': [
+                          'HOUSEKEEPING',
+                          'MAINTENANCE',
+                          'SERVICE',
+                          'ACCESSIBILITY',
+                          'OTHER',
+                        ],
+                      },
+                    ),
+                  if (section == 'Sales')
+                    action(
+                      'SALE_CONDITION',
+                      'Update sale stage',
+                      {'sale_id': id},
+                      picks: {
+                        'to': [
+                          'DUE_DILIGENCE',
+                          'CONTRACTING',
+                          'CONDITIONS_PENDING',
+                          'CLOSING',
+                        ],
+                      },
+                    ),
+                ],
+              ],
+            );
+          }
+
+          return Column(
+            children: [
+              if (actions.isEmpty)
+                const Text('No actions available. Refresh your authority.'),
+              if (actions.isNotEmpty) _ConfirmIdentity(sdk),
+              action(
+                'MAINTENANCE_CREATE',
+                'Request maintenance',
+                {if (!owner) 'kind': 'REACTIVE'},
+                fields: ['title', 'description'],
+                picks: {
+                  if (owner)
+                    'category': [
+                      'PLUMBING',
+                      'ELECTRICAL',
+                      'MASONRY',
+                      'CARPENTRY',
+                      'PAINTING',
+                    ],
+                  'priority': ['NORMAL', 'LOW', 'HIGH', 'EMERGENCY'],
+                },
+              ),
+              action(
+                'LAND_INSPECT',
+                'Record a land inspection',
+                {},
+                fields: ['observations'],
+              ),
+              action(
+                'COMMERCIAL_INSPECT',
+                'Record a commercial inspection',
+                {},
+                fields: ['observations'],
+              ),
+              action(
+                'LAND_ISSUE_REPORT',
+                'Report encroachment',
+                {'issue_type': 'ENCROACHMENT'},
+                fields: ['description'],
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final s in sections.entries)
+                    if (has(s.value))
+                      ChoiceChip(
+                        label: Text(s.key),
+                        selected: section == s.key,
+                        onSelected: (enabled) =>
+                            setState(() => section = enabled ? s.key : ''),
+                      ),
+                ],
+              ),
+              if (has(sections[section] ?? '!'))
+                Load(
+                  () => read(section),
+                  (d) => records((d['items'] as List).cast<Json>().map(row)),
+                  key: ValueKey('$section.$refresh'),
+                ),
+              ExpansionTile(
+                title: const Text('Request history'),
+                children: [
+                  Load(
+                    () => sdk.p058(query: P058Query(log.scope)),
+                    (r) => records(
+                      r.items
+                          .where(
+                            (v) => log.matches(v.data, v.action, v.command_key),
+                          )
+                          .map((v) => receipt(P059Result(v.data))),
+                    ),
+                    key: ValueKey(refresh),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+        key: ValueKey('registry.$refresh'),
+      ),
+    ],
+  );
+}
+
+class _CommandForm extends StatefulWidget {
+  const _CommandForm(
+    this.name,
+    this.fields,
+    this.choices,
+    this.apply,
+    this.done, {
+    super.key,
+  });
+  final String name;
+  final List<String> fields;
+  final Map<String, List<String>> choices;
+  final Future<void> Function(Json, String) apply;
+  final VoidCallback done;
+  @override
+  State<_CommandForm> createState() => _CommandFormState();
+}
+
+class _CommandFormState extends State<_CommandForm> {
+  final values = <String, String>{};
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    title: Text(widget.name),
+    children: [
+      for (final k in widget.fields)
+        TextField(
+          decoration: InputDecoration(labelText: title(k)),
+          maxLength: k == 'title' ? 160 : 1000,
+          maxLines: k == 'title' ? 1 : 3,
+          onChanged: (v) => values[k] = v.trim(),
+        ),
+      for (final e in widget.choices.entries)
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          decoration: InputDecoration(labelText: title(e.key)),
+          items: [
+            for (final v in e.value)
+              DropdownMenuItem(value: v, child: Text(title(v))),
+          ],
+          onChanged: (v) => values[e.key] = v ?? '',
+        ),
+      NativeDecision(widget.name, (key) async {
+        if (widget.fields.any((k) => (values[k]?.length ?? 0) < 3) ||
+            widget.choices.entries.any(
+              (e) => !e.value.contains(values[e.key]),
+            )) {
+          throw const GatewayError(422, 'MISSING_FIELDS');
+        }
+        await widget.apply(values, key);
+      }, widget.done),
+    ],
+  );
+}

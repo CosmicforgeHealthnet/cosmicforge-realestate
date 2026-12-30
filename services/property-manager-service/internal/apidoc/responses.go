@@ -420,13 +420,15 @@ func success(rt api.Route) schema {
 	case "/verification-cases/{id}/evidence":
 		return obj(schema{"verification_ref_id": id, "media_id": id, "evidence_type": str})
 	case "/reports/{report_id}/document":
-		return obj(schema{"report_id": id, "state": str, "media_id": id, "download": schema{"type": "object"}})
+		return obj(schema{"report_id": id, "state": str, "media_id": id, "download": obj(schema{"media_id": id, "url": str, "method": api.Enum("GET"), "expires_at": timestamp})})
 	case "/auth/identity-recovery":
 		return model(domainkit.Challenge{})
 	case "/auth/identity-recovery/verify":
 		return model(domainkit.RecoveryOpened{})
 	case "/auth/identity-recovery/evidence":
-		return model(domainkit.RecoveryUpload{})
+		upload := obj(schema{"url": str, "method": api.Enum("PUT"), "expires_at": timestamp})
+		upload["properties"].(schema)["headers"] = schema{"type": "object", "additionalProperties": str}
+		return obj(schema{"media_id": id, "upload": upload})
 	case "/auth/identity-recovery/status", "/auth/identity-recovery/submit":
 		return model(domainkit.RecoveryStatus{})
 	case "/account/closure":
@@ -472,7 +474,7 @@ func success(rt api.Route) schema {
 	case "/preferences":
 		s := obj(schema{"locale": str, "timezone": str, "channels": array(str), "version": n})
 		s["properties"].(schema)["accessibility"] = schema{"type": "object"}
-		s["properties"].(schema)["quiet_hours"] = nullable(schema{"type": "object"})
+		s["properties"].(schema)["quiet_hours"] = nullable(obj(schema{"start": str, "end": str}))
 		return s
 	case "/price-quotes/{quote_id}/breakdown":
 		return obj(schema{"quote_id": id, "currency": str, "interval": str, "lines": nullable(array(model(pricing.Line{}))), "formula": str, "estimated": boolean, "gross_minor": n, "tax_minor": n, "total_minor": n, "unit_count": n, "property_count": n})
@@ -483,7 +485,7 @@ func success(rt api.Route) schema {
 		}
 		return s
 	case "/privacy-requests/{request_id}/document":
-		return obj(schema{"request_id": id, "state": str, "media_id": id, "download": schema{"type": "object"}})
+		return obj(schema{"request_id": id, "state": str, "media_id": id, "download": obj(schema{"media_id": id, "url": str, "method": api.Enum("GET"), "expires_at": timestamp})})
 	case "/provider-matches":
 		return obj(schema{"mandate_id": id, "method": str, "rules_version": str, "suggestions": array(model(providers.Suggestion{})), "candidates": n})
 	case "/ratings":
@@ -497,7 +499,29 @@ func success(rt api.Route) schema {
 		s["properties"].(schema)["read_at"] = timestamp
 		return s
 	}
-	for root, v := range map[string]any{"/appointment-requests": appointments.Appointment{}, "/verification-cases": verification.Ref{}, "/reports": reports.Report{}, "/field-tasks": fieldwork.Task{}, "/inspection-templates": fieldwork.Template{}, "/keys": workspace.Key{}, "/handover-cases": workspace.Handover{}, "/approval-requests": commands.Approval{}, "/communication-contexts": communication.Context{}, "/price-books": catalogue.PriceBook{}, "/packages": catalogue.Package{}} {
+	if path == "/reports" || strings.HasPrefix(path, "/reports/") {
+		report := model(reports.Report{})
+		counts := schema{"type": "object", "additionalProperties": n}
+		body := obj(schema{
+			"schema": api.Enum("pm-report-v1"), "kind": str,
+			"mandate":             obj(schema{"source": api.Enum("BUSINESS", "OWNER"), "id": id, "property_id": id, "source_assignment_id": id, "capabilities": nullable(array(str))}),
+			"window":              obj(schema{"start": timestamp, "end": timestamp}),
+			"tasks_by_kind_state": counts, "source_commands": counts,
+			"approvals":      array(obj(schema{"id": id, "action": str, "state": str, "summary": str, "amount_minor": nullable(n), "currency": nullable(str)})),
+			"inspections":    array(obj(schema{"task_id": id, "title": str, "finished_at": timestamp, "overall_severity": nullable(str), "failed_items": array(obj(schema{"item": str, "severity": nullable(str), "note": nullable(str)}))})),
+			"not_held_by_pm": array(str), "not_held_by_pm_note": str,
+		})
+		props := body["properties"].(schema)
+		props["open_tasks"] = array(obj(schema{"task_id": id, "kind": str, "state": str, "title": str}))
+		props["keys"] = array(obj(schema{"task_id": id, "title": str, "state": str, "completed_at": nullable(timestamp)}))
+		props["source_kpis"] = schema{"type": "object", "properties": schema{"source": str, "status": str, "reason": str, "read_at": nullable(timestamp), "metrics": schema{"type": "object", "additionalProperties": schema{"type": "object", "properties": schema{"status": str, "value": schema{}, "currency": str, "reason": str}}}}}
+		report["properties"].(schema)["content"] = body
+		if read && path == "/reports" {
+			return obj(schema{"items": array(report), "has_more": boolean})
+		}
+		return report
+	}
+	for root, v := range map[string]any{"/appointment-requests": appointments.Appointment{}, "/verification-cases": verification.Ref{}, "/field-tasks": fieldwork.Task{}, "/inspection-templates": fieldwork.Template{}, "/keys": workspace.Key{}, "/handover-cases": workspace.Handover{}, "/approval-requests": commands.Approval{}, "/communication-contexts": communication.Context{}, "/price-books": catalogue.PriceBook{}, "/packages": catalogue.Package{}} {
 		if path == root || strings.HasPrefix(path, root+"/") {
 			return record(root, v)
 		}

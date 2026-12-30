@@ -7,7 +7,7 @@ void main() {
     'invitation credentials are extracted only from a complete secure link',
     () {
       const id = '00000000-0000-7000-8000-000000000022';
-      final sample = 'example_' + 'x' * 23;
+      final sample = 'example_${'x' * 23}';
       final url =
           'https://manager.example/manager/join?invitation_id=$id&token=$sample';
       expect(staffLink(url)?.token, sample);

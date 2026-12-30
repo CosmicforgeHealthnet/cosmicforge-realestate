@@ -433,7 +433,9 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "command_key"
+      "command_key",
+      "mandate_source",
+      "mandate_id"
     ]
   },
   "P059": {
@@ -1837,7 +1839,10 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "mandate_id"
+      "mandate_id",
+      "firm_id",
+      "limit",
+      "offset"
     ]
   },
   "P240": {

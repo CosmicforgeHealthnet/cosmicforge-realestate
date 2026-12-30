@@ -127,6 +127,21 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if receipt := k.Actor(admin, "GET", "/delegated-commands?command_key=c-1", "", nil); len(receipt.Items()) != 1 {
 		t.Fatal("command key recovery failed")
 	}
+	for _, tc := range []struct {
+		q             string
+		status, count int
+	}{
+		{"mandate_source=OWNER&mandate_id=" + mandate, 200, 1},
+		{"mandate_source=BUSINESS&mandate_id=" + mandate, 200, 0},
+		{"mandate_source=OWNER&mandate_id=" + ids.New().String(), 200, 0},
+		{"mandate_source=OWNER", 400, 0}, {"mandate_id=" + mandate, 400, 0},
+		{"mandate_source=OTHER&mandate_id=" + mandate, 400, 0},
+	} {
+		history := k.Actor(admin, "GET", "/delegated-commands?"+tc.q, "", nil)
+		if history.Status != tc.status || tc.status == 200 && len(history.Items()) != tc.count {
+			t.Fatalf("history isolation %s: %d", tc.q, history.Status)
+		}
+	}
 	if again := cmd(admin, "c-1", "MAINTENANCE_CREATE", leak, ""); again.Status != 200 || again.Data()["id"] != r.Data()["id"] {
 		t.Fatalf("replay %d %s", again.Status, again.Raw)
 	}

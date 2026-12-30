@@ -1,3 +1,13 @@
+import { SourceOffers, QuoteDetail } from "./mandates";
+import {
+  propertyTools,
+  practitioner,
+  recordTools,
+  recordFacts,
+  review,
+} from "./propertyActions";
+import { Reports } from "./reports";
+import { AccountSettings } from "./security";
 import { Professionals } from "./professionals";
 import { useState, useRef, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
@@ -238,6 +248,7 @@ function Portfolio({
   }
   return (
     <>
+      {!workspace && <SourceOffers ctx={ctx} />}
       <section className="actions">
         <label>
           Property reference
@@ -397,6 +408,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const list = useRead("P057", { query }, ctx.epoch);
   const [view, choose] = useState("");
   const [approval, show] = useState("");
+  const [search, findProfessional] = useState<{
+    profession?: string;
+    region?: string;
+  }>({});
   const [quoteFor, compare] = useState("");
   if (!list.data) return <Loading {...list} />;
   const registry = list.data.items;
@@ -426,7 +441,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     return (
       <details key={a}>
         <summary>{name}</summary>
-        {(rule.mfa || (!owner && rule.business_mfa)) && (
+        {(rule.mfa || !!rule.mfa_when || (!owner && rule.business_mfa)) && (
           <p>Confirm your identity above first.</p>
         )}
         <Action
@@ -434,30 +449,48 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           confirm
           done={() => {}}
           run={async (v, key) => {
-            if (!needs) return dispatch(a, payload(v), key);
+            const values = payload(v);
+            if (!needs && !v.seekApproval) return dispatch(a, values, key);
+            const value = values.amount_minor ?? values.rent_minor;
+            const code = values.currency ?? v.currency;
             const r = await call("P019", {
               key,
               body: {
                 ...query,
                 action: a,
-                payload: payload(v),
-                summary: v.summary,
+                payload: values,
+                ...(typeof value === "number" && typeof code === "string"
+                  ? { amount_minor: value, currency: code }
+                  : {}),
+                summary: v.approvalNote,
               },
             });
             show(r.id);
           }}
         >
           {fields}
-          {needs && (
+          {rule.approval === "ABOVE_LIMIT" && (
+            <label>
+              <input type="checkbox" name="seekApproval" />
+              Seek approval first if the cost exceeds your authority
+            </label>
+          )}
+          {(needs || rule.approval === "ABOVE_LIMIT") && (
             <label>
               Summary for the owner
-              <textarea name="summary" minLength={3} maxLength={500} required />
+              <textarea
+                name="approvalNote"
+                minLength={3}
+                maxLength={500}
+                required={needs}
+              />
             </label>
           )}
         </Action>
       </details>
     );
   };
+  const tools = { edit, owner, x, minor: feeValue };
   const tabs = [
     ["P126", "Listings", "LISTING"],
     ["P267", "Viewings", "VIEWING"],
@@ -469,7 +502,13 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     ["P045", "Commercial", "COMMERCIAL"],
     ["P247", "Sales", "SALE"],
     ["P183", "Professional visits", "PROFESSIONAL"],
-    ["P246", "Reservations", "SHORTLET"],
+    ["P246", "Reservations", "HOTEL"],
+    ["P107", "Guest requests", "HOTEL"],
+    ["P113", "Housekeeping", "HOTEL"],
+    ["P145", "Night audits", "HOTEL"],
+    ["P061", "Deposits", "TENANCY"],
+    ["P237", "Rent", "TENANCY"],
+    ["P258", "Supply handovers", "SUPPLY"],
   ] as const;
   const available = tabs.filter(([, , category]) =>
     registry.some(
@@ -576,6 +615,69 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               <textarea required name="scope" />
             </label>,
           )}
+          {propertyTools(
+            tools,
+            registry
+              .map((r) => r.action)
+              .filter((k) => k !== "OWNER_APPROVAL_REQUEST"),
+          )}
+          {!owner && available.some((t) => t[2] === "HOTEL") && (
+            <p>
+              The organisation handles check-in, checkout and booking changes at
+              its front desk.
+            </p>
+          )}
+          {owner && can("PROFESSIONAL_REQUEST") && (
+            <details
+              onToggle={(e) =>
+                choose(e.currentTarget.open ? "practitioners" : "")
+              }
+              open={view === "practitioners"}
+            >
+              <summary>Find a professional for a visit</summary>
+              {view === "practitioners" && (
+                <>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = new FormData(e.currentTarget);
+                      findProfessional({
+                        profession:
+                          String(f.get("profession")).trim() || undefined,
+                        region: String(f.get("region")).trim() || undefined,
+                      });
+                    }}
+                  >
+                    <label>
+                      Profession
+                      <input name="profession" />
+                    </label>
+                    <label>
+                      Region
+                      <input name="region" />
+                    </label>
+                    <button>Search directory</button>
+                  </form>
+                  <Panel
+                    ctx={ctx}
+                    op="P227"
+                    title="Available professionals"
+                    args={{ query: { ...query, ...search } }}
+                  >
+                    {(d) =>
+                      d.mandate_id === x.mandate_id ? (
+                        <Rows items={d.items}>
+                          {(r) => practitioner(edit, r)}
+                        </Rows>
+                      ) : (
+                        <p role="alert">Cannot confirm this assignment.</p>
+                      )
+                    }
+                  </Panel>
+                </>
+              )}
+            </details>
+          )}
           <div className="actions">
             {available.map(([ref, name]) => (
               <button
@@ -613,6 +715,14 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       const id = textOf(
                         r,
                         "id",
+                        "reservation_id",
+                        "booking_id",
+                        "appointment_id",
+                        "sale_id",
+                        "obligation_id",
+                        "audit_id",
+                        "guest_request_id",
+                        "handover_id",
                         "listing_id",
                         "viewing_id",
                         "application_id",
@@ -642,6 +752,8 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                             state={state}
                             sub={dateValue ? date(dateValue) : short(id)}
                           />
+                          {recordFacts(r)}
+                          {recordTools(tools, target, r, id, state)}
                           {target === "P126" && (
                             <>
                               {state === "PUBLISHED" &&
@@ -933,7 +1045,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               }}
             </Panel>
           )}
-          {registry.some((a) => a.approval === "ALWAYS") && (
+          {registry.some((a) =>
+            ["ALWAYS", "ABOVE_LIMIT"].includes(a.approval),
+          ) && (
             <Panel
               ctx={ctx}
               key={approvalId}
@@ -1000,23 +1114,17 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                     )}
                     {a.state === "APPROVED" &&
                       payload &&
-                      ["COMMERCIAL_FIT_OUT", "APPLICATION_DECIDE"].includes(
-                        a.action,
-                      ) && (
-                        <>
-                          <p>
-                            {textOf(payload, "scope", "decision")}{" "}
-                            {textOf(payload, "application_id")}
-                          </p>
-                          <Action
-                            name="Submit approved action"
-                            confirm
-                            done={() => {}}
-                            run={(_, key) =>
-                              dispatch(a.action, payload, key, a.id)
-                            }
-                          />
-                        </>
+                      review(
+                        a,
+                        payload,
+                        <Action
+                          name="Submit approved action"
+                          confirm
+                          done={() => {}}
+                          run={(_, key) =>
+                            dispatch(a.action, payload, key, a.id)
+                          }
+                        />,
                       )}
                     <button onClick={ctx.refresh}>Check decision</button>
                   </>
@@ -1999,6 +2107,7 @@ function Appointment({ ctx, id }: { ctx: Context; id: string }) {
                 Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
                 {a.quote.formula}
               </p>
+              <QuoteDetail ctx={ctx} quote={a.quote} />
               {a.quote.scope?.map((s) => (
                 <Row
                   key={s.property_id}
@@ -2205,6 +2314,7 @@ function Account({ ctx }: { ctx: Context }) {
           </button>
         </div>
       </section>
+      <AccountSettings ctx={ctx} />
       <LinkCenter ctx={ctx} />
       <Panel op="P253" ctx={ctx} title="Sessions">
         {(d) =>
@@ -2362,22 +2472,7 @@ export function Desk(ctx: Context) {
             </Panel>
           </>
         ))}
-      {area === "reports" && (
-        <Panel ctx={ctx} op="P239" title="Report history">
-          {(d) => (
-            <Rows items={d.items}>
-              {(x) => (
-                <Row
-                  key={x.id}
-                  title={label(x.kind) + " · " + short(x.property_id)}
-                  state={x.state}
-                  sub={x.summary + " · " + date(x.created_at)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {area === "reports" && <Reports ctx={ctx} id={id} />}
       {area === "finance" && <Finance ctx={ctx} id={id} filter={filter} />}
       {area === "team" &&
         (workspace ? (

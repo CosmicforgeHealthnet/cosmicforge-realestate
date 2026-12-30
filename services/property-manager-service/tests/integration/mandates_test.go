@@ -50,10 +50,11 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	}
 	mid := items[0].(map[string]any)["id"].(string)
 	business := "PROPOSED"
+	liveProperty := property
 	k.Business.Reply = func(c domaintest.Call) (int, any) {
 		switch {
 		case strings.Contains(c.Path, "/partner-records/manager_assignment/"):
-			return 200, map[string]any{"domain": "manager_assignment", "record": map[string]any{"id": assignment, "state": business, "ends_at": ends}, "attributes": map[string]any{"capabilities": []any{"maintenance:write"}}}
+			return 200, map[string]any{"domain": "manager_assignment", "record": map[string]any{"id": assignment, "property_id": liveProperty, "state": business, "ends_at": ends}, "attributes": map[string]any{"capabilities": []any{"maintenance:write"}}}
 		case strings.Contains(c.Path, "/manager-authorizations/"):
 			return 200, map[string]any{"allowed": business == "ACTIVE", "state": business, "expires_at": ends}
 		case strings.HasSuffix(c.Path, "/maintenance-requests"):
@@ -68,7 +69,17 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 		t.Fatalf("accept before Business activation %d %s", r.Status, r.Raw)
 	}
 	business = "ACTIVE"
-	if r := k.Actor(mgr, "POST", "/mandates/"+mid+"/accept", "acc-2", map[string]any{}); r.Status != 200 || r.Data()["state"] != "ACTIVE" {
+	liveProperty = ids.New()
+	if r := k.Actor(mgr, "POST", "/mandates/"+mid+"/accept", "wrong-property", map[string]any{}); r.Status != 409 || errCode(r) != "DELEGATION_MISMATCH" {
+		t.Fatalf("wrong property %s", r.Raw)
+	}
+	liveProperty = property
+	for _, decision := range []string{"accept", "decline"} {
+		if r := k.Actor(mgr, "POST", "/mandates/"+mid+"/"+decision, "stale-"+decision, map[string]any{"version": 999}); r.Status != 409 || errCode(r) != "VERSION_CONFLICT" {
+			t.Fatalf("stale %s %s", decision, r.Raw)
+		}
+	}
+	if r := k.Actor(mgr, "POST", "/mandates/"+mid+"/accept", "acc-2", map[string]any{}); r.Status != 200 || r.Data()["state"] != "ACTIVE" || r.Data()["accepted_at"] == nil {
 		t.Fatalf("accept %d %s", r.Status, r.Raw)
 	}
 	if r := k.Actor(mgr, "GET", "/mandates/"+mid+"/authorization?capability=maintenance:write", "", nil); r.Data()["allowed"] != true {

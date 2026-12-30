@@ -15,9 +15,9 @@ def references(files):
 
 
 web_refs, native_refs = references(web), references(native)
-signed = set("P035 P039 P043 P142 P156 P159 P172 P175 P229 P230 P231 P251 P263 P264 P265 P266 P269 P270 P271 P272 P273 P277 P278 P282 P285 P040 P041 P089 P090 P091 P093 P094 P095 P097 P098 P102 P103 P105 P106 P144 P257".split())
+signed = set("P035 P039 P043 P142 P156 P159 P172 P175 P229 P230 P231 P251 P263 P264 P265 P266 P269 P270 P271 P272 P273 P277 P278 P282 P285 P040 P041 P089 P090 P091 P093 P094 P095 P097 P098 P102 P103 P105 P106 P144 P257 P025 P026 P027 P028 P029 P030 P031 P169 P170 P062 P180 P249 P253 P054".split())
 android_signed = set("P035 P039 P056 P142".split())
-fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P057 P058 P059 P060 P070 P072 P073 P162 P164 P165 P074 P076 P081 P082 P083 P086 P089 P142 P144 P167 P269 P270 P286 P287 P219 P220 P221 P203 P204 P208 P196 P197 P198 P199 P200".split())
+fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P057 P058 P059 P060 P070 P072 P073 P162 P164 P165 P074 P076 P081 P082 P083 P086 P089 P142 P144 P167 P269 P270 P286 P287 P219 P220 P221 P203 P204 P208 P196 P197 P198 P199 P200 P239 P240 P241 P242 P244 P245 P018 P019 P020 P260 P149 P150 P151".split())
 records = list(csv.DictReader((here / "routes.csv").open()))
 for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal/openapi/property-manager-service-domain")]:
     paths = json.loads(Path("contracts/" + spec + ".yaml").read_text(encoding="utf-8"))["paths"]
@@ -44,7 +44,7 @@ for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal
                    web="referenced" if ref in web_refs else state,
                    android="referenced" if ref in native_refs else state,
                    ios="referenced" if ref in native_refs else state,
-                   automated="signed browser registration, publication, links or company" if ref in signed else "browser fixture" if ref in fixture else "unverified",
+                   automated="signed browser publication, links, company or recovery" if ref in signed else "browser fixture" if ref in fixture else "unverified",
                    e2e=" | ".join(e for ok,e in [(ref in signed,"web: TestPropertyManagerBrowserRealProcess"),(ref in android_signed,"android: TestPropertyManagerAndroidRealProcess")] if ok) or "unverified",
                    dependency="service caller" if internal else "handler contract, UI and gateway proof")
     assert not index, list(index)
