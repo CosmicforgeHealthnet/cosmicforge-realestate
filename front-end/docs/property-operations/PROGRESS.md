@@ -97,3 +97,7 @@ Regenerated 4,615 distinct method and path pairs with no drift. Of 1,883 provisi
 ## New account contracts at 936a499c
 
 After merging 936a499c016dfe289baf603439c5e0bf96e0deb1 with 7aa60bbf, staging added 94 operations. The regenerated matrix passes drift checks with 4,709 declarations and 4,709 distinct pairs. The nine original contracts have 2,086 pairs, up 15 for account-level consent, request handling and Ownesto IDs. These require the canonical account session and retain the other applications' independent authentication. There are now 1,898 provisionally required operations and 1,771 unmapped. Verify the signed flows again after this backend update. Complete scheduling and implement these new account controls separately from previous identity attachment.
+
+## Milestone 5 · viewing slots
+
+Staging baseline a372233b2b09f99a0471defa181da07f16f63271. Scheduling is available on published and paused personal listings. Signed production browser run passed in 109.31 s. Web lint, production build, Flutter analysis and 91 tests passed. The 4,709-operation inventory has 129 web and 130 Flutter mappings with 1,768 of 1,898 provisional requirements unmapped. Next close the newly added account consent gap on both clients, then continue J08 viewing appointments and applications. Signed native scheduling, platform acceptance and other gaps in 21 remain outstanding.

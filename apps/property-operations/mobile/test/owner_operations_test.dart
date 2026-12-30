@@ -128,6 +128,54 @@ void main() {
       expect(writes, 2);
     },
   );
+  test(
+    'viewing slots validate duration, capacity, time conversion and listing scope',
+    () {
+      final start = DateTime(2030, 2, 21, 9, 30);
+      final end = start.add(const Duration(hours: 8));
+      final fields = VisitWindow.input(
+        start,
+        end,
+        'OPEN_HOUSE',
+        200,
+        ' Meeting point ',
+      );
+      expect(fields['notes'], 'Meeting point');
+      expect(fields['starts_at'], start.toUtc().toIso8601String());
+      final raw = {
+        ...fields,
+        'listing_id': other,
+        'id': id,
+        'host_type': 'OWNER',
+        'status': 'OPEN',
+        'booked': 1,
+      };
+      expect(VisitWindow(raw, other).start.isAtSameMomentAs(start), isTrue);
+      expect(() => VisitWindow(raw, id), throwsA(Problem.contract));
+      expect(
+        () => VisitWindow.input(
+          start,
+          end.add(const Duration(minutes: 1)),
+          'OPEN_HOUSE',
+          1,
+          '',
+        ),
+        throwsA(Problem.invalid),
+      );
+      expect(
+        () => VisitWindow.input(start, end, 'OPEN_HOUSE', 201, ''),
+        throwsA(Problem.invalid),
+      );
+      expect(
+        () => VisitWindow.input(end, start, 'PHYSICAL', 1, ''),
+        throwsA(Problem.invalid),
+      );
+      expect(
+        () => VisitWindow.input(start, end, 'UNSUPPORTED', 1, ''),
+        throwsA(Problem.invalid),
+      );
+    },
+  );
   const listing = {
     ...common,
     'title': 'Garden flat',

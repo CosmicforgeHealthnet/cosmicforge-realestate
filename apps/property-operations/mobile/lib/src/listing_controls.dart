@@ -92,7 +92,7 @@ class _ListingControls extends StatefulWidget {
 }
 
 class _ListingState extends State<_ListingControls> {
-  bool photos = false;
+  bool photos = false, slots = false;
   OwnerListing get row => widget.record;
   late final title = TextEditingController(text: row.title),
       description = TextEditingController(text: row.description);
@@ -284,7 +284,12 @@ class _ListingState extends State<_ListingControls> {
 
   bool market = false;
   @override
-  Widget build(BuildContext context) => market
+  Widget build(BuildContext context) => slots
+      ? _ViewingSlots(
+          controls: widget,
+          close: () => setState(() => slots = false),
+        )
+      : market
       ? _ListingMarket(
           controls: widget,
           close: () => setState(() => market = false),
@@ -330,6 +335,14 @@ class _ListingState extends State<_ListingControls> {
               icon: const Icon(Icons.calendar_month_outlined),
               label: const Text('Availability, cost and history'),
             ),
+            if (['PUBLISHED', 'PAUSED'].contains(row.status)) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: dirty ? null : () => setState(() => slots = true),
+                icon: const Icon(Icons.event_available_outlined),
+                label: const Text('Viewing slots'),
+              ),
+            ],
             const SizedBox(height: 24),
             Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 14),

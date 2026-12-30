@@ -7,3 +7,5 @@ The browser fixture exercises one individual, one representative and one staff w
 Company verification and team management require a current representative origin for the exact company. Initial team setup additionally requires DRAFT or KYB_PENDING. The business service enforces prior activation, delegated access, recent proof and independent approval. The active team view requires a verified membership. Delegated staff administration is still outstanding.
 
 Personal inquiries use portfolio read for the list and the leads.manage read and mutation checks at property scope for detail and decisions. See origins/owner/internal/usecases/leads.go. A PATCH carries the current revision. Commands carry a retry key. Customer intake is a signed Marketplace test fixture only.
+
+Viewing slots use property-scoped viewings.manage read or mutation checks in owner/internal/usecases/viewings.go. A slot may be at most eight hours and capacity is limited to 200.

@@ -21,3 +21,5 @@ Web and Flutter now support explicit private-device recovery resume. Signed brow
 Both clients consume a single generated feature directory with per-workspace pins and recent tools. Web uses a keyboard-accessible modal and Flutter uses a searchable bottom sheet. Connected modules only. Device coverage remains pending.
 
 Enquiry lists, detail, reminders, priority, qualification, acknowledgement, closure and activity are wired on web and Flutter. The Android emulator run on 9e1be7b0 predates this module. The iOS simulator smoke only verifies startup.
+
+Viewing slots are connected in both listing editors. The signed scheduling journey ran on production Chromium. Native slot testing covers input bounds and receipt parsing only.

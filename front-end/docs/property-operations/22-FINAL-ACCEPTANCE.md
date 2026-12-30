@@ -32,3 +32,5 @@ Directory checkpoint after 9e19ef42. INTERNAL_BLOCKER_REMAINS. No deployment or 
 Personal enquiry checkpoint on 97503397. INTERNAL_BLOCKER_REMAINS. There are 127 client mappings and 1,756 outstanding provisional requirements. Both hosted build and gateway evidence are revision-specific. See the latest sections of 19-TEST-EVIDENCE.md and PROGRESS.md.
 
 Backend contract reconciliation after 936a499c. INTERNAL_BLOCKER_REMAINS. There are now 4,709 operations, including 1,898 provisional requirements. Fifteen new consent and ID operations remain to be implemented.
+
+Viewing slot checkpoint after 992f5819. INTERNAL_BLOCKER_REMAINS. There are 130 mapped operations, 1,768 unmapped provisional requirements and outstanding platform evidence. See PROGRESS.md for the current queue.

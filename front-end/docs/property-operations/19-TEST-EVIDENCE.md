@@ -92,3 +92,5 @@ TestOwnestoAndroidSignInRealProcess passed on API 35 in 583.30 s locally with di
 ### J08 · personal enquiries
 
 TestOwnestoBrowserRegistrationRealProcess passed in 105.29 s. A controlled Marketplace actor sent an enquiry to a published listing. Production Chromium reached six owner operations through the signed gateway, read the private note from activity, confirmed priority and term, and checked the reported result of closing. The incoming customer was a service fixture. No live provider was used. Flutter analysis and 90 tests passed. Web lint and production build passed. The 28 existing Playwright tests passed, then both new enquiry tests passed on rerun after fixing their workspace selector.
+
+TestOwnestoBrowserRegistrationRealProcess passed in 109.31 s on the updated account-link backend after 992f5819. Signed slot coverage includes the initial list, opening a two-person slot, inspecting the refreshed list and confirming cancellation on the matching listing. This test had no customer booking. Web lint and build, Flutter analysis, 91 Flutter tests and inventory drift passed.

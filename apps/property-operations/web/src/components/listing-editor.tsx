@@ -7,6 +7,7 @@ import {
   transactionType, pricePeriod, paymentCycle, type ListingDetail, type ListingPreview, type PricingSchedule,
 } from "@/lib/listing-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
+import { ViewingSlots } from "./viewing-slots";
 import { ListingMarket } from "./listing-market";
 import { ListingPhotos } from "./listing-photos";
 import { words } from "./dashboard";
@@ -125,6 +126,8 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <Button variant="secondary" disabled={busy} onClick={() => {
           setPreview(undefined); setPending(undefined); setPhotos(true);
         }}>Manage media</Button></div>
+      {["PUBLISHED","PAUSED"].includes(listing.status)&&
+        <ViewingSlots key={"slots-"+listing.id} listingId={listing.id} workspaceId={workspaceId} disabled={busy}/>}
       <ListingMarket key={listing.id} listing={listing} workspaceId={workspaceId} disabled={busy}
         saved={async (copy) => {
           setPreview(undefined);

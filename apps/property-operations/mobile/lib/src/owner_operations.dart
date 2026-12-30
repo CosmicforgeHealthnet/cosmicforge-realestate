@@ -10,6 +10,7 @@ import 'session_controller.dart';
 part 'listing_market.dart';
 part 'listing_controls.dart';
 part 'inquiry_controls.dart';
+part 'viewing_slots.dart';
 part 'listing_photos.dart';
 
 class OwnerOperations extends StatefulWidget {

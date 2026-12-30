@@ -30,3 +30,5 @@ J02 includes sign-in with a confirmed phone number and explicit MFA after ending
 J05 navigation coverage includes pinning in Personal, switching to a representative workspace, pinning Team and access, then confirming that no employee tool is offered to the restricted staff fixture. Flutter tests use stale entries in local preferences. Neither test changes a real membership.
 
 J08 personal enquiry segment. Marketplace creates a signed test enquiry for a published listing. An owner opens the enquiry, acknowledges it, saves a private note, qualifies the requirements and closes with a reason. The owner does not create Marketplace identities. Screening, viewing appointments, rental offers and agreement execution need their own evidence.
+
+J08 scheduling. Choose a published or paused listing and open Viewing slots. Select format, start, end and capacity. Confirm on the returned schedule. Cancelling a slot requires a further explicit decision. Customer attendance and rental applications are separate actions.
