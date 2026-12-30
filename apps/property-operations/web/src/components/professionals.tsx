@@ -1,5 +1,6 @@
 "use client";
 
+import {DeliveredReports} from "./delivered-reports";
 import {ProfessionalMandates} from "./professional-mandates";
 import {QuoteReview} from "./quote-review";
 import { useRef, useState } from "react";
@@ -13,6 +14,7 @@ import { Button, Field, Problem } from "./ui";
 
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [reports,showReports]=useState(false);
   const [mandates, showMandates]=useState(false);
   const [review, setReview] = useState<string>();
   const [selected, setSelected] = useState<string>();
@@ -24,9 +26,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected && !review && !mandates,
+    enabled: !selected && !review && !mandates && !reports,
   });
 
+  if(reports)return <DeliveredReports workspace={workspace} back={()=>showReports(false)}/>;
   if(mandates)return <ProfessionalMandates workspace={workspace} back={()=>showMandates(false)}/>;
   if(review)return <QuoteReview workspace={workspace} requestId={review} back={()=>{setReview(undefined);records.refetch();}}/>;
   if (selected) return <ProfessionalDetail accountId={accountId} workspace={workspace} id={selected} close={(requested) => {
@@ -40,6 +43,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   return <section className="panel stack">
     <div className="split">
       <h2>{view === "directory" ? "Professional directory" : "Quote requests"}</h2>
+      <Button variant="secondary" onClick={()=>showReports(true)}>Delivered reports</Button>
       <Button variant="secondary" data-professional-step="mandates" onClick={()=>showMandates(true)}>Mandates</Button>
       <Button variant="secondary" data-professional-step={view==="directory"?"requests":undefined} onClick={() => {
         setCursor(undefined);

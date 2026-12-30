@@ -45,3 +45,5 @@ Mandate actions re-read the scoped cursor page and require matching record, mand
 No automatic transaction follows work approval, invoice viewing, consent, a redirect or a timeout. The charge read lacks a full pre-authorisation quote with beneficiary, fees and total. The pay operation starts checkout and remains unavailable pending an authoritative preview. The refresh action is explicit and applies to an existing collection.
 
 Approval list pagination advances by scanned candidates even on an empty visible page. The client checks organisation and policy on every response. Submissions re-read the membership and request and compare the version, current level and operation digest before sending a versioned decision with an idempotency key. No request automatically executes its underlying operation.
+
+The reader parses signed content, checks content and manifest hashes against the selected report and requires positive integrity and signature results from the service before offering acknowledgement or file access. It does not claim legal equivalence or ownership. Client remarks alone are accepted. Download requests require a purpose.

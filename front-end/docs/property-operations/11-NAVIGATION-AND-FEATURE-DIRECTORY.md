@@ -43,3 +43,5 @@ Mandate detail links to Safety warnings, Work approvals and Questions in both cl
 Professionals → Mandates → selected mandate → Invoices → invoice number → Review charge. Company approval is contextual to a selected charge.
 
 My authority is available to active business members from Home and All tools. Personal workspaces have no access. The queue is hidden without an active direct read grant.
+
+Delivered reports is in the Professionals directory in both workspaces. Property performance reports remain in Reports.

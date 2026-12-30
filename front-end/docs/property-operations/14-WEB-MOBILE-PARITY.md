@@ -57,3 +57,5 @@ Web and Flutter both implement the three mandate registers and their five decisi
 Invoices, charge details, external record decisions, disputes and charge-specific business approvals have web and Flutter controls. Signed browser evidence is limited to the personal subset in 19. The native gateway run predates invoice changes.
 
 My authority implemented on web and Flutter. Populated Chromium tests cover reviewer and requester controls plus a second restricted company. Flutter model tests check rules and paging. Native UI verification outstanding.
+
+Delivered reports have separate web and Flutter screens. Flutter validates the downloaded attachment length and checksum before opening the native save dialog. Web checks the grant, checksum reference, scheme and expiry before offering a short-lived link.

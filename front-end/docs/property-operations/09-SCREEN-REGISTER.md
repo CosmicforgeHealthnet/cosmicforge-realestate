@@ -101,3 +101,5 @@ Professionals → Mandates → Safety warnings, Work approvals or Questions. Eac
 Professionals → Mandates → Invoices opens itemised professional invoices with included tax, original total and charges. Review one charge to inspect collection state, dispute, consent, respond to a receipt or refresh an existing collection. Company review checks the independent request against this charge.
 
 My authority · Company role, active direct grants and limits, filtered queue, operation details, policy stages, evidence and decision history. Requesters can submit or cancel eligible drafts and cancel pending requests. Other reviewers can record an independent decision.
+
+Professionals → Delivered reports · list by revision, signed content, methodology, assumptions, findings, reliance limits, signatures, validity, questions, restricted attachments and receipt.

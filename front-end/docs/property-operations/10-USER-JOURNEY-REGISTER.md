@@ -76,3 +76,5 @@ J12 follows an active mandate into its data room. The owner asks or answers a qu
 J12/J17/J21/J23 · Select an invoice in a mandate, inspect line items, then decide on an individual charge. A company can request an independent decision using the supplied approval terms. A conflict requires another review. The professional dispute and consent actions have no checkout side effect.
 
 J20/J21 · Select a business → My authority → expand direct grants or inspect an approval by status → review the deadline, operation, limit and policy → choose an action, enter a reason and confirm → read the server state. Further levels may still be required.
+
+J12/J23 · Choose the exact delivered revision, review findings and signature status, request clarification and confirm receipt separately. Neither a charge nor a work approval is initiated.

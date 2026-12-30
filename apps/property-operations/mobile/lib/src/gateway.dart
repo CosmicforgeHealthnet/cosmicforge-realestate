@@ -1,4 +1,4 @@
-import 'dart:convert' show utf8;
+import 'dart:convert' show utf8, jsonDecode;
 import 'dart:math';
 import 'dart:typed_data' show BytesBuilder;
 
@@ -21,6 +21,7 @@ part 'company_gateway.dart';
 part 'staff_gateway.dart';
 part 'authority_gateway.dart';
 part 'professional_gateway.dart';
+part 'delivered_gateway.dart';
 part 'proposal_gateway.dart';
 part 'mandates_gateway.dart';
 part 'mandate_register_gateway.dart';

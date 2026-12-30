@@ -496,6 +496,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                     )
                                   : _professionals
                                   ? ProfessionalServices(
+                                      picking: (v) => _picking = v,
                                       guide: guide,
                                       key: ValueKey(_session.scope),
                                       session: _session,

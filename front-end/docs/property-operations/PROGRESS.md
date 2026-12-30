@@ -207,3 +207,7 @@ Parent `82146877b78d65ee3082c89c3e5990ebee06b99a`. Resolve via `git log -1 --dif
 ### Milestone 10 · My authority and company approval requests
 
 Parent `68817f0d29544d7dfd75bc0535a3ba01a56d17c6`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/authority_gateway.dart`. Four more operation mappings and two expanded. See 19 for the signed membership and empty approval queue, both browser fixtures and 139 Flutter tests. 1,618 required operations unmapped. Next connect professional delivered reports, acknowledgement, questions and handover. Continue with customer relations, business and personal workflows, device coverage and CI follow-up. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Signed professional reports
+
+Parent `cf49fed83cf7cb6a07ba92fa6dd1150ebd4352cd`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/delivered_gateway.dart`. Ten mappings added. Signed personal browser verified four report operations. See 19 for results and limitations. 1,608 required operations unmapped. Next connect shared documents, multipart uploads, scan status and file grants, then handover and remaining workflows. INTERNAL_BLOCKER_REMAINS.

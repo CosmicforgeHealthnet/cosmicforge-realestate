@@ -63,3 +63,5 @@ Customer project permissions, holder conversations and reviews, guest service re
 Billing still needs signed company and receipt scenarios, funded sandbox reconciliation, native device verification, an authoritative payment preview before checkout, and general approval queue coverage. Earlier registration and record 503 responses did not recur on the isolated reruns. Root cause remains open.
 
 Company approval verification still needs populated gateway cases, native checks and intermediate hierarchy and temporary authority handling. Pending and completed records must be tested separately. The service retains the final decision.
+
+Professional report attachment delivery still needs a successful signed file test and native device validation. The company-side report screens have browser fixture coverage. Large and unsupported private files, handover, aftercare, evidence correction and additional disciplines need further integration.

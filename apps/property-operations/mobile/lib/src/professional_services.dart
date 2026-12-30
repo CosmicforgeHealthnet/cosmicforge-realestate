@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'gateway.dart';
 import 'models.dart';
@@ -10,16 +12,19 @@ part 'mandates.dart';
 part 'mandate_register.dart';
 part 'professional_invoices.dart';
 part 'company_charge.dart';
+part 'delivered_reports.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
     super.key,
     this.guide,
+    this.picking,
     required this.session,
     required this.api,
     required this.workspace,
   });
+  final ValueChanged<bool>? picking;
   final WorkspaceGuide? guide;
   final Workspace workspace;
   final SessionController session;
@@ -41,7 +46,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
-  bool mandates = false;
+  bool reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
@@ -243,6 +248,10 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         child: const Text('Mandates'),
       ),
     ),
+    OutlinedButton(
+      onPressed: () => setState(() => reports = true),
+      child: const Text('Delivered reports'),
+    ),
     if (!requests) ...[
       TextField(
         controller: filter,
@@ -417,7 +426,12 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         _TourBar(tour, workspace.role == 'STAFF'),
     ],
   );
-  Widget body(BuildContext context) => mandates
+  Widget body(BuildContext context) => reports
+      ? _DeliveredReports(
+          area: widget,
+          back: () => setState(() => reports = false),
+        )
+      : mandates
       ? _Mandates(area: widget, back: () => setState(() => mandates = false))
       : review != null
       ? _QuoteReview(item: review!, area: widget, back: () => reset(true))

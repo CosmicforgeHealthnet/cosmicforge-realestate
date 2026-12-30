@@ -13,3 +13,5 @@ Android API 35 showed the empty professional directory visually but omitted its 
 Reviewed the responsive work-approval view. The record and subject identifiers and terms reference are now in an expandable references section. The item version and monetary change remain visible. Manual screen reader and full WCAG certification remain open.
 
 Desktop and mobile Chromium exercise focus on a missing rejection reason, consent before submit, conflict announcements and changed approval terms. The inspection conflict assertion targets the text in the actual alert to avoid matching the Next.js route announcer. The workspace and tool discovery accessibility checks passed. Invoice screen reader and native device review remain open.
+
+Reviewed desktop Chromium report fixture. Disclosure controls group methods and signatures, and the altered-content case exposes an alert. Native screen reader and full WCAG checks remain outstanding.

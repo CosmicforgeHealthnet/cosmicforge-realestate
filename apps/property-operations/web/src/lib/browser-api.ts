@@ -10,6 +10,7 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if (this.code === "REPORT_CHANGED") return "Check the latest report revision, validity and receipt before continuing.";
     if (this.code === "GUEST_VERIFICATION_REQUIRED") return "The primary guest must complete verification before approval or check-in.";
     if (this.code === "TOO_EARLY") return "Check the property’s local date. This stay action is not available yet.";
     if (this.code === "CLAIM_WINDOW_CLOSED") return "Report damage after checkout and within the listing’s claim window.";

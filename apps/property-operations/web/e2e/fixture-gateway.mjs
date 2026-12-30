@@ -1,4 +1,5 @@
 // Isolated HTTP fixtures for browser tests. Default Ownesto never starts this server.
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
 
@@ -428,6 +429,38 @@ export const fixture=createServer(async (req, res) => {
       if(path===grantRoot+"/"+approval.id+"/decision"){
         assert.deepEqual(input,{level:0,version:1,outcome:"APPROVED",reason:"Checked independently"});
         return output(200,{approval:{...approval,state:"APPROVED",level:1},version:2});
+      }
+    }
+    if(path.startsWith(professional+"/reports")){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const hash=v=>createHash("sha256").update(v).digest("hex");
+      const date="2026-03-10T09:00:00Z";
+      const file={evidence_id:uuid(402),label:"Survey notes",sha256:"c".repeat(64),mime_type:"application/pdf",size_bytes:1500};
+      const make=(id,title,altered)=>{
+        const m={id:uuid(236),title:"Test valuation mandate",property_ref:propertyB,property_label:"Test apartment"};
+        const content=JSON.stringify({title,kind:"VALUATION",language:"en",mandate:m,blocking:false,outcome:"REVIEW",valid_until:null,
+          body:{summary:"Survey of building condition",plain_summary:"Check the flashing.",methodology:"Visual inspection",assumptions:[],findings:[
+           {title:"Roof",detail:"Flashing is loose.",severity:"MEDIUM",recommendation:"Arrange repairs."}],conclusion:"Repair the affected area.",limitations:"External only",reliance:"Named client only"}});
+        const manifest=JSON.stringify({report_id:id,mandate_id:m.id,revision:1,content_sha256:hash(content),attachments:[file]});
+        return {id,title,mandate_id:m.id,kind:"VALUATION",revision:1,delivered_at:date,signed_at:date,state:"SIGNED",valid_until:null,
+        content:altered?content+" ":content,manifest,manifest_digest:hash(manifest),acknowledged_at:null,reviews:[],
+        signatures:[{id:uuid(404),report_id:id,account_id:uuid(405),discipline:"VALUATION",manifest_digest:hash(manifest),created_at:date}],
+        integrity:{signatures_valid:true,current:true,content_intact:true,manifest_intact:true,signature_class:"PLATFORM_INTEGRITY",legal_equivalence:"NOT_CLAIMED"}};
+      };
+      const records=[make(uuid(400),"Condition survey",false),make(uuid(401),"Changed survey",true)];
+      const root=professional+"/reports";
+      if(path===root)return output(200,{items:records,next_cursor:null});
+      for(const report of records){
+        const route=root+"/"+report.id;
+        if(path===route)return output(200,report);
+        if(path===route+"/files/"+file.evidence_id+"/download"){
+          assert.equal(input.purpose,"Review repairs");
+          return output(200,{access_id:uuid(409),method:"GET",url:"javascript:denied",watermark:"Client",sha256:file.sha256,expires_at:"2035-01-01T00:00:00Z"});
+        }
+        if(path===route+"/query"){
+         assert.equal(input.notes,"Which section needs repairs?");
+         return output(200,{id:report.id,state:report.state});
+        }
       }
     }
     const offering = {

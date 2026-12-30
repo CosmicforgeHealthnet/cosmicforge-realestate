@@ -47,3 +47,5 @@ A professional work decision needs the current party, an active or paused mandat
 Professional charge decisions stay in the current personal or company origin. Company approval checks the organisation, amount, operation and digest before sending a versioned decision. Eligibility, separation of duties and step-up remain service decisions.
 
 My authority resolves the current verified business source and reads /api/v1/business/staff/me with the matching origin token. The queue uses the canonical scoped token. The UI checks direct grants for the exact target or inherited company grants, denies, amount and currency, previous reviewers and requester. The service enforces live role, timing, MFA, delegated powers and separation of duties. Delegated-only and intermediate inherited authority can require further client support.
+
+Report access is bound to the current professional client and workspace. The service records reads and checks each file request. A mismatch in mandate, report, revision or manifest blocks acknowledgement.

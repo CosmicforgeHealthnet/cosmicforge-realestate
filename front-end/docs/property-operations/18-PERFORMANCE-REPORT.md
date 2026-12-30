@@ -24,3 +24,5 @@ Chromium fixtures on Windows during concurrent local builds, single observations
 The web fixture suite printed desktop Chromium timings of 1,108 ms for launch, 520 ms for sign-in, 267 ms for personal selection, 172 ms for tools and 298 ms to switch. Pixel 7 emulation measured 963, 399, 211, 102 and 263 ms respectively. These are individual local fixture runs under shared build load. They do not measure production latency or native performance.
 
 Local Chromium fixtures in the 60-test run recorded launch, sign-in, Personal, tools and workspace switch in that order. Desktop 874 / 285 / 205 / 95 / 172 ms. Mobile viewport 840 / 380 / 225 / 107 / 508 ms. Single samples include automation overhead and exclude gateway latency.
+
+The delivered-report run measured desktop 689 / 264 / 202 / 74 / 172 ms and Pixel viewport 723 / 287 / 187 / 87 / 296 ms for launch / sign-in / Personal / tools / switch. Local single samples against the fixture gateway.

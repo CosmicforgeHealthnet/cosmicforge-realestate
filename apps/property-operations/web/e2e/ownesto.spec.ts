@@ -873,3 +873,34 @@ test("company authority handles filtered pages, requester controls and restricte
  await expect(page.getByText("Annual valuation")).toHaveCount(0);
  await expect(button("Review request")).toHaveCount(0);
 });
+
+test("delivered reports reject altered content and unsafe file links",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("Professionals").click();
+ await button("Delivered reports").click();
+ await button("Read report Changed survey").click();
+ await expect(page.getByText(/integrity could not be confirmed/)).toBeVisible();
+ await expect(button("Acknowledge report")).toHaveCount(0);
+ await expect(button("Request access")).toBeDisabled();
+ await button("All delivered reports").click();
+ await button("Read report Condition survey").click();
+ await expect(page.getByText("Flashing is loose.")).toBeVisible();
+ await expect(page.getByText("Current · Content and signatures checked")).toBeVisible();
+ await capture(page,run.project.name+"-delivered");
+ await button("Request access").click();
+ await page.getByLabel("Reason for opening Survey notes").fill("Review repairs");
+ const failed=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/report-attachment");
+ await button("Request file access").click();
+ expect((await failed).status()).toBe(502);
+ await expect(page.getByRole("link",{name:"Open authorised file"})).toHaveCount(0);
+ await button("Cancel").click();
+ await button("Ask for correction").click();
+ await page.getByLabel("Question or correction").fill("Which section needs repairs?");
+ await button("Send question").click();
+ await expect(page.getByText("Question sent to the report author.")).toBeVisible();
+ await button("Acknowledge report").click();
+ await button("Confirm receipt").click();
+ await expect(page.getByRole("checkbox",{name:/I received revision/})).not.toBeChecked();
+});
