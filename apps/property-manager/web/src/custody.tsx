@@ -400,7 +400,7 @@ export function TaskActions({ ctx, t }: Args & { t: Result<"P076"> }) {
   const path = { task_id: t.id },
     version = t.version;
   const manage = ctx.workspace
-    ? ctx.manageFirm || ctx.capabilities.includes("dispatch.assign")
+    ? ctx.capabilities.includes("dispatch.assign")
     : t.created_by === ctx.me.id;
   return (
     <>

@@ -11,6 +11,8 @@ import 'field_views.dart';
 part 'links.dart';
 part 'commands.dart';
 part 'mandates.dart';
+part 'contracts.dart';
+part 'dispatch.dart';
 part 'custody.dart';
 part 'practice.dart';
 part 'coordination.dart';
@@ -475,6 +477,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   late final FieldQueue visits = FieldQueue(widget.g, widget.me.id);
   String? firm;
   int tab = 0;
+  int portfolioPage = 0;
   int epoch = 0;
   String filter = '';
   bool replay = false;
@@ -558,6 +561,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   void switchFirm(String? id) => setState(() {
     firm = id;
+    portfolioPage = 0;
     epoch++;
     tab = 0;
     filter = '';
@@ -764,21 +768,43 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                 subtitle: Text(
                                   '${when(t.scheduled_start)} · ${title(t.state)}',
                                 ),
-                                onTap: () => task(t.task_id),
+                                onTap: () => task(t.task_id, scope),
                               ),
                             Text('Updated ${when(a.generated_at)}'),
                           ],
                         ),
                       ),
                     ],
+                    if (tab == 1 &&
+                        (scope?.can('mandate.respond') ??
+                            widget.me.account_type != 'STAFF'))
+                      ContractsPanel(
+                        sdk,
+                        widget.me.id,
+                        firm,
+                        reload,
+                        key: ValueKey('agreements.$firm.$epoch'),
+                      ),
                     if (tab == 1 && firm == null) SourceOffers(sdk, reload),
                     if (tab == 1)
                       Load(
-                        () => sdk.p167(query: P167Query({'firm_id': ?firm})),
+                        key: ValueKey('portfolio.$firm.$portfolioPage.$epoch'),
+                        () => sdk.p167(
+                          query: P167Query({
+                            'firm_id': ?firm,
+                            'limit': 20,
+                            'offset': portfolioPage * 20,
+                          }),
+                        ),
                         (p) => Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('${p.total} mandates'),
+                            _Pages(
+                              portfolioPage,
+                              p.has_more,
+                              (index) => setState(() => portfolioPage = index),
+                            ),
                             for (final x in p.items)
                               Card(
                                 child: ExpansionTile(
@@ -808,6 +834,18 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         sdk,
                                         x,
                                         widget.me.display_name,
+                                      ),
+                                    if (x.freshness == 'FRESH' &&
+                                        x.firm_id == firm &&
+                                        (firm != null ||
+                                            widget.me.account_type != 'STAFF'))
+                                      PlanVisit(
+                                        sdk,
+                                        x,
+                                        widget.me.id,
+                                        scope,
+                                        reload,
+                                        key: ValueKey('plan.${x.mandate_id}'),
                                       ),
                                     if (x.freshness == 'FRESH')
                                       PropertyWork(
@@ -906,32 +944,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                     if (tab == 2) FieldDownloads(visits, reload),
                     if (tab == 2)
-                      Load(
-                        () => sdk.p074(),
-                        (p) => records(
-                          p.items
-                              .where(
-                                (x) =>
-                                    filter != 'overdue' ||
-                                    x.due_at != null &&
-                                        DateTime.parse(
-                                          x.due_at!,
-                                        ).isBefore(DateTime.now()) &&
-                                        ![
-                                          'CANCELLED',
-                                          'COMPLETED',
-                                        ].contains(x.state),
-                              )
-                              .map(
-                                (x) => ListTile(
-                                  title: Text(x.title),
-                                  subtitle: Text(
-                                    '${title(x.state)} · ${title(x.priority)}',
-                                  ),
-                                  onTap: () => task(x.id),
-                                ),
-                              ),
-                        ),
+                      TaskPages(
+                        sdk,
+                        firm,
+                        filter,
+                        (id) => task(id, scope),
+                        key: ValueKey('tasks.$firm.$epoch.$filter'),
                       ),
                     if (tab == 3) ...[
                       if (filter == 'approvals' || filter.isEmpty)
@@ -1178,7 +1196,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> task(String id) async {
+  Future<void> task(String id, FirmScope? scope) async {
     final sdk = widget.g.sdk;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1200,6 +1218,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       Text('${title(t.kind)} · ${title(t.state)}'),
                       Text(t.description),
+                      FieldActions(
+                        sdk,
+                        t,
+                        widget.me.id,
+                        scope,
+                        () => Navigator.of(context).pop(),
+                      ),
                       if (t.assignee_id == widget.me.id &&
                           ['IN_PROGRESS', 'REWORK'].contains(t.state))
                         AttachProof(widget.g, task: t),

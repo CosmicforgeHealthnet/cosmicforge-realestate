@@ -89,6 +89,17 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	tid := tk.Data()["id"].(string)
 	path := "/field-tasks/" + tid
 	ver := func() float64 { return k.Actor(admin, "GET", path, "", nil).Data()["version"].(float64) }
+	if r := k.Actor(ada, "POST", path+"/cancel", "no-dispatch", map[string]any{"version": ver(), "reason": "Cancel without dispatch scope"}); r.Status != 403 {
+		t.Fatalf("assignee cannot cancel: %d", r.Status)
+	}
+	if r := k.Actor(ada, "GET", "/field-tasks?firm_id="+firm+"&assignee_id="+ada.String(), "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("scoped task page: %d", r.Status)
+	}
+	for _, filter := range []string{"overdue=only", "firm_id=" + ids.New().String(), "assignee_id=" + admin.String()} {
+		if r := k.Actor(ada, "GET", "/field-tasks?"+filter, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+			t.Fatalf("unexpected task match %s %d", filter, r.Status)
+		}
+	}
 	if r := k.Actor(admin, "POST", path+"/start", "s-admin", map[string]any{"version": ver()}); r.Status != 403 {
 		t.Fatalf("only the assignee starts: %d", r.Status)
 	}

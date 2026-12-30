@@ -1462,7 +1462,13 @@ function Work({
         {(t) => {
           const path = { task_id: t.id },
             body = { version: t.version },
-            mine = t.assignee_id === ctx.me.id;
+            mine = t.assignee_id === ctx.me.id,
+            dispatch = ctx.workspace
+              ? ctx.capabilities.includes("dispatch.assign")
+              : t.created_by === ctx.me.id,
+            review = ctx.workspace
+              ? ctx.capabilities.includes("report.submit")
+              : ctx.me.account_type !== "STAFF";
           return (
             <>
               <h2>{t.title}</h2>
@@ -1486,13 +1492,15 @@ function Work({
                     done={ctx.refresh}
                   />
                 )}
-                {t.state === "BLOCKED" && (
-                  <Action
-                    name="Resume work"
-                    run={(_, key) => call("P088", { key, path, body })}
-                    done={ctx.refresh}
-                  />
-                )}
+                {(mine || dispatch) &&
+                  t.assignee_id &&
+                  t.state === "BLOCKED" && (
+                    <Action
+                      name="Resume work"
+                      run={(_, key) => call("P088", { key, path, body })}
+                      done={ctx.refresh}
+                    />
+                  )}
                 {mine &&
                   t.state === "IN_PROGRESS" &&
                   (t.kind !== "INSPECTION" || t.inspection?.finished_at) && (
@@ -1503,65 +1511,69 @@ function Work({
                       done={ctx.refresh}
                     />
                   )}
-                {!mine && t.state === "EVIDENCE_SUBMITTED" && (
+                {review && !mine && t.state === "EVIDENCE_SUBMITTED" && (
                   <Action
                     name="Start review"
                     run={(_, key) => call("P085", { key, path, body })}
                     done={ctx.refresh}
                   />
                 )}
-                {t.state === "REVIEW" && t.reviewer_id === ctx.me.id && (
-                  <Action
-                    name="Record decision"
-                    confirm
-                    run={(v, key) =>
-                      call("P084", {
-                        key,
-                        path,
-                        body: {
-                          ...body,
-                          decision: v.decision as "COMPLETE" | "REWORK",
-                          note: v.note,
-                        },
-                      })
-                    }
-                    done={ctx.refresh}
-                  >
-                    <label>
-                      Decision
-                      <select name="decision">
-                        <option value="REWORK">Request rework</option>
-                        <option value="COMPLETE">Complete</option>
-                      </select>
-                    </label>
-                    <label>
-                      Review note
-                      <input required name="note" />
-                    </label>
-                  </Action>
-                )}
+                {review &&
+                  !mine &&
+                  t.state === "REVIEW" &&
+                  t.reviewer_id === ctx.me.id && (
+                    <Action
+                      name="Record decision"
+                      confirm
+                      run={(v, key) =>
+                        call("P084", {
+                          key,
+                          path,
+                          body: {
+                            ...body,
+                            decision: v.decision as "COMPLETE" | "REWORK",
+                            note: v.note,
+                          },
+                        })
+                      }
+                      done={ctx.refresh}
+                    >
+                      <label>
+                        Decision
+                        <select name="decision">
+                          <option value="REWORK">Request rework</option>
+                          <option value="COMPLETE">Complete</option>
+                        </select>
+                      </label>
+                      <label>
+                        Review note
+                        <input required name="note" />
+                      </label>
+                    </Action>
+                  )}
               </div>
-              {["ASSIGNED", "REWORK", "IN_PROGRESS"].includes(t.state) && (
-                <details>
-                  <summary>Report a blocker</summary>
-                  <Action
-                    name="Block task"
-                    run={(v, key) =>
-                      call("P078", {
-                        key,
-                        path,
-                        body: { ...body, reason: v.reason },
-                      })
-                    }
-                    done={ctx.refresh}
-                  >
-                    <label>
-                      Reason
-                      <input name="reason" minLength={3} required />
-                    </label>
-                  </Action>
-                </details>
-              )}
+              {(mine || dispatch) &&
+                ["ASSIGNED", "REWORK", "IN_PROGRESS"].includes(t.state) && (
+                  <details>
+                    <summary>Report a blocker</summary>
+                    <Action
+                      name="Block task"
+                      run={(v, key) =>
+                        call("P078", {
+                          key,
+                          path,
+                          body: { ...body, reason: v.reason },
+                        })
+                      }
+                      done={ctx.refresh}
+                    >
+                      <label>
+                        Reason
+                        <input name="reason" minLength={3} required />
+                      </label>
+                    </Action>
+                  </details>
+                )}
               {t.evidence?.map((e) => (
                 <Row
                   key={e.media_id}
@@ -1582,6 +1594,9 @@ function Work({
       args={{
         query: {
           state: !member && filter !== "overdue" ? filter : undefined,
+          firm_id: ctx.workspace || undefined,
+          assignee_id: member ? filter : undefined,
+          overdue: filter === "overdue" ? "only" : undefined,
           limit: 100,
           offset: page * 100,
         },

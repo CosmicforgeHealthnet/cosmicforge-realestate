@@ -58,7 +58,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/inspection-templates/{template_id}/versions", 201, versionInput{}, m.createVersion, "Publish a new immutable checklist version."),
 		a(p, "/field-tasks", 201, taskInput{}, m.createTask, "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope."),
 		a(g, "/field-tasks", 200, nil, m.listTasks, "Field tasks visible to the actor (own mandates, firm mandates, or assigned).",
-			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
+			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
 		a(g, "/field-tasks/{task_id}", 200, nil, m.getTask, "One task with history, evidence and inspection."),
 		a(p, "/field-tasks/{task_id}/assign", 200, assignInput{}, m.assignTask, "Assign (or reassign) to an account within scope on the mandate."),
 		a(p, "/field-tasks/{task_id}/start", 200, versionOnly{}, m.startTask, "The assignee starts work (mandate must be live)."),
@@ -107,7 +107,7 @@ func pathID(r *http.Request, name string) (ids.ID, error) {
 
 // canAct reports whether account may act with capability on the mandate.
 func (m *Module) canAct(ctx context.Context, q commands.Querier, md commands.Mandate, account ids.ID, capability string) (bool, string, error) {
-	if account == md.ManagerAccountID {
+	if md.FirmID == nil && account == md.ManagerAccountID {
 		return true, "MANAGER", nil
 	}
 	if md.FirmID == nil {
@@ -452,6 +452,11 @@ func (m *Module) createTask(w http.ResponseWriter, r *http.Request) {
 		if in.Kind == "INSPECTION" && in.TemplateVersionID == nil {
 			return domainkit.Change{}, apperrors.InvalidRequest("An inspection task needs template_version_id.")
 		}
+		if in.AssigneeID != nil && *in.AssigneeID != domainkit.ActorID(ctx) && md.FirmID != nil {
+			if _, err = commands.ResolveMandate(ctx, m.rt, tx, md.Source, md.ID, firms.CapDispatch); err != nil {
+				return domainkit.Change{}, err
+			}
+		}
 		if in.TemplateVersionID != nil {
 			var exists bool
 			if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM checklist_versions v JOIN inspection_templates t ON t.id=v.template_id WHERE v.id=$1
@@ -563,11 +568,6 @@ func (m *Module) loadTask(ctx context.Context, q interface {
 func (m *Module) access(ctx context.Context, tx pgx.Tx, t Task) (commands.Mandate, error) {
 	md, err := commands.ResolveMandate(ctx, m.rt, tx, t.MandateSource, t.MandateID, t.Capability)
 	if err != nil {
-		var ae *apperrors.Error
-		// An assignee keeps read access to their own task.
-		if actor := domainkit.ActorID(ctx); t.AssigneeID != nil && *t.AssigneeID == actor && errors.As(err, &ae) && ae.Status == http.StatusForbidden {
-			return md, nil
-		}
 		return md, apperrors.NotFound("TASK_NOT_FOUND", "Task not found.")
 	}
 	return md, nil
@@ -583,6 +583,9 @@ func (m *Module) getTask(w http.ResponseWriter, r *http.Request) {
 	t, err := m.loadTask(ctx, m.rt.Pool, id, false)
 	if err == nil {
 		_, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, t.MandateSource, t.MandateID, firms.CapReport)
+		if err != nil {
+			_, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, t.MandateSource, t.MandateID, firms.CapDispatch)
+		}
 		if err != nil && t.AssigneeID != nil && *t.AssigneeID == domainkit.ActorID(ctx) {
 			_, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, t.MandateSource, t.MandateID, t.Capability)
 		}
@@ -603,10 +606,12 @@ const taskVisibility = `((t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=
  SELECT 1 FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id JOIN manager_firms f ON f.id=s.firm_id
  WHERE s.account_id=$1 AND s.firm_id=t.manager_owner_id AND s.state='ACTIVE' AND f.state='ACTIVE'
  AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now())
- AND (ro.all_mandates OR (t.assignee_id=$1 AND t.capability=ANY(ro.capabilities) AND EXISTS(
- SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=s.id AND g.state='ACTIVE'
- AND g.mandate_source=t.mandate_source AND g.mandate_id=t.mandate_id AND t.capability=ANY(g.capabilities)
- AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now())))))))`
+ AND ( (ro.all_mandates AND (t.capability=ANY(ro.capabilities) OR 'dispatch.assign'=ANY(ro.capabilities) OR 'report.submit'=ANY(ro.capabilities)))
+ OR EXISTS(SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=s.id AND g.state='ACTIVE'
+ AND g.mandate_source=t.mandate_source AND g.mandate_id=t.mandate_id
+ AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now())
+ AND ((t.assignee_id=$1 AND t.capability=ANY(ro.capabilities) AND t.capability=ANY(g.capabilities))
+ OR ('dispatch.assign'=ANY(ro.capabilities) AND 'dispatch.assign'=ANY(g.capabilities))))))))`
 
 func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -619,6 +624,33 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	where := taskVisibility
+	if only := q.Get("overdue"); only != "" {
+		if only != "only" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("overdue must be only."))
+			return
+		}
+		where += ` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')`
+	}
+	if q.Get("assigned") != "" && q.Get("assigned") != "me" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("assigned must be me."))
+		return
+	}
+	for _, filter := range []string{"firm_id", "assignee_id"} {
+		if value := q.Get(filter); value != "" {
+			id, err := ids.ParseV7(value)
+			if err != nil {
+				domainkit.Fail(w, r, apperrors.InvalidRequest(filter+" must be a canonical id."))
+				return
+			}
+			args = append(args, id)
+			if filter == "firm_id" {
+				where += ` AND t.manager_owner_type='FIRM' AND t.manager_owner_id=$`
+			} else {
+				where += ` AND t.assignee_id=$`
+			}
+			where += itoa(len(args))
+		}
+	}
 	if q.Get("assigned") == "me" {
 		where += ` AND t.assignee_id=$1`
 	}
@@ -685,9 +717,25 @@ func (m *Module) move(ctx context.Context, tx pgx.Tx, id ids.ID, version int64, 
 	if err != nil {
 		return t, events.Envelope{}, err
 	}
-	md, err := m.access(ctx, tx, t)
+	required := t.Capability
+	switch tr.action {
+	case "task_assigned", "task_cancelled":
+		required = firms.CapDispatch
+	case "task_review_started", "task_reviewed":
+		required = firms.CapReport
+	case "task_blocked", "task_unblocked":
+		if t.AssigneeID == nil || *t.AssigneeID != domainkit.ActorID(ctx) {
+			required = firms.CapDispatch
+		}
+	}
+	md, err := commands.ResolveMandate(ctx, m.rt, tx, t.MandateSource, t.MandateID, required)
 	if err != nil {
 		return t, events.Envelope{}, err
+	}
+	if tr.action != "task_cancelled" {
+		if err = m.usable(md); err != nil {
+			return t, events.Envelope{}, err
+		}
 	}
 	switch {
 	case t.Version != version:
@@ -758,7 +806,7 @@ func assigneeOnly(ctx context.Context, t *Task) error {
 func (m *Module) assignTask(w http.ResponseWriter, r *http.Request) {
 	var in assignInput
 	m.cmd(w, r, "fieldwork.task.assign", &in, func(ctx context.Context) transition {
-		return transition{from: []string{"PLANNED", "ASSIGNED", "REWORK", "BLOCKED"}, to: "ASSIGNED", action: "task_assigned", set: `assignee_id=$3`, setArg: in.AssigneeID,
+		return transition{from: []string{"PLANNED", "ASSIGNED", "REWORK", "BLOCKED"}, to: "ASSIGNED", action: "task_assigned", set: `assignee_id=$3,blocked_reason=NULL,reviewer_id=NULL`, setArg: in.AssigneeID,
 			check: func(ctx context.Context, tx pgx.Tx, t *Task, md commands.Mandate) error {
 				if err := m.usable(md); err != nil {
 					return err

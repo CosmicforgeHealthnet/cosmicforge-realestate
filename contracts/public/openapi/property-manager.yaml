@@ -22372,6 +22372,33 @@
             }
           },
           {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assignee_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "only = past due and still open",
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "me = only tasks assigned to the actor",
             "in": "query",
             "name": "assigned",

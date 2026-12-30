@@ -21,3 +21,5 @@ After recovery and reporting, 216 web and 123 Flutter operation references. Sign
 After 71d58fd8 the signed browser register includes 66 observations, Android 4 and iOS 0. No fully verified cross-platform journeys. 48 web and 18 native delegated editors are partial. INTERNAL_BLOCKER_REMAINS.
 
 Web source references now reach all 287 public operations. 66 are recorded in signed browser flows. A reference does not establish end-to-end completion.
+
+After 19255eb4 native source references increased to 232. The operation register still distinguishes 4 signed Android operations from the broader Flutter implementation. 34 Flutter tests passed. All service and gateway tests in pm-task-access passed.

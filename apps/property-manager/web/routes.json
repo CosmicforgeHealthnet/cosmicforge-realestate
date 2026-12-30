@@ -582,6 +582,9 @@
       "mandate_id",
       "limit",
       "offset",
+      "firm_id",
+      "assignee_id",
+      "overdue",
       "assigned"
     ]
   },

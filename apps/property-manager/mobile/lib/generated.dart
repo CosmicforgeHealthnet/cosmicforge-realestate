@@ -586,6 +586,9 @@ const routes = {
       "mandate_id",
       "limit",
       "offset",
+      "firm_id",
+      "assignee_id",
+      "overdue",
       "assigned"
     ]
   },
@@ -6765,6 +6768,9 @@ class P074Query {
   String? get mandate_id => data['mandate_id'] == null ? null : data['mandate_id'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
   int? get offset => data['offset'] == null ? null : data['offset'] as int;
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  String? get assignee_id => data['assignee_id'] == null ? null : data['assignee_id'] as String;
+  String? get overdue => data['overdue'] == null ? null : data['overdue'] as String;
   String? get assigned => data['assigned'] == null ? null : data['assigned'] as String;
 }
 class P074ResultItemsItemEvidenceItem {

@@ -27,3 +27,5 @@ Reviewed [52743462877](https://github.com/CosmicforgeHealthnet/cosmicforge-reale
 Property Manager CI passed on 0496b156 and aeb90213 including iOS simulator launch. See [aeb90213](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52751042061). Local debug Android build for 0cf4f89d includes the encrypted visit camera queue and is configured for the local integration gateway at port 45872.
 
 Practice panel includes profile, package and pricing forms. Flutter analysis and 28 tests passed. Native supplier ordering remains open.
+
+34 tests passed. Appointment quote and amount matching, digest consent, agreement scope, expired amendment checks, assignment eligibility, reviewer separation and pagination now have unit or widget coverage. Native signed workflows for these operations remain open.

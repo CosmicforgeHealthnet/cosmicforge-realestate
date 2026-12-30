@@ -30,3 +30,5 @@ Checklist items and participant rows are typed in the handler DTOs and regenerat
 Supply offer and vendor readbacks expose the listing kind and source version supplied by the service. Approved dispatch retains the original command key, list version and delegated source.
 
 P147 checks supplied versions on evidence and observations. Stale versions reconcile. Raw checklist outcomes and severity are validated. An offline answer cannot overwrite an existing finding, including when the task version is unchanged. Earlier clients that omit a version on evidence remain supported.
+
+P074 now supports firm_id, assignee_id and overdue=only before paging. Mutations no longer accept a prior task assignment after permission withdrawal. Dispatch permission is required for assignment to others, reassignment, cancellation or blocking a colleague. Review requires report scope, a different reviewer and the latest version. Firm mandate assignees are checked through current membership, including the manager of record. API contracts and SDKs regenerated.
