@@ -52,6 +52,10 @@ class CommandJournal {
     String key, {
     String? approval,
   }) async {
+    if (_supplyTypes.contains(action) &&
+        (approval == null || approval.isEmpty)) {
+      throw const GatewayError(409, 'APPROVAL_REQUIRED');
+    }
     final name = slot(action);
     if (!_sending.add(name)) {
       throw const GatewayError(409, 'COMMAND_IN_PROGRESS');
@@ -72,16 +76,44 @@ class CommandJournal {
       final original = saved ?? key;
       if (saved == null) await g.storage.write(key: name, value: original);
       try {
-        final result = await g.sdk.p059(
-          body: P059Body({
-            ...scope,
-            'payload': payload,
-            'action': action,
-            'approval_request_id': ?approval,
-          }),
-          key: original,
-        );
-        return await verified(result.data, action, original);
+        final path = {'id': x.mandate_id},
+            body = {
+              'mandate_source': x.mandate_source,
+              'approval_request_id': approval,
+              'payload': payload,
+            };
+        final data = switch (action) {
+          'SUPPLY_PURCHASE' => (await g.sdk.p135(
+            path: P135Path(path),
+            key: original,
+            body: P135Body(body),
+          )).data,
+          'SUPPLY_RENTAL' => (await g.sdk.p136(
+            path: P136Path(path),
+            key: original,
+            body: P136Body(body),
+          )).data,
+          'SUPPLY_RETURN' => (await g.sdk.p137(
+            path: P137Path(path),
+            key: original,
+            body: P137Body(body),
+          )).data,
+          'SUPPLY_SERVICE' => (await g.sdk.p138(
+            path: P138Path(path),
+            key: original,
+            body: P138Body(body),
+          )).data,
+          _ => (await g.sdk.p059(
+            body: P059Body({
+              ...scope,
+              'payload': payload,
+              'action': action,
+              'approval_request_id': ?approval,
+            }),
+            key: original,
+          )).data,
+        };
+        return await verified(data, action, original);
       } on GatewayError catch (e) {
         if (saved == null &&
             const {400, 401, 403, 404, 422}.contains(e.status)) {
@@ -260,7 +292,109 @@ class _PropertyWorkState extends State<PropertyWork> {
                       subtitle: Text(minorAmount(r[k], r['currency'])),
                     ),
                 if (id is String) ...[
+                  if (section == 'Applications' &&
+                      actions.containsKey('APPLICATION_DECIDE'))
+                    _Proposal(
+                      log,
+                      'APPLICATION_DECIDE',
+                      'Recommend a decision',
+                      (v) => {'application_id': id, 'decision': v['decision']},
+                      updated,
+                      picks: const {
+                        'decision': ['APPROVED', 'REJECTED'],
+                      },
+                    ),
+                  if (section == 'Sales' &&
+                      actions.containsKey('SALE_HANDOVER'))
+                    _Proposal(
+                      log,
+                      'SALE_HANDOVER',
+                      'Request final handover',
+                      (_) => {'sale_id': id, 'to': 'COMPLETED'},
+                      updated,
+                    ),
+                  if (section == 'Tenancies') ...[
+                    if (actions.containsKey('TENANCY_NOTICE') &&
+                        (owner || version is int))
+                      _Proposal(
+                        log,
+                        'TENANCY_NOTICE',
+                        'Prepare notice',
+                        (v) => {
+                          'tenancy_id': id,
+                          'notice_type': v['notice_type'],
+                          'summary': v['message'],
+                          if (owner)
+                            'delivery_channel': 'PLATFORM'
+                          else
+                            'version': version,
+                        },
+                        updated,
+                        fields: const ['message'],
+                        picks: {
+                          'notice_type': owner
+                              ? [
+                                  'GENERAL',
+                                  'RENT_REMINDER',
+                                  'RENEWAL',
+                                  'ENTRY',
+                                  'BREACH',
+                                  'ARREARS',
+                                  'RENT_REVIEW',
+                                  'TERMINATION',
+                                ]
+                              : ['TERMINATION'],
+                        },
+                      ),
+                    if (actions.containsKey('AGREEMENT_SIGN') &&
+                        r['agreement_id'] is String &&
+                        (owner || version is int))
+                      _Proposal(
+                        log,
+                        'AGREEMENT_SIGN',
+                        'Send agreement for signature',
+                        (_) => {
+                          'agreement_id': r['agreement_id'],
+                          if (owner)
+                            'method': 'ESIGN'
+                          else ...{
+                            'tenancy_id': id,
+                            'version': version,
+                          },
+                        },
+                        updated,
+                      ),
+                    for (final code in ['TENANCY_RENEW', 'COMMERCIAL_RENEWAL'])
+                      if (actions.containsKey(code) && r['currency'] is String)
+                        _Proposal(
+                          log,
+                          code,
+                          '${title(code)} · ${r["currency"]}',
+                          (v) {
+                            final rent = inputMinor(v['amount'], r['currency']);
+                            return {
+                              'tenancy_id': id,
+                              if (owner) ...{
+                                'rent_minor': rent,
+                                'term_months': wholeCount(v['months'], 600),
+                                'change_explanation': v['terms'],
+                              } else ...{
+                                'amount_minor': rent,
+                                'currency': r['currency'],
+                                'ends_at': v['deadline'],
+                                'terms': v['terms'],
+                              },
+                            };
+                          },
+                          updated,
+                          currency: r['currency'],
+                          fields: ['amount', if (owner) 'months', 'terms'],
+                          needsDeadline: !owner,
+                          key: ValueKey(code),
+                        ),
+                  ],
                   if (section == 'Repairs') ...[
+                    _QuoteComparison(sdk, log.scope, id),
                     action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
                       'request_id': id,
                     }),
@@ -360,6 +494,33 @@ class _PropertyWorkState extends State<PropertyWork> {
               if (actions.isEmpty)
                 const Text('No actions available. Refresh your authority.'),
               if (actions.isNotEmpty) _ConfirmIdentity(sdk),
+              if (actions.isNotEmpty)
+                _Approvals(
+                  log,
+                  actions,
+                  (c) {
+                    last = c;
+                    updated();
+                  },
+                  updated,
+                  key: ValueKey('approvals.$refresh'),
+                ),
+              if (actions.containsKey('COMMERCIAL_FIT_OUT'))
+                _Proposal(
+                  log,
+                  'COMMERCIAL_FIT_OUT',
+                  'Request a fit-out',
+                  (v) => {'scope': v['scope']},
+                  updated,
+                  fields: const ['scope'],
+                ),
+              if (has('MAINTENANCE') || has('SUPPLY'))
+                _Suppliers(
+                  log,
+                  actions,
+                  updated,
+                  key: ValueKey('supplier.$refresh'),
+                ),
               action(
                 'MAINTENANCE_CREATE',
                 'Request maintenance',

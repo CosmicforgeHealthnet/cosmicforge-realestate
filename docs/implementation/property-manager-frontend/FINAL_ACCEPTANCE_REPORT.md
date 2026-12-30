@@ -25,3 +25,5 @@ Web source references now reach all 287 public operations. 66 are recorded in si
 After 19255eb4 native source references increased to 232. The operation register still distinguishes 4 signed Android operations from the broader Flutter implementation. 34 Flutter tests passed. All service and gateway tests in pm-task-access passed.
 
 After 4269b2e9, 287 web and 248 Flutter source references. 66 signed browser and 4 signed Android operation observations. 37 Flutter tests passed. Production release remains blocked.
+
+After a2c2e806 native source references increased to 266. All supply commands still require signed workflow verification.

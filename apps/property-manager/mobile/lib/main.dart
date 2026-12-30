@@ -10,6 +10,7 @@ import 'field_views.dart';
 
 part 'links.dart';
 part 'commands.dart';
+part 'procurement.dart';
 part 'mandates.dart';
 part 'contracts.dart';
 part 'dispatch.dart';

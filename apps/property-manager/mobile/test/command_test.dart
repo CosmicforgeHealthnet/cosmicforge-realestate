@@ -96,4 +96,103 @@ void main() {
       expect(CommandJournal(j.g, 'other', x).slot(act), isNot(j.slot(act)));
     },
   );
+
+  test(
+    'supply writes bind approval, source and the original key on each operation',
+    () async {
+      const paths = {
+        'SUPPLY_PURCHASE': 'purchase-requests',
+        'SUPPLY_RENTAL': 'rental-requests',
+        'SUPPLY_SERVICE': 'service-bookings',
+        'SUPPLY_RETURN': 'returns',
+      };
+      for (final pair in paths.entries) {
+        var sent = 0;
+        final j = await journal(
+          MockClient((request) async {
+            sent++;
+            expect(request.url.path, endsWith('/mandates/$id/${pair.value}'));
+            expect(jsonDecode(request.body), {
+              'mandate_source': 'OWNER',
+              'approval_request_id': 'approved',
+              'payload': {'test': 1},
+            });
+            expect(request.headers['Idempotency-Key'], 'original');
+            return send({
+              ...receipt,
+              'mandate_id': id,
+              'action': pair.key,
+              'state': 'COMMITTED',
+            });
+          }),
+        );
+        final log = CommandJournal(
+          j.g,
+          'staff',
+          P167ResultItemsItem({...x.data, 'mandate_id': id}),
+        );
+        await expectLater(
+          log.perform(pair.key, {}, 'missing'),
+          throwsA(isA<GatewayError>()),
+        );
+        final r = await log.perform(
+          pair.key,
+          {'test': 1},
+          'original',
+          approval: 'approved',
+        );
+        expect(r.state, 'COMMITTED');
+        expect(sent, 1);
+      }
+    },
+  );
+  test(
+    'approved purchase checks exact amount, source version and deadline',
+    () {
+      final now = DateTime.utc(2027);
+      final m = P167ResultItemsItem({...x.data, 'source_version': 8});
+      final p = <String, dynamic>{
+        'listing_version': 3,
+        'listing_id': 'part',
+        'source_version': 8,
+        'deadline': '2027-01-02T00:00:00Z',
+        'currency': 'NGN',
+        'amount_minor': purchaseTotal(85450, 2, 0, 5423),
+      };
+      expect(p['amount_minor'], 176323);
+      final a = <String, dynamic>{
+        'state': 'APPROVED',
+        'digest': 'digest',
+        'action': 'SUPPLY_PURCHASE',
+        'mandate_id': 'abc',
+        'mandate_source': 'OWNER',
+        'currency': 'NGN',
+        'amount_minor': 176323,
+        'payload': p,
+      };
+      expect(approvedTerms(P020Result(a), m, now), isTrue);
+      for (final change in [
+        {'amount_minor': 176324},
+        {'currency': 'EUR'},
+        {'source_version': 9},
+        {'deadline': '2027-01-01T00:00:00Z'},
+      ]) {
+        expect(
+          approvedTerms(
+            P020Result({
+              ...a,
+              'payload': {...p, ...change},
+            }),
+            m,
+            now,
+          ),
+          isFalse,
+        );
+      }
+      expect(
+        () => purchaseTotal(9000000000000000, 2, 0, 0),
+        throwsA(isA<GatewayError>()),
+      );
+    },
+  );
 }

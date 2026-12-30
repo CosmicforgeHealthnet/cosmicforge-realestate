@@ -31,3 +31,5 @@ Practice panel includes profile, package and pricing forms. Flutter analysis and
 34 tests passed. Appointment quote and amount matching, digest consent, agreement scope, expired amendment checks, assignment eligibility, reviewer separation and pagination now have unit or widget coverage. Native signed workflows for these operations remain open.
 
 37 Flutter tests passed. Company management, role grants, emergency terms, rota, additional service charges, beneficiary registration, performance ranges, profile settings, professional directory and region visibility are represented on mobile. Scope intersection, maximum emergency and temporary periods, and measured zero versus unavailable now have tests. Additional signed client evidence is needed.
+
+39 tests passed. A mock HTTP transport checked the four approved supply command paths, scope, original operation key and unchanged payload. Changed source version, expired deadline, changed currency, amount mismatch and integer overflow are covered. No live purchase or payout.
