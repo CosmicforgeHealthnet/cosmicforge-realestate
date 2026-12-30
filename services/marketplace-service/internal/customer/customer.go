@@ -65,6 +65,8 @@ type Deps struct {
 	Professionals *httpx.Client
 	// Properties is Property Operations, which holds property passports.
 	Properties *httpx.Client
+	// Verification checks the identity and the companies of customers.
+	Verification *httpx.Client
 }
 
 type svc struct {
@@ -108,6 +110,11 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 				d.Professionals = c
 			}
 		}
+		if u := l.String("VERIFICATION_SERVICE_URL", ""); u != "" {
+			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.VerificationService), Tokens: rt.Cfg.Identity.Signer, Timeout: 5 * time.Second, MaxAttempts: 2}); err == nil {
+				d.Verification = c
+			}
+		}
 		if u := l.String("PROPERTY_OPERATIONS_SERVICE_URL", ""); u != "" {
 			if c, err := httpx.NewClient(httpx.ClientConfig{BaseURL: u, Audience: string(platform.PropertyOperationsService), Tokens: rt.Cfg.Identity.Signer, Timeout: 8 * time.Second, MaxAttempts: 2, MaxResponseBytes: 8 << 20}); err == nil {
 				d.Properties = c
@@ -120,7 +127,7 @@ func newCustomer(rt *domainkit.Runtime, personalStays bool) domainkit.App {
 // NewWith composes the service with explicit collaborators.
 func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
-	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications}
+	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification}
 	s.places = places
 	rt.EnableRecovery(nil)
 	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")
@@ -369,6 +376,8 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			rt.ConsumeFrom(ctx, conn, "artisan", platform.ArtisanService, AppointmentConsumer, appointmentTopics, AppointmentHandler())
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			rt.ConsumeBusiness(ctx, conn, market.CompanyConsumer, market.CompanyEvents, market.OnCompanyOffer)
+			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, market.OwnerRecordsConsumer, market.OwnerRecordEvents, market.OnOwnerRecord)
+			rt.ConsumeBusiness(ctx, conn, market.CompanyRecordsConsumer, market.CompanyRecordEvents, places.OnCompanyRecord)
 			rt.ConsumeFrom(ctx, conn, "property_manager", platform.PropertyManagerService, ManagerConsumer, ManagerEvents, ManagerHandler(rt))
 			return nil
 		},
@@ -1202,7 +1211,7 @@ func (s *svc) sweep(ctx context.Context) error {
 	if err != nil {
 		errs = append(errs, err)
 	}
-	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx), s.places.Backfill(ctx), s.places.SweepAlerts(ctx), s.places.SweepPushes(ctx))
+	errs = append(errs, s.refreshGuestAssertions(ctx), s.sweepCommerce(ctx), s.expireStayQuotes(ctx), s.places.Backfill(ctx), s.places.SweepAlerts(ctx), s.places.SweepRecords(ctx), s.places.SweepChecks(ctx), s.places.SweepClosures(ctx), s.places.SweepPushes(ctx))
 	errs = append(errs, s.deliverFunnel(ctx), s.sweepCustomerRecalls(ctx), s.sweepAppointmentAlerts(ctx), s.sweepRestrictions(ctx), s.professionals().Finish(ctx))
 	return errors.Join(errs...)
 }

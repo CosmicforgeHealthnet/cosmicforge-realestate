@@ -403,6 +403,9 @@ func (a *Accounts) stepUpVerify(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// ActorSession is the session of the signed-in person of a request.
+func ActorSession(ctx context.Context) ids.ID { return actorSession(ctx) }
+
 func actorSession(ctx context.Context) ids.ID {
 	p, _ := serviceauth.PrincipalFrom(ctx)
 	return p.Delegation.ActorSessionID

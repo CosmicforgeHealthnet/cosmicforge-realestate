@@ -34,6 +34,8 @@ type Service struct {
 	// Notifications sends the pushes that go with alerts (nil: alerts stay in
 	// the application).
 	Notifications *httpx.Client
+	// Verification checks identities and companies (nil: no check can start).
+	Verification *httpx.Client
 }
 
 const (

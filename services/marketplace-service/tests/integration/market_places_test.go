@@ -30,6 +30,8 @@ type marketKit struct {
 	*domaintest.Kit
 	t       *testing.T
 	origin  *domaintest.FakeBusiness
+	checks  *domaintest.FakeBusiness
+	verdict func(domaintest.Call) (int, any)
 	notices *domaintest.FakeBusiness
 	service *market.Service
 	reply   func(domaintest.Call) (int, any)
@@ -48,7 +50,13 @@ func newMarket(t *testing.T) *marketKit {
 			}
 			return c
 		}
-		var origin, notices string
+		var origin, notices, checks string
+		m.checks, checks = k.NewRecorder(platform.VerificationService, func(c domaintest.Call) (int, any) {
+			if m.verdict == nil {
+				return 503, nil
+			}
+			return m.verdict(c)
+		})
 		m.origin, origin = k.NewRecorder(platform.PropertyOperationsService, func(c domaintest.Call) (int, any) {
 			if m.reply == nil {
 				return 503, nil
@@ -57,7 +65,8 @@ func newMarket(t *testing.T) *marketKit {
 		})
 		m.notices, notices = k.NewRecorder(platform.NotificationService, func(c domaintest.Call) (int, any) { return 503, nil })
 		deps.Properties, deps.Notifications = client(platform.PropertyOperationsService, origin), client(platform.NotificationService, notices)
-		m.service = &market.Service{RT: k.RT, Properties: deps.Properties, Notifications: deps.Notifications}
+		deps.Verification = client(platform.VerificationService, checks)
+		m.service = &market.Service{RT: k.RT, Properties: deps.Properties, Notifications: deps.Notifications, Verification: deps.Verification}
 	})
 	return m
 }
