@@ -43,9 +43,8 @@ export function focusLesson(step: string) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({
     block: "center",
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "instant"
-      : "smooth",
+    // Keep the next control stationary when the user returns to the guide.
+    behavior: "instant",
   });
   return true;
 }

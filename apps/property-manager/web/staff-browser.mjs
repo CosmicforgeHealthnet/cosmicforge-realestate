@@ -141,6 +141,39 @@ try {
   await lead.getByText("Assign work", { exact: true }).click();
   await chooseEmployee(lead.locator("select[name=member]:visible"));
   await action(lead, "P077", "Confirm assignment", true);
+  step = "open workload before review";
+  const getWork = async () => {
+    const dashboard = lead.waitForResponse((r) =>
+      r.url().endsWith("/session/P056"),
+    );
+    await click(lead, "Home");
+    return (await (await dashboard).json()).data;
+  };
+  const totals = await getWork();
+  const ids = Object.keys(totals.workload);
+  expect(ids).toHaveLength(1);
+  const assignee = ids[0];
+  expect(totals.workload[assignee]).toBe(1);
+  const name = totals.workload_labels[assignee];
+  expect(name).toBeTruthy();
+  const bar = lead.locator(".bars button").filter({ hasText: name });
+  await bar.waitFor();
+  if (process.env.PM_REVIEW_DIR) {
+    await bar.scrollIntoViewIfNeeded();
+    await lead.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-open-work.png",
+      fullPage: true,
+    });
+  }
+  const drill = lead.waitForRequest(
+    (r) =>
+      r.url().endsWith("/session/P074") &&
+      r.postDataJSON().query.open === "only",
+  );
+  await bar.click();
+  expect((await drill).postDataJSON().query.assignee_id).toBe(assignee);
+  await lead.getByRole("heading", { name: "Open assigned work" }).waitFor();
+  await lead.getByText(title, { exact: true }).click();
   await click(inspector, "Work");
   await inspector.getByText(title, { exact: true }).first().click();
   await action(inspector, "P086", "Start work");
@@ -208,6 +241,12 @@ try {
       path: process.env.PM_REVIEW_DIR + "/pm-supervision.png",
       fullPage: true,
     });
+  step = "closed workload";
+  const closed = await getWork();
+  expect(closed.workload).toEqual({});
+  expect(closed.workload_labels).toEqual({});
+  await lead.getByRole("heading", { name: "Open work by assignee" }).waitFor();
+  await expect(bar).toHaveCount(0);
   for (const page of [lead, inspector]) await click(page, "Sign out");
   console.log(JSON.stringify(seen));
 } catch (error) {

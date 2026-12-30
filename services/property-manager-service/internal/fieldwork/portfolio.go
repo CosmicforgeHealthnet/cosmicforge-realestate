@@ -292,7 +292,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	var overdue, pendingApprovals, unknownCommands, openReconciliation int
-	if err = m.rt.Pool.QueryRow(ctx, portfolioSQL+` SELECT (SELECT count(*) FROM field_tasks t WHERE `+strings.ReplaceAll(visible, "$2", "$3")+` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')),
+	if err = m.rt.Pool.QueryRow(ctx, portfolioSQL+` SELECT (SELECT count(*) FROM field_tasks t WHERE `+strings.ReplaceAll(visible, "$2", "$3")+openTasks+` AND t.due_at<now()),
 		(SELECT count(*) FROM source_approval_refs a WHERE actor_account_id=$1 AND state IN ('REQUESTED','PENDING')
   AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM visible v WHERE v.firm_id=$3 AND v.src=a.mandate_source AND v.id=a.mandate_id))),
 		(SELECT count(*) FROM delegated_commands c WHERE actor_account_id=$1 AND state='UNKNOWN_PENDING_READBACK'
@@ -335,20 +335,36 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	workload := map[string]int{}
-	rows, err = m.rt.Pool.Query(ctx, `SELECT t.assignee_id::text,count(*) FROM field_tasks t WHERE `+visible+` AND t.assignee_id IS NOT NULL AND t.state NOT IN ('COMPLETED','CANCELLED') GROUP BY t.assignee_id`, actor, firmID)
+	labels := map[string]string{}
+	var unassigned int
+	// Resolve names only in an explicitly selected firm, for current members.
+	// Count before joining so memberships cannot multiply the totals.
+	rows, err = m.rt.Pool.Query(ctx, `WITH work AS (
+      SELECT t.assignee_id,count(*) AS n FROM field_tasks t WHERE `+visible+openTasks+` GROUP BY t.assignee_id
+    ) SELECT coalesce(work.assignee_id::text,''),work.n,coalesce(a.display_name,'')
+      FROM work LEFT JOIN domain_accounts a ON a.id=work.assignee_id AND a.status='ACTIVE'
+      AND EXISTS(SELECT 1 FROM staff_memberships s WHERE s.account_id=a.id AND s.firm_id=$2
+      AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()))`, actor, firmID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	for rows.Next() {
-		var a string
+		var a, label string
 		var n int
-		if err = rows.Scan(&a, &n); err != nil {
+		if err = rows.Scan(&a, &n, &label); err != nil {
 			rows.Close()
 			domainkit.Fail(w, r, err)
 			return
 		}
+		if a == "" {
+			unassigned = n
+			continue
+		}
 		workload[a] = n
+		if label != "" {
+			labels[a] = label
+		}
 	}
 	if err = rows.Err(); err != nil {
 		domainkit.Fail(w, r, err)
@@ -400,6 +416,8 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		"reconciliation":  map[string]any{"open": openReconciliation},
 		"calendar":        calendar,
 		"workload":        workload,
+		"workload_labels": labels,
+		"unassigned_open": unassigned,
 		"quick_actions":   quick,
 		"generated_at":    now,
 		"freshness_rules": map[string]any{"fresh_for_seconds": int(FreshFor.Seconds()), "stale_blocks_mutations": true},

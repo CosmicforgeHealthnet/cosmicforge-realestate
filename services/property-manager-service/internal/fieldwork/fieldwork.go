@@ -58,7 +58,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/inspection-templates/{template_id}/versions", 201, versionInput{}, m.createVersion, "Publish a new immutable checklist version."),
 		a(p, "/field-tasks", 201, taskInput{}, m.createTask, "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope."),
 		a(g, "/field-tasks", 200, nil, m.listTasks, "Field tasks visible to the actor (own mandates, firm mandates, or assigned).",
-			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "activity", Description: "CREATED or COMPLETED with activity_day."}, api.Param{Name: "activity_day", Description: "UTC calendar date, required with activity."}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
+			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "activity", Description: "CREATED or COMPLETED with activity_day."}, api.Param{Name: "activity_day", Description: "UTC calendar date, required with activity."}, api.Param{Name: "open", Description: "only = exclude completed and cancelled tasks before pagination"}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = tasks assigned to the actor, unassigned = no assignee"}),
 		a(g, "/field-tasks/{task_id}", 200, nil, m.getTask, "One task with history, evidence and inspection."),
 		a(p, "/field-tasks/{task_id}/assign", 200, assignInput{}, m.assignTask, "Assign (or reassign) to an account within scope on the mandate."),
 		a(p, "/field-tasks/{task_id}/start", 200, versionOnly{}, m.startTask, "The assignee starts work (mandate must be live)."),
@@ -605,6 +605,8 @@ func (m *Module) getTask(w http.ResponseWriter, r *http.Request) {
 }
 
 // Lists and dashboard totals must use the same time-bound staff scope.
+const openTasks = " AND t.state NOT IN ('COMPLETED','CANCELLED')"
+
 const taskVisibility = `((t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=$1)
  OR (t.manager_owner_type='FIRM' AND EXISTS(
  SELECT 1 FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id JOIN manager_firms f ON f.id=s.firm_id
@@ -638,15 +640,24 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		where += " AND t." + col + ">=$2 AND t." + col + "<$3"
 		args = append(args, day, day.AddDate(0, 0, 1))
 	}
+	if q.Has("open") {
+		if len(q["open"]) != 1 || q.Get("open") != "only" || q.Get("state") == "COMPLETED" || q.Get("state") == "CANCELLED" || q.Get("activity") == "COMPLETED" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose open=only without a terminal state or completion date."))
+			return
+		}
+		where += openTasks
+	}
 	if only := q.Get("overdue"); only != "" {
 		if only != "only" {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("overdue must be only."))
 			return
 		}
-		where += ` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')`
+		where += ` AND t.due_at<now()` + openTasks
 	}
-	if q.Get("assigned") != "" && q.Get("assigned") != "me" {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("assigned must be me."))
+	if q.Get("assigned") == "unassigned" && !q.Has("assignee_id") && len(q["assigned"]) == 1 {
+		where += " AND t.assignee_id IS NULL"
+	} else if (q.Get("assigned") != "" && q.Get("assigned") != "me") || len(q["assigned"]) > 1 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose assigned=me or unassigned without an assignee id."))
 		return
 	}
 	for _, filter := range []string{"firm_id", "assignee_id"} {

@@ -604,6 +604,7 @@
       "assignee_id",
       "activity",
       "activity_day",
+      "open",
       "overdue",
       "assigned"
     ]

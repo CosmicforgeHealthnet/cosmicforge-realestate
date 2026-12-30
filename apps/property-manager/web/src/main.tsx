@@ -1588,9 +1588,18 @@ function Dashboard({
       <section key="WORKLOAD">
         <h2>Open work by assignee</h2>
         <Bars
-          items={a.workload}
+          items={{
+            ...a.workload,
+            ...(a.unassigned_open > 0 ? { unassigned: a.unassigned_open } : {}),
+          }}
           go={(s) => go("work?" + s)}
-          names={(id) => (id === me.id ? "You" : "Member · " + id.slice(-6))}
+          names={(id) =>
+            id === "unassigned"
+              ? "Unassigned"
+              : id === me.id
+                ? "You"
+                : a.workload_labels?.[id] || "Member · " + id.slice(-6)
+          }
         />
       </section>
     ),

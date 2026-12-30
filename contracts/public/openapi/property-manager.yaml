@@ -19340,6 +19340,9 @@
                           ],
                           "type": "object"
                         },
+                        "unassigned_open": {
+                          "type": "integer"
+                        },
                         "window": {
                           "properties": {
                             "from": {
@@ -19362,6 +19365,12 @@
                             "type": "integer"
                           },
                           "type": "object"
+                        },
+                        "workload_labels": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -19375,8 +19384,10 @@
                         "quick_actions",
                         "reconciliation",
                         "tasks",
+                        "unassigned_open",
                         "window",
-                        "workload"
+                        "workload",
+                        "workload_labels"
                       ],
                       "type": "object"
                     }
@@ -23793,20 +23804,39 @@
             }
           },
           {
+            "description": "only = exclude completed and cancelled tasks before pagination",
+            "in": "query",
+            "name": "open",
+            "required": false,
+            "schema": {
+              "enum": [
+                "only"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "only = past due and still open",
             "in": "query",
             "name": "overdue",
             "required": false,
             "schema": {
+              "enum": [
+                "only"
+              ],
               "type": "string"
             }
           },
           {
-            "description": "me = only tasks assigned to the actor",
+            "description": "me = tasks assigned to the actor, unassigned = no assignee",
             "in": "query",
             "name": "assigned",
             "required": false,
             "schema": {
+              "enum": [
+                "me",
+                "unassigned"
+              ],
               "type": "string"
             }
           }

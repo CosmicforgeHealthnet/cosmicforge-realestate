@@ -2022,6 +2022,7 @@ function Work({
     );
   const byDay = /^(CREATED|COMPLETED)@(\d{4}-\d{2}-\d{2})$/.exec(filter);
   const member = !byDay && filter.includes("-");
+  const unassigned = filter === "unassigned";
   return (
     <Panel
       ctx={ctx}
@@ -2030,9 +2031,14 @@ function Work({
         query: {
           activity: byDay?.[1] as "CREATED" | "COMPLETED" | undefined,
           activity_day: byDay?.[2],
-          state: !byDay && !member && filter !== "overdue" ? filter : undefined,
+          state:
+            !byDay && !member && !unassigned && filter !== "overdue"
+              ? filter
+              : undefined,
           firm_id: ctx.workspace || undefined,
           assignee_id: member ? filter : undefined,
+          open: member || unassigned ? "only" : undefined,
+          assigned: unassigned ? "unassigned" : undefined,
           overdue: filter === "overdue" ? "only" : undefined,
           limit: 100,
           offset: page * 100,
@@ -2043,24 +2049,17 @@ function Work({
           ? label(byDay[1]) + " on " + byDay[2] + " UTC"
           : filter
             ? member
-              ? "Assigned work"
-              : label(filter)
+              ? "Open assigned work"
+              : unassigned
+                ? "Open unassigned work"
+                : label(filter)
             : "All visible tasks"
       }
     >
       {(d) => (
         <>
           <Templates ctx={ctx} />
-          <Rows
-            items={d.items.filter(
-              (t) =>
-                (!member && filter !== "overdue") ||
-                (!["CANCELLED", "COMPLETED"].includes(t.state) &&
-                  (member
-                    ? t.assignee_id === filter
-                    : t.due_at && Date.parse(t.due_at) < Date.now())),
-            )}
-          >
+          <Rows items={d.items}>
             {(t) => (
               <Row
                 key={t.id}

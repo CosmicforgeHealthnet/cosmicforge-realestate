@@ -44,6 +44,14 @@ func parameterSchema(name, path string) schema {
 			return schema{"type": "string", "pattern": "^[a-z]{2}$"}
 		}
 	}
+	if path == "/field-tasks" {
+		switch name {
+		case "open", "overdue":
+			return api.Enum("only")
+		case "assigned":
+			return api.Enum("me", "unassigned")
+		}
+	}
 	if path == "/delegated-commands" {
 		switch name {
 		case "workspace":
@@ -458,7 +466,7 @@ func success(rt api.Route) schema {
 		return model(workspace.GuideProgress{})
 	case "/dashboard":
 		counts := schema{"type": "object", "additionalProperties": n}
-		return obj(schema{"activity": array(obj(schema{"day": schema{"type": "string", "format": "date"}, "created": n, "completed": n})), "window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts,
+		return obj(schema{"activity": array(obj(schema{"day": schema{"type": "string", "format": "date"}, "created": n, "completed": n})), "window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts, "workload_labels": schema{"type": "object", "additionalProperties": api.Str}, "unassigned_open": n,
 			"calendar":        array(obj(schema{"task_id": id, "title": str, "kind": str, "state": str, "assignee_id": nullable(id), "scheduled_start": timestamp, "duration_minutes": nullable(n), "timezone": str, "due_at": nullable(timestamp)})),
 			"quick_actions":   array(obj(schema{"mandate_source": api.Enum("OWNER", "BUSINESS"), "mandate_id": id, "freshness": api.Enum("FRESH", "STALE", "NOT_LIVE"), "actions": array(model(fieldwork.QuickAction{}))})),
 			"freshness_rules": obj(schema{"fresh_for_seconds": n, "stale_blocks_mutations": boolean})})

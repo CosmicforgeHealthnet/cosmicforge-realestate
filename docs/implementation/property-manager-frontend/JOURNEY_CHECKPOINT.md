@@ -32,5 +32,5 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |26|Staff removal|pm-sharing4, signed shift creation and staff view closed without interaction. Flutter widget covers open detail|Verify pending mutations and queue on both physical device platforms|
 |27|Scope isolation|pm-target and permission checks|Repeat across both sources and native workspaces|
 |28|Delayed commands|pm-listing3 drops the committed draft response and proves one source record via original command recovery|Prove recovery after process termination on native clients|
-|29|Dashboard|pm-trends plus pm-controls-live chart drill-down|Compare totals and filters across populated workspaces and device sizes|
+|29|Dashboard|pm-trends plus pm-controls-live chart drill-down. pm-load-signed selects an inspector in the firm chart, completes review and verifies disappearance|Repeat across populated device workspaces and check all metric links|
 |30|Guided completion|Registration readback and progress persistence|Complete the applicable guide against real records for each role|

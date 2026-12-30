@@ -737278,7 +737278,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&overdue={{overdue}}&assigned={{assigned}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&open={{open}}&overdue={{overdue}}&assigned={{assigned}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737320,6 +737320,10 @@
                     {
                       "key": "activity_day",
                       "value": "{{activity_day}}"
+                    },
+                    {
+                      "key": "open",
+                      "value": "{{open}}"
                     },
                     {
                       "key": "overdue",

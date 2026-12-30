@@ -88,6 +88,19 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	}
 	tid := tk.Data()["id"].(string)
 	path := "/field-tasks/" + tid
+	openPath := "/field-tasks?limit=1&open=only&firm_id=" + firm + "&assignee_id=" + ada.String()
+	if r := k.Actor(admin, "GET", openPath, "", nil); r.Status != 200 || len(r.Items()) != 1 || r.Items()[0].(map[string]any)["id"] != tid {
+		t.Fatal("open drill-down")
+	}
+	totals := k.Actor(admin, "GET", "/dashboard?firm_id="+firm, "", nil).Data()
+	if totals["workload_labels"].(map[string]any)[ada.String()] != "Firm Person" || totals["workload"].(map[string]any)[ada.String()] != float64(1) {
+		t.Fatalf("invalid workload %v", totals["workload_labels"])
+	}
+	for _, suffix := range []string{"", "?firm_id=" + ids.New().String()} {
+		if len(k.Actor(admin, "GET", "/dashboard"+suffix, "", nil).Data()["workload_labels"].(map[string]any)) != 0 {
+			t.Fatal("out of workspace member label")
+		}
+	}
 	if tk.Data()["firm_id"] != firm || k.Actor(ada, "GET", path, "", nil).Data()["firm_id"] != firm {
 		t.Fatal("a firm visit must carry the authority workspace on creation and download")
 	}
@@ -201,6 +214,12 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("completed %s", done.Raw)
 	}
 
+	if r := k.Actor(admin, "GET", openPath, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatal("completed task included in open workload")
+	}
+	if r := k.Actor(admin, "GET", "/dashboard?firm_id="+firm, "", nil).Data(); len(r["workload_labels"].(map[string]any)) != 0 || len(r["workload"].(map[string]any)) != 0 {
+		t.Fatal("completed assignee persisted")
+	}
 	// Midnight UTC is included exactly once. Historical projection and drill-down
 	// use current staff visibility, not access remembered from creation.
 	yesterday := k.RT.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -1)
@@ -224,7 +243,7 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 			t.Fatal("foreign activity leaked")
 		}
 	}
-	for _, q := range []string{"activity=CREATED", "activity_day=2026-03-03", "activity=CREATED&activity_day=2026-02-29", "activity=OVERDUE&activity_day=2026-01-01"} {
+	for _, q := range []string{"open=", "open=no", "open=only&open=only", "open=only&state=CANCELLED", "assigned=unassigned&assignee_id=" + ada.String(), "activity=CREATED", "activity_day=2026-03-03", "activity=CREATED&activity_day=2026-02-29", "activity=OVERDUE&activity_day=2026-01-01"} {
 		if r := k.Actor(ada, "GET", "/field-tasks?"+q, "", nil); r.Status != 400 {
 			t.Fatalf("invalid activity %s", q)
 		}
@@ -260,6 +279,24 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("dashboard %v", db["tasks"])
 	}
 
+	planned := task(admin, "unassigned-reading", "METER_READING", map[string]any{})
+	if planned.Status != 201 {
+		t.Fatalf("prepare unassigned reading %d", planned.Status)
+	}
+	unassignedPath := "/field-tasks?assigned=unassigned&open=only&firm_id=" + firm
+	if r := k.Actor(admin, "GET", unassignedPath, "", nil); r.Status != 200 || len(r.Items()) != 1 || r.Items()[0].(map[string]any)["id"] != planned.Data()["id"] {
+		t.Fatal("unassigned list mismatch")
+	}
+	if k.Actor(admin, "GET", "/dashboard?firm_id="+firm, "", nil).Data()["unassigned_open"] != float64(1) {
+		t.Fatal("missing unassigned work")
+	}
+	if r := k.Actor(ada, "GET", unassignedPath, "", nil); r.Status != 200 || len(r.Items()) != 0 || k.Actor(ada, "GET", "/dashboard?firm_id="+firm, "", nil).Data()["unassigned_open"] != float64(0) {
+		t.Fatal("unassigned work leaked to inspector")
+	}
+	cancelled := k.Actor(admin, "POST", "/field-tasks/"+planned.Data()["id"].(string)+"/cancel", "cancel-reading", map[string]any{"version": planned.Data()["version"], "reason": "Duplicate site visit"})
+	if cancelled.Status != 200 || len(k.Actor(admin, "GET", unassignedPath, "", nil).Items()) != 0 || k.Actor(admin, "GET", "/dashboard?firm_id="+firm, "", nil).Data()["unassigned_open"] != float64(0) {
+		t.Fatal("cancelled reading still counted")
+	}
 	// Offline replay.
 	meter := task(admin, "t-2", "METER_READING", map[string]any{"assignee_id": ada}).Data()
 	mid := meter["id"].(string)

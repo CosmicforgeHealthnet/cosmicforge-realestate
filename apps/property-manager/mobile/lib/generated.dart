@@ -608,6 +608,7 @@ const routes = {
       "assignee_id",
       "activity",
       "activity_day",
+      "open",
       "overdue",
       "assigned"
     ]
@@ -6264,8 +6265,10 @@ class P056Result {
   List<P056ResultQuickActionsItem> get quick_actions => (data['quick_actions'] as List).map<P056ResultQuickActionsItem>((item) => P056ResultQuickActionsItem(item as Json)).toList();
   P056ResultReconciliation get reconciliation => P056ResultReconciliation(data['reconciliation'] as Json);
   P056ResultTasks get tasks => P056ResultTasks(data['tasks'] as Json);
+  int get unassigned_open => data['unassigned_open'] as int;
   P056ResultWindow get window => P056ResultWindow(data['window'] as Json);
   Json get workload => data['workload'] as Json;
+  Json get workload_labels => data['workload_labels'] as Json;
 }
 class P057Query {
   final Json data;
@@ -7037,6 +7040,7 @@ class P074Query {
   String? get assignee_id => data['assignee_id'] == null ? null : data['assignee_id'] as String;
   String? get activity => data['activity'] == null ? null : data['activity'] as String;
   String? get activity_day => data['activity_day'] == null ? null : data['activity_day'] as String;
+  String? get open => data['open'] == null ? null : data['open'] as String;
   String? get overdue => data['overdue'] == null ? null : data['overdue'] as String;
   String? get assigned => data['assigned'] == null ? null : data['assigned'] as String;
 }

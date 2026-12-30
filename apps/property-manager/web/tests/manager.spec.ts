@@ -202,7 +202,9 @@ const dashboard = {
   reconciliation: { open: 1 },
   tasks: { overdue: 0, by_state: { ASSIGNED: 3, COMPLETED: 7, REVIEW: 2 } },
   calendar: tasks.map((t) => ({ ...t, task_id: t.id })),
-  workload: { [user]: 3 },
+  workload: { [user]: 3, "01901234-abcd-7000-8000-0123456789ab": 2 },
+  workload_labels: { "01901234-abcd-7000-8000-0123456789ab": "Ife Okoro" },
+  unassigned_open: 1,
 };
 const offer = {
   id: randomUUID(),
@@ -1415,6 +1417,23 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   ).toContainText("Unavailable");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("comparison");
+  for (const [name, extra] of [
+    ["Ife Okoro", { assignee_id: "01901234-abcd-7000-8000-0123456789ab" }],
+    ["Unassigned", { assigned: "unassigned" }],
+  ] as const) {
+    const workloadRequest = page.waitForRequest(
+      (r) =>
+        r.url().endsWith("/session/P074") &&
+        r.postDataJSON().query.open === "only",
+    );
+    await page.locator(".bars button").filter({ hasText: name }).click();
+    expect((await workloadRequest).postDataJSON().query).toMatchObject({
+      ...extra,
+      open: "only",
+      offset: 0,
+    });
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+  }
   await page.getByLabel("Task activity period").selectOption("7");
   const slider = page.getByRole("slider", {
     name: "Explore daily task counts",

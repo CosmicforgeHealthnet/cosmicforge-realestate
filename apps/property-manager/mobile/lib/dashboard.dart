@@ -408,6 +408,7 @@ Widget _workCounts(
   Json values,
   void Function(String) open, {
   String? user,
+  Json names = const {},
 }) {
   final rows = values.entries.where((v) => v.value is int).toList()
     ..sort((a, b) => (b.value as int).compareTo(a.value as int));
@@ -424,7 +425,10 @@ Widget _workCounts(
                   ? title(row.key)
                   : row.key == user
                   ? 'You'
-                  : 'Member · ${row.key.length > 6 ? row.key.substring(row.key.length - 6) : row.key}',
+                  : row.key == 'unassigned'
+                  ? 'Unassigned'
+                  : names[row.key] as String? ??
+                        'Member · ${row.key.length > 6 ? row.key.substring(row.key.length - 6) : row.key}',
             ),
             trailing: Text('${row.value}'),
             subtitle: total == 0

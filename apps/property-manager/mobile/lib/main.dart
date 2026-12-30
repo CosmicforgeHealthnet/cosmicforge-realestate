@@ -913,9 +913,21 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                 ),
                                 'WORKLOAD': _workCounts(
                                   'Open work by assignee',
-                                  a.workload,
-                                  (v) => go(2, 'member:$v'),
+                                  {
+                                    ...a.workload,
+                                    if ((a.data['unassigned_open'] as int? ??
+                                            0) >
+                                        0)
+                                      'unassigned': a.unassigned_open,
+                                  },
+                                  (v) => go(
+                                    2,
+                                    v == 'unassigned' ? v : 'member:$v',
+                                  ),
                                   user: widget.me.id,
+                                  names:
+                                      a.data['workload_labels'] as Json? ??
+                                      const {},
                                 ),
                                 'PERFORMANCE': PerformanceCard(
                                   sdk,

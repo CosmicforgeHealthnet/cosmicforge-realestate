@@ -63,10 +63,11 @@ class _TaskPagesState extends State<TaskPages> {
           if (widget.filter.startsWith('member:'))
             const DropdownMenuItem(
               value: 'assignee',
-              child: Text('Selected team member'),
+              child: Text('Open work for selected member'),
             ),
           for (final k in [
             'mine',
+            'unassigned',
             'overdue',
             'PLANNED',
             'ASSIGNED',
@@ -94,6 +95,8 @@ class _TaskPagesState extends State<TaskPages> {
             'firm_id': ?widget.firm,
             if (status == 'overdue') 'overdue': 'only',
             if (status == 'mine') 'assigned': 'me',
+            if (status == 'assignee' || status == 'unassigned') 'open': 'only',
+            if (status == 'unassigned') 'assigned': 'unassigned',
             if (status == 'assignee') 'assignee_id': widget.filter.substring(7),
             if (status == 'activity') ...{
               'activity': day![1],
@@ -103,6 +106,7 @@ class _TaskPagesState extends State<TaskPages> {
               '',
               'overdue',
               'mine',
+              'unassigned',
               'assignee',
               'activity',
             ].contains(status))
