@@ -1,0 +1,373 @@
+import { useState } from "react";
+import { call, label, date, money } from "./api";
+import { Action, Panel, Rows, Row, type Context } from "./desk";
+import type { Result } from "./models";
+type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
+
+function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
+  const owner = "owner_status" in m;
+  const path = { id: m.id };
+  const [capability, choose] = useState("");
+  const canReply = owner ? m.can_respond : m.state === "OFFERED";
+  const active = owner ? m.can_record_activity : m.state === "ACTIVE";
+  const capabilityResult = (allowed: boolean) => (
+    <p role="status">
+      {allowed
+        ? "The source permits this capability now. Other checks still apply."
+        : "The source did not grant this capability."}
+    </p>
+  );
+  return (
+    <>
+      <h3>{owner ? label(m.role_type) : m.title}</h3>
+      <p>Property {m.property_id}</p>
+      <p>
+        {owner
+          ? label(m.owner_status)
+          : label(m.state) +
+            " · Organisation status " +
+            label(m.business_state)}
+        {m.ends_at ? " · Ends " + date(m.ends_at) : ""}
+      </p>
+      {owner && (
+        <>
+          <p>
+            Starts {date(m.starts_at)} · Reports {label(m.report_schedule)}
+          </p>
+          <p>
+            Spending limit {money(m.spend_limit_minor, m.currency)} · Emergency
+            limit {money(m.emergency_limit_minor, m.currency)} ·{" "}
+            {label(m.emergency_rule)}
+          </p>
+          {m.response && <p>Your response · {label(m.response)}</p>}
+        </>
+      )}
+      {m.agreement_id ? (
+        <button
+          type="button"
+          onClick={() => ctx.go("contracts/agreement/" + m.agreement_id)}
+        >
+          Review agreement
+        </button>
+      ) : (
+        <p>
+          Terms are unconfirmed. This mandate does not qualify for fee
+          deductions.
+        </p>
+      )}
+      <h3>Delegated permissions</h3>
+      <ul>
+        {m.capabilities?.map((c) => (
+          <li key={c}>{label(c.replaceAll(":", " "))}</li>
+        ))}
+      </ul>
+      {active && !!m.capabilities?.length && (
+        <>
+          <label>
+            Check live permission
+            <select value={capability} onChange={(e) => choose(e.target.value)}>
+              <option value="">Select a permission</option>
+              {m.capabilities.map((c) => (
+                <option key={c} value={c}>
+                  {label(c.replaceAll(":", " "))}
+                </option>
+              ))}
+            </select>
+          </label>
+          {capability &&
+            m.capabilities.includes(capability) &&
+            (owner ? (
+              <Panel
+                ctx={ctx}
+                key={capability}
+                op="P153"
+                title="Owner authority"
+                args={{ path, query: { capability } }}
+              >
+                {(d) => capabilityResult(d.allowed)}
+              </Panel>
+            ) : (
+              <Panel
+                ctx={ctx}
+                key={capability}
+                op="P132"
+                title="Organisation authority"
+                args={{ path, query: { capability } }}
+              >
+                {(d) =>
+                  capabilityResult(
+                    d.allowed &&
+                      d.mandate_id === m.id &&
+                      d.capability === capability,
+                  )
+                }
+              </Panel>
+            ))}
+        </>
+      )}
+      {canReply && (
+        <>
+          <p>
+            Accepting records your decision. The principal must still authorise
+            operational access.
+          </p>
+          <Action
+            name="Accept mandate"
+            confirm
+            done={ctx.refresh}
+            run={(_, key) =>
+              owner
+                ? call("P151", { key, path, body: { version: m.version } })
+                : call("P131", { key, path, body: { version: m.version } })
+            }
+          />
+          <details>
+            <summary>Decline mandate</summary>
+            <Action
+              name="Confirm decline"
+              confirm
+              done={ctx.refresh}
+              run={(v, key) =>
+                owner
+                  ? call("P154", {
+                      key,
+                      path,
+                      body: { reason: v.reason, version: m.version },
+                    })
+                  : call("P133", {
+                      key,
+                      path,
+                      body: { reason: v.reason, version: m.version },
+                    })
+              }
+            >
+              <label>
+                Reason
+                <textarea name="reason" maxLength={500} required />
+              </label>
+            </Action>
+          </details>
+        </>
+      )}
+      {active && owner && (
+        <details>
+          <summary>Record an activity</summary>
+          <Action
+            name="Share activity with owner"
+            confirm
+            done={ctx.refresh}
+            run={(v, key) =>
+              call("P152", {
+                key,
+                path,
+                body: { activity_type: v.type, summary: v.note },
+              })
+            }
+          >
+            <label>
+              Activity
+              <select name="type">
+                {[
+                  "SITE_VISIT",
+                  "INSPECTION",
+                  "MAINTENANCE",
+                  "OWNER_UPDATE",
+                ].map((k) => (
+                  <option key={k} value={k}>
+                    {label(k)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Activity summary
+              <textarea name="note" maxLength={1000} required />
+            </label>
+          </Action>
+        </details>
+      )}
+    </>
+  );
+}
+export function SourceOffers({ ctx }: { ctx: Context }) {
+  const [mode, show] = useState(""),
+    [id, select] = useState("");
+  const path = { id };
+  function tab(name: string) {
+    return (
+      <button
+        aria-pressed={mode === name}
+        onClick={() => {
+          show(mode === name ? "" : name);
+          select("");
+        }}
+      >
+        {name} mandates
+      </button>
+    );
+  }
+  return (
+    <section>
+      <h2>Offers and terms</h2>
+      <div className="actions">
+        {tab("Owner")}
+        {tab("Business")}
+        {id && <button onClick={() => select("")}>Back to offers</button>}
+      </div>
+      {mode === "Owner" &&
+        (id ? (
+          <Panel ctx={ctx} title="Owner mandate" op="P150" args={{ path }}>
+            {(d) =>
+              d.mandate.id === id && (
+                <>
+                  <Terms m={d.mandate} ctx={ctx} />
+                  <h3>Activity history</h3>
+                  <Rows items={d.activities}>
+                    {(r) => (
+                      <Row
+                        key={r.id}
+                        title={r.summary}
+                        sub={
+                          label(r.activity_type) + " · " + date(r.created_at)
+                        }
+                      />
+                    )}
+                  </Rows>
+                </>
+              )
+            }
+          </Panel>
+        ) : (
+          <Panel ctx={ctx} title="Individual owners" op="P149">
+            {(d) => (
+              <Rows items={d.items}>
+                {(m) => (
+                  <Row
+                    key={m.id}
+                    title={label(m.role_type)}
+                    state={m.response || m.owner_status}
+                    sub={m.property_id}
+                    open={() => select(m.id)}
+                  />
+                )}
+              </Rows>
+            )}
+          </Panel>
+        ))}
+      {mode === "Business" &&
+        (id ? (
+          <Panel ctx={ctx} title="Business mandate" op="P130" args={{ path }}>
+            {(d) =>
+              d.mandate.id === id && (
+                <>
+                  <Terms m={d.mandate} ctx={ctx} />
+                  <h3>Action history</h3>
+                  <Rows items={d.actions}>
+                    {(r) => (
+                      <Row
+                        key={r.id}
+                        title={label(r.action)}
+                        sub={date(r.created_at) + " · " + r.business_record_id}
+                      />
+                    )}
+                  </Rows>
+                </>
+              )
+            }
+          </Panel>
+        ) : (
+          <Panel ctx={ctx} title="Organisations" op="P129">
+            {(d) => (
+              <Rows items={d.items}>
+                {(m) => (
+                  <Row
+                    key={m.id}
+                    title={m.title}
+                    state={m.state}
+                    sub={m.property_id}
+                    open={() => select(m.id)}
+                  />
+                )}
+              </Rows>
+            )}
+          </Panel>
+        ))}
+    </section>
+  );
+}
+export function QuoteDetail({
+  ctx,
+  quote,
+}: {
+  ctx: Context;
+  quote: NonNullable<Result<"P014">["quote"]>;
+}) {
+  const [expanded, show] = useState(false);
+  const path = { quote_id: quote.id };
+  return (
+    <>
+      <button aria-expanded={expanded} onClick={() => show(!expanded)}>
+        Check quote and breakdown
+      </button>
+      {expanded && (
+        <Panel op="P178" args={{ path }} ctx={ctx} title="Quoted terms">
+          {(q) =>
+            q.id !== quote.id ||
+            q.scope_digest !== quote.scope_digest ||
+            q.price_book_version_id !== quote.price_book_version_id ||
+            q.total_minor !== quote.total_minor ||
+            q.currency !== quote.currency ? (
+              <p role="alert">
+                These terms changed. Refresh the appointment before deciding.
+              </p>
+            ) : (
+              <>
+                <p>
+                  {label(q.state)} · {q.estimated ? "Estimate" : "Quote"} ·
+                  Expires {date(q.expires_at)}
+                </p>
+                <Panel
+                  op="P179"
+                  ctx={ctx}
+                  args={{ path }}
+                  title="Charge breakdown"
+                >
+                  {(b) =>
+                    b.quote_id === q.id &&
+                    q.currency === b.currency &&
+                    b.total_minor === q.total_minor ? (
+                      <>
+                        <p>{b.formula}</p>
+                        {b.lines?.map((l, i) => (
+                          <Row
+                            key={i}
+                            title={l.description}
+                            sub={
+                              l.quantity +
+                              " × " +
+                              money(l.unit_amount_minor, b.currency) +
+                              " · " +
+                              money(l.amount_minor, b.currency)
+                            }
+                          />
+                        ))}
+                        <p>
+                          Tax {money(b.tax_minor, b.currency)} · Total{" "}
+                          {money(b.total_minor, b.currency)}
+                        </p>
+                      </>
+                    ) : (
+                      <p role="alert">
+                        The breakdown does not match the quote.
+                      </p>
+                    )
+                  }
+                </Panel>
+              </>
+            )
+          }
+        </Panel>
+      )}
+    </>
+  );
+}

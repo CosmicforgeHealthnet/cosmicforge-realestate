@@ -10,6 +10,24 @@ const user = randomUUID(),
 const rental = randomUUID(),
   leaseApproval = randomUUID();
 let renewal: Record<string, unknown> = {};
+const offered = {
+  id: randomUUID(),
+  property_id: property,
+  role_type: "RESIDENTIAL_MANAGER",
+  version: 11,
+  owner_status: "PROPOSED",
+  can_respond: true,
+  can_record_activity: false,
+  starts_at: new Date().toISOString(),
+  ends_at: new Date(Date.now() + 1e9).toISOString(),
+  currency: "NGN",
+  spend_limit_minor: 5000000,
+  emergency_limit_minor: 15000000,
+  emergency_rule: "NOTIFY",
+  report_schedule: "MONTHLY",
+  capabilities: ["listing.manage"],
+};
+let answered = 0;
 const now = new Date().toISOString();
 const account = {
   id: user,
@@ -421,6 +439,18 @@ test.beforeAll(async () => {
       t.inspection.finished_at = now;
       return send(t);
     }
+    if (path === "owner-mandates") return send({ items: [offered] });
+    if (path === "owner-mandates/" + offered.id)
+      return send({ mandate: offered, activities: [] });
+    if (path === "owner-mandates/" + offered.id + "/accept") {
+      answered = JSON.parse(body).version;
+      Object.assign(offered, {
+        version: 12,
+        can_respond: false,
+        response: "ACCEPTED",
+      });
+      return send(offered);
+    }
     if (path === "tenancies")
       return send({
         mandate_id: mandate,
@@ -681,6 +711,19 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   expect(signed).toBe(agreement.digest);
   expect(acceptKey).not.toBe("");
   await page.getByRole("button", { name: "Portfolio", exact: true }).click();
+  await page.getByRole("button", { name: "Owner mandates" }).click();
+  await page.getByText("Residential manager", { exact: true }).click();
+  await expect(page.getByText(/Spending limit/)).toBeVisible();
+  await page.getByRole("button", { name: "Accept mandate" }).click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await page.getByRole("button", { name: "Owner mandates" }).click();
+  await page.getByText("Residential manager", { exact: true }).click();
+  await expect(page.getByText(/Your response · Accepted/)).toBeVisible();
+  expect(answered).toBe(11);
+  await expect(
+    page.getByRole("button", { name: "Accept mandate" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Owner mandates" }).click();
   await page
     .getByText("Property · " + property.slice(-8).toUpperCase())
     .click();
