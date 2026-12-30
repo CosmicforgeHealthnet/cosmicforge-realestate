@@ -259,7 +259,10 @@ jobs:
           sudo setfacl -m u:"$USER":rw /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/ownesto-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n Ownesto -k 'system-images;android-35;default;x86_64' -d pixel_7
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx Ownesto
           echo "OWNESTO_ANDROID_TEST_SERIAL=emulator-5570" >> "$GITHUB_ENV"
           echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
           cd apps/property-operations/web
