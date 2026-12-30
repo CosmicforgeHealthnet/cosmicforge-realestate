@@ -131,3 +131,5 @@ Construction projects → Open project → Project payments. Personal and compan
 Orders and suppliers → choose property → Order history or Find suppliers. Materials, artisans, equipment and vendors across both contexts, with conditionally available wholesale, rental, service, return and warranty ledgers in companies. Refresh an order, read supplier delivery, remaining quantity, quote, invoice or payment, and submit a decision against the exact revision.
 
 Orders and suppliers → order detail → manager handover or Manage visit → access, evidence and work decisions → case and review history on web and Flutter.
+
+Orders and suppliers → Requests for quotes. Web and Flutter support composing up to ten lines for ten supplier workspaces, asset replacement, region and closing dates, optional brand and grade constraints, company budget lines, reference lookup and company pagination. An authorised user can confirm publication, check offers and select one for a pending purchase.

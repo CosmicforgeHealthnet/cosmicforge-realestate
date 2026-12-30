@@ -1,3 +1,4 @@
+import {award,price,ready,tender,tenderInput,validWindow} from "./tender";
 import {siteVisit,visitActions} from "./supplier-visit";
 import {z} from "zod";
 import {id,type Workspace} from "./contracts";
@@ -5,7 +6,7 @@ import {checked,gateway,GatewayError,prefix} from "./gateway";
 import {governance,type Authority} from "./governance";
 import {permits} from "./customer-data";
 
-export const supplyActions=new Set([...visitActions,"supply-handover","supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
+export const supplyActions=new Set([...visitActions,"supply-tender-list","supply-tender-new","supply-tender-read","supply-tender-approve","supply-tender-sync","supply-tender-select","supply-handover","supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
 const pos=z.int().positive(), minor=z.int().nonnegative().max(9000000000000000), digest=z.string().regex(/^[a-f0-9]{64}$/);
 const instant=z.iso.datetime({offset:true}),currency=z.literal("NGN"),text=z.string();
 const base=z.strictObject({workspaceId:id}),site=base.extend({sourceId:id}),read=site.extend({reference:id});
@@ -20,7 +21,7 @@ const entry=z.object({id:id.optional(),version:pos.optional(),title:text.optiona
  delivery_terms:text.optional(),vendor_ref:digest.optional(),product_id:id.optional(),wholesale_price_book_id:id.optional(),listing_id:id.optional(),listing_version:pos.optional(),
  variant_id:id.optional(),minimum_quantity:text.optional(),tiers:z.array(z.object({through_qty:text.optional(),unit_price_minor:minor})).optional()});
 const action=z.enum(["SUPPLY_PURCHASE","SUPPLY_SERVICE","SUPPLY_RENTAL","SUPPLY_RETURN"]);
-const terms=z.object({source_version:pos,listing_id:id,listing_version:pos,amount_minor:minor,currency,deadline:instant,
+const terms=z.object({rfq:award.optional(),source_version:pos,listing_id:id,listing_version:pos,amount_minor:minor,currency,deadline:instant,
  unit_id:id.optional(),property_type:text.min(2).max(50).optional(),region:text.min(2).max(32).optional(),scope:text.trim().min(5).max(500).optional(),
  unit:text.min(1).optional(),quantity:text.regex(/^(?:0|[1-9]\d{0,17})(?:\.\d{1,6})?$/).refine(q=>/[1-9]/.test(q)).optional(),variant_id:id.optional(),goods_tax_minor:minor.optional(),
  wholesale_price_book_id:id.optional(),starts_at:instant.optional(),duration_units:pos.max(8760).optional(),rental_tax_minor:minor.optional(),rental_deposit_minor:minor.optional(),
@@ -109,13 +110,64 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
   if(next&&next===cursor)throw changed();
   return {items,next};
  }
+ const sourceVersion=async()=>member?checked(z.object({id:z.literal(sourceId),organisation_id:z.literal(member.org),kind:z.literal("PROPERTY"),state:z.literal("ACTIVE"),currency,version:pos}),await get("/properties/"+sourceId)).version:
+    checked(z.object({property_id:z.literal(sourceId),primary:z.object({is_primary:z.literal(true),status:z.literal("VERIFIED"),version:pos})}),await get("/properties/"+sourceId+"/ownership")).primary.version;
+ if(operation.startsWith("supply-tender-")){
+  const record=tender.refine(({grant:g})=>g.property_id===sourceId&&(member?g.organisation_id===member.org&&!g.owner_account_id&&!!g.budget_id&&g.budget_line_no>0:!!g.owner_account_id&&g.organisation_id===null&&g.budget_id===null&&g.budget_line_no===0));
+  if(operation==="supply-tender-list"){
+   if(!member)throw deny();
+   const {cursor}=site.extend({cursor:id.optional()}).parse(value);
+   if(cursor)query.set("cursor",cursor);
+   const {items}=checked(z.object({items:z.array(record).max(50)}),await get("/supply/rfqs?"+query));
+   const next=items.length===50?items.at(-1)?.grant.id:undefined;
+   if(next&&cursor===next)throw changed();
+   return {items,next};
+  }
+  if(operation==="supply-tender-new"){
+   if(!auth.create)throw deny();
+   const {input,intent}=site.extend({input:tenderInput,intent:id}).parse(value);
+   if((member?!input.budget_id||!input.budget_line_no:input.budget_id||input.budget_line_no)||!validWindow(input,Date.now()))throw changed();
+   const version=await sourceVersion();
+   return checked(record.refine(q=>q.state==="PROPOSED"&&q.grant.source_version===version&&q.grant.budget_minor===input.budget_minor),
+     await send("rfqs",{...input,property_id:sourceId,source_version:version},intent));
+  }
+  const {reference}=read.strip().parse(value),path="rfqs/"+reference;
+  const bound=record.refine(q=>q.grant.id===reference);
+  const current=checked(bound,await get("/supply/"+path));
+  if(operation==="supply-tender-read"){read.parse(value);return current;}
+  const revision=read.extend({version:pos,digest,intent:id});
+  const {version,digest:hash,intent}=revision.strip().parse(value),g=current.grant;
+  if(version!==current.version||hash!==g.digest||Date.parse(g.deadline)<=Date.now())throw changed();
+  const updated=bound.refine(q=>q.version>version&&q.grant.digest===hash);
+  if(operation==="supply-tender-approve"){
+   const {approval_id}=revision.extend({approval_id:z.uuidv7().optional()}).parse(value);
+   if(!auth.approve||!!member!==!!approval_id||current.state!=="PROPOSED")throw deny();
+   return checked(updated.refine(q=>q.state==="APPROVED"),await send(path+(member?"/approve":"/authorize"),{version,digest:hash,approval_id},intent));
+  }
+  if(operation==="supply-tender-sync"){
+   revision.parse(value);
+   if(!auth.write||current.state==="PROPOSED")throw deny();
+   return checked(updated.refine(q=>q.state==="PUBLISHED"),await send(path+"/reconcile",{version},intent));
+  }
+  if(operation!=="supply-tender-select"||!auth.create)throw deny();
+  const {rfq}=revision.extend({rfq:award}).parse(value);
+  const bid=current.supplier?.offers.find(b=>b.rfq.bid_id===rfq.bid_id&&b.rfq.offer_digest===rfq.offer_digest&&b.rfq.bid_version===rfq.bid_version&&
+   b.rfq.request_version===rfq.request_version&&b.rfq.line_id===rfq.line_id&&rfq.request_id===g.id);
+  if(!bid||g.source_version!==await sourceVersion()||!ready(current,bid,Date.now()))throw changed();
+  const cost=price(bid)!;
+  const payload={property_id:sourceId,action:"SUPPLY_PURCHASE",...(member?{budget_id:g.budget_id,budget_line_no:g.budget_line_no}:{}),
+    terms:{rfq,source_version:g.source_version,listing_id:bid.product_id,listing_version:bid.product_version,variant_id:bid.variant_id,
+      currency:"NGN",deadline:bid.due_at,unit:bid.unit,quantity:bid.quantity,...cost}};
+  return checked(match.refine(o=>o.direct&&o.state==="PENDING"&&o.action==="SUPPLY_PURCHASE"&&o.terms.rfq?.offer_digest===rfq.offer_digest&&
+   o.terms.listing_id===bid.product_id&&o.terms.amount_minor===cost.amount_minor&&o.terms.quantity===bid.quantity),
+    await send(member?"purchase-requests":"orders",payload,intent));
+ }
  if(operation==="supply-create"){
   if(!auth.create)throw deny();
-  const data=site.extend({intent:id,action,terms:terms.omit({source_version:true}).strict(),budget_id:id.optional(),budget_line_no:pos.optional()}).parse(value);
+  const data=site.extend({intent:id,action,terms:terms.omit({source_version:true,rfq:true}).strict(),budget_id:id.optional(),budget_line_no:pos.optional()}).parse(value);
   const t=data.terms,expiry=Date.parse(t.deadline),now=Date.now();
   if(expiry<=now||expiry>now+30*86400000||!member&&(t.wholesale_price_book_id||data.budget_id||data.budget_line_no)||member&&(!data.budget_id||!data.budget_line_no))throw changed();
-  const source=member?checked(z.object({id:z.literal(sourceId),organisation_id:z.literal(member.org),kind:z.literal("PROPERTY"),state:z.literal("ACTIVE"),currency,version:pos}),await get("/properties/"+sourceId)).version:
-    checked(z.object({property_id:z.literal(sourceId),primary:z.object({is_primary:z.literal(true),status:z.literal("VERIFIED"),version:pos})}),await get("/properties/"+sourceId+"/ownership")).primary.version;
+  const source=await sourceVersion();
   const result=await send(member?"purchase-requests":"orders",{property_id:sourceId,budget_id:data.budget_id,budget_line_no:data.budget_line_no,action:data.action,terms:{...t,source_version:source}},data.intent);
   return checked(match.refine(o=>o.direct&&o.state==="PENDING"&&o.action===data.action&&o.terms.listing_id===t.listing_id&&o.terms.amount_minor===t.amount_minor),result);
  }

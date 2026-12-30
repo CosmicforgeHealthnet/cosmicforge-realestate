@@ -218,3 +218,7 @@ code { overflow-wrap: anywhere; }
   .supply-entry { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
   .supply-entry .button { grid-column: 1 / -1; }
 }
+
+.tender-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 260px),1fr)); gap:16px; }
+.tender-line { min-inline-size:0; margin:0; padding:16px; border:1px solid var(--oe-border); border-radius:12px; background:var(--oe-raised); overflow-wrap:anywhere; }
+.tender-line legend { padding-inline:8px; font-weight:700; }

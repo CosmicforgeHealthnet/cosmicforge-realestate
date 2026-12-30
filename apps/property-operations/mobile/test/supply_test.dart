@@ -73,6 +73,257 @@ final delivered = <String, dynamic>{
   'version': 3,
 };
 void main() {
+  final instant = DateTime.now().toUtc();
+  String date(int days) => instant.add(Duration(days: days)).toIso8601String();
+  final line = <String, dynamic>{
+    'type_id': other,
+    'specification': 'Cement for the lobby',
+    'quantity': '2.5',
+    'unit': 'TONNE',
+    'allowed_brands': <String>[],
+    'allowed_grades': <String>[],
+    'due_at': date(6),
+  };
+  final input = <String, dynamic>{
+    'invite': [record],
+    'deadline': date(3),
+    'region': 'NG-LA',
+    'lines': [line],
+    'budget_minor': 2050075,
+  };
+  final grant = <String, dynamic>{
+    ...input,
+    'owner_account_id': record,
+    'budget_id': null,
+    'organisation_id': null,
+    'budget_line_no': 0,
+    'property_id': prop,
+    'id': id,
+    'source_version': 4,
+    'digest': 'b' * 64,
+    'lines': [
+      {...line, 'id': prop},
+    ],
+  };
+  final bidRef = <String, dynamic>{
+    'line_id': prop,
+    'request_id': id,
+    'request_version': 2,
+    'bid_id': other,
+    'bid_version': 1,
+    'offer_digest': 'e' * 64,
+  };
+  final bid = <String, dynamic>{
+    'product_id': other,
+    'product_version': 2,
+    'variant_id': id,
+    'seller_id': record,
+    'quantity': '2.5',
+    'unit': 'TONNE',
+    'unit_minor': 600000,
+    'tax_per_unit_minor': 45100,
+    'shipping_per_unit_minor': 25000,
+    'lead_days': 1,
+    'brand': 'Lagos',
+    'grade': 'A',
+    'terms': 'Gate delivery',
+    'warranty': 'Replace damage',
+    'due_at': date(6),
+    'expires_at': date(2),
+    'rfq': bidRef,
+  };
+  final supplier = <String, dynamic>{
+    'request_id': id,
+    'source_digest': grant['digest'],
+    'version': 2,
+    'committed_minor': 0,
+    'state': 'OPEN',
+    'offers': [bid],
+  };
+  final published = <String, dynamic>{
+    'grant': grant,
+    'version': 3,
+    'state': 'PUBLISHED',
+    'observed_at': date(0),
+    'supplier': supplier,
+  };
+  test('Validate invitations, fractional units, deadlines and bid ties', () {
+    validateQuoteInput(input, false, instant);
+    expect(
+      () => validateQuoteInput(
+        {
+          ...input,
+          'invite': [record, record],
+        },
+        false,
+        instant,
+      ),
+      throwsA(Problem.invalid),
+    );
+    expect(
+      () => validateQuoteInput({...input, 'deadline': date(7)}, false, instant),
+      throwsA(Problem.invalid),
+    );
+    expect(
+      () => validateQuoteInput(
+        {
+          ...input,
+          'lines': [
+            {...line, 'unit': 'BAG'},
+          ],
+        },
+        false,
+        instant,
+      ),
+      throwsA(Problem.invalid),
+    );
+    checkQuote(published, site);
+    expect(
+      () => checkQuote({
+        ...published,
+        'grant': {...grant, 'property_id': other},
+      }, site),
+      throwsA(Problem.contract),
+    );
+    expect(
+      () => checkQuote({
+        ...published,
+        'supplier': {...supplier, 'version': 3},
+      }, site),
+      throwsA(Problem.contract),
+    );
+    expect(
+      () => checkQuote({
+        ...published,
+        'supplier': {
+          ...supplier,
+          'offers': [bid, bid],
+        },
+      }, site),
+      throwsA(Problem.contract),
+    );
+    expect(quotePrice(bid), (total: 1675250, tax: 112750));
+    expect(quotePrice({...bid, 'quantity': '2.500001'}), isNull);
+    expect(quoteReady(published, bid, instant), isTrue);
+    expect(
+      quoteReady(published, bid, instant.add(const Duration(minutes: 11))),
+      isFalse,
+    );
+    expect(
+      quoteReady(
+        {
+          ...published,
+          'supplier': {...supplier, 'committed_minor': 500000},
+        },
+        bid,
+        instant,
+      ),
+      isFalse,
+    );
+  });
+  test(
+    'Recheck authority and current offer before creating a separately authorised purchase',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final writes = <String>[];
+      var source = 4;
+      final q = <String, dynamic>{
+        'grant': grant,
+        'version': 1,
+        'state': 'PROPOSED',
+      };
+      server.listen((r) async {
+        final path = r.uri.path;
+        dynamic data = q;
+        r.response.headers.contentType = ContentType.json;
+        if (path.endsWith('/origin-access')) {
+          data = {'origin': 'OWNER', 'access_token': 'fixture'};
+        } else if (path.endsWith('/ownership')) {
+          data = {
+            'property_id': prop,
+            'primary': {
+              'version': source,
+              'is_primary': true,
+              'status': 'VERIFIED',
+            },
+          };
+        } else if (r.method == 'POST') {
+          final body = jsonDecode(await utf8.decoder.bind(r).join());
+          expect(r.headers.value('idempotency-key'), isNotNull);
+          writes.add(path.split('/').last);
+          if (path.endsWith('/rfqs')) {
+            expect(body['source_version'], 4);
+            expect(body['property_id'], prop);
+          } else if (path.endsWith('/authorize')) {
+            expect(body['digest'], grant['digest']);
+            expect(body['version'], 1);
+            q['state'] = 'APPROVED';
+            q['version'] = 2;
+          } else if (path.endsWith('/reconcile')) {
+            expect(body['version'], 2);
+            q.addAll(published);
+          } else {
+            expect(body['terms']['amount_minor'], 1675250);
+            expect(body['terms']['goods_tax_minor'], 112750);
+            expect(body['terms']['rfq'], bidRef);
+            data = {...pending, 'terms': body['terms']};
+          }
+        }
+        r.response.write(jsonEncode({'data': data}));
+        await r.response.close();
+      });
+      final proposed = await client.quotePropose(account, site, input, id);
+      final approved = await client.quoteRead(
+        account,
+        site,
+        id,
+        before: proposed,
+        key: other,
+        action: QuoteCommand.approve,
+      );
+      await expectLater(
+        client.quoteRead(
+          account,
+          site,
+          id,
+          before: proposed,
+          key: prop,
+          action: QuoteCommand.approve,
+        ),
+        throwsA(Problem.conflict),
+      );
+      final latest = await client.quoteRead(
+        account,
+        site,
+        id,
+        before: approved,
+        key: record,
+        action: QuoteCommand.sync,
+      );
+      Future<InboxRow> selectBid(InboxRow ref) => client.quoteRead(
+        account,
+        site,
+        id,
+        before: latest,
+        key: client.newIntent(),
+        action: QuoteCommand.select,
+        selected: ref,
+      );
+      await expectLater(
+        selectBid({...bidRef, 'bid_version': 2}),
+        throwsA(Problem.conflict),
+      );
+      source = 5;
+      await expectLater(selectBid(bidRef), throwsA(Problem.conflict));
+      source = 4;
+      expect((await selectBid(bidRef))['state'], 'PENDING');
+      expect(writes, ['rfqs', 'authorize', 'reconcile', 'orders']);
+    },
+  );
+
   test(
     'Only the current delivery can be accepted or disputed. Pending decisions cannot repeat.',
     () {

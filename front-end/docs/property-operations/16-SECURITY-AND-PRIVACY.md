@@ -75,3 +75,5 @@ Project collection requires a deliberate launch of the checkout URL returned by 
 Verify the source property, authority version, grant, receipt command and digest on each supply decision. Keep reading an order distinct from sending it to the supplier. Reconciliation can submit a reservation, transmit a pending decision or request allocation on verified funds. It requires a separate explicit confirmation.
 
 Supplier visit codes use secure randomness, a short display window and expiry enforcement. Leaving the active view hides new codes. Evidence review ties decisions to a report version and both photo sets. Never persist codes, signed photo links or instructions in guide state or logs.
+
+The signed supplier projection binds the request digest and version to each bid. Web and Flutter check the property, seller, line, quantity, dates, terms, available budget and ten-minute freshness window. Both clients use integer arithmetic for scaled quantities, tax and total. Fractional minor units cannot be rounded into a purchase. Approval permits automatic publication. A negative supplier response is not a successful publication.

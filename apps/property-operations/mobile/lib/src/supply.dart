@@ -11,6 +11,7 @@ import 'session_controller.dart';
 import 'security_proof.dart';
 
 part 'supplier_visit.dart';
+part 'tender.dart';
 
 class Supply extends StatefulWidget {
   const Supply({
@@ -118,6 +119,7 @@ Map<String, String> supplyChoices(InboxRow o) {
 }
 
 class _SupplyState extends State<Supply> with WidgetsBindingObserver {
+  _QuoteDesk? quotes;
   bool visiting = false;
   InboxRow? visit, feedback;
   Uint8List? bytes;
@@ -219,7 +221,7 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
       access = InboxAccess(widget.workspace, m);
       if (selected != null) {
         site.guard();
-        if (!site.read && (order != null || draft != null)) {
+        if (!site.read && (order != null || draft != null || quotes != null)) {
           throw Problem.denied;
         }
       }
@@ -230,6 +232,7 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
         clear();
         order = null;
         visiting = false;
+        quotes = null;
         visit = feedback = null;
         page = null;
         sites = null;
@@ -306,10 +309,14 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> date(bool first) async {
+  Future<void> date(bool first, {int? material}) async {
     final now = DateTime.now(),
         initial =
-            (first ? start : deadline) ??
+            (material != null
+                ? quotes?.dates[material]
+                : first
+                ? start
+                : deadline) ??
             now.add(Duration(days: first ? 3 : 1));
     final d = await showDatePicker(
       context: context,
@@ -334,7 +341,9 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
     setState(() {
       consent = false;
       final value = DateTime(d.year, d.month, d.day, time.hour, time.minute);
-      if (first) {
+      if (material != null) {
+        quotes?.dates[material] = value;
+      } else if (first) {
         start = value;
       } else {
         deadline = value;
@@ -712,6 +721,10 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
         Text(
           'From ${_when(t["starts_at"])} · ${t["duration_units"]} units · Deposit ${_money(t["rental_deposit_minor"] ?? 0)} · Tax ${_money(t["rental_tax_minor"] ?? 0)}',
         ),
+      if (t['rfq'] != null)
+        Text(
+          'Quote request ${t["rfq"]["request_id"]} · Bid ${t["rfq"]["bid_id"]} · Revision ${t["rfq"]["bid_version"]}',
+        ),
       if (t['claim_kind'] != null)
         SelectableText(
           '${t["claim_kind"]} · Original order ${t["original_command_id"]}',
@@ -932,6 +945,7 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
           button('Open order', () => read(v('reference'))),
         ],
       ),
+    if (site.read) button('Requests for quotes', () => requests()),
     if (site.create)
       button('Request by service reference', () => prepare('SUPPLY_SERVICE')),
     button('Refresh results', () => browse(cursor)),
@@ -1007,7 +1021,9 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
               load(sites!.next);
             }),
         ],
-      ] else if (visiting && access != null && order != null)
+      ] else if (quotes != null && access != null)
+        ...quoteView(quotes!)
+      else if (visiting && access != null && order != null)
         ...visitView()
       else if (access != null) ...[
         if (order == null && draft == null) ...directory(),

@@ -10,9 +10,9 @@ const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, 
 // sign-in cannot erase the state between a desktop save and reload.
 const sessions=new Map();
 let sequence=0;
-function login(){
+function login(approver=false){
   const key=String(++sequence);
-  sessions.set(key,{chatState:{},authDevice:{},fixtureCompanyRequests:new Map()});
+  sessions.set(key,{approver,chatState:{},authDevice:{},fixtureCompanyRequests:new Map()});
   if(sessions.size>512)sessions.delete(sessions.keys().next().value);
   return {...tokens,access_token:tokens.access_token+"."+key};
 }
@@ -61,12 +61,12 @@ export const fixture=createServer(async (req, res) => {
     const scoped=(token)=>token+"."+key;
     if (path === root + "/auth/login" || path === root + "/auth/register") {
       assert.ok(input.email || input.phone);
-      return output(202, { challenge_id: challengeId, channel: "EMAIL", destination_hint: "a***@example.test", expires_at: "2035-01-01T00:00:00Z" });
+      return output(202, { challenge_id: input.email==="approver@example.test"?uuid(924):challengeId, channel: "EMAIL", destination_hint: "a***@example.test", expires_at: "2035-01-01T00:00:00Z" });
     }
     if (path === root + "/auth/otp/verify") {
-      assert.equal(input.challenge_id, challengeId);
+      assert.ok([challengeId,uuid(924)].includes(input.challenge_id));
       if (input.code !== "123456") return output(422, "INVALID_CODE");
-      return output(200, { status: "AUTHENTICATED", tokens:login() });
+      return output(200, { status: "AUTHENTICATED", tokens:login(input.challenge_id===uuid(924)) });
     }
     const recovery=root+"/auth/identity-recovery";
     if(path===recovery) return output(202,{challenge_id:challengeId,channel:"EMAIL",expires_at:"2035-01-01T00:00:00Z"});
@@ -312,6 +312,41 @@ export const fixture=createServer(async (req, res) => {
        visit.version++;order.version++;
        return output(200,{id:visit.booking_id,state:visit.state,version:visit.version});
       }
+      if(item.startsWith("rfqs")){
+       const key="requests"+site,request=uuid(941),read="rfqs/"+request,previous=chatState[key];
+       if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+       if(item==="rfqs"&&req.method==="GET"){
+        assert.ok(enterprise);assert.equal(url.searchParams.get("property_id"),site);
+        return output(200,{items:previous?[previous]:[]});
+       }
+       if(item==="rfqs"){
+        assert.equal(input.property_id,site);assert.equal(input.source_version,enterprise?5:4);
+        const zero=null; // ids.ID emits null for absent personal budget and organisation.
+        if(enterprise){assert.ok(input.budget_id);assert.ok(input.budget_line_no);}
+        const grant={budget_id:zero,budget_line_no:0,...input,id:request,digest:"f".repeat(64),organisation_id:enterprise?uuid(101):zero,
+         owner_account_id:enterprise?undefined:uuid(811),lines:input.lines.map((l,i)=>({...l,id:uuid(942+i)}))};
+        return output(201,chatState[key]={grant,version:1,state:"PROPOSED"});
+       }
+       if(!previous||!item.startsWith(read))return output(404,"UNKNOWN_REQUEST");
+       if(item===read)return output(200,previous);
+       assert.equal(input.version,previous.version);
+       const g=previous.grant,l=g.lines[0];
+       if(item===read+(enterprise?"/approve":"/authorize")){
+        assert.equal(input.digest,g.digest);assert.equal(!!input.approval_id,enterprise);
+        previous.state="APPROVED";previous.version++;
+        return output(200,previous);
+       }
+       assert.equal(item,read+"/reconcile");
+       assert.notEqual(previous.state,"PROPOSED");
+       previous.state="PUBLISHED";previous.version++;
+       previous.observed_at=new Date().toISOString();
+       previous.supplier={request_id:g.id,source_digest:g.digest,state:"OPEN",version:2,committed_minor:0,
+        offers:[{rfq:{request_id:g.id,line_id:l.id,request_version:2,bid_id:uuid(954),bid_version:1,offer_digest:"b".repeat(64)},
+        product_id:uuid(955),product_version:7,variant_id:uuid(956),seller_id:g.invite[0],brand:l.allowed_brands[0]||"Lagos",grade:l.allowed_grades[0]||"A",
+        quantity:l.quantity,unit:l.unit,unit_minor:600000,shipping_per_unit_minor:25000,tax_per_unit_minor:45100,lead_days:1,warranty:"Replace damaged packages",
+        terms:"Delivery to the property gate",due_at:l.due_at,expires_at:g.deadline}]};
+       return output(200,previous);
+      }
       const saved=chatState[site];
       if(req.method==="GET"&&!item.includes("/")){
         assert.equal(url.searchParams.get("property_id"),site);
@@ -323,6 +358,10 @@ export const fixture=createServer(async (req, res) => {
         assert.equal(input.property_id,site);
         assert.equal(input.terms.source_version,enterprise?5:4);
         if(enterprise){assert.ok(input.budget_id);assert.ok(input.budget_line_no);}
+        if(input.terms.rfq){
+          assert.equal(input.terms.rfq.bid_id,uuid(954));assert.equal(input.terms.rfq.offer_digest,"b".repeat(64));
+          assert.equal(input.terms.goods_tax_minor,112750);assert.equal(input.terms.amount_minor,1675250);
+        }
         const result={...input,version:1,state:"PENDING",id:ref,digest:"c".repeat(64),direct:true};
         if(input.action==="SUPPLY_RETURN"){
           assert.equal(input.terms.listing_version,4);assert.equal(input.terms.original_command_id,ref);
@@ -628,7 +667,7 @@ export const fixture=createServer(async (req, res) => {
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
         ["property:read","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
-          ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
+          ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
     }
     const staffBase="/api/v1/business/staff";

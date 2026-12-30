@@ -1756,3 +1756,75 @@ for(const variant of ["visit","entry","handover","unsafe","company"]){
   expect(calls).toEqual(["decide","submit","submit","submit"]);
  });
 }
+
+for(const variant of ["personal","company","limited company","over budget","fractional kobo"]){
+ test("material quotes protect "+variant+" decisions",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const company=variant.endsWith("company");
+  const ref=(n:number)=>"0193bc5e-f780-7000-8000-000000000"+n;
+  const calls:string[]=[];
+  page.on("request",r=>{if(/supply-(tender-select|review|payment|reconcile)/.test(r.url()))calls.push(r.url().split("-").at(-1)!);});
+  if(variant==="company"){
+   await page.goto("/");
+   await page.getByLabel("Email or phone number").fill("approver@example.test");
+   await button("Send sign-in code").click();
+  }else await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:company?/^Iroko Estates Company/:/^Personal Personal/}).click();
+  await button("Orders and suppliers").click();
+  await button(company?"Supplies for Marina Tower":"Supplies for Acacia Court").click();
+  await button("Requests for quotes").click();
+  if(company)await expect(page.getByText("No requests on this page.")).toBeVisible();
+  await button("New quote request").click();
+  const date=(days:number)=>new Date(Date.now()+days*86400000).toISOString().slice(0,16);
+  await page.getByLabel("Delivery region").fill("NG-LA");
+  await page.getByLabel("Budget ceiling (NGN)").fill(variant==="over budget"?"1000":"20500.75");
+  await page.getByLabel(/Bids close/).fill(date(3));
+  if(company){
+   await page.getByLabel("Budget reference",{exact:true}).fill(ref(917));
+   await page.getByLabel("Budget line",{exact:true}).fill("4");
+  }
+  await page.getByLabel("Supplier workspace references").fill(ref(916)+","+ref(916));
+  await page.getByLabel("Material type reference").fill(ref(915));
+  await page.getByLabel("Specification",{exact:true}).fill("Cement for the lobby");
+  await page.getByLabel("Quantity",{exact:true}).fill(variant==="fractional kobo"?"2.500001":"2.5");
+  await page.getByRole("combobox",{name:"Measure",exact:true}).selectOption("TONNE");
+  await page.getByLabel(/Delivery due/).fill(date(6));
+  await button("Add another material").click();
+  await button("Remove material 2").click();
+  await button("Save quote request").click();
+  await expect(page.getByText(/distinct supplier workspace/)).toBeVisible();
+  await page.getByLabel("Supplier workspace references").fill(ref(916));
+  await button("Save quote request").click();
+  await expect(page.getByText(ref(941),{exact:true})).toBeVisible();
+  await button("All requests").click();
+  if(company)await button("Review request").click();
+  else{
+   await page.getByLabel("Quote request reference").fill(ref(941));
+   await button("Open request").click();
+  }
+  if(variant==="limited company"){
+   await expect(page.getByText(/Proposed · NG-LA/)).toBeVisible();
+   await expect(button("Approve publication")).toHaveCount(0);
+   expect(calls).toEqual([]);return;
+  }
+  await button("Approve publication").click();
+  if(company)await page.getByLabel(/Commercial expense approval/).fill(ref(918));
+  await page.getByLabel(/I authorise publication/).check();
+  await button("Confirm publication").click();
+  await button("Send approved request").click();
+  await expect(page.getByText(/Delivery to the property gate/)).toBeVisible();
+  if(variant==="over budget"||variant==="fractional kobo"){
+   await expect(button("Review this bid")).toHaveCount(0);expect(calls).toEqual([]);return;
+  }
+  await expect(page.getByText("NGN 16,752.50",{exact:true})).toBeVisible();
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth",await page.evaluate(()=>window.innerWidth));
+  if(company)await capture(page,run.project.name+"-company-bid");
+  await button("Review this bid").click();
+  await page.getByLabel(/I checked this bid/).check();
+  await button("Propose purchase").click();
+  await expect(page.getByText(/Quote request .* · Bid/)).toBeVisible();
+  await expect(button("Authorise order")).toBeVisible();
+  expect(calls).toEqual(["select"]);
+ });
+}

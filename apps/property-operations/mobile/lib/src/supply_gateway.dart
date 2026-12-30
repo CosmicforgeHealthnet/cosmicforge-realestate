@@ -266,19 +266,8 @@ extension SupplyGateway on Gateway {
     return SupplyPage(rows, next);
   }
 
-  Future<InboxRow> supplyCreate(
-    Session a,
-    SupplySite site,
-    InboxRow draft,
-    String intent,
-  ) async {
-    if (!site.create ||
-        !site.company && draft['terms']['wholesale_price_book_id'] != null) {
-      throw Problem.denied;
-    }
-    final bearer = await _supplyBearer(a, site),
-        prop = site.place.source,
-        root = _supplyRoot(site);
+  Future<int> _supplyVersion(SupplySite site, String bearer) async {
+    final prop = site.place.source, root = _supplyRoot(site);
     final record = await _request(
       '$root/properties/$prop${site.company ? "" : "/ownership"}',
       method: 'GET',
@@ -296,6 +285,27 @@ extension SupplyGateway on Gateway {
               authority['status'] != 'VERIFIED')) {
       throw Problem.denied;
     }
+    return _revision(authority, 'version');
+  }
+
+  Future<InboxRow> supplyCreate(
+    Session a,
+    SupplySite site,
+    InboxRow draft,
+    String intent, {
+    int? requiredVersion,
+  }) async {
+    if (!site.create ||
+        !site.company && draft['terms']['wholesale_price_book_id'] != null) {
+      throw Problem.denied;
+    }
+    final bearer = await _supplyBearer(a, site),
+        prop = site.place.source,
+        root = _supplyRoot(site);
+    final source = await _supplyVersion(site, bearer);
+    if (requiredVersion != null && source != requiredVersion) {
+      throw Problem.conflict;
+    }
     final result = await _request(
       '$root/supply/${site.company ? "purchase-requests" : "orders"}',
       bearer: bearer,
@@ -303,10 +313,7 @@ extension SupplyGateway on Gateway {
       body: {
         ...draft,
         'property_id': prop,
-        'terms': {
-          ..._object(draft['terms']),
-          'source_version': _revision(authority, 'version'),
-        },
+        'terms': {..._object(draft['terms']), 'source_version': source},
       },
     );
     site.validate(result);

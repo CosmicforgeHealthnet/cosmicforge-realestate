@@ -95,3 +95,5 @@ J17/J18 need successful signed personal and company charges, payment sandbox app
 Orders and suppliers needs actual stocked vendor, approved artisan and equipment lifecycle signed testing, company grant/approval coverage and device tests. A supply invoice lacks a beneficiary identity for the required confirmation, so no client PAY or checkout is sent. No payment action is inferred from work approval. Tendering, replacement management visibility, site entry, report review and feedback remain separate workflows.
 
 Site entry, delegated manager changes and private review decisions still need signed positive and denial cases across accounts and native devices. Origin SQL suites and UI fixtures cannot certify these journeys.
+
+No personal quote history route was found. Keep the saved reference to reopen a request. Supplier workspace and product type identifiers must be available to the buyer. A catalogue vendor digest is not a workspace ID. Device and positive signed company publication, award and paid delivery evidence remain open.

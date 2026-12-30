@@ -9,6 +9,7 @@ import type {SupplySites,SupplySite,SupplyOrder,SupplyEntry,SupplyPage,SupplyPay
 import {Button,Field,Problem} from "./ui";
 import {ContactStepUp} from "./account-security";
 import {useSupplyTime} from "./use-supply-time";
+import {Tenders} from "./tenders";
 import {SupplierVisit} from "./supplier-visit";
 import {words} from "./dashboard";
 
@@ -73,6 +74,7 @@ function decisions(o:SupplyOrder,now:number):Choice[]{
 function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  const now=useSupplyTime();
  const business=w.kind==="BUSINESS",scope={workspaceId:w.id,sourceId:p.source_property_id};
+ const [tenders,quotes]=useState(false);
  const [visit,booking]=useState(false);
  const [orders,ledger]=useState(p.read),[kind,category]=useState("products"),[filter,narrow]=useState("orders"),[search,find]=useState({q:"",region:""});
  const [history,move]=useState<string[]>([]),[o,show]=useState<SupplyOrder>(),[pay,status]=useState<SupplyPayment>();
@@ -80,7 +82,7 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  const [busy,work]=useState(false),pending=useRef<AbortController|null>(null),intent=useRef({key:"",id:""});
  const cursor=history.at(-1),step=error instanceof ApiProblem&&error.code==="STEP_UP_REQUIRED";
  useEffect(()=>()=>pending.current?.abort(),[]);
- const list=useQuery({queryKey:["supplier",scope,orders,filter,kind,search,cursor],enabled:!o&&!draft,gcTime:0,retry:false,
+ const list=useQuery({queryKey:["supplier",scope,orders,filter,kind,search,cursor],enabled:!o&&!draft&&!tenders,gcTime:0,retry:false,
   queryFn:({signal})=>orders?call<SupplyPage<SupplyOrder|SupplyEntry>>("supply-ledger",{...scope,filter,cursor},signal):
    call<SupplyPage<SupplyOrder|SupplyEntry>>("supply-catalogue",{...scope,kind,cursor,...search},signal)});
  function clear(){fail(undefined);tell("");choose(undefined);prepare(undefined);status(undefined);}
@@ -131,6 +133,7 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
   return run("create",{action,terms,budget_id:v("budget")||undefined,budget_line_no:Number(v("line"))||undefined},true);
  }
  const r=draft?.entry,t=o?.terms,s=o?.provider,q=s?.quote,i=s?.invoice,payment=pay||o?.payment;
+ if(tenders)return <Tenders workspaceId={w.id} p={p} company={business} location={w.name+" · "+label(p)} back={()=>quotes(false)} open={order=>{quotes(false);show(order);ledger(true);}}/>;
  if(visit&&o&&s?.booking_id)return <SupplierVisit order={o} context={{...scope,reference:o.id,booking:s.booking_id}} canApprove={p.work} back={()=>{booking(false);run("order",{reference:o.id});}}/>;
  const canCreate=p.read&&p.create;
  const SymbolIcon=symbols[kind as keyof typeof symbols];
@@ -143,6 +146,7 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  <div className="cluster">
  {p.read&&<Button variant={orders?"primary":"secondary"} onClick={()=>{reset();ledger(true);}}>Order history</Button>}
  <Button variant={!orders?"primary":"secondary"} onClick={()=>{reset();ledger(false);}}>Find suppliers</Button>
+ {p.read&&<Button variant="secondary" disabled={busy} onClick={()=>{reset();quotes(true);}}>Requests for quotes</Button>}
  {canCreate&&<Button variant="secondary" onClick={()=>newOrder("SUPPLY_SERVICE")}>Request by service reference</Button>}
  </div>
  {orders?<>{business&&<label className="field">Order type<select value={filter} onChange={e=>{reset();narrow(e.target.value);}}>{Object.entries(filters).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>}
@@ -180,6 +184,7 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  {t.variant_id&&<p>{t.quantity} {t.unit} · Variant {t.variant_id} · Tax {money(t.goods_tax_minor??0)}</p>}
  {t.wholesale_price_book_id&&<p>Wholesale book · {t.wholesale_price_book_id}</p>}
  {t.starts_at&&<p>From {when(t.starts_at)} · {t.duration_units} hire units · Deposit {money(t.rental_deposit_minor??0)} · Tax {money(t.rental_tax_minor??0)}</p>}
+ {t.rfq&&<p>Quote request {t.rfq.request_id} · Bid {t.rfq.bid_id} · Revision {t.rfq.bid_version}</p>}
  {t.claim_kind&&<p>{words(t.claim_kind)} · Original order {t.original_command_id}</p>}
  <p>Deadline · {when(t.deadline)}</p><p>{o.observed_at?"Last checked with supplier · "+when(o.observed_at):s?"Supplier receipt available. Check time unavailable.":"No supplier receipt yet."}</p>
  {o.handover&&<div><h3>Replacement manager · {Date.parse(o.handover.expires_at)>now?"Status shared":"Expired"}</h3>

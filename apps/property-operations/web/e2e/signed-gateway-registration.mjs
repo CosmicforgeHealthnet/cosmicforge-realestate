@@ -520,6 +520,36 @@ try {
     assert.equal(reread.state,"AUTHORIZED");
     assert.equal(reread.payment,undefined);
     assert.equal(reread.provider,undefined);
+    await button("Back to supplies").click();
+    await button("Requests for quotes").click();
+    await button("New quote request").click();
+    const date=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,16);
+    await page.getByLabel("Delivery region").fill("NG-LA");
+    await page.getByLabel("Budget ceiling (NGN)").fill("24500.01");
+    await page.getByLabel(/Bids close/).fill(date(3));
+    await page.getByLabel("Supplier workspace references").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Material type reference").fill(process.env.OWNESTO_TEST_INSPECTOR);
+    await page.getByLabel("Specification",{exact:true}).fill("Cement for test courtyard");
+    await page.getByLabel("Quantity",{exact:true}).fill("2");
+    await page.getByRole("combobox",{name:"Measure",exact:true}).selectOption("BAG");
+    await page.getByLabel(/Delivery due/).fill(date(6));
+    const rfq=(await throughGateway("Save quote request","supply-tender-new")).data;
+    assert.equal(rfq.grant.property_id,site.source_property_id);
+    assert.equal(rfq.grant.budget_minor,2450001);
+    assert.equal(rfq.state,"PROPOSED");
+    assert.equal((await throughGateway("Refresh quote request","supply-tender-read")).data.grant.digest,rfq.grant.digest);
+    await button("Approve publication").click();
+    await page.getByLabel(/I authorise publication/).check();
+    const publication=(await throughGateway("Confirm publication","supply-tender-approve")).data;
+    assert.equal(publication.state,"APPROVED");
+    assert.equal(publication.grant.id,rfq.grant.id);
+    // A contractor account is not an eligible supplier workspace.
+    const rejected=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/supply-tender-sync");
+    await button("Send approved request").click();
+    assert.equal((await rejected).status(),409);
+    const latest=(await throughGateway("Refresh quote request","supply-tender-read")).data;
+    assert.equal(latest.state,"APPROVED");
+    assert.equal(latest.supplier,undefined);
   }
   const places=(await throughGateway("Customer inbox","customer-properties")).data;
   assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
