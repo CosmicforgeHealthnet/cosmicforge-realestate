@@ -121,7 +121,13 @@ void main() {
               'to': now.toIso8601String(),
             },
           },
-          'guide-progress' => {'status': 'ACTIVE'},
+          'guide-progress' => {
+            'status': 'ACTIVE',
+            'version': 1,
+            'position': 'welcome',
+            'revision': 0,
+            'hints': true,
+          },
           'dashboard' => {
             'commands': {'unknown_outcome': 1},
             'mandates': {'total': 8},

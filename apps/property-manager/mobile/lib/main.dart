@@ -9,6 +9,7 @@ import 'field_queue.dart';
 import 'field_views.dart';
 
 part 'links.dart';
+part 'guide.dart';
 part 'commands.dart';
 part 'procurement.dart';
 part 'mandates.dart';
@@ -24,6 +25,7 @@ part 'performance.dart';
 part 'security.dart';
 part 'reports.dart';
 part 'professionals.dart';
+part 'engagement.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -637,6 +639,16 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                   children: [
                     if (tab == 0 || tab == 4)
                       WorkspacePicker(g, scope, switchFirm),
+                    if (tab != 0 && replay)
+                      GuideCard(
+                        sdk,
+                        widget.me,
+                        scope,
+                        tab,
+                        replay,
+                        (t) => go(t),
+                        (v) => setState(() => replay = v),
+                      ),
                     if (tab == 0) ...[
                       if (g.staffInvite != null) JoinCompany(g, switchFirm),
 
@@ -649,77 +661,14 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       const Text('All visible work'),
                       const SizedBox(height: 18),
-                      Load(
-                        () => sdk.p269(
-                          query: P269Query({'version': 1, 'firm_id': ?firm}),
-                        ),
-                        (progress) => progress.status == 'ACTIVE' || replay
-                            ? Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(18),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Get to know your workspace',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
-                                        ),
-                                      ),
-                                      const Text(
-                                        'Open Portfolio to check authority, then Work to find an assigned visit.',
-                                      ),
-                                      Wrap(
-                                        children: [
-                                          TextButton(
-                                            onPressed: () => go(1),
-                                            child: const Text('Open portfolio'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () async {
-                                              try {
-                                                await sdk.p270(
-                                                  query: P270Query({
-                                                    'firm_id': ?firm,
-                                                  }),
-                                                  key: intent(),
-                                                  body: P270Body({
-                                                    ...progress.data,
-                                                    'status': 'DEFERRED',
-                                                    'position': 'portfolio',
-                                                  }),
-                                                );
-                                                if (mounted) {
-                                                  replay = false;
-                                                  reload();
-                                                }
-                                              } catch (e) {
-                                                if (mounted) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        describe(e),
-                                                      ),
-                                                    ),
-                                                  );
-                                                }
-                                              }
-                                            },
-                                            child: const Text(
-                                              'Remind me later',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
+                      GuideCard(
+                        sdk,
+                        widget.me,
+                        scope,
+                        tab,
+                        replay,
+                        (t) => go(t),
+                        (v) => setState(() => replay = v),
                       ),
                       Load(
                         () => sdk.p056(),
@@ -844,7 +793,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                             ) ??
                                             false))
                                       ProfessionalPanel(
-                                        sdk,
+                                        g,
                                         x,
                                         widget.me.display_name,
                                       ),

@@ -221,7 +221,7 @@ class _PropertyWorkState extends State<PropertyWork> {
             'Commercial': 'COMMERCIAL',
             'Sales': 'SALE',
             'Visits': 'PROFESSIONAL',
-            'Reservations': 'HOTEL',
+            'Reservations': owner ? 'SHORTLET' : 'HOTEL',
             'Guest requests': 'HOTEL',
             'Housekeeping': 'HOTEL',
             'Night audits': 'HOTEL',
@@ -276,6 +276,8 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'last_payment_status',
                   'request',
                   'business_date',
+                  'check_in',
+                  'check_out',
                 ])
                   if (r[k] is String)
                     ListTile(title: Text(title(k)), subtitle: Text(r[k])),
@@ -454,7 +456,123 @@ class _PropertyWorkState extends State<PropertyWork> {
                       'Revoke document access',
                       {'appointment_id': id, 'version': version},
                     ),
-                  if (section == 'Reservations')
+                  if (section == 'Reservations' && owner) ...[
+                    if (r['guests'] is int) Text("Guests: ${r['guests']}"),
+                    if (version is int && version > 0) ...[
+                      if (state == 'PENDING_APPROVAL')
+                        for (final decision in ['APPROVE', 'DECLINE'])
+                          action(
+                            'SHORTLET_BOOKING_CHANGE',
+                            '${title(decision)} reservation',
+                            {
+                              'booking_id': id,
+                              'version': version,
+                              'action': decision,
+                            },
+                          ),
+                      if ([
+                        'HOLD',
+                        'CONFIRMED',
+                        'PENDING_PAYMENT',
+                      ].contains(state))
+                        action(
+                          'SHORTLET_BOOKING_CHANGE',
+                          'Cancel reservation (may trigger a refund)',
+                          {
+                            'booking_id': id,
+                            'version': version,
+                            'action': 'CANCEL',
+                          },
+                          picks: {
+                            'reason_code': [
+                              'PROPERTY_UNAVAILABLE',
+                              'GUEST_REQUEST',
+                              'SAFETY_CONCERN',
+                            ],
+                          },
+                        ),
+                      if (state == 'CONFIRMED') ...[
+                        action('SHORTLET_CHECK_IN', 'Check guest in', {
+                          'booking_id': id,
+                          'version': version,
+                        }),
+                        action(
+                          'SHORTLET_BOOKING_CHANGE',
+                          'Report a no-show after arrival day',
+                          {
+                            'booking_id': id,
+                            'version': version,
+                            'action': 'NO_SHOW',
+                          },
+                        ),
+                      ],
+                      if (state == 'CHECKED_IN')
+                        action(
+                          'SHORTLET_CHECK_OUT',
+                          'Check guest out and schedule cleaning',
+                          {'booking_id': id, 'version': version},
+                        ),
+                    ],
+                    if (actions.containsKey('SHORTLET_TURNOVER') &&
+                        [
+                          'CONFIRMED',
+                          'CHECKED_IN',
+                          'CHECKED_OUT',
+                          'COMPLETED',
+                        ].contains(state))
+                      _CommandForm(
+                        'Schedule turnover',
+                        ['checklist'],
+                        const {
+                          'job_type': [
+                            'CLEANING',
+                            'INSPECTION',
+                            'RESTOCK',
+                            'MAINTENANCE_CHECK',
+                          ],
+                        },
+                        (values, key) async {
+                          final items = (values['checklist'] as String)
+                              .split('\n')
+                              .map((v) => v.trim())
+                              .where((v) => v.isNotEmpty)
+                              .toList();
+                          if (items.length > 50) {
+                            throw const GatewayError(422, 'CHECKLIST_TOO_LONG');
+                          }
+                          last = await log.perform('SHORTLET_TURNOVER', {
+                            'booking_id': id,
+                            'job_type': values['job_type'],
+                            'assignee_type': 'MANAGER',
+                            'assignee_ref_id': widget.x.source_assignment_id,
+                            'checklist': items,
+                            'scheduled_for': values['scheduled_for'],
+                          }, key);
+                        },
+                        updated,
+                        scheduled: true,
+                        key: ValueKey('turnover.$id.$refresh'),
+                      ),
+                  ],
+                  if (section == 'Reservations' &&
+                      !owner &&
+                      r['room_id'] is String)
+                    action(
+                      'SHORTLET_TURNOVER',
+                      'Schedule room turnover',
+                      {'booking_id': id, 'room_id': r['room_id']},
+                      fields: ['title'],
+                    ),
+                  if (section == 'Reservations' &&
+                      !owner &&
+                      r['folio_id'] is String)
+                    action(
+                      'HOTEL_FOLIO_RECOMMEND',
+                      'Recommend a folio correction',
+                      {'folio_id': r['folio_id']},
+                      fields: ['recommendation'],
+                    ),
+                  if (section == 'Reservations' && !owner)
                     action(
                       'HOTEL_GUEST_REQUEST',
                       'Record guest request',
@@ -607,8 +725,10 @@ class _CommandForm extends StatefulWidget {
     this.choices,
     this.apply,
     this.done, {
+    this.scheduled = false,
     super.key,
   });
+  final bool scheduled;
   final String name;
   final List<String> fields;
   final Map<String, List<String>> choices;
@@ -619,11 +739,18 @@ class _CommandForm extends StatefulWidget {
 }
 
 class _CommandFormState extends State<_CommandForm> {
+  DateTime? scheduled;
   final values = <String, String>{};
   @override
   Widget build(BuildContext context) => ExpansionTile(
     title: Text(widget.name),
     children: [
+      if (widget.scheduled)
+        _LocalTime(
+          'Scheduled time',
+          scheduled,
+          (v) => setState(() => scheduled = v),
+        ),
       for (final k in widget.fields)
         TextField(
           decoration: InputDecoration(labelText: title(k)),
@@ -656,7 +783,14 @@ class _CommandFormState extends State<_CommandForm> {
             )) {
           throw const GatewayError(422, 'MISSING_FIELDS');
         }
-        await widget.apply({...values}, key);
+        if (widget.scheduled && scheduled == null) {
+          throw const GatewayError(422, 'MISSING_FIELDS');
+        }
+        await widget.apply({
+          ...values,
+          if (widget.scheduled)
+            'scheduled_for': scheduled!.toUtc().toIso8601String(),
+        }, key);
       }, widget.done),
     ],
   );

@@ -59,7 +59,7 @@ func TestPropertyManagerAndroidRealProcess(t *testing.T) {
 		tries := 0
 		eventually(t, 50*time.Second, "PM Android "+label, func() bool {
 			tries++
-			if tries%3 == 0 && (label == "Sign out" || label == "Send code") {
+			if tries%3 == 0 && (label == "Sign out" || label == "Send code" || label == "My performance" || label == "Inspection completion") {
 				adb("shell", "input", "swipe", "420", "1200", "420", "450", "340")
 			}
 			raw, err := exec.Command("adb", "-s", serial, "exec-out", "uiautomator", "dump", "/dev/tty").Output()
@@ -138,19 +138,41 @@ func TestPropertyManagerAndroidRealProcess(t *testing.T) {
 	enter("confirmation code", 1, code)
 	find("Verify code", 0, true)
 	find("Today, Nora", 0, false)
-	find("Mandates", 0, false)
-	if dir := os.Getenv("PM_REVIEW_DIR"); dir != "" {
+	find("Get to know your workspace", 0, false)
+	capture := func(name string) {
+		dir := os.Getenv("PM_REVIEW_DIR")
+		if dir == "" {
+			return
+		}
 		png := adb("exec-out", "screencap", "-p")
 		if !bytes.HasPrefix(png, []byte("\x89PNG")) {
 			t.Fatal("could not capture home")
 		}
-		if err := os.WriteFile(filepath.Join(dir, "pm-android-home.png"), png, 0600); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "pm-android-"+name+".png"), png, 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
+	capture("guide")
+	find("Next", 0, true)
+	find("Review sign-in details", 0, false)
+	find("Check progress", 0, true)
+	find("Confirmed from your records", 0, false)
+	capture("progress")
+	find("Remind me later", 0, true)
+	find("Personal settings", 0, false)
 	adb("shell", "am", "force-stop", pkg)
 	start()
 	find("Today, Nora", 0, false)
+	find("Mandates", 0, false)
+	capture("home")
+	find("My performance", 0, true)
+	find("Inspection completion", 0, false)
+	capture("performance")
+	find("Portfolio", 0, true)
+	find("Appointments and agreements", 0, false)
+	find("Work", 0, true)
+	find("Show tasks", 0, false)
+	capture("work")
 	find("More", 0, true)
 	find("Sign out", 0, true)
 	find("Welcome back", 0, false)

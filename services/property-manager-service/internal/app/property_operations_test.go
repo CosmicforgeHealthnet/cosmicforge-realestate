@@ -189,7 +189,7 @@ func TestPropertyOperationsSignedRoutes(t *testing.T) {
 	}
 	common := []string{"GET /manager-authorizations/ID", "GET /manager-agreements/ID/verified-revenue", "GET /delegated-commands/ID", "POST /delegated-commands", "GET /manager-approval-requests/ID", "POST /manager-approval-requests", "POST /manager-approval-requests/ID/withdraw"}
 	personal := []string{"GET /manager-assignments/ID/hospitality-kpis", "GET /managed/maintenance/ID"}
-	for _, kind := range strings.Fields("applications commercial deposit-obligations land listings maintenance professional-appointments rent-obligations sales supply-handovers tenancies viewings") {
+	for _, kind := range strings.Fields("applications commercial deposit-obligations land listings maintenance professional-appointments rent-obligations reservations sales supply-handovers tenancies viewings") {
 		personal = append(personal, "GET /managed/properties/ID/"+kind)
 	}
 	corporate := []string{"GET /manager-records/ID", "GET /partner-records/manager_assignment/ID", "GET /manager-kpis/ID", "POST /manager-assignments/ID/maintenance-requests"}

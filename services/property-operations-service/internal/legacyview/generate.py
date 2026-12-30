@@ -130,6 +130,9 @@ def generate():
         ]
         additions.append(('GET', '/internal/v1/' + resource + '/charges/{charge}',
                           'readAuthorizedProjectCharge', 'artisan-service,payment-service'))
+        if origin == 'personal':
+            additions.append(('GET', '/internal/v1/property-operations/personal/managed/properties/{property_id}/reservations',
+                              'managerListReservations', 'property-manager-service'))
         if origin == 'business':
             additions += [(method, f'/{boundary}/v1/property-operations/business' + path, name, caller)
                           for method, boundary, path, name, caller in MARKET]

@@ -220,7 +220,7 @@ export function practitioner(edit: Edit, r: Data) {
   );
 }
 export function recordTools(
-  { edit, owner, minor }: Form,
+  { edit, owner, minor, x }: Form,
   target: string,
   r: Data,
   id: string,
@@ -513,6 +513,105 @@ export function recordTools(
         </>
       );
     case "P246":
+      if (owner) {
+        const booking = { booking_id: id, version };
+        return (
+          <>
+            <p>
+              Arrival {str(r.check_in)} · Departure {str(r.check_out)} · Guests{" "}
+              {String(r.guests ?? "Unknown")}
+            </p>
+            {typeof version === "number" && version > 0 && (
+              <>
+                {state === "PENDING_APPROVAL" && (
+                  <>
+                    {edit(
+                      "SHORTLET_BOOKING_CHANGE",
+                      "Approve reservation",
+                      () => ({ ...booking, action: "APPROVE" }),
+                    )}
+                    {edit(
+                      "SHORTLET_BOOKING_CHANGE",
+                      "Decline reservation",
+                      () => ({ ...booking, action: "DECLINE" }),
+                    )}
+                  </>
+                )}
+                {["HOLD", "CONFIRMED", "PENDING_PAYMENT"].includes(state) &&
+                  edit(
+                    "SHORTLET_BOOKING_CHANGE",
+                    "Cancel reservation",
+                    (v) => ({
+                      ...booking,
+                      action: "CANCEL",
+                      reason_code: v.reason,
+                    }),
+                    <>
+                      <p>
+                        Cancellation releases the stay and can trigger a refund.
+                      </p>
+                      {options("reason", "Reason for cancellation", [
+                        "PROPERTY_UNAVAILABLE",
+                        "GUEST_REQUEST",
+                        "SAFETY_CONCERN",
+                      ])}
+                    </>,
+                  )}
+                {state === "CONFIRMED" && (
+                  <>
+                    {edit("SHORTLET_CHECK_IN", "Check guest in", () => booking)}
+                    {edit(
+                      "SHORTLET_BOOKING_CHANGE",
+                      "Report a no-show",
+                      () => ({ ...booking, action: "NO_SHOW" }),
+                      <p>Only after the arrival date.</p>,
+                    )}
+                  </>
+                )}
+                {state === "CHECKED_IN" &&
+                  edit(
+                    "SHORTLET_CHECK_OUT",
+                    "Check guest out",
+                    () => booking,
+                    <p>Check-out also schedules cleaning for the owner.</p>,
+                  )}
+              </>
+            )}
+            {x.source_assignment_id &&
+              ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "COMPLETED"].includes(
+                state,
+              ) &&
+              edit(
+                "SHORTLET_TURNOVER",
+                "Schedule turnover",
+                (v) => ({
+                  booking_id: id,
+                  job_type: v.job,
+                  scheduled_for: new Date(v.when).toISOString(),
+                  assignee_type: "MANAGER",
+                  assignee_ref_id: x.source_assignment_id,
+                  checklist: v.checklist
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter(Boolean),
+                }),
+                <>
+                  {options("job", "Job type", [
+                    "CLEANING",
+                    "INSPECTION",
+                    "RESTOCK",
+                    "MAINTENANCE_CHECK",
+                  ])}
+                  {field("when", "Scheduled time", "datetime-local")}
+                  {notes(
+                    "checklist",
+                    "Checklist, one item per line (up to 50)",
+                  )}
+                </>,
+              )}
+          </>
+        );
+      }
       return (
         !owner && (
           <>

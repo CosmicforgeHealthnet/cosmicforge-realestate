@@ -198,6 +198,11 @@ var managedRecordKinds = map[string]struct {
 		FROM commercial_lois WHERE property_id=$1 LIMIT 100`},
 	"land": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'parcel_id',parcel_id,'version_no',version_no,'permitted_uses',permitted_uses,'terms',terms,'created_at',created_at)
 		FROM land_terms WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+	// A stay can be actioned by ID and version. Do not copy customer, identity,
+	// access, pricing snapshots or payment references to the manager.
+	"reservations": {authz.CapShortletBookings, `SELECT jsonb_build_object('id',id,'listing_id',listing_id,'status',status,'version',version,
+        'check_in',check_in,'check_out',check_out,'guests',guests)
+        FROM shortlet_bookings WHERE property_id=$1 ORDER BY check_in DESC,id DESC LIMIT 100`},
 	"sales": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'unit_id',unit_id,'listing_id',listing_id,'sale_kind',sale_kind,'status',status,'currency',currency,
 		'asking_price_minor',asking_price_minor,'target_closing_date',target_closing_date,'completed_at',completed_at,'created_at',created_at)
 		FROM sale_transactions WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
@@ -205,7 +210,7 @@ var managedRecordKinds = map[string]struct {
 
 // ManagedRecordKinds names the kinds ManagerListRecords serves.
 func ManagedRecordKinds() []string {
-	return []string{"professional-appointments", "commercial", "land", "sales"}
+	return []string{"professional-appointments", "commercial", "land", "sales", "reservations"}
 }
 
 // ManagerListRecords lists one further kind of a property's records for a

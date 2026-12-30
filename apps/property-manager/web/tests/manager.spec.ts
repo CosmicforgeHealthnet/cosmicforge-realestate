@@ -586,6 +586,22 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts") return send({ items: [topic] });
     if (path === "communication-contexts/" + topic.id) return send(topic);
+    if (path === "reservations")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            status: "CONFIRMED",
+            version: 7,
+            check_in: "2026-03-15",
+            check_out: "2026-03-18",
+            guests: 2,
+          },
+        ],
+      });
     if (path === "tenancies")
       return send({
         mandate_id: mandate,
@@ -641,6 +657,21 @@ test.beforeAll(async () => {
             action: "SUPPLY_PURCHASE",
             category: "MAINTENANCE",
             approval: "ALWAYS",
+          },
+          {
+            action: "SHORTLET_CHECK_IN",
+            category: "SHORTLET",
+            approval: "NONE",
+          },
+          {
+            action: "SHORTLET_CHECK_OUT",
+            category: "SHORTLET",
+            approval: "NONE",
+          },
+          {
+            action: "SHORTLET_BOOKING_CHANGE",
+            category: "SHORTLET",
+            approval: "NONE",
           },
           {
             action: "TENANCY_RENEW",
@@ -840,7 +871,7 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.locator("summary").filter({ hasText: "Satisfaction" }),
   ).toContainText("Unavailable");
-  await page.evaluate(() => window.scrollTo(0,0));
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shot("comparison");
   await page.getByText(tasks[0].title).click();
   await expect(page.getByText("Start work")).toBeVisible();
@@ -1033,6 +1064,22 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByRole("button", { name: "Requests", exact: true })
     .click();
+  await page.getByRole("button", { name: "Reservations", exact: true }).click();
+  await expect(page.getByText(/Arrival 2026-03-15/)).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Check guest in" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: "Check guest out" }),
+  ).toHaveCount(0);
+  await page
+    .locator("summary")
+    .filter({ hasText: "Cancel reservation" })
+    .click();
+  await page
+    .getByLabel("Reason for cancellation")
+    .selectOption("SAFETY_CONCERN");
+  await expect(page.getByText(/Cancellation releases/)).toBeVisible();
   await page.getByRole("button", { name: "Tenancies", exact: true }).click();
   await page
     .locator("summary")
