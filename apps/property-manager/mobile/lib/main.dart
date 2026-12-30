@@ -10,6 +10,7 @@ import 'field_views.dart';
 
 part 'links.dart';
 part 'commands.dart';
+part 'mandates.dart';
 part 'company.dart';
 part 'finance.dart';
 part 'security.dart';
@@ -767,6 +768,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                    if (tab == 1 && firm == null) SourceOffers(sdk, reload),
                     if (tab == 1)
                       Load(
                         () => sdk.p167(query: P167Query({'firm_id': ?firm})),

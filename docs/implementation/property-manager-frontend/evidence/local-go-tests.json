@@ -5332,5 +5332,26 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 3.74
+  },
+  {
+    "run": "pm-mandate-new",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation",
+    "Action": "pass",
+    "Elapsed": 2.51
+  },
+  {
+    "run": "pm-mandate-new",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOwnerMandateProjectionResponseActivityAndRevocation",
+    "Action": "pass",
+    "Elapsed": 1.83
+  },
+  {
+    "run": "pm-mandate-new",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOwnerMandatesOverRealJetStream",
+    "Action": "pass",
+    "Elapsed": 4.55
   }
 ]

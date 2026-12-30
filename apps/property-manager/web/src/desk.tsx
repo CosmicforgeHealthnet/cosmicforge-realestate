@@ -1,3 +1,4 @@
+import { SourceOffers, QuoteDetail } from "./mandates";
 import {
   propertyTools,
   practitioner,
@@ -247,6 +248,7 @@ function Portfolio({
   }
   return (
     <>
+      {!workspace && <SourceOffers ctx={ctx} />}
       <section className="actions">
         <label>
           Property reference
@@ -2105,6 +2107,7 @@ function Appointment({ ctx, id }: { ctx: Context; id: string }) {
                 Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
                 {a.quote.formula}
               </p>
+              <QuoteDetail ctx={ctx} quote={a.quote} />
               {a.quote.scope?.map((s) => (
                 <Row
                   key={s.property_id}

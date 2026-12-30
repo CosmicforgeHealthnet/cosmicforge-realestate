@@ -154,18 +154,28 @@ func (s *svc) accept(w http.ResponseWriter, r *http.Request) {
 		if err = s.rt.CallBusiness(ctx, m.OrganisationID, http.MethodGet, "/partner-records/manager_assignment/"+m.BusinessAssignmentID.String()+"?account_id="+domainkit.ActorID(ctx).String(), "", nil, &live); err != nil {
 			return err
 		}
-		if live.Record.State != "ACTIVE" && live.Record.State != "EXPIRING" || live.Record.EndsAt == nil || !s.rt.Now().Before(*live.Record.EndsAt) {
+		if live.Record.ID != m.BusinessAssignmentID || live.Record.PropertyID != nil && *live.Record.PropertyID != m.PropertyID || !live.Record.ScopeID.IsZero() && live.Record.ScopeID != m.PropertyID {
+			return apperrors.Conflict("DELEGATION_MISMATCH", "Business did not confirm the requested assignment and property.")
+		}
+		if live.Record.State != "ACTIVE" && live.Record.State != "EXPIRING" || live.Record.StartsAt != nil && s.rt.Now().Before(*live.Record.StartsAt) || live.Record.EndsAt == nil || !s.rt.Now().Before(*live.Record.EndsAt) {
 			return apperrors.Conflict("DELEGATION_NOT_ACTIVE", "Business has not activated this delegation (or it has ended).")
 		}
 		return nil
 	}
 	s.rt.CommandWithPre(w, r, "mandate.accept", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		st, err := domainkit.Move(ctx, tx, "mandates", m.ID, 0, []string{"OFFERED"}, "ACTIVE")
+		if in.Version < 0 || len(in.Reason) > 500 {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply a valid version and up to 500 characters for the reason.")
+		}
+		expected := in.Version
+		if expected == 0 {
+			expected = m.Version
+		}
+		st, err := domainkit.Move(ctx, tx, "mandates", m.ID, expected, []string{"OFFERED"}, "ACTIVE")
 		if err != nil {
 			return domainkit.Change{}, err
 		}
 		caps := capabilities(live.Attributes)
-		if _, err = tx.Exec(ctx, `UPDATE mandates SET accepted_at=now(),capabilities=$2,business_state=$3,ends_at=$4,version=version+1 WHERE id=$1`, m.ID, caps, live.Record.State, live.Record.EndsAt); err != nil {
+		if err = tx.QueryRow(ctx, `UPDATE mandates SET accepted_at=now(),capabilities=$2,business_state=$3,ends_at=$4,version=version+1 WHERE id=$1 RETURNING accepted_at`, m.ID, caps, live.Record.State, live.Record.EndsAt).Scan(&m.AcceptedAt); err != nil {
 			return domainkit.Change{}, err
 		}
 		m.State, m.Version, m.Capabilities, m.BusinessState, m.EndsAt = st.State, st.Version+1, caps, live.Record.State, live.Record.EndsAt
@@ -185,7 +195,14 @@ func (s *svc) decline(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		st, err := domainkit.Move(ctx, tx, "mandates", m.ID, 0, []string{"OFFERED"}, "DECLINED")
+		if in.Version < 0 || len(in.Reason) > 500 {
+			return domainkit.Change{}, apperrors.InvalidRequest("Supply a valid version and up to 500 characters for the reason.")
+		}
+		expected := in.Version
+		if expected == 0 {
+			expected = m.Version
+		}
+		st, err := domainkit.Move(ctx, tx, "mandates", m.ID, expected, []string{"OFFERED"}, "DECLINED")
 		if err != nil {
 			return domainkit.Change{}, err
 		}
