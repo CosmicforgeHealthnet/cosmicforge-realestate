@@ -7,6 +7,7 @@ import { slotActions, slotData } from "./viewing-data";
 import { inquiryActions, inquiryData } from "./inquiry-data";
 import { photoActions, photoData } from "./photo-data";
 import { propertyActions, propertyData } from "./property-data";
+import { governance, governanceActions } from "./governance";
 import { staffActions, staffData } from "./staff-data";
 import { ownershipActions, ownershipData } from "./ownership-data";
 import { z } from "zod";
@@ -29,7 +30,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  ...governanceActions, ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -53,6 +54,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
     if (source.id !== propertyId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
     return { ...result, title: source.title };
   }
+  if (governanceActions.has(action)) return governance(action, payload, scope, accountCall);
   if (staffActions.has(action)) {
     if (scope.workspace.kind !== "BUSINESS" || scope.workspace.role !== "REPRESENTATIVE") {
       throw new GatewayError(403, "PERMISSION_DENIED");

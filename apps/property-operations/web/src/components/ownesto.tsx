@@ -20,12 +20,13 @@ import { Professionals } from "./professionals";
 import { PropertyClaims } from "./property-claims";
 import { Tenancies } from "./tenancies";
 import { ToolDirectory, recordTool } from "./tool-directory";
+import { MyAuthority } from "./my-authority";
 import { Team } from "./team";
 import {ProfessionalGuide} from "./professional-guide";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -210,13 +211,14 @@ function Application() {
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
+          {workspace.kind === "BUSINESS" && <Button aria-current={!settings && section === "authority" ? "page" : undefined} variant="ghost" onClick={()=>navigate("authority")}><FileSignature size={18} aria-hidden /> My authority</Button>}
           <Button aria-current={!settings && section === "professionals" ? "page" : undefined} variant="ghost" onClick={() => navigate("professionals")}><BriefcaseBusiness size={18} aria-hidden /> Professionals</Button>
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "reports" ? "page" : undefined} variant="ghost" onClick={() => navigate("reports")}><FileChartColumn size={18} aria-hidden /> Reports</Button>}
           <Button aria-current={!settings && section === "help" ? "page" : undefined} variant="ghost" onClick={() => navigate("help")}><CircleHelp size={18} aria-hidden /> Help</Button>
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -229,6 +231,7 @@ function Application() {
             : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />
             : section === "portfolio" && workspace.kind === "BUSINESS" ?
               <Portfolio key={`${account.id}:${workspace.id}`} workspace={workspace} accountId={account.id} />
+            : section === "authority" ? workspace.kind==="BUSINESS" && <MyAuthority key={workspace.id} workspace={workspace} />
             : section === "team" ? workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE" &&
               <Team key={workspace.id} workspace={workspace} close={()=>navigate("home")} />
             : section === "inquiries" ? workspace.kind==="INDIVIDUAL" && <Enquiries key={account.id+workspace.id} workspaceId={workspace.id}/>

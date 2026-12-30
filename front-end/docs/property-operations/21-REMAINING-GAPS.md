@@ -61,3 +61,5 @@ The signed browser mandate rerun succeeded for personal use. Business and popula
 Customer project permissions, holder conversations and reviews, guest service requests and wallet statements have been inventoried. Delivery and gateway evidence remain open. Professional approval and safety mutations have fixture evidence only. Additional work includes linked evidence questions and all remaining coverage gaps.
 
 Billing still needs signed company and receipt scenarios, funded sandbox reconciliation, native device verification, an authoritative payment preview before checkout, and general approval queue coverage. Earlier registration and record 503 responses did not recur on the isolated reruns. Root cause remains open.
+
+Company approval verification still needs populated gateway cases, native checks and intermediate hierarchy and temporary authority handling. Pending and completed records must be tested separately. The service retains the final decision.

@@ -63,7 +63,7 @@ enum WorkspaceTool {
   professionals(
     "Professionals",
     "Find services and review quote requests",
-    "valuation survey quotes specialist",
+    "valuation survey quotes specialist mandates safety work approvals invoices charges disputes",
     "workspace",
   ),
   reports(
@@ -71,6 +71,12 @@ enum WorkspaceTool {
     "Portfolio reports and PDF exports",
     "occupancy summary downloads",
     "personal",
+  ),
+  authority(
+    "My authority",
+    "Company access, limits and approvals",
+    "role grants approval requests pending decisions submit cancel",
+    "business",
   ),
   team(
     "Team and access",

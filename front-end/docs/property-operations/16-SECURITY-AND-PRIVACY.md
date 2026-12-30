@@ -43,3 +43,5 @@ The new walkthroughs store the task identifier, mode and step under the current 
 Mandate actions re-read the scoped cursor page and require matching record, mandate and version. Work approvals additionally require matching terms digest. The application preserves the idempotency reference for an unchanged retry. No automatic POST after a timeout, no implicit charge. Only the server determines whether the user may make a decision.
 
 No automatic transaction follows work approval, invoice viewing, consent, a redirect or a timeout. The charge read lacks a full pre-authorisation quote with beneficiary, fees and total. The pay operation starts checkout and remains unavailable pending an authoritative preview. The refresh action is explicit and applies to an existing collection.
+
+Approval list pagination advances by scanned candidates even on an empty visible page. The client checks organisation and policy on every response. Submissions re-read the membership and request and compare the version, current level and operation digest before sending a versioned decision with an idempotency key. No request automatically executes its underlying operation.

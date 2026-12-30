@@ -838,3 +838,38 @@ test("company charge checks an independent request against exact terms before a 
   await expect(page.getByLabel(/I reviewed this charge/)).not.toBeChecked();
   expect(calls.some(p=>/professional-consent|checkout|professional-pay/.test(p))).toBe(false);
 });
+
+test("company authority handles filtered pages, requester controls and restricted staff",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("My authority").click();
+ await expect(page.getByText("No visible requests on this page.")).toBeVisible();
+ await button("Next page").click();
+ await button("Review request").click();
+ await expect(page.getByText("Annual valuation")).toBeVisible();
+ await expect(button("Cancel request")).toHaveCount(0);
+ await capture(page,run.project.name+"-authority");
+ await button("Reject request").click();
+ await page.getByLabel("Reason for this action").fill("Checked against mandate");
+ await button("Confirm reject request").click();
+ await expect(button("Confirm reject request")).toBeVisible();
+ await page.getByLabel(/I reviewed this request/).check();
+ await button("Confirm reject request").click();
+ await expect(page.getByText("Company response · Rejected")).toBeVisible();
+ await page.getByLabel("Request status").selectOption("DRAFT");
+ await button("Review request").click();
+ await expect(button("Approve request")).toHaveCount(0);
+ await expect(button("Cancel request")).toBeVisible();
+ await button("Submit draft").click();
+ await page.getByLabel("Reason for this action").fill("Checked against mandate");
+ await page.getByLabel(/I reviewed this request/).check();
+ await button("Confirm submit draft").click();
+ await expect(page.getByText("Company response · Pending")).toBeVisible();
+ await button("Switch workspace").click();
+ await page.getByRole("button",{name:/Lagoon Homes/}).click();
+ await button("My authority").click();
+ await expect(page.getByText("Your current grants do not include approval records.")).toBeVisible();
+ await expect(page.getByText("Annual valuation")).toHaveCount(0);
+ await expect(button("Review request")).toHaveCount(0);
+});

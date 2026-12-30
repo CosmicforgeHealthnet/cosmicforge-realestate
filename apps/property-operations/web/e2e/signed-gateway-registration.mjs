@@ -1103,6 +1103,10 @@ try {
   await wait(page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }));
 
   await page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }).click();
+  await throughGateway("My authority","my-authority");
+  await wait(heading("Approval queue"));
+  await wait(page.getByText("No visible requests on this page."));
+  await button("Overview").click();
   await button("Team and access").click();
   await wait(heading("Team and access"));
   await button("Choose a role to invite staff").click();

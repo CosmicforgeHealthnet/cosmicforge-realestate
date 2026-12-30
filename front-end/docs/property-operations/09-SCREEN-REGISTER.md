@@ -99,3 +99,5 @@ Professionals / Professional guides and web Help launch task guidance directly o
 Professionals → Mandates → Safety warnings, Work approvals or Questions. Each view loads one page of this mandate’s records with cursor navigation, refresh and return. The client can read safety advice, confirm receipt, inspect decision details, approve or decline work, ask a question and answer an open provider question.
 
 Professionals → Mandates → Invoices opens itemised professional invoices with included tax, original total and charges. Review one charge to inspect collection state, dispute, consent, respond to a receipt or refresh an existing collection. Company review checks the independent request against this charge.
+
+My authority · Company role, active direct grants and limits, filtered queue, operation details, policy stages, evidence and decision history. Requesters can submit or cancel eligible drafts and cancel pending requests. Other reviewers can record an independent decision.

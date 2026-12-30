@@ -41,3 +41,5 @@ Personal and business → Professionals → Mandates. The detail response is lim
 Mandate detail links to Safety warnings, Work approvals and Questions in both clients. These are contextual views of one agreement. The directory remains the starting point for professional work.
 
 Professionals → Mandates → selected mandate → Invoices → invoice number → Review charge. Company approval is contextual to a selected charge.
+
+My authority is available to active business members from Home and All tools. Personal workspaces have no access. The queue is hidden without an active direct read grant.

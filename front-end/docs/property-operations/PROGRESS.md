@@ -203,3 +203,7 @@ Parent `93abd2e17a499354e5f8d03ea6f45c7e1cfcefba`. Resolve via `git log -1 --dif
 ### Milestones 7 and 9 · Professional invoices and separate charge approvals
 
 Parent `82146877b78d65ee3082c89c3e5990ebee06b99a`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/professional_invoices.dart`. Added 18 mappings. See 19 for the signed personal browser and earlier native Android passes, 60 Chromium fixtures and 136 Flutter tests. 1,622 required operations still unmapped. Verify CI including the inspection conflict fix. Next implement company approval queues, professional handover, documents, customer relations and remaining workflows. Payment preview, iOS device and full end-to-end verification outstanding. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · My authority and company approval requests
+
+Parent `68817f0d29544d7dfd75bc0535a3ba01a56d17c6`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/authority_gateway.dart`. Four more operation mappings and two expanded. See 19 for the signed membership and empty approval queue, both browser fixtures and 139 Flutter tests. 1,618 required operations unmapped. Next connect professional delivered reports, acknowledgement, questions and handover. Continue with customer relations, business and personal workflows, device coverage and CI follow-up. INTERNAL_BLOCKER_REMAINS.

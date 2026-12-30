@@ -151,8 +151,19 @@ export const fixture=createServer(async (req, res) => {
       if (input.origin === "BUSINESS" && input.organisation_id === uuid(101)) {
         return output(200, { access_token: "fixture-company-token", origin: "BUSINESS", organisation_id: uuid(101) });
       }
+      if(input.origin==="BUSINESS"&&input.organisation_id===uuid(102))
+        return output(200,{access_token:"fixture-lagoon",origin:"BUSINESS",organisation_id:uuid(102)});
       assert.equal(input.origin, "OWNER");
       return output(200, { access_token: "fixture-owner-token" });
+    }
+    if(path==="/api/v1/business/staff/me"){
+      if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
+      assert.equal(auth,"Bearer fixture-company-token");
+      return output(200,{account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
+        ["approvals:read","approvals:decide","approvals:create","finance:approve"].map(capability=>({
+          capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
+          ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
+        }))});
     }
     if (path === "/api/v1/business/staff") {
       assert.equal(auth, "Bearer fixture-company-token");
@@ -386,6 +397,28 @@ export const fixture=createServer(async (req, res) => {
     if(path.startsWith(grantRoot)){
       assert.equal(auth,"Bearer scope-"+companyA);
       const approval={id:uuid(351),requester_id:uuid(352),scope:{kind:"COMPANY",id:terms.scope_id},policy:{action,levels:[{capability:"finance:approve",count:1}]},level:0,deadline:"2035-09-10T00:00:00Z",state:"PENDING"};
+      const entry=(id,state)=>({version:3,operation_digest:"b".repeat(64),approval:{...approval,id,state,requester_id:state==="DRAFT"?uuid(380):uuid(352),
+       scope:{organisation_id:uuid(101),kind:"COMPANY",id:uuid(101)},policy:{action,id:uuid(385),version:1,risk:"HIGH",organisation_id:uuid(101),distinct_across_levels:true,
+       levels:[{capability:"finance:approve",count:1,require_mfa:true}]}}});
+      if(path===grantRoot&&req.method==="GET"){
+        const offset=Number(url.searchParams.get("offset")),state=url.searchParams.get("state");
+        if(state==="PENDING"&&!offset)return output(200,{limit:20,offset,next_offset:20,items:[]});
+        const items=["DRAFT","PENDING"].includes(state)?[entry(uuid(state==="DRAFT"?381:382),state)]:[];
+        return output(200,{items,offset,limit:20,next_offset:offset+items.length});
+      }
+      for(const [id,state] of [[uuid(381),"DRAFT"],[uuid(382),"PENDING"]]){
+        const rec=entry(id,state);
+        if(path===grantRoot+"/"+id)return output(200,{...rec,context:{operation:proposal,reason:"Annual valuation",amount_minor:5000000,currency:"NGN"}});
+        if(path.startsWith(grantRoot+"/"+id+"/")){
+          assert.equal(input.version,3);
+          assert.equal(input.reason,"Checked against mandate");
+          assert(req.headers["idempotency-key"]);
+          const end=path.split("/").pop();
+          if(end==="decision"){assert.equal(input.level,0);assert.deepEqual(input.evidence,[]);assert.equal(input.outcome,"REJECTED");}
+          else assert(["submit","cancel"].includes(end));
+          return output(200,{version:4,approval:{...rec.approval,state:end==="submit"?"PENDING":end==="cancel"?"CANCELLED":"REJECTED"}});
+        }
+      }
       if(path===grantRoot){
         assert.deepEqual(input,{...terms,action,reason:"Valuation due"});
         return output(201,{approval,version:1});

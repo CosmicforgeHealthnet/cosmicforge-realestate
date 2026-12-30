@@ -18,7 +18,7 @@ def main():
         key = item["key"]
         if not re.fullmatch("[a-z][a-zA-Z]*", key) or key in names:
             raise ValueError(f"Invalid or duplicate feature {key}")
-        if item["scope"] not in ("personal", "representative", "workspace", "principal"):
+        if item["scope"] not in ("personal", "representative", "workspace", "principal", "business"):
             raise ValueError(f"Unknown scope for {key}")
         names.add(key)
         strings = [item[field] for field in ("title", "detail", "keywords", "scope")]

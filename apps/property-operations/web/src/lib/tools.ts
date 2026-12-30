@@ -74,7 +74,7 @@ export const tools = [
     "key": "professionals",
     "title": "Professionals",
     "detail": "Find services and review quote requests",
-    "keywords": "valuation survey quotes specialist",
+    "keywords": "valuation survey quotes specialist mandates safety work approvals invoices charges disputes",
     "scope": "workspace"
   },
   {
@@ -83,6 +83,13 @@ export const tools = [
     "detail": "Portfolio reports and PDF exports",
     "keywords": "occupancy summary downloads",
     "scope": "personal"
+  },
+  {
+    "key": "authority",
+    "title": "My authority",
+    "detail": "Company access, limits and approvals",
+    "keywords": "role grants approval requests pending decisions submit cancel",
+    "scope": "business"
   },
   {
     "key": "team",
