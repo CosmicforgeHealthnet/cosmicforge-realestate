@@ -17,3 +17,5 @@ On web use All tools in the account header, Ctrl K or Command K. Enter opens a s
 Enquiries is available in personal navigation and in both searchable tool directories. It opens a server-filtered queue. Customers remain in their own authentication domain and business members cannot use the personal route from a company workspace.
 
 Manage linked accounts is in Settings, separate from Link previous identity and workplace membership. Requests and decisions use the signed-in account on either platform.
+
+Viewings is available from the personal navigation and All tools directory. Listing-specific schedule creation stays in the listing editor.

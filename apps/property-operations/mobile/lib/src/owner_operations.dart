@@ -9,6 +9,7 @@ import 'session_controller.dart';
 
 part 'listing_market.dart';
 part 'listing_controls.dart';
+part 'viewing_controls.dart';
 part 'inquiry_controls.dart';
 part 'viewing_slots.dart';
 part 'listing_photos.dart';
@@ -282,6 +283,8 @@ class _OwnerOperationsState extends State<OwnerOperations> {
                 OwnerTenancy t =>
                   '${t.start} · ${formatAmount(t.currency, t.rent)}',
                 Inquiry i => displayWords(i.priority),
+                Viewing v =>
+                  '${MaterialLocalizations.of(context).formatMediumDate(v.start)} · ${TimeOfDay.fromDateTime(v.start).format(context)}',
                 OwnerListing l => displayWords(l.type),
                 Stay b => '${b.guests} guests',
                 MaintenanceTicket m => displayWords(m.priority),
@@ -407,6 +410,33 @@ class _OwnerOperationsState extends State<OwnerOperations> {
           await open(changed);
         },
         reload: () => open(lead),
+      ),
+    if (record case final Viewing visit)
+      _ViewingControls(
+        key: ValueKey('${visit.id}/${visit.version}'),
+        row: visit,
+        send: (action, input) async {
+          final changed = await run(
+            (s) => api.updateVisit(
+              s,
+              visit,
+              action,
+              input,
+              keyFor([
+                visit.id,
+                visit.version,
+                action.name,
+                if (action != VisitAction.checkIn) input,
+              ]),
+            ),
+          );
+          if (!mounted || changed == null) return;
+          setState(() {
+            notice = 'Viewing updated · ${displayWords(changed.status)}';
+            detail = changed;
+          });
+        },
+        reload: () => open(visit),
       ),
     if (record case final OwnerTenancy lease) ...[
       metadata('Term', '${lease.start} – ${lease.end ?? "Open"}'),

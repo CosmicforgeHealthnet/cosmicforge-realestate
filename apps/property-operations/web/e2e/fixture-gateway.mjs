@@ -170,6 +170,32 @@ createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:status && status!=="NEW"?[]:[lead],page:{has_more:false,next_cursor:null}}));
     }
+    if (path.startsWith("/api/v1/owner/viewings")) {
+      assert.equal(auth, "Bearer fixture-owner-token");
+      const visit={id:uuid(71),property_id:draft.id,listing_id:uuid(30),customer_ref_id:uuid(64),customer_display_name:"Appointment fixture",
+        mode:"PHYSICAL",status:"REQUESTED",host_type:"OWNER",occupied:true,occupant_consent_recorded:false,access_code_issued:false,
+        video_session:"NOT_APPLICABLE",starts_at:"2035-02-02T10:00:00Z",ends_at:"2035-02-02T11:00:00Z",version:1,attendance:[],
+        allowed_next_statuses:["CONFIRMED","RESCHEDULED","CANCELLED","NO_SHOW"]};
+      if(path.endsWith("/"+visit.id))return output(200,visit);
+      if(req.method==="POST"){
+        assert.match(req.headers["idempotency-key"], /^[a-f0-9-]+$/);
+        const saved={...visit,version:2};
+        if(path.endsWith("/occupant-consent")){
+          assert.equal(input.consent_ref,"notice-11");
+          return output(200,{...saved,occupant_consent_recorded:true});
+        }
+        if(path.endsWith("/reschedule")){
+          return output(200,{...saved,proposed_starts_at:input.starts_at,proposed_ends_at:input.ends_at,
+            status:"RESCHEDULED",allowed_next_statuses:["CONFIRMED","CANCELLED"]});
+        }
+        if(path.endsWith("/cancel")){
+          assert.equal(input.reason_code,"CUSTOMER_REQUEST");
+          return output(200,{...saved,cancel_reason:input.reason_code,status:"CANCELLED",allowed_next_statuses:[]});
+        }
+      }
+      res.writeHead(200,{"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:[visit],page:{has_more:false,next_cursor:null}}));
+    }
     if (path === "/api/v1/owner/listings") {
       assert.equal(auth, "Bearer fixture-owner-token");
       if (req.method === "POST") {

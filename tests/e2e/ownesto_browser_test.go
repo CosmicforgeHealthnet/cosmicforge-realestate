@@ -3,6 +3,7 @@ package e2e
 import (
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -47,6 +48,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	secret := hex.EncodeToString(security.RandomBytes(32))
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	market := p.linker(platform.DomainMarketplace, "linked-"+email)
+	visitor := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only the inbound customer action is simulated by the signed
 		// Marketplace fixture. The browser has no service credentials.
@@ -59,6 +61,36 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			form := toOther(&linker{domain: platform.DomainPropertyOperations, id: string(body)}, "id")
 			res := p.linkCall(market, "POST", "/link-requests", form, "e2e-"+ids.New().String())
 			w.WriteHeader(res.status)
+			return
+		}
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-visit" || r.URL.Path == "/marketplace-arrival") {
+			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
+			id, invalid := ids.Parse(string(body))
+			if err != nil || invalid != nil || len(body) != 36 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if r.URL.Path == "/marketplace-arrival" {
+				res := p.actor(platform.MarketplaceService, visitor, "GET", "/viewings/"+id.String()+"/access", nil)
+				var access struct {
+					Data struct {
+						Code string `json:"access_code"`
+					} `json:"data"`
+				}
+				if res.status != http.StatusOK || json.Unmarshal(res.body, &access) != nil || len(access.Data.Code) != 6 {
+					w.WriteHeader(http.StatusConflict)
+					return
+				}
+				w.Header().Set("Cache-Control", "no-store")
+				fmt.Fprint(w, access.Data.Code)
+				return
+			}
+			start := time.Now().UTC().Add(72 * time.Hour).Truncate(time.Hour)
+			request := p.actor(platform.MarketplaceService, visitor, "POST", "/viewings", map[string]any{
+				"listing_id": id, "customer_display_name": "Test Visitor", "mode": "PHYSICAL",
+				"starts_at": start, "ends_at": start.Add(time.Hour),
+			})
+			w.WriteHeader(request.status)
 			return
 		}
 		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-inquiry" {
@@ -106,7 +138,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}))
 	t.Cleanup(otp.Close)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	logFile, err := os.Create(filepath.Join(t.TempDir(), "ownesto-next.log"))
 	if err != nil {

@@ -18,6 +18,12 @@ enum WorkspaceTool {
     "inquiries customers leads interest reminders",
     "personal",
   ),
+  viewings(
+    "Viewings",
+    "Arrange inspections, check in visitors and record attendance",
+    "visits tours appointments viewing schedule access consent inspections",
+    "personal",
+  ),
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",

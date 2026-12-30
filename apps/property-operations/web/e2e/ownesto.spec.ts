@@ -121,6 +121,32 @@ test("enquiries respect current stages and only offer allowed decisions", async 
   await expect(page.getByLabel("Reason")).toHaveAttribute("required","");
 });
 
+test("viewing decisions require consent evidence and customer acceptance of a proposed time",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await button("Viewings").click();
+  await page.getByRole("button",{name:/Appointment fixture/}).click();
+  await expect(button("Confirm no-show")).toHaveCount(0);
+  await page.getByLabel("Occupant consent reference").fill("notice-11");
+  await button("Record consent").click();
+  await expect(page.getByText("Occupant consent recorded")).toBeVisible();
+  await page.getByText("Propose a new time",{exact:true}).click();
+  await page.getByLabel("Proposed start").fill("2035-02-03T11:00");
+  await page.getByLabel("Proposed end").fill("2035-02-03T18:00");
+  await button("Send time proposal").click();
+  await expect(page.getByText(/up to four hours long/)).toBeVisible();
+  await page.getByLabel("Proposed end").fill("2035-02-03T12:00");
+  await button("Send time proposal").click();
+  await expect(page.getByText(/Awaiting customer response/)).toBeVisible();
+  await expect(button("Approve viewing")).toHaveCount(0);
+  await page.getByText("Cancel viewing",{exact:true}).click();
+  await page.getByLabel("Cancellation reason").selectOption("CUSTOMER_REQUEST");
+  await button("Confirm viewing cancellation").click();
+  await expect(page.getByText(/^Cancelled · Customer request/i)).toBeVisible();
+});
+
 test("creates a listing draft and shows a blocked publication checklist", async ({ page }) => {
   await enter(page);
   await confirm(page);

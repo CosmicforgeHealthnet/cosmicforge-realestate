@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageSquareText, Building2, ClipboardList, CalendarDays, FileChartColumn, KeyRound, BriefcaseBusiness,
+import { CalendarCheck, MessageSquareText, Building2, ClipboardList, CalendarDays, FileChartColumn, KeyRound, BriefcaseBusiness,
   Wrench, Settings, Users, CircleHelp, LayoutGrid, Pin, X } from "lucide-react";
 import { tools, type ToolKey } from "@/lib/tools";
 import { Button } from "./ui";
 
-const icons = { inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
+const icons = { viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
   maintenance: Wrench, reports: FileChartColumn, professionals: BriefcaseBusiness, settings: Settings,
   team: Users, help: CircleHelp };
 const key = (scope: string, field: string) => "ownesto:tools:v1:" + scope + ":" + field;

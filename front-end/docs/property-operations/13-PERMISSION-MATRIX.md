@@ -11,3 +11,5 @@ Personal inquiries use portfolio read for the list and the leads.manage read and
 Viewing slots use property-scoped viewings.manage read or mutation checks in owner/internal/usecases/viewings.go. A slot may be at most eight hours and capacity is limited to 200.
 
 J31 uses the canonical session. Only the four other products in services/verification-service/internal/ownesto/links.go are offered. Acquisitions are limited to Marketplace and engagements to Artisan or Professional Services. Owner-held property, project and record scopes require separate consent. The submitted version and incoming consent hash bind approval to displayed terms. Reporting an active link suspends sharing for review. Restoring requires can_restore and recent confirmation.
+
+Viewings require portfolio read for the queue and property-specific viewings.manage read or mutation via owner/internal/usecases/viewings.go. Occupied-property consent is recorded by reference. Supplying a manager reference grants no additional delegation. The service validates the assignment.

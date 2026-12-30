@@ -36,3 +36,5 @@ Backend contract reconciliation after 936a499c. INTERNAL_BLOCKER_REMAINS. There 
 Viewing slot checkpoint after 992f5819. INTERNAL_BLOCKER_REMAINS. There are 130 mapped operations, 1,768 unmapped provisional requirements and outstanding platform evidence. See PROGRESS.md for the current queue.
 
 J31 account consent checkpoint. INTERNAL_BLOCKER_REMAINS. There are 145 mapped owner operations of 1,898 provisionally required, including 144 web mappings. No rollout or provider activation. See 19 and PROGRESS.md for individual results.
+
+J08 viewing appointments checkpoint. INTERNAL_BLOCKER_REMAINS. The regenerated register has 4,731 operations. Of 1,914 provisional requirements, 155 have client mappings and 1,759 remain unmapped. The 154 web mappings and 155 Flutter mappings do not imply device or gateway acceptance.

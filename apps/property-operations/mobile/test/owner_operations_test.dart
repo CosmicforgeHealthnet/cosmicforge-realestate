@@ -176,6 +176,105 @@ void main() {
       );
     },
   );
+  test(
+    'viewings respect confirmation, visitor codes, schedule limits and attendance',
+    () {
+      final start = DateTime.now().toUtc().add(const Duration(days: 2));
+      final raw = <String, dynamic>{
+        'id': id,
+        'listing_id': other,
+        'property_id': property,
+        'customer_ref_id': other,
+        'customer_display_name': 'Visitor',
+        'version': 1,
+        'host_type': 'OWNER',
+        'status': 'REQUESTED',
+        'occupied': true,
+        'occupant_consent_recorded': false,
+        'mode': 'PHYSICAL',
+        'access_code_issued': false,
+        'video_session': 'NOT_APPLICABLE',
+        'attendance': [],
+        'starts_at': start.toIso8601String(),
+        'ends_at': start.add(const Duration(hours: 1)).toIso8601String(),
+        'allowed_next_statuses': [
+          'CONFIRMED',
+          'RESCHEDULED',
+          'NO_SHOW',
+          'CANCELLED',
+        ],
+      };
+      final visit = Viewing(raw);
+      expect(visit.allows(VisitAction.approve, {}), isTrue);
+      expect(
+        visit.allows(VisitAction.outcome, {
+          'outcome': 'NO_SHOW',
+          'safety_flag': false,
+        }),
+        isFalse,
+      );
+      expect(
+        visit.allows(VisitAction.cancel, {'reason_code': 'FREE_TEXT'}),
+        isFalse,
+      );
+      expect(
+        visit.allows(VisitAction.cancel, {'reason_code': 'SAFETY_CONCERN'}),
+        isTrue,
+      );
+      expect(visit.allows(VisitAction.host, {'host_type': 'MANAGER'}), isFalse);
+      expect(
+        visit.allows(VisitAction.host, {
+          'host_type': 'MANAGER',
+          'host_ref_id': id,
+        }),
+        isTrue,
+      );
+      expect(
+        visit.allows(VisitAction.consent, {'consent_ref': 'signed notice'}),
+        isTrue,
+      );
+      expect(
+        visit.allows(VisitAction.reschedule, {
+          'starts_at': start.toIso8601String(),
+          'ends_at': start.add(const Duration(hours: 5)).toIso8601String(),
+        }),
+        isFalse,
+      );
+      final approved = Viewing({
+        ...raw,
+        'status': 'CONFIRMED',
+        'access_code_issued': true,
+        'allowed_next_statuses': ['CHECKED_IN'],
+      });
+      expect(approved.allows(VisitAction.approve, {}), isFalse);
+      expect(approved.allows(VisitAction.checkIn, {}), isFalse);
+      expect(
+        approved.allows(VisitAction.checkIn, {'access_code': '123456'}),
+        isTrue,
+      );
+      final checkedIn = Viewing({
+        ...raw,
+        'status': 'CHECKED_IN',
+        'allowed_next_statuses': ['COMPLETED'],
+      });
+      expect(
+        checkedIn.allows(VisitAction.outcome, {
+          'outcome': 'COMPLETED',
+          'rating': 5,
+          'safety_flag': true,
+        }),
+        isTrue,
+      );
+      expect(
+        checkedIn.allows(VisitAction.outcome, {
+          'outcome': 'COMPLETED',
+          'rating': 6,
+          'safety_flag': false,
+        }),
+        isFalse,
+      );
+    },
+  );
   const listing = {
     ...common,
     'title': 'Garden flat',

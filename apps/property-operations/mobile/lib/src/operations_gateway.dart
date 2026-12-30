@@ -20,6 +20,15 @@ enum OwnerTool {
     'CLOSED_WON',
     'CLOSED_LOST',
   ]),
+  viewings('Viewings', 'viewings', [
+    'REQUESTED',
+    'CONFIRMED',
+    'CHECKED_IN',
+    'COMPLETED',
+    'RESCHEDULED',
+    'CANCELLED',
+    'NO_SHOW',
+  ]),
   leases('Tenancies', 'tenancies', [
     'PENDING_MOVE_IN',
     'ACTIVE',
@@ -101,6 +110,7 @@ sealed class OperationRecord {
     bool detail = false,
   }) => switch (section) {
     OwnerTool.inquiries => Inquiry(raw),
+    OwnerTool.viewings => Viewing(raw),
     OwnerTool.listings => OwnerListing(raw, detail: detail),
     OwnerTool.leases => OwnerTenancy(raw),
     OwnerTool.stays => Stay(raw),
@@ -366,7 +376,11 @@ extension OperationsGateway on Gateway {
       bearer: await _ownerBearer(account),
     );
     final result = OperationRecord.from(tool, raw, detail: true);
-    if (result.id != row.id ||
+    if ((row is Viewing &&
+            (result is! Viewing ||
+                row.listing != result.listing ||
+                row.customer != result.customer)) ||
+        result.id != row.id ||
         result.propertyId != row.propertyId ||
         (row is Inquiry &&
             (result is! Inquiry ||
