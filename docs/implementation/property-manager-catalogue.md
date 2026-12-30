@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-89 tables across 32 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `ownesto_contact_codes`, `ownesto_profiles`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+89 tables across 33 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `ownesto_contact_codes`, `ownesto_profiles`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 

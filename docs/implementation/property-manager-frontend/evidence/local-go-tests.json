@@ -23427,5 +23427,12 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 2.04
+  },
+  {
+    "run": "pm-sale-browser",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerSaleBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 58.71
   }
 ]
