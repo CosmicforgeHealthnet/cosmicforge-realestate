@@ -175,6 +175,7 @@ type View struct {
 	Audience   string          `json:"audience"`
 	Sections   json.RawMessage `json:"sections"`
 	Components []Component     `json:"components"`
+	Clearance  *Clearance      `json:"legal_review"`
 	SyncedAt   *time.Time      `json:"synced_at"`
 	Notice     string          `json:"notice"`
 }
@@ -210,6 +211,9 @@ func Read(ctx context.Context, q database.Querier, p Property, audience string, 
 			}
 		}
 		v.Components = append(v.Components, c)
+	}
+	if v.Clearance, err = LegalReview(ctx, q, p, now); err != nil {
+		return v, err
 	}
 	err = q.QueryRow(ctx, `SELECT max(synced_at) FROM property_operations.passport_syncs WHERE source_domain=$1 AND property_id=$2`, p.Source, p.ID).Scan(&v.SyncedAt)
 	return v, err
@@ -330,6 +334,9 @@ var messages = map[string]string{
 	"BLOCKING":  "A professional reported an unresolved problem: ",
 	"MISSING":   "This listing needs an accepted professional report: ",
 	"UNCHECKED": "The current standing could not be confirmed: ",
+
+	"LEGAL_REVIEW": "The legal team has not cleared this property for publication, or the clearance ended.",
+	"RISK_CASE":    "The platform is holding this property while it looks into a report.",
 }
 
 // Installed reports whether the canonical schema is there. An origin schema
@@ -354,6 +361,10 @@ func Check(ctx context.Context, q database.Querier, p Property, category string,
 	}
 	for _, c := range codes {
 		kind, what, _ := strings.Cut(strings.TrimPrefix(c, "PROOF_"), ":")
+		if c == "PROOF_MISSING:LEGAL_REVIEW" || c == "PROOF_BLOCKING:RISK_CASE" {
+			out.Problems = append(out.Problems, Problem{c, messages[what]})
+			continue
+		}
 		text := messages[kind]
 		if text == "" {
 			text = "The professional report can no longer be relied on: "
@@ -393,6 +404,9 @@ func Refresh(ctx context.Context, db interface {
 // limited where those are kept.
 func Transferred(ctx context.Context, tx pgx.Tx, p Property, now time.Time) error {
 	if ok, err := Installed(ctx, tx); err != nil || !ok {
+		return err
+	}
+	if err := endReviews(ctx, tx, p, now); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE property_operations.passport_grants SET ended_at=$3,end_reason='PROPERTY_TRANSFERRED' WHERE source_domain=$1 AND property_id=$2 AND ended_at IS NULL`, p.Source, p.ID, now)

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,11 +54,17 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 		"GET /api/v1/owner/properties/{property_id}/passport/grants",
 		"POST /api/v1/owner/properties/{property_id}/passport/grants",
 		"POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke",
+		"GET /api/v1/owner/properties/{property_id}/passport/legal-reviews",
+		"POST /api/v1/owner/properties/{property_id}/passport/legal-reviews",
+		"GET /api/v1/owner/properties/{property_id}/passport/cases",
+		"POST /api/v1/owner/properties/{property_id}/passport/cases/{case_id}/answer",
 	}) {
 		t.Fatal("Owner property passport contract drift")
 	}
-	// Ending somebody's access never waits for a second factor.
-	withoutStepUp := "POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke"
+	// Ending somebody's access never waits for a second factor. Asking for a
+	// review and answering a case give nobody a right; the platform decides.
+	const passport = "POST /api/v1/owner/properties/{property_id}/passport"
+	withoutStepUp := []string{passport + "/grants/{grant_id}/revoke", passport + "/legal-reviews", passport + "/cases/{case_id}/answer"}
 	remaining := map[string]bool{}
 	for _, op := range append(spec.Operations, passports.Operations...) {
 		remaining[op] = true
@@ -89,7 +96,7 @@ func checkProjectPaymentContract(t *testing.T, root string, files map[string][]b
 				continue
 			}
 			delete(remaining, op)
-			if rt.Method == "POST" && !rt.StepUp && op != withoutStepUp {
+			if rt.Method == "POST" && !rt.StepUp && !slices.Contains(withoutStepUp, op) {
 				t.Fatal("step-up missing", op)
 			}
 			methods := paths[rt.FullPath()].(map[string]any)

@@ -195,3 +195,53 @@ func init() {
 		return passport.Transferred(ctx, mustTx(ctx), ownerPassport(propertyID), s.now())
 	})
 }
+
+// LegalReviews are the reviews of a property that the owner asked for.
+func (s *Service) LegalReviews(ctx context.Context, subj authz.Subject, property ids.ID) ([]passport.Review, error) {
+	h, err := s.passportHolder(ctx, subj, property, false)
+	if err != nil {
+		return nil, err
+	}
+	return passport.Reviews(ctx, s.dbq(ctx), h.Property)
+}
+
+// RequestLegalReview asks the platform to look at the owner's documents.
+func (s *Service) RequestLegalReview(ctx context.Context, subj authz.Subject, property ids.ID, in passport.ReviewInput) (passport.Review, error) {
+	var out passport.Review
+	err := s.InTx(ctx, func(ctx context.Context) error {
+		h, err := s.passportHolder(ctx, subj, property, true)
+		if err != nil {
+			return err
+		}
+		if out, err = passport.RequestReview(ctx, mustTx(ctx), h, in, s.now()); err != nil {
+			return err
+		}
+		return s.record(ctx, "passport.legal_review_requested", "property", property, map[string]any{"review_id": out.ID, "documents": len(in.Evidence)}, nil)
+	})
+	return out.ForHolder(), err
+}
+
+// PropertyCases are the platform's cases that the owner was told about.
+func (s *Service) PropertyCases(ctx context.Context, subj authz.Subject, property ids.ID) ([]passport.HolderCase, error) {
+	h, err := s.passportHolder(ctx, subj, property, false)
+	if err != nil {
+		return nil, err
+	}
+	return passport.HolderCases(ctx, s.dbq(ctx), h.Property)
+}
+
+// AnswerPropertyCase gives the owner's side of a case, or appeals it.
+func (s *Service) AnswerPropertyCase(ctx context.Context, subj authz.Subject, property, id ids.ID, in passport.CaseAnswer) (passport.HolderCase, error) {
+	var out passport.HolderCase
+	err := s.InTx(ctx, func(ctx context.Context) error {
+		h, err := s.passportHolder(ctx, subj, property, true)
+		if err != nil {
+			return err
+		}
+		if out, err = passport.AnswerCase(ctx, mustTx(ctx), h, id, in, s.now()); err != nil {
+			return err
+		}
+		return s.record(ctx, "passport.case_answered", "property", property, map[string]any{"case_id": id, "state": out.State}, nil)
+	})
+	return out, err
+}

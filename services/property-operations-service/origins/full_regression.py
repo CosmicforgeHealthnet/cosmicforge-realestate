@@ -38,7 +38,7 @@ OWNER_CONTRACT = r'''	var spec struct {
 		Operations []string `json:"x-owner-operations"`
 	}
 	candidate := map[string]int{}
-	for file, count := range map[string]int{"project-payment": 10, "passport": 7} {
+	for file, count := range map[string]int{"project-payment": 10, "passport": 11} {
 		spec.Operations = nil
 		data, err := os.ReadFile("../../../../../../contracts/schemas/property-operations-" + file + ".schema.json")
 		if err != nil || json.Unmarshal(data, &spec) != nil || len(spec.Operations) != count {

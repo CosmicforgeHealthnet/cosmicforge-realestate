@@ -57,6 +57,11 @@ type paystackDouble struct {
 	server       *httptest.Server
 }
 
+// legalReview is off for the journeys that are about something else. The
+// journeys of the Marketplace assignment switch the rule on themselves and
+// pass the review as an administrator (requireLegalReview).
+const legalReview = "false"
+
 func newPaystackDouble(t *testing.T) *paystackDouble {
 	d := &paystackDouble{merchant: 424242, charges: map[string]map[string]any{}, settled: map[string][]string{}}
 	d.server = httptest.NewServer(http.HandlerFunc(d.serve))
@@ -429,7 +434,7 @@ func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin s
 			t.Fatal(err)
 		}
 		extra[platform.PropertyOperationsService] = []string{
-			"PROPERTY_OPERATIONS_RUN_ORIGINS", "true",
+			"PROPERTY_OPERATIONS_RUN_ORIGINS", "true", "LEGAL_REVIEW_REQUIRED", legalReview,
 			"PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS", string(sourceTrust),
 			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],

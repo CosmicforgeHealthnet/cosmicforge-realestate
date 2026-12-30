@@ -158,8 +158,32 @@ func TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman(t *testing.T) {
 		"GET /api/v1/business/properties/{property_id}/passport/grants",
 		"POST /api/v1/business/properties/{property_id}/passport/grants",
 		"POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke",
+		"GET /api/v1/business/properties/{property_id}/passport/legal-reviews",
+		"POST /api/v1/business/properties/{property_id}/passport/legal-reviews",
+		"GET /api/v1/business/properties/{property_id}/passport/cases",
+		"POST /api/v1/business/properties/{property_id}/passport/cases/{case_id}/answer",
 	}) {
 		t.Fatal("Business property passport contract drift")
+	}
+	for _, op := range payments.Operations {
+		candidate[op] = 0
+	}
+	read("contracts/schemas/property-operations-market.schema.json", &payments)
+	if !reflect.DeepEqual(payments.Operations, []string{
+		"GET /api/v1/business/market-offers",
+		"POST /api/v1/business/market-offers",
+		"GET /api/v1/business/market-offers/{id}",
+		"POST /api/v1/business/market-offers/{id}/transitions",
+		"GET /api/v1/business/development-offers",
+		"POST /api/v1/business/development-offers",
+		"GET /api/v1/business/development-offers/{id}",
+		"POST /api/v1/business/development-offers/{id}/transitions",
+		"GET /internal/v1/business-supply/market-offers/{id}",
+		"POST /internal/v1/business-supply/customer-records",
+		"GET /internal/v1/business-supply/customer-records/{domain}/{id}",
+		"POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions",
+	}) {
+		t.Fatal("Company offer contract drift")
 	}
 	for _, op := range payments.Operations {
 		candidate[op] = 0

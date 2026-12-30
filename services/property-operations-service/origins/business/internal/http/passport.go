@@ -44,6 +44,8 @@ func (h *Handler) registerPassport(r chi.Router) {
 	r.Post(base+"/components/{component_id}/decide", h.decidePassport)
 	r.Post(base+"/grants", h.sharePassport)
 	r.Post(base+"/grants/{grant_id}/revoke", h.unsharePassport)
+	h.registerReviews(r)
+	h.registerMarketOffers(r)
 }
 
 // passportHolder proves the staff member's authority over the property.
@@ -182,6 +184,9 @@ func (h *Handler) ProcessListingProof(ctx context.Context, limit int) error {
 	type ref struct{ Organisation, Listing ids.ID }
 	due, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ref])
 	if err != nil {
+		return err
+	}
+	if err = h.ProcessMarketOffers(ctx, limit); err != nil {
 		return err
 	}
 	for _, x := range due {

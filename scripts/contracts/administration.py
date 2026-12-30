@@ -38,7 +38,23 @@ WHY = body(["reason"], reason=REASON)
 # sides and published in contracts/internal/openapi/administration.yaml.
 ORGANISATION = "/internal/v1/business-supply/platform/organisations/{id}"
 POLICIES = "/internal/v1/property-operations/passports/policies"
+REVIEWS = "/internal/v1/property-operations/passports/legal-reviews"
+CASES = "/internal/v1/property-operations/passports/cases"
+CHECK = {"type": "object", "additionalProperties": False, "required": ["code", "outcome", "method"], "properties": {
+    "code": one_of("HOLDER_IDENTITY", "AUTHORITY_TO_OFFER", "TITLE_DOCUMENT", "DUPLICATES_AND_CONFLICTS", "ENCUMBRANCES", "PLANNING_AND_USE", "BOUNDARY", "CONTENT_ACCURACY"),
+    "outcome": one_of("SATISFIED", "CONCERN", "NOT_APPLICABLE", "NOT_CHECKED"),
+    "method": one_of("DOCUMENT_REVIEW", "IDENTITY_RECORD", "PROFESSIONAL_REPORT", "REGISTRY_EXTRACT_SUPPLIED", "PLATFORM_RECORDS", "NONE"), "reference": S, "note": S}}
 TARGETS = {
+    ("GET", REVIEWS): ("Properties that wait for a legal review", "property-operations-service", None),
+    ("GET", REVIEWS + "/{id}"): ("Read a legal review with its documents and matches", "property-operations-service", None),
+    ("POST", REVIEWS + "/{id}/decision"): ("Clear, refuse or revoke a property's legal review, or ask for documents", "property-operations-service", body(
+        ["version", "decision", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("CLEAR", "REFUSE", "NEED_INFORMATION", "REVOKE"),
+        checks={"type": "array", "items": CHECK}, limitations=S, valid_until=TIME, reason=REASON)),
+    ("GET", CASES): ("Doubts about properties: reports and findings", "property-operations-service", None),
+    ("GET", CASES + "/{id}"): ("Read a case about a property", "property-operations-service", None),
+    ("POST", CASES + "/{id}/decision"): ("Hold a property, clear or confirm a doubt, or release the hold", "property-operations-service", body(
+        ["version", "decision", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("HOLD", "CLEAR", "CONFIRM", "RELEASE"),
+        notice={**S, "description": "What the holder is told. It never names who reported."}, reason=REASON)),
     ("POST", "/internal/v1/account-administration/{id}/decisions"): ("Suspend, reinstate or sign out an account", "marketplace-service, artisan-service, property-manager-service, professional-services-service", ACCOUNT),
     ("POST", ORGANISATION + "/decisions"): ("Restrict, suspend or release a company", "business-operations-service", HOLD),
     ("POST", ORGANISATION + "/listings/{listing_id}/decisions"): ("Pause, withdraw or release a company's listing", "business-operations-service", LISTING_HOLD),

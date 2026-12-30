@@ -101,6 +101,7 @@ func mountPassports(r chi.Router, rt *domainkit.Runtime, client *httpx.Client) {
 		}
 		r.With(outside).Get(passports+"/shared/{grant_id}", shared(false))
 		r.With(outside).Get(passports+"/shared/{grant_id}/components/{component_id}/report", shared(true))
+		mountDesk(r, rt)
 		r.With(admin).Get(passports+"/policies", func(w http.ResponseWriter, r *http.Request) {
 			list, err := passport.Policies(r.Context(), rt.Pool)
 			if err != nil {

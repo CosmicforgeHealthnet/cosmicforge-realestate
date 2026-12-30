@@ -28,7 +28,8 @@ type PlatformDecision struct {
 }
 
 func (h *Handler) registerPlatformRoutes(r chi.Router) {
-	r.Use(serviceauth.RequireCaller(platform.AdminService))
+	r.Group(h.registerMarketDesk)
+	r = r.With(serviceauth.RequireCaller(platform.AdminService))
 	r.Post("/platform/organisations/{org}/decisions", h.decideCompany)
 	r.Post("/platform/organisations/{org}/listings/{id}/decisions", h.decideListing)
 }

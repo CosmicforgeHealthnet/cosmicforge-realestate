@@ -56,7 +56,6 @@
       },
       "required": [
         "organisation_id",
-        "property_id",
         "target_id",
         "operation",
         "version",

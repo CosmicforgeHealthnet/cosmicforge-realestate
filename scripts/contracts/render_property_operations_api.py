@@ -17,6 +17,7 @@ ORIGIN = {"type": "string", "enum": ["OWNER", "BUSINESS"]}
 PREFIX = "/api/v1/property-operations"
 ROUTES = ROOT / "services/property-operations-service/internal/legacyview/routes.tsv"
 WORK = ROOT / "services/property-operations-service/internal/app/testdata/professional_work.txt"
+MARKET_SCHEMA = "../../schemas/property-operations-market.schema.json"
 PASSPORT_SCHEMA = "../../schemas/property-operations-passport.schema.json"
 PROJECT_SCHEMA = "../../schemas/property-operations-project-payment.schema.json"
 
@@ -192,7 +193,29 @@ def passport_schemas():
             "source": origin, "property_id": UUID, "audience": text, "synced_at": maybe, "notice": text,
             "sections": {"description": "Facts of the property's own service that this audience may see."},
             "components": {"type": "array", "items": ref("PassportComponent")},
+            "legal_review": {"oneOf": [ref("LegalClearance"), {"type": "null"}], "description": "The platform's legal review in force, or null."},
         }),
+        "ReviewCheck": obj({"code": text, "outcome": {"enum": ["SATISFIED", "CONCERN", "NOT_APPLICABLE", "NOT_CHECKED"]}, "method": text, "reference": text, "note": text}, ["code", "outcome", "method"]),
+        "LegalClearance": obj({"kind": {"const": "PLATFORM_LEGAL_REVIEW"}, "reviewed_at": when, "valid_until": when, "intended_use": text,
+                               "checks": {"type": "array", "items": ref("ReviewCheck")}, "limitations": text, "notice": {**text, "description": "Show it with every clearance: a review of documents is no registry search and no guarantee."}}),
+        "LegalReview": obj({
+            "id": UUID, "source_domain": origin, "property_id": UUID, "holder_id": UUID, "holder_org": {"type": ["string", "null"]},
+            "state": {"enum": ["REQUESTED", "INFORMATION_NEEDED", "CLEARED", "REFUSED", "REVOKED", "REPLACED"]}, "intended_use": text,
+            "evidence": {"type": "array", "items": UUID}, "note": text,
+            "signals": {"type": "array", "items": {"type": "object", "properties": {"code": {"enum": ["SAME_PARCEL", "SAME_ADDRESS", "BOUNDARY_OVERLAP", "OWNERSHIP_CONFLICT", "OPEN_DISPUTE"]}}}, "description": "Kinds of match the reviewer must explain. Other holders are never named."},
+            "checks": {"type": "array", "items": ref("ReviewCheck")}, "limitations": text, "reason": text, "decided_by": {"type": "null"},
+            "decided_at": maybe, "valid_until": maybe, "version": version, "created_at": when, "updated_at": when,
+        }),
+        "LegalReviews": obj({"items": {"type": "array", "items": ref("LegalReview")}}, ["items"]),
+        "PropertyCase": obj({"id": UUID, "category": text, "state": {"enum": ["OPEN", "HELD", "ANSWERED", "APPEALED", "CLEARED", "CONFIRMED"]}, "held": {"type": "boolean", "description": "Publication is stopped."},
+                             "notice": text, "answer": text, "can_answer": {"type": "boolean"}, "can_appeal": {"type": "boolean"}, "version": version, "updated_at": when}),
+        "PropertyCases": obj({"items": {"type": "array", "items": ref("PropertyCase")}}, ["items"]),
+        "MarketOffer": {"type": "object", "description": "A governed company record. `attributes` hold what the public reads and, once published, the proof that carried the publication.", "required": ["id", "kind", "state", "version"],
+                        "properties": {"id": UUID, "scope_kind": {"enum": ["PROPERTY", "PARCEL", "DEVELOPMENT"]}, "scope_id": UUID, "subject_id": {"type": ["string", "null"]}, "kind": text,
+                                       "state": {"enum": ["DRAFT", "IN_REVIEW", "PUBLISHED", "PAUSED", "COMPLETED", "WITHDRAWN"]}, "title": text, "amount_minor": {"type": "integer"}, "currency": text,
+                                       "attributes": {"type": "object"}, "last_action": text, "version": version, "created_at": when}},
+        "MarketOfferDetail": obj({"record": ref("MarketOffer"), "history": {"type": "array", "items": {"type": "object"}}}, ["record", "history"]),
+        "MarketOffers": obj({"items": {"type": "array", "items": ref("MarketOffer")}, "limit": {"type": "integer"}, "offset": {"type": "integer"}}, ["items"]),
         "PassportComponents": obj({"items": {"type": "array", "items": ref("PassportComponent")}}, ["items"]),
         "PassportGrant": obj({
             "id": UUID, "source": origin, "property_id": UUID, "grantee_domain": text, "grantee_id": UUID,
@@ -212,13 +235,17 @@ def passport_paths():
         ("get", "/grants", "ListPassportGrants", 200, "PassportGrants", None),
         ("post", "/grants", "SharePassport", 201, "PassportGrant", "Grant"),
         ("post", "/grants/{grant_id}/revoke", "EndPassportGrant", 200, "PassportGrant", "Empty"),
+        ("get", "/legal-reviews", "ListLegalReviews", 200, "LegalReviews", None),
+        ("post", "/legal-reviews", "RequestLegalReview", 201, "LegalReview", "LegalReviewRequest"),
+        ("get", "/cases", "ListPropertyCases", 200, "PropertyCases", None),
+        ("post", "/cases/{case_id}/answer", "AnswerPropertyCase", 200, "PropertyCase", "CaseAnswer"),
     )
     paths = {}
     for scope in ("Personal", "Business"):
         for method, suffix, name, status, result, body in commands:
             path = "/" + scope.lower() + "/properties/{property_id}/passport" + suffix
             parameters = [{"name": field, "in": "path", "required": True, "schema": UUID}
-                          for field in ("property_id", "component_id", "grant_id") if "{" + field + "}" in path]
+                          for field in ("property_id", "component_id", "grant_id", "case_id") if "{" + field + "}" in path]
             if method == "post":
                 parameters.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}})
             spec = operation(scope + name, ref(result), {"$ref": PASSPORT_SCHEMA + "#/$defs/" + body} if body else None, parameters=parameters)
@@ -226,7 +253,7 @@ def passport_paths():
                 spec["requestBody"]["required"] = False
             spec["description"] = ("Requires a current Owner session and authority over the property." if scope == "Personal" else
                                    "Requires an active company membership with permission on the exact property.")
-            if method == "post" and body != "Empty":
+            if method == "post" and body in ("Decision", "Grant"):
                 spec["description"] += " Requires a fresh second factor."
             spec["responses"][str(status)] = spec["responses"].pop("200")
             spec["responses"]["409"] = {"description": "The record or the grant changed"}
@@ -238,6 +265,25 @@ def passport_paths():
             bound.add((method.lower(), path))
     if {(method, PREFIX + path) for path, methods in paths.items() for method in methods} != bound:
         raise SystemExit("Canonical passport routes differ from the Gateway bindings")
+    return paths
+
+
+def market_paths():
+    paths = {}
+    key = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}}
+    record = {"name": "id", "in": "path", "required": True, "schema": UUID}
+    page = [{"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "offset", "in": "query", "schema": {"type": "integer", "minimum": 0}},
+            {"name": "scope_id", "in": "query", "schema": UUID}, {"name": "state", "in": "query", "schema": {"type": "string"}}]
+    for kind in ("Market", "Development"):
+        base = "/business/" + kind.lower() + "-offers"
+        for method, path, name, status, result, body, parameters in (
+                ("get", "", "List", 200, "MarketOffers", None, page), ("post", "", "Create", 201, "MarketOffer", kind + "Offer", [key]),
+                ("get", "/{id}", "Get", 200, "MarketOfferDetail", None, [record]), ("post", "/{id}/transitions", "Move", 200, "MarketOffer", "OfferTransition", [record, key])):
+            spec = operation(name + "Business" + kind + "Offer" + ("s" if name == "List" else ""), ref(result), {"$ref": MARKET_SCHEMA + "#/$defs/" + body} if body else None, parameters=parameters)
+            spec["description"] = "Requires an active company membership with content permission on the exact place."
+            spec["responses"][str(status)] = spec["responses"].pop("200")
+            spec["responses"]["409"] = {"description": "The offer changed, the place is taken or a proof is missing; `details` names each missing proof"}
+            paths.setdefault(base + path, {})[method] = spec
     return paths
 
 
@@ -517,6 +563,7 @@ def build():
     schemas.update(project_payment_schemas())
     paths.update(passport_paths())
     schemas.update(passport_schemas())
+    paths.update(market_paths())
     paths.update(sign_in_paths())
     schemas.update(sign_in_schemas())
     paths.update(professional_work_paths())

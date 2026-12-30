@@ -83,11 +83,12 @@ func two(c Capability) Capability    { c.TwoPeople = true; return c }
 func noBody(c Capability) Capability { c.NoBody = true; return c }
 
 const (
-	owner    = "/internal/v1/owner"
-	upkeep   = owner + "/admin"
-	company  = "/internal/v1/business-supply/platform/organisations/{id}"
-	pay      = "/internal/v1"
-	accounts = "/internal/v1/account-administration/{id}/decisions"
+	owner     = "/internal/v1/owner"
+	upkeep    = owner + "/admin"
+	company   = "/internal/v1/business-supply/platform/organisations/{id}"
+	pay       = "/internal/v1"
+	passports = "/internal/v1/property-operations/passports"
+	accounts  = "/internal/v1/account-administration/{id}/decisions"
 )
 
 // All is every operation besides the lists.
@@ -117,6 +118,12 @@ var All = prepare([]Capability{
 	post("verification.reassign", "Take over a review that another administrator holds", "verification.decide", verification, "/verifications/{id}/reassign", "/internal/v1/verifications/{id}/manual-review/reassign"),
 	post("verification.decide", "Decide a verification", "verification.decide", verification, "/verifications/{id}/decision", "/internal/v1/verifications/{id}/manual-review/decision"),
 	post("verification.expire", "End a verification that is no longer true", "verification.decide", verification, "/verifications/{id}/expire", "/internal/v1/verifications/{id}/expire"),
+	read("properties.reviews.list", "Properties that wait for a legal review", "verification.read", property, "/property-reviews", passports+"/legal-reviews"),
+	read("properties.reviews.read", "One legal review with its documents and matches", "verification.read", property, "/property-reviews/{id}", passports+"/legal-reviews/{id}"),
+	post("properties.reviews.decide", "Decide the legal review of a property", "verification.decide", property, "/property-reviews/{id}/decision", passports+"/legal-reviews/{id}/decision"),
+	read("properties.cases.list", "Doubts about properties: reports and findings", "fraud.read", property, "/property-cases", passports+"/cases"),
+	read("properties.cases.read", "One case about a property", "fraud.read", property, "/property-cases/{id}", passports+"/cases/{id}"),
+	post("properties.cases.decide", "Hold a property, clear or confirm a doubt, or release the hold", "verification.decide", property, "/property-cases/{id}/decision", passports+"/cases/{id}/decision"),
 	post("links.decide", "Clear or end a link between accounts that was reported or held", "verification.decide", verification, "/account-links/{id}/decision", "/internal/v1/ownesto/reviews/{id}/decision"),
 	noBody(post("links.message.retry", "Send a message about a linked account again", "verification.decide", verification, "/account-links/messages/{id}/retry", "/internal/v1/ownesto/alerts/{id}/retry")),
 
@@ -212,8 +219,8 @@ var All = prepare([]Capability{
 	read("policies.notices.list", "Notice templates", "policies.read", owners, "/policies/notice-templates", upkeep+"/notice-templates"),
 	post("policies.notices.create", "Publish a notice template", "policies.manage", owners, "/policies/notice-templates", upkeep+"/notice-templates"),
 	noBody(post("policies.notices.retire", "Retire a notice template", "policies.manage", owners, "/policies/notice-templates/{id}/retire", upkeep+"/notice-templates/{id}/retire")),
-	read("policies.publication.list", "What a property must prove before it is published", "policies.read", property, "/policies/publication", "/internal/v1/property-operations/passports/policies"),
-	post("policies.publication.set", "Set what a property must prove before it is published", "policies.manage", property, "/policies/publication", "/internal/v1/property-operations/passports/policies"),
+	read("policies.publication.list", "What a property must prove before it is published", "policies.read", property, "/policies/publication", passports+"/policies"),
+	post("policies.publication.set", "Set what a property must prove before it is published", "policies.manage", property, "/policies/publication", passports+"/policies"),
 })
 
 // views maps the lists of a service to a module.

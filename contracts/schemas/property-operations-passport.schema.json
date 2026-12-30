@@ -9,7 +9,11 @@
     "GET /api/v1/owner/properties/{property_id}/passport/components/{component_id}/report",
     "GET /api/v1/owner/properties/{property_id}/passport/grants",
     "POST /api/v1/owner/properties/{property_id}/passport/grants",
-    "POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke"
+    "POST /api/v1/owner/properties/{property_id}/passport/grants/{grant_id}/revoke",
+    "GET /api/v1/owner/properties/{property_id}/passport/legal-reviews",
+    "POST /api/v1/owner/properties/{property_id}/passport/legal-reviews",
+    "GET /api/v1/owner/properties/{property_id}/passport/cases",
+    "POST /api/v1/owner/properties/{property_id}/passport/cases/{case_id}/answer"
   ],
   "x-business-operations": [
     "GET /api/v1/business/properties/{property_id}/passport",
@@ -18,7 +22,11 @@
     "GET /api/v1/business/properties/{property_id}/passport/components/{component_id}/report",
     "GET /api/v1/business/properties/{property_id}/passport/grants",
     "POST /api/v1/business/properties/{property_id}/passport/grants",
-    "POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke"
+    "POST /api/v1/business/properties/{property_id}/passport/grants/{grant_id}/revoke",
+    "GET /api/v1/business/properties/{property_id}/passport/legal-reviews",
+    "POST /api/v1/business/properties/{property_id}/passport/legal-reviews",
+    "GET /api/v1/business/properties/{property_id}/passport/cases",
+    "POST /api/v1/business/properties/{property_id}/passport/cases/{case_id}/answer"
   ],
   "$defs": {
     "ID": {
@@ -94,6 +102,66 @@
     "Empty": {
       "type": "object",
       "additionalProperties": false
+    },
+    "LegalReviewRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intended_use": {
+          "enum": [
+            "RENT",
+            "SALE",
+            "SHORT_LET",
+            "LEASE",
+            "OFF_PLAN"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minItems": 1,
+          "description": "Documents already uploaded to Media."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "intended_use",
+        "evidence"
+      ]
+    },
+    "CaseAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "answer"
+      ]
     }
   }
 }
