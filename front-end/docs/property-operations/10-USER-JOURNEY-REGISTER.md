@@ -60,3 +60,7 @@ J09 Service charges → new draft with currency, dates and unique categories →
 J13 personal maintenance. A self-sourced case continues from triage through written quote, off-platform assignment, extra work, invoicing, photo evidence, acceptance, attestation and warranty. Rejecting all quotes, disputing work and rework are separate choices. The signed journey also cancels a warranty follow-up.
 
 J13 preventive work covers equipment registration, updates, service dates, linked schedules and task generation by the service. An inspection report is informational and does not establish title or contractual terms.
+
+### J19 · Personal hosted stay
+
+Configure a short-let listing, review publication eligibility, receive a Marketplace booking and open its price snapshot. Approve an eligible guest, check in, propose a later departure, check out, review housekeeping, schedule an additional task, document damage and withdraw a claim. A guest decision and off-platform settlement are separate workflows. The browser test supplies the guest from the signed Marketplace test actor. Owner clients have no access to internal booking creation.

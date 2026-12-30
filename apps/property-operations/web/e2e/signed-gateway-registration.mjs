@@ -172,9 +172,13 @@ try {
   await button("Save property draft").click();
   await wait(heading("Ownesto Browser Test Apartment"));
   const throughGateway = async (label, action) => {
-    const reply = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/" + action);
-    await button(label).click();
-    const response = await reply;
+    const [response] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/" + action),
+      button(label).click(),
+    ]).catch(error => {
+      // Only include the static action key. Browser traces can contain private fields.
+      throw new Error(action + " did not complete (" + error.name + ")");
+    });
     assert.equal(response.status(), 200, action + " did not return a confirmed result");
     return response.json();
   };
@@ -373,12 +377,12 @@ try {
   await wait(page.getByText(/ready photos are required/));
   assert.equal(await button("Review publication").count(), 0);
   await button("Manage media").click();
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < 5; index++) {
     const bytes = await page.evaluate((i) => {
       const canvas = document.createElement("canvas");
       canvas.width = 480; canvas.height = 360;
       const paint = canvas.getContext("2d");
-      paint.fillStyle = ["#103f32", "#faf7ee", "#b58b49"][i];
+      paint.fillStyle = ["#103f32", "#faf7ee", "#b58b49","#e7cb91","#192c25"][i];
       paint.fillRect(0, 0, canvas.width, canvas.height);
       paint.fillStyle = "#192c25";
       paint.fillRect(50, 80, 260, 145);
@@ -822,6 +826,115 @@ try {
   await reviewRepair();
   const cancelledWork=(await throughGateway("Cancel request","repair-cancel")).data;
   assert.equal(cancelledWork.status,"CANCELLED");
+  {
+    await throughGateway("Listings","owner-listings");
+    await button("Create listing").click();
+    await page.getByLabel("Transaction type").selectOption("SHORT_LET");
+    await page.getByLabel("Listing title").fill("Garden guest flat");
+    await page.getByLabel("Description").fill("Two bedrooms near the garden entrance for a short stay.");
+    const host=(await throughGateway("Save listing draft","owner-create-listing")).data;
+    await wait(heading("Garden guest flat"));
+    await page.getByLabel("Maximum guests").fill("2");
+    await page.getByLabel("Minimum nights").fill("1");
+    await page.getByLabel("Check-in time").fill("00:00");
+    await page.getByLabel("Check-out time").fill("11:00");
+    await throughGateway("Save details","owner-edit-listing");
+    await page.getByLabel("Base price in NGN").fill("50000");
+    await page.getByLabel("Rate period").selectOption("NIGHT");
+    await page.getByLabel("Payment cycle").selectOption("PER_STAY");
+    await throughGateway("Save base price","listing-set-price");
+    await wait(page.getByText(/per night/));
+    await throughGateway("Stay rules","host-settings");
+    await page.getByLabel("Guest limit").fill("2");
+    await page.getByLabel("Arrival time").fill("00:00");
+    await page.getByLabel("Departure time").fill("11:00");
+    await page.getByLabel("Stay collection").selectOption("OFF_PLATFORM");
+    await page.getByLabel("Cancellation policy").selectOption("FLEXIBLE");
+    await page.getByLabel("Require verified primary guest").uncheck();
+    await page.getByRole("checkbox",{name:/I reviewed the stay limits/}).check();
+    const settings=(await throughGateway("Save stay rules","host-settings-save")).data;
+    assert.equal(settings.settings.max_guests,2);
+    await throughGateway("Nightly rates","host-rates");
+    const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+    await button("Add date rate").click();
+    await page.getByLabel("Rate starts").fill(day(15));
+    await page.getByLabel("Last rate night").fill(day(17));
+    await page.getByLabel("Nightly price (NGN)").fill("55000");
+    await page.getByRole("checkbox",{name:/Replace all date rates/}).check();
+    const rates=(await throughGateway("Replace date rates","host-rates-save")).data;
+    assert.equal(rates[0].nightly_rate_minor,5500000);
+    await throughGateway("Stay calendar","host-calendar");
+    await page.getByLabel("First night",{exact:true}).fill(day(12));
+    await page.getByLabel("Last night included").fill(day(13));
+    await page.getByRole("checkbox",{name:/Apply to every selected night/}).check();
+    const blocked=(await throughGateway("Update inventory","host-calendar-save")).data;
+    assert.ok(blocked.some(v=>v.status==="BLOCKED"));
+    await throughGateway("Availability","listing-availability");
+    await page.getByLabel("Availability note").fill("Ready for stays");
+    await throughGateway("Save availability","listing-window");
+    await wait(page.getByText("Availability recorded"));
+    await throughGateway("Confirm saved availability","listing-confirm");
+    await button("Manage media").click();
+    for(let i=0;i<5;i++)await page.getByRole("checkbox",{name:new RegExp("Test garden "+i)}).check();
+    await throughGateway("Save listing media","listing-photos");
+    await wait(button("Manage media"));
+    const readiness=await throughGateway("Preview listing","listing-preview");
+    assert.ok(readiness.data.publishable,"Stay readiness failed for "+readiness.data.problems.map(v=>v.code).join(", "));
+    await button("Review publication").click();
+    await throughGateway("Publish listing","listing-transition");
+    assert.equal((await fetch(capture+"/marketplace-stay",{method:"POST",body:host.id})).status,201);
+    await throughGateway("Short lets","owner-stays");
+    await throughGateway("Open reservation","owner-stay");
+    const actStay=async label=>{
+      await button(label).click();
+      await page.getByRole("checkbox",{name:/I reviewed this action for the selected reservation/}).check();
+      return (await throughGateway("Confirm stay decision","stay-status")).data;
+    };
+    assert.equal((await actStay("Approve")).status,"CONFIRMED");
+    assert.equal((await actStay("Check in")).status,"CHECKED_IN");
+    await throughGateway("Extensions","stay-extensions");
+    await button("Offer a later checkout").click();
+    await page.getByLabel("Proposed checkout").fill(day(5));
+    const reviewStay=()=>page.getByRole("checkbox",{name:/I reviewed this action for the selected reservation/}).check();
+    await reviewStay();
+    assert.equal((await throughGateway("Propose extension","stay-extend")).data.awaiting,"GUEST");
+    await wait(page.getByText(/Waiting for Guest/));
+    assert.equal((await actStay("Check out")).status,"CHECKED_OUT");
+    const cleaning=(await throughGateway("Turnover","stay-jobs")).data;
+    const cleaningJob=cleaning.find(v=>v.job_type==="CLEANING");
+    assert.ok(cleaningJob);
+    await page.getByRole("article").filter({hasText:/Cleaning · Scheduled/}).getByRole("button",{name:"Update task",exact:true}).click();
+    await page.getByLabel("Task status").selectOption("IN_PROGRESS");
+    await reviewStay();
+    const changedJob=(await throughGateway("Save job","stay-progress")).data;
+    assert.equal(changedJob.id,cleaningJob.id);
+    assert.equal(changedJob.status,"IN_PROGRESS");
+    await button("Add turnover job").click();
+    await page.getByRole("combobox",{name:"Task",exact:true}).selectOption("RESTOCK");
+    await page.getByLabel("Scheduled time (device time)").fill(day(1)+"T12:00");
+    await reviewStay();
+    assert.equal((await throughGateway("Schedule job","stay-schedule")).data.job_type,"RESTOCK");
+    await throughGateway("Damage claims","stay-claims");
+    await button("Report damage").click();
+    await page.getByLabel("Damage item 1").fill("Test broken door handle");
+    await page.getByLabel("Claim amount (NGN)").fill("500");
+    const evidenceBytes=await page.evaluate(()=>{
+      const canvas=document.createElement("canvas");
+      canvas.width=400;canvas.height=300;canvas.getContext("2d").fillRect(41,32,89,73);
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    });
+    await page.getByLabel("Damage photo").setInputFiles({name:"test-handle.jpg",mimeType:"image/jpeg",buffer:Buffer.from(evidenceBytes,"base64")});
+    await reviewStay();
+    for(let i=0;i<30&&!await button("Send damage claim").isEnabled();i++){
+      if(await button("Check document status").isVisible())await button("Check document status").click();
+      await delay(700);
+    }
+    const claim=(await throughGateway("Send damage claim","stay-damage")).data;
+    assert.equal(claim.claimed_minor,50000);
+    await button("Withdraw claim").click();
+    await reviewStay();
+    assert.equal((await throughGateway("Confirm claim update","stay-settle")).data.status,"WITHDRAWN");
+  }
   await throughGateway("Reports", "owner-reports");
   const now = new Date();
   const reportEnd = now.toISOString().slice(0, 10);

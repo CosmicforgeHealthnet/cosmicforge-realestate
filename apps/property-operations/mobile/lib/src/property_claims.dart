@@ -51,7 +51,10 @@ class _ClaimState extends State<PropertyClaims> implements _DocumentHost {
 
   Future<T?> request<T>(Future<T> Function(Session) action) async {
     final scope = widget.session.scope;
-    if (busy || !mounted || scope == null || scope.workspaceId != workspace.id) {
+    if (busy ||
+        !mounted ||
+        scope == null ||
+        scope.workspaceId != workspace.id) {
       return null;
     }
     setState(() => busy = true);

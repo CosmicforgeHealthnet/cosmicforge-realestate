@@ -49,3 +49,5 @@ Budget actual and paid evidence upload still need signed browser and device test
 Repairs still need signed tenant split, delegated change decision and asset history journeys, device evidence, and separate platform charge review. The underlying service can request a payment on platform work acceptance, so the clients restrict acceptance and quote approval to off-platform collection. Shared-owner approval depends on a fresh accepted tenant agreement. Real external settlement remains untested.
 
 Site observation status changes still require a signed fixture with a real report. The 409 test uses a fixture. Device evidence for both property editors and maintenance remains outstanding.
+
+J19 personal stays still need device verification, signed guest-origin extension decisions, external settlement evidence, platform refund paths and failure recovery. The signed test uses a controlled Marketplace actor, not a deployed customer application. Business hospitality, channel activation, broader reports and all unmapped required rows remain open.

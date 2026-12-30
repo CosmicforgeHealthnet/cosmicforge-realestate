@@ -307,7 +307,28 @@ class Stay extends OperationRecord {
       departure = _day(raw, 'check_out'),
       guests = _integer(raw, 'guests'),
       inAt = _optional(raw, 'checked_in_at'),
-      outAt = _optional(raw, 'checked_out_at');
+      outAt = _optional(raw, 'checked_out_at'),
+      version = _revision(raw, 'version'),
+      currency = _currency(raw),
+      collection = _text(raw, 'payment_collection'),
+      total = _integer(raw, 'total_minor'),
+      paid = _integer(raw, 'paid_minor'),
+      due = _integer(raw, 'refund_due_minor'),
+      refunded = _integer(raw, 'refunded_minor'),
+      extra = _integer(raw, 'extensions_total_minor'),
+      refundStatus = _optional(raw, 'refund_status'),
+      people = _leaseList(raw['guest_list'] ?? []) {
+    for (final guest in people) {
+      _text(guest, 'display_name');
+      _text(guest, 'verification_status');
+    }
+    if ([total, paid, due, refunded, extra].any((n) => n < 0)) {
+      throw Problem.contract;
+    }
+  }
+  final int version, total, paid, due, refunded, extra;
+  final List<Map<String, dynamic>> people;
+  final String currency, collection, refundStatus;
   final String listing, arrival, departure, inAt, outAt;
   final int guests;
   @override

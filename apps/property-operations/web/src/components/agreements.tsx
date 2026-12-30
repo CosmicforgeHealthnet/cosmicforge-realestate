@@ -95,7 +95,7 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?:"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?:"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
  const group=kind==="PROPERTY_CLAIM"?"claim":"agreement";
  const active=useRef<AbortController|null>(null);
  const [file,setFile]=useState<EvidenceFile>();
@@ -134,7 +134,7 @@ export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?
  }
  return <div className="stack">
    <label className="field">{label}
-    <input type="file" accept={kind==="METER_READING"||kind==="REPAIR_PHOTO"?"image/jpeg,image/png":"application/pdf,image/jpeg,image/png"} disabled={!!progress} onChange={e=>{
+    <input type="file" accept={kind==="STAY_PHOTO"||kind==="METER_READING"||kind==="REPAIR_PHOTO"?"image/jpeg,image/png":"application/pdf,image/jpeg,image/png"} disabled={!!progress} onChange={e=>{
      const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void upload(f);
     }}/>
    </label>

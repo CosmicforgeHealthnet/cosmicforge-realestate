@@ -433,12 +433,33 @@ export const fixture=createServer(async (req, res) => {
       }else return output(409,"VERSION_CONFLICT");
       return output(200,repairState);
     }
+    const stay={id:uuid(52),property_id:draft.id,listing_id:uuid(30),status:"CONFIRMED",
+      check_in:"2026-12-30",check_out:"2027-01-02",guests:2,version:4,total_minor:9000000,extensions_total_minor:1500000,currency:"NGN",
+      payment_collection:"PLATFORM",paid_minor:9000000,refund_due_minor:0,refunded_minor:0,
+      guest_list:[{id:uuid(221),primary:true,display_name:"Test lead guest",verification_status:"PENDING"}]};
+    const stayPath="/api/v1/owner/shortlet/bookings/"+stay.id;
+    if(path===stayPath){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="PATCH"){
+        assert.equal(input.action,"CHECK_IN");
+        assert.equal(req.headers["if-match"],'"4"');
+        return output(422,"GUEST_VERIFICATION_REQUIRED");
+      }
+      return output(200,stay);
+    }
+    if(path==="/api/v1/owner/listings/"+stay.listing_id+"/shortlet/turnover"){
+      assert.equal(auth,"Bearer fixture-owner-token");assert.equal(url.searchParams.get("booking_id"),stay.id);
+      return collection([{id:uuid(223),listing_id:stay.listing_id,booking_id:stay.id,version:1,job_type:"INSPECTION",
+        status:"SCHEDULED",scheduled_for:"2026-12-30T10:00:00Z",checklist:["Inspect bedding"],assignee_type:"OWNER",evidence_media_ids:[]}]);
+    }
+    if(path===stayPath+"/damage-claims"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return collection([{id:uuid(224),booking_id:stay.id,version:1,status:"GUEST_ACCEPTED",items:[],currency:"NGN",
+        claimed_minor:450000,paid_minor:0,settlement:"PLATFORM",respond_by:"2027-01-03T11:00:00Z"}]);
+    }
     if (path === "/api/v1/owner/maintenance" || path === "/api/v1/owner/shortlet/bookings") {
       assert.equal(auth, "Bearer fixture-owner-token");
-      const data = path.endsWith("bookings") ? [{
-        id: uuid(52), property_id: draft.id, listing_id: uuid(30), status: "CONFIRMED",
-        check_in: "2026-12-30", check_out: "2027-01-02", guests: 2,
-      }] : [];
+      const data = path.endsWith("bookings") ? [stay] : [];
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ data, page: { has_more: false, next_cursor: null } }));
     }

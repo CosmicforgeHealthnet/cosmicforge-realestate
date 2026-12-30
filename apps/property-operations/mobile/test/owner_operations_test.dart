@@ -909,12 +909,53 @@ void main() {
       final stay = Stay({
         ...common,
         'listing_id': other,
+        'version': 1,
+        'currency': 'NGN',
+        'payment_collection': 'OFF_PLATFORM',
+        'total_minor': 125000,
+        'paid_minor': 0,
+        'refund_due_minor': 0,
+        'refunded_minor': 0,
+        'extensions_total_minor': 0,
         'check_in': '2026-08-03',
         'check_out': '2026-08-06',
         'guests': 2,
       });
       expect(stay.inAt, isEmpty);
       expect(stay.departure, '2026-08-06');
+      final job = {
+        'id': property,
+        'booking_id': stay.id,
+        'version': 1,
+        'listing_id': stay.listing,
+        'status': 'SCHEDULED',
+        'job_type': 'CLEANING',
+        'assignee_type': 'OWNER',
+        'scheduled_for': '2026-08-06T12:00:00Z',
+        'checklist': <String>[],
+      };
+      expect(StayEntry(StayTab.jobs, job, stay).id, property);
+      for (final mismatch in [
+        {'booking_id': other},
+        {'listing_id': property},
+      ]) {
+        expect(
+          () => StayEntry(StayTab.jobs, {...job, ...mismatch}, stay),
+          throwsA(Problem.contract),
+        );
+      }
+      final claim = {
+        ...job,
+        'claimed_minor': 100,
+        'paid_minor': 0,
+        'items': <Map<String, dynamic>>[],
+        'currency': 'NGN',
+      };
+      expect(StayEntry(StayTab.claims, claim, stay).booking, stay.id);
+      expect(
+        () => StayEntry(StayTab.claims, {...claim, 'currency': 'USD'}, stay),
+        throwsA(Problem.contract),
+      );
     },
   );
   test(

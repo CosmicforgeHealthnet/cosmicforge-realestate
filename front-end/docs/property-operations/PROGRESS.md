@@ -179,3 +179,7 @@ Parent `8e526d268f8a7d83797a1e56ec72193283e82f48`. Resolve delivery with `git lo
 ### Milestone 7 · Property equipment, servicing and observations
 
 Parent `2797187fe3f0d7c30c4575f9a22cb1092a64c1f6`. Delivery SHA via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/facility_gateway.dart`. Eight new mappings. The signed gateway rerun passed in 88.78s, 123 Flutter tests passed, both browser fixtures passed. See 19 and 21 for initial 503 and outstanding device, observation and CI gaps. 1,682 unmapped operations. Next implement J19 stay decisions, extensions, turnover and damage handling, then listing inventory, rates and calendar. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 6 · Personal reservations and inventory
+
+Parent `d5c91b0719c4fb51fa55a7dbbad1341097e4d8c6`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/stay_gateway.dart`. J19 implements listing settings, date rates, inventory, stays, extensions, turnover and damage handling. First signed browser run passed in 265.06 s. A later timeout is tracked in 19. All 50 browser fixtures, 125 Flutter tests, 24 follow-up tests, eight service tests, inventory and source checks passed. 1,659 unmapped requirements. Next implement J12 canonical request detail, conflict review, quote decisions and mandate access for both workspaces, then continue remaining signed and native journeys. INTERNAL_BLOCKER_REMAINS.

@@ -344,6 +344,14 @@ class _ListingState extends State<_ListingControls> {
               ),
             ],
             const SizedBox(height: 24),
+            if (row.type == 'SHORT_LET')
+              _HostControls(
+                key: ValueKey(row.id),
+                api: widget.api,
+                run: widget.run,
+                listing: row,
+                currency: price?.currency,
+              ),
             Text('Pricing', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 14),
             if (price case final schedule?) ...[

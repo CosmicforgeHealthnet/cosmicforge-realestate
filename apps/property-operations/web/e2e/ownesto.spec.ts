@@ -587,3 +587,36 @@ test("schedules are asset-scoped and stale inspection decisions keep the selecte
   await expect(page.getByLabel("Report decision")).toHaveValue("ACKNOWLEDGED");
   await capture(page,run.project.name+"-inspection");
 });
+
+test("short lets show original and extension amounts and enforce guest and turnover evidence",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Short lets").click();
+  await button("Open reservation").click();
+  await expect(page.getByText("Original stay").locator("..")).toContainText("90,000.00");
+  await expect(page.getByText("Applied extensions").locator("..")).toContainText("15,000.00");
+  await button("Check in").click();
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  await button("Confirm stay decision").click();
+  await expect(page.getByRole("alert").filter({hasText:"primary guest"})).toBeVisible();
+  await button("Back to reservation").click();
+  await button("Turnover").click();
+  await expect(page.getByText("Inspect bedding")).toBeVisible();
+  await capture(page,run.project.name+"-stay");
+  await button("Add turnover job").click();
+  const task=page.getByRole("combobox",{name:"Task",exact:true});
+  await expect(task.locator('option[value="INSPECTION"]')).toHaveCount(0);
+  await expect(task.locator('option[value="RESTOCK"]')).toHaveCount(1);
+  await button("Back to reservation").click();
+  await button("Update task").click();
+  await page.getByLabel("Task status").selectOption("COMPLETED");
+  await expect(button("Save job")).toBeDisabled();
+  await button("Back to reservation").click();
+  await button("Damage claims").click();
+  await expect(button("Withdraw claim")).toBeVisible();
+  await expect(button("Record settlement")).toHaveCount(0);
+  await expect(button("Report damage")).toHaveCount(0);
+});

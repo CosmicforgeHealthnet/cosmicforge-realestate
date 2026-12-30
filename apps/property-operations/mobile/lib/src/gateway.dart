@@ -23,6 +23,7 @@ part 'professional_gateway.dart';
 part 'reports_gateway.dart';
 part 'operations_gateway.dart';
 part 'repair_gateway.dart';
+part 'stay_gateway.dart';
 part 'facility_gateway.dart';
 part 'inquiries_gateway.dart';
 part 'account_link_gateway.dart';
@@ -135,6 +136,7 @@ class Gateway
     int? version,
     bool paginated = false,
     bool allowMissingCompanyReview = false,
+    bool allowMissingStayRules = false,
     String? canonicalProperty,
     bool requireCanonicalHeader = false,
     int? requiredStatus,
@@ -166,6 +168,13 @@ class Gateway
         final data = response.data;
         final err = data is _Json ? data['error'] : null;
         final code = err is _Json ? err['code'] : null;
+        if (allowMissingStayRules &&
+            status == 404 &&
+            method == 'GET' &&
+            code == 'SHORTLET_NOT_CONFIGURED' &&
+            path.endsWith('/shortlet/settings')) {
+          return {};
+        }
         if (allowMissingCompanyReview &&
             status == 404 &&
             code == 'RESOURCE_NOT_FOUND' &&

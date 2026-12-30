@@ -31,3 +31,5 @@ All tools → Property claims is searchable for personal principals and company 
 Personal → Maintenance → request. Available decisions depend on request and job state. Platform providers submit their own progress. Owner work history never offers provider acknowledgement.
 
 Personal → Properties → Property details → Assets and servicing. Choose Schedule service on an active asset to carry the identifier and current interval into the new schedule.
+
+Personal → Listings → Short-let listing → Stay rules, Nightly rates, Stay calendar. Personal → Short lets (Flutter Reservations) → Reservation → Extensions, Turnover, Damage claims. Availability of decisions follows the current reservation and related record states.

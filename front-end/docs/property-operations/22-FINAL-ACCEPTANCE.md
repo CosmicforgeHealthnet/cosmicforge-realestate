@@ -62,3 +62,7 @@ Service-charge checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified dec
 Maintenance adds 15 mapped personal operations, 11 with signed browser evidence. Inventory on parent `8e526d26` contains 4,871 method and path pairs, 1,939 required, 248 web mappings, 249 Flutter mappings and 192 required operations with gateway evidence. 1,690 lack a screen or background mapping. INTERNAL_BLOCKER_REMAINS.
 
 4,871 classified. The 1,939 required operations include 256 web mappings, 257 Flutter mappings and 199 with gateway evidence. 1,682 unmapped. INTERNAL_BLOCKER_REMAINS.
+
+### J19 checkpoint · INTERNAL_BLOCKER_REMAINS
+
+4,871 distinct declarations. 1,932 required, 272 with web mappings, 273 with Flutter mappings, 215 with some signed gateway evidence and 1,659 with neither app mapped. Seven aliases reconciled from route definitions. Coverage measures operation mappings and recorded evidence, not all outcomes. Neither registered platform evidence nor previous green builds certify the new hosting forms. See 19 and 21.
