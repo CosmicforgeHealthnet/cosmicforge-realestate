@@ -264,6 +264,15 @@ def main():
             if kind != b"blob" or git.stdout.read(1) != b"\n":
                 raise ValueError("invalid Git object: " + name)
             expected = adapt(name, raw)
+            if name == "internal/http/commercial_manager_commands.go":
+                # bec45569 expires pending and approved authority before it can be consumed.
+                for old, new in (
+                    (b'case v.State != "APPROVED":', b'case v.State != "APPROVED" || !v.ExpiresAt.After(h.Auth.Service.Now()):'),
+                    (b"CASE WHEN state='PENDING' AND expires_at<=now()", b"CASE WHEN state IN ('PENDING','APPROVED') AND expires_at<=now()"),
+                ):
+                    if expected.count(old) != 1:
+                        raise ValueError("review the business manager approval expiry check")
+                    expected = expected.replace(old, new)
             if args.seed and not dest.exists():
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 with dest.open("xb") as f:
