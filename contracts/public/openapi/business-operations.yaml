@@ -50091,6 +50091,17 @@
             }
           },
           {
+            "name": "work_order_id",
+            "in": "query",
+            "description": "Only for vendor-quotes. Restricts the property results to one work order before pagination. Keep it unchanged across pages.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {

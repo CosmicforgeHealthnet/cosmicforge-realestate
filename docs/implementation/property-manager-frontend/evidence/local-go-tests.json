@@ -22559,5 +22559,61 @@
     "Test": "TestPropertyManagerSurveyBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 33.08
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit",
+    "Test": "TestPropertyOperationsLegacyOriginsOnOneUpstream",
+    "Action": "pass",
+    "Elapsed": 0.01
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.63
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.02
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.21
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 2.45
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestProviderDiscoveryMatchingAndQuoteComparison",
+    "Action": "pass",
+    "Elapsed": 3.16
+  },
+  {
+    "run": "pm-bizquotes-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases",
+    "Test": "TestProfessionalAppointmentAccessIsCurrentAndScoped",
+    "Action": "pass",
+    "Elapsed": 0.56
+  },
+  {
+    "run": "pm-bizquotes",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ10BusinessMaintenanceArtisanRealProcess",
+    "Action": "pass",
+    "Elapsed": 76.5
   }
 ]

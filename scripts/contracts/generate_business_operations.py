@@ -557,6 +557,7 @@ for r in R:
    {'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')},
    {'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':kinds}},
    {'name':'reservation_id','in':'query','description':'Required for assignment-options.','schema':typ('ids.ID')},
+   {'name':'work_order_id','in':'query','description':'Only for vendor-quotes. Restricts the property results to one work order before pagination. Keep it unchanged across pages.','schema':typ('ids.ID')},
    {'name':'limit','in':'query','schema':{'type':'integer','minimum':1,'maximum':100,'default':100}},
    {'name':'cursor','in':'query','description':'Use page.next_cursor from the same delegation and kind. Room choices and supply handovers are separate projections.','schema':{'type':'string','minLength':1,'maxLength':1024}},
   ])

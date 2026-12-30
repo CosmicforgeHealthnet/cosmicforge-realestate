@@ -81,6 +81,15 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		reply(w, r, 0, nil, e)
 		return
 	}
+	var work ids.ID
+	if q := r.URL.Query(); q.Has("work_order_id") {
+		id, err := ids.ParseV7(q.Get("work_order_id"))
+		if err != nil || len(q["work_order_id"]) != 1 || q.Get("kind") != "vendor-quotes" {
+			reply(w, r, 0, nil, apperrors.InvalidRequest("Choose a work order for vendor quotes."))
+			return
+		}
+		work = id
+	}
 	if r.URL.Query().Get("kind") == "supply-handovers" {
 		h.managerSupplyHandovers(w, r, org, id, account, a.ScopeID)
 		return
@@ -124,9 +133,15 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		case "night-audits":
 			projection = managerAudit
 		}
-		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT `+projection+` FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2
+		args := []any{org, a.ScopeID, has, pos.Created, pos.ID, limit + 1}
+		scope := ""
+		if work != ids.Nil {
+			scope = " AND x.parent_id=$7"
+			args = append(args, work)
+		}
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT `+projection+` FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2`+scope+`
  AND (NOT $3::boolean OR created_at<$4 OR (created_at=$4 AND id>$5))
- ORDER BY created_at DESC,id LIMIT $6`, org, a.ScopeID, has, pos.Created, pos.ID, limit+1)
+ ORDER BY created_at DESC,id LIMIT $6`, args...)
 		if e == nil && len(items) > limit {
 			var last managerPosition
 			if err = json.Unmarshal(items[limit-1], &last); err != nil || last.Created.IsZero() || last.ID == ids.Nil {

@@ -25,6 +25,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 )
 
 const tag = "07 Field Work & Maintenance"
@@ -389,43 +390,57 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 	if md.OrganisationID == nil {
 		return nil, apperrors.Unavailable("The mandate has no source organisation.")
 	}
-	var out struct {
-		PropertyID   ids.ID `json:"property_id"`
-		DelegationID ids.ID `json:"delegation_id"`
-		Items        []struct {
-			ID           string         `json:"id"`
-			ParentID     *string        `json:"parent_id"`
-			State        string         `json:"state"`
-			Counterparty string         `json:"counterparty_reference"`
-			AmountMinor  *int64         `json:"amount_minor"`
-			Currency     *string        `json:"currency"`
-			StartsAt     *string        `json:"starts_at"`
-			EndsAt       *string        `json:"ends_at"`
-			Attributes   map[string]any `json:"attributes"`
-		} `json:"items"`
-	}
-	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {"vendor-quotes"}}
-	if err := m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
-		return nil, err
-	}
-	if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
-		return nil, apperrors.Unavailable("Business did not confirm the requested delegation and property.")
-	}
-	for _, q := range out.Items {
-		if q.ParentID == nil || *q.ParentID != request.String() {
-			continue
+	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {"vendor-quotes"}, "work_order_id": {request.String()}}
+	seen := map[string]bool{}
+	for {
+		var out struct {
+			Page         pagination.Page `json:"page"`
+			PropertyID   ids.ID          `json:"property_id"`
+			DelegationID ids.ID          `json:"delegation_id"`
+			Items        []struct {
+				ID           string         `json:"id"`
+				ParentID     *string        `json:"parent_id"`
+				State        string         `json:"state"`
+				Counterparty string         `json:"counterparty_reference"`
+				AmountMinor  *int64         `json:"amount_minor"`
+				Currency     *string        `json:"currency"`
+				StartsAt     *string        `json:"starts_at"`
+				EndsAt       *string        `json:"ends_at"`
+				Attributes   map[string]any `json:"attributes"`
+			} `json:"items"`
 		}
-		row := QuoteRow{ID: q.ID, Source: "BUSINESS", Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
-		if q.Currency != nil {
-			row.Currency = *q.Currency
+		if err := m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
+			return nil, err
 		}
-		if d, ok := q.Attributes["warranty_days"].(float64); ok {
-			days := int64(d)
-			row.WarrantyDays = &days
+		if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
+			return nil, apperrors.Unavailable("Business did not confirm the requested delegation and property.")
 		}
-		rows = append(rows, row)
+		for _, q := range out.Items {
+			if q.ParentID == nil || *q.ParentID != request.String() {
+				continue
+			}
+			row := QuoteRow{ID: q.ID, Source: "BUSINESS", Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
+			if q.Currency != nil {
+				row.Currency = *q.Currency
+			}
+			if d, ok := q.Attributes["warranty_days"].(float64); ok {
+				days := int64(d)
+				row.WarrantyDays = &days
+			}
+			rows = append(rows, row)
+		}
+		if !out.Page.HasMore {
+			return rows, nil
+		}
+		next := out.Page.NextCursor
+		// Fail closed on partial results. A cheapest flag based on one page
+		// would mislead the manager. Never retry a cyclic source cursor.
+		if next == nil || *next == "" || len(*next) > 1024 || seen[*next] || len(out.Items) == 0 {
+			return nil, apperrors.Unavailable("Business did not confirm the complete quote list.")
+		}
+		seen[*next] = true
+		v.Set("cursor", *next)
 	}
-	return rows, nil
 }
 
 // flagQuotes marks, per currency and among unexpired quotes with an amount,
@@ -441,20 +456,31 @@ func flagQuotes(rows []QuoteRow, now time.Time) {
 		}
 	}
 	best := func(flag string, better func(a, b QuoteRow) bool, has func(QuoteRow) bool) {
-		winners := map[string]int{}
+		winners := map[string][]int{}
 		for i, q := range rows {
 			if (q.Status != "SUBMITTED" && q.Status != "RECEIVED") || q.Currency == "" || q.Expired || q.AmountMinor == nil || !has(q) {
 				continue
 			}
-			if j, ok := winners[q.Currency]; !ok || better(q, rows[j]) {
-				winners[q.Currency] = i
+			if js := winners[q.Currency]; len(js) == 0 || better(q, rows[js[0]]) {
+				winners[q.Currency] = []int{i}
+			} else if !better(rows[js[0]], q) {
+				winners[q.Currency] = append(js, i)
 			}
 		}
-		for _, i := range winners {
-			rows[i].Flags = append(rows[i].Flags, flag)
+		for _, group := range winners {
+			for _, i := range group {
+				rows[i].Flags = append(rows[i].Flags, flag)
+			}
 		}
 	}
 	best("CHEAPEST", func(a, b QuoteRow) bool { return *a.AmountMinor < *b.AmountMinor }, func(QuoteRow) bool { return true })
 	best("LONGEST_WARRANTY", func(a, b QuoteRow) bool { return *a.WarrantyDays > *b.WarrantyDays }, func(q QuoteRow) bool { return q.WarrantyDays != nil && *q.WarrantyDays > 0 })
-	best("EARLIEST_START", func(a, b QuoteRow) bool { return *a.EarliestStartAt < *b.EarliestStartAt }, func(q QuoteRow) bool { return q.EarliestStartAt != nil })
+	start := func(q QuoteRow) (time.Time, bool) {
+		if q.EarliestStartAt == nil {
+			return time.Time{}, false
+		}
+		t, err := time.Parse(time.RFC3339, *q.EarliestStartAt)
+		return t, err == nil
+	}
+	best("EARLIEST_START", func(a, b QuoteRow) bool { x, _ := start(a); y, _ := start(b); return x.Before(y) }, func(q QuoteRow) bool { _, ok := start(q); return ok })
 }

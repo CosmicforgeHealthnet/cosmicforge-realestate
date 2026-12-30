@@ -580,7 +580,7 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	}
 	work := ids.New()
 	scope := "?mandate_source=BUSINESS&mandate_id=" + mandate
-	wrong := false
+	wrong, cycle := false, false
 	k.Business.Reply = func(c domaintest.Call) (int, any) {
 		if !strings.Contains(c.Path, "/manager-records/") {
 			return src.reply(c)
@@ -599,8 +599,14 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 			return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": []map[string]any{{"id": work, "state": "DRAFT"}}, "page": map[string]any{"has_more": true, "next_cursor": "last"}}
 		case strings.Contains(c.Query, "kind=work-orders"):
 			rows = []map[string]any{{"id": work, "state": "DRAFT"}}
-		case strings.Contains(c.Query, "kind=vendor-quotes"):
-			rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED"}, {"id": ids.New(), "parent_id": ids.New(), "state": "RECEIVED"}}
+		case strings.Contains(c.Query, "kind=vendor-quotes") && strings.Contains(c.Query, "work_order_id="+work.String()):
+			if !strings.Contains(c.Query, "cursor=next") || cycle {
+				rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 900, "starts_at": "2031-06-02T03:00:00-03:00"}}
+				return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": rows, "page": map[string]any{"has_more": true, "next_cursor": "next"}}
+			}
+			rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 850, "starts_at": "2031-06-02T05:30:00Z"},
+				{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 850, "starts_at": "invalid"},
+				{"id": ids.New(), "parent_id": ids.New(), "state": "RECEIVED"}}
 		default:
 			t.Errorf("unexpected Business records query %s", c.Query)
 		}
@@ -636,9 +642,21 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 		}
 	}
 	quotePath := "/maintenance-quotes" + scope + "&request_id=" + work.String()
-	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 200 || len(x.Data()["quotes"].([]any)) != 1 {
-		t.Fatalf("quote comparison %d %s", x.Status, x.Raw)
+	xq := k.Actor(mgr, "GET", quotePath, "", nil)
+	if xq.Status != 200 || len(xq.Data()["quotes"].([]any)) != 3 {
+		t.Fatalf("quote comparison %d %s", xq.Status, xq.Raw)
 	}
+	for i, raw := range xq.Data()["quotes"].([]any) {
+		flags := raw.(map[string]any)["flags"].([]any)
+		if i == 0 && len(flags) != 0 || i == 1 && (len(flags) != 2 || flags[0] != "CHEAPEST" || flags[1] != "EARLIEST_START") || i == 2 && (len(flags) != 1 || flags[0] != "CHEAPEST") {
+			t.Fatalf("quote %d: unexpected comparison %v", i, flags)
+		}
+	}
+	cycle = true
+	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 503 {
+		t.Fatal("partial quote comparison after cyclic cursor", x.Status)
+	}
+	cycle = false
 	wrong = true
 	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 503 {
 		t.Fatalf("wrong property %d", x.Status)
