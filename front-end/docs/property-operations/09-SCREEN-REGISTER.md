@@ -53,3 +53,5 @@ Personal listing editor → Viewing slots. Published and paused listings support
 Settings → Manage linked accounts includes Ownesto ID, linked and ended accounts, incoming and outgoing requests, consent history, notices, contact codes, scoped requests, decision confirmation and recent authentication. Web uses linked-accounts.tsx and linked-data.ts. Flutter uses linked_accounts.dart and account_link_gateway.dart.
 
 Personal Home → Viewings. The schedule shows server-filtered appointment requests and statuses with previous and next cursor navigation. Details include host, time, listing, occupant consent, customer response, CF Meet status, private notes and recorded attendance. The host can confirm, change host, request a new time, cancel with a reason, check in a visitor or record the outcome when eligible.
+
+Personal Home → Applications. The paginated queue opens participant details, current screening criteria, granted evidence, appeal and decision history. A decision needs explicit confirmation. Approved and conditional applications can receive a draft offer with versioned repricing, cost review, separate send confirmation, withdrawal and status refresh.

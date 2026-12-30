@@ -340,3 +340,37 @@ test("searches tools, keeps pins local and drops representative shortcuts in sta
   await query.fill("staff");
   await expect(panel.getByText("No tools match. Try another word.")).toBeVisible();
 });
+
+test("rental review separates screening, evidence and the owner's decision",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await page.getByRole("button",{name:"Maybe later"}).click();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Applications").click();
+  await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("DECLINED");
+  await expect(page.getByText(/^No applications match/)).toBeVisible();
+  await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("UNDER_REVIEW");
+  await page.getByRole("button",{name:/Tomi Adebayo/}).click();
+  await expect(page.getByLabel("Your decision")).toHaveValue("");
+  await expect(button("Draft rental offer")).toHaveCount(0);
+  await page.locator("summary").filter({hasText:/occupants/i}).click();
+  await page.getByLabel("Finding").selectOption("MET");
+  await page.getByLabel("Basis").selectOption("OWNER_ASSESSED");
+  await button("Record assessment").click();
+  await expect(page.getByText(/Max occupants · Met · Owner assessed/i)).toBeVisible();
+  await expect(page.getByLabel("Your decision")).toHaveValue("");
+  await page.getByLabel("Your decision").selectOption("DECLINED");
+  await page.getByLabel(/I reviewed this application/).check();
+  await button("Record decision").click();
+  await expect(page.getByText(/^Review the form/)).toBeVisible();
+  await page.getByLabel("Your decision").selectOption("");
+  await page.getByText("Request evidence",{exact:true}).click();
+  await page.getByRole("combobox",{name:"Document",exact:true}).selectOption("REFERENCE_LETTER");
+  await page.getByLabel("What do you need to verify?").fill("Confirm previous tenancy.");
+  await button("Send evidence request").click();
+  await expect(page.getByText(/Application updated · Info requested/i)).toBeVisible();
+  await expect(page.getByLabel("Your decision")).toHaveCount(0);
+  await expect(page.getByText(/Reference letter · Requested/i)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+});

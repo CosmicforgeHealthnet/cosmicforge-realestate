@@ -2,6 +2,7 @@
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
 
+const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
 const account = uuid(1);
@@ -28,7 +29,7 @@ const tokens = {
 const draft = { id: uuid(20), title: "Test apartment", status: "DRAFT", category: "RESIDENTIAL", property_type: "APARTMENT", version: 1, timezone: "Africa/Lagos" };
 const fixtureCompanyRequests = new Map();
 
-createServer(async (req, res) => {
+export const fixture=createServer(async (req, res) => {
   function output(status, data) {
     res.writeHead(status, { "Content-Type": "application/json" });
     if (status === 204) res.end();
@@ -170,6 +171,27 @@ createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:status && status!=="NEW"?[]:[lead],page:{has_more:false,next_cursor:null}}));
     }
+    if(path.startsWith("/api/v1/owner/applications")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const app={id:uuid(81),property_id:draft.id,listing_id:uuid(30),customer_ref_id:uuid(64),version:1,
+        status:"UNDER_REVIEW",allowed_next_statuses:["APPROVED","DECLINED","CONDITIONAL","WAITLISTED","INFO_REQUESTED"],
+        term_months:12,occupants:2,has_pets:false,desired_move_in:"2030-01-01",created_at:"2026-12-01T10:00:00Z",
+        participants:[{id:uuid(82),role:"PRIMARY",display_name:"Tomi Adebayo",identity_verification_linked:true}],
+        screening_policy:{id:uuid(83),version_no:1,criteria:[{type:"MAX_OCCUPANTS",int_value:3}]},
+        screening_results:[],evidence:[],decisions:[],offers:[]};
+      if(path.endsWith("/"+app.id))return output(200,app);
+      if(req.method==="POST"){
+        assert.match(req.headers["idempotency-key"], /^[a-f0-9-]+$/);
+        const saved={...app,version:2,allowed_next_statuses:[]};
+        if(path.endsWith("/request-info"))return output(200,{...saved,status:"INFO_REQUESTED",evidence:input.items.map(i=>({...i,id:uuid(84),status:"REQUESTED",purpose:"application-review",request_note:i.note,access_count:0}))});
+        if(path.endsWith("/screening"))return output(200,{...app,version:2,screening_results:input.results.map(v=>({...v,recorded_at:"2026-12-02T10:00:00Z"}))});
+        if(path.endsWith("/decision"))return output(200,{...saved,status:input.decision,decisions:[{reason_codes:[],conditions:[],...input,policy_version:"1",human_review:false,decided_at:"2026-12-02T10:00:00Z"}]});
+        return output(503,"PROVIDER_UNAVAILABLE");
+      }
+      const status=url.searchParams.get("status");
+      res.writeHead(200,{"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:status&&status!==app.status?[]:[app],page:{has_more:false,next_cursor:null}}));
+    }
     if (path.startsWith("/api/v1/owner/viewings")) {
       assert.equal(auth, "Bearer fixture-owner-token");
       const visit={id:uuid(71),property_id:draft.id,listing_id:uuid(30),customer_ref_id:uuid(64),customer_display_name:"Appointment fixture",
@@ -295,7 +317,7 @@ createServer(async (req, res) => {
     if (path === "/api/v1/owner/reports/" + report.id) {
       assert.equal(auth, "Bearer fixture-owner-token");
       return output(200, {
-        ...report, status: "READY", download_url: "http://127.0.0.1:3107/fixture-report.pdf",
+        ...report, status: "READY", download_url: `http://127.0.0.1:${port}/fixture-report.pdf`,
         download_expires_at: "2035-01-01T00:00:00Z",
       });
     }
@@ -308,4 +330,4 @@ createServer(async (req, res) => {
   } catch {
     return output(500, "FIXTURE_ASSERTION_FAILED");
   }
-}).listen(3107, "127.0.0.1");
+}).listen(port, "127.0.0.1");

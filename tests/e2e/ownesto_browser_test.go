@@ -63,6 +63,25 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(res.status)
 			return
 		}
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept") {
+			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
+			id, invalid := ids.Parse(string(body))
+			if err != nil || invalid != nil || len(body) != 36 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if r.URL.Path == "/marketplace-accept" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/offers/"+id.String()+"/response", map[string]any{"decision": "ACCEPT"})
+				w.WriteHeader(res.status)
+				return
+			}
+			res := p.actor(platform.MarketplaceService, visitor, "POST", "/applications", map[string]any{
+				"listing_id": id, "consent": true, "term_months": 12,
+				"participants": []map[string]any{{"role": "PRIMARY", "display_name": "Test Applicant"}},
+			})
+			w.WriteHeader(res.status)
+			return
+		}
 		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-visit" || r.URL.Path == "/marketplace-arrival") {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, invalid := ids.Parse(string(body))

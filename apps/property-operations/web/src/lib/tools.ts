@@ -29,6 +29,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "applications",
+    "title": "Applications",
+    "detail": "Review rental applicants, evidence and offers",
+    "keywords": "screening information tenancy decisions appeals rental offer",
+    "scope": "personal"
+  },
+  {
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",

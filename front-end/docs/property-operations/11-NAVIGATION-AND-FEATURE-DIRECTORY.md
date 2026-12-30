@@ -19,3 +19,5 @@ Enquiries is available in personal navigation and in both searchable tool direct
 Manage linked accounts is in Settings, separate from Link previous identity and workplace membership. Requests and decisions use the signed-in account on either platform.
 
 Viewings is available from the personal navigation and All tools directory. Listing-specific schedule creation stays in the listing editor.
+
+Applications is reachable in the personal navigation and All tools on both clients. On narrow web screens the workspace navigation scrolls horizontally, the selected module scrolls into view and the labelled header controls use icons. The first header control opens the full directory.

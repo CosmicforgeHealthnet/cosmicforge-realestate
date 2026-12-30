@@ -24,6 +24,12 @@ enum WorkspaceTool {
     "visits tours appointments viewing schedule access consent inspections",
     "personal",
   ),
+  applications(
+    "Applications",
+    "Review rental applicants, evidence and offers",
+    "screening information tenancy decisions appeals rental offer",
+    "personal",
+  ),
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",

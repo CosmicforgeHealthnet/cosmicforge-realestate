@@ -15,3 +15,9 @@ Run in `apps/property-operations/mobile`. Use Flutter 3.44.2 and `flutter pub ge
 For the Android signed-gateway rehearsal, use a dedicated emulator with no user accounts. Build a debug APK with `--target-platform android-x64 --dart-define=PO_GATEWAY_URL=http://127.0.0.1:38091`, set `OWNESTO_ANDROID_TEST_APK` to that file and `OWNESTO_ANDROID_TEST_SERIAL` to the emulator's ADB serial. With the same isolated PostgreSQL harness and consolidated feature settings as the browser rehearsal, run `go test ./tests/e2e -run '^TestOwnestoAndroidSignInRealProcess$' -v -count=1 -timeout=10m`. The test installs the APK, uses ADB reverse to reach its disposable gateway and removes the forwarding rule on teardown.
 
 Browser recovery uses the same server secret across workers with distinct authenticated data. A key rotation invalidates active recovery cookies. Test the trusted-device choice separately from the default session-only option. Loopback OTP fixtures are limited to Go test processes. They must never be enabled in a deployed environment.
+
+## Local interactive review
+
+In apps/property-operations/web run `npm ci` then `npm run review:local`. Open http://127.0.0.1:3105 on the same machine. The development banner identifies the isolated fixture gateway on port 3108. Sign in with ada@example.test and the sample code 123456. Choose Personal, Iroko Estates or Lagoon Homes. The fixture server only models selected actions and responses. Never enter private details or upload real documents. Close with Ctrl+C. The production signed test uses a separate build, PostgreSQL and the real service stack.
+
+For native screenshots from the review widget, set OWNESTO_FLUTTER_EVIDENCE to an existing local directory and run `flutter test test/rental_widget_test.dart` in apps/property-operations/mobile. These renders are independent of simulator evidence.

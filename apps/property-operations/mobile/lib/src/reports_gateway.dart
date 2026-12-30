@@ -160,7 +160,23 @@ extension ReportsGateway on Gateway {
     if (!current.available) {
       throw Problem.unavailable;
     }
-    final url = Uri.tryParse(current._url);
+    final bytes = await _privateDownload(
+      current._url,
+      cancel,
+      32 * 1024 * 1024,
+    );
+    if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+      throw Problem.contract;
+    }
+    return bytes;
+  }
+
+  Future<Uint8List> _privateDownload(
+    String address,
+    CancelToken cancel,
+    int maxBytes,
+  ) async {
+    final url = Uri.tryParse(address);
     const local = {'127.0.0.1', 'localhost', '::1'};
     if (url == null ||
         url.userInfo.isNotEmpty ||
@@ -192,13 +208,13 @@ extension ReportsGateway on Gateway {
       }
       final data = BytesBuilder(copy: false);
       await for (final part in stream.stream) {
-        if (data.length + part.length > 32 * 1024 * 1024) {
+        if (data.length + part.length > maxBytes) {
           throw Problem.invalid;
         }
         data.add(part);
       }
       final bytes = data.takeBytes();
-      if (bytes.length < 5 || String.fromCharCodes(bytes.take(5)) != '%PDF-') {
+      if (bytes.isEmpty) {
         throw Problem.contract;
       }
       return bytes;
