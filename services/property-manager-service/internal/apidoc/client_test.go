@@ -1,0 +1,58 @@
+package apidoc
+
+import (
+	"fmt"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"testing"
+)
+
+func TestClientDefinitions(t *testing.T) {
+	paths := PublicOpenAPI()["paths"].(schema)
+	sources, proxies := 0, 0
+	for _, rt := range registry().Routes() {
+		if rt.Audience == api.Internal {
+			continue
+		}
+		var op schema
+		for _, v := range paths["/api/v1/property-manager"+rt.Path].(schema) {
+			if v.(schema)["operationId"] == operationID("", rt) {
+				op = v.(schema)
+			}
+		}
+		ps, _ := op["parameters"].([]any)
+		for _, p := range ps {
+			par := p.(schema)
+			if par["name"] == "mandate_source" && par["in"] == "path" {
+				sources++
+				if fmt.Sprint(par["schema"].(schema)["enum"]) != "[OWNER BUSINESS]" {
+					t.Errorf("%s source", rt.Path)
+				}
+			}
+			if par["name"] == "mandate_id" && par["schema"].(schema)["format"] != "uuid" {
+				t.Errorf("%s id", rt.Path)
+			}
+		}
+		response := op["responses"].(schema)[fmt.Sprint(rt.Status)].(schema)
+		if rt.Status == 204 {
+			if response["content"] != nil {
+				t.Error("body on 204")
+			}
+			continue
+		}
+		data := response["content"].(schema)["application/json"].(schema)["schema"].(schema)["properties"].(schema)["data"].(schema)
+		if data["properties"] == nil && data["items"] == nil {
+			t.Errorf("%s %s lacks data definition", rt.Method, rt.Path)
+		}
+		if rt.Tag == "09 Professional services" {
+			proxies++
+		}
+	}
+	if sources != 44 || proxies != 43 {
+		t.Fatalf("path sources %d, proxies %d", sources, proxies)
+	}
+	op := paths["/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests"].(schema)["post"].(schema)
+	props := op["requestBody"].(schema)["content"].(schema)["application/json"].(schema)["schema"].(schema)["properties"].(schema)
+	if props["offering_id"] == nil || props["authority_reference"] != nil || props["origin_id"] != nil || props["property_ref"] != nil {
+		t.Fatal("request authority must be server-bound")
+	}
+}

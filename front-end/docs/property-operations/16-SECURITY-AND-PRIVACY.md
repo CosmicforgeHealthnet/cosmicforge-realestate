@@ -9,3 +9,5 @@ Media uploads use gateway-issued short-lived signed URLs with credential-free di
 Deployment key management, TLS connectivity, broader runtime tests, physical device privacy checks, and independent accessibility and security reviews are open.
 
 The full-history secret scan flagged three generated rows from the initial integration matrix. Each match spans a documentation filename and a public contract checksum. The current generator inputs avoid that pairing, and three exact historical fingerprints are recorded in the existing reviewed-finding register. The full-history scan passed locally after the correction.
+
+Professional-service mutations use the current workspace session, reject stale membership versions and preserve a UUIDv7 request reference across unchanged retries. The Flutter PDF flow rechecks the signed report status, access and expiry, downloads with an isolated client, refuses redirects, enforces a 32 MiB cap and checks the PDF header. Saving requires an explicit platform picker action. The signature check does not replace provider scanning.

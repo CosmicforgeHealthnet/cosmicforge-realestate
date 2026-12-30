@@ -45,7 +45,9 @@ export const businessDashboard = z.object({
 export const personalProperty = z.object({
   id, status: z.string(), title: z.string(), category: z.string(), property_type: z.string(), version: count,
 });
+export const unitKind = z.enum(["BUILDING", "BLOCK", "FLOOR", "UNIT", "ROOM", "SHOP", "OFFICE", "WAREHOUSE", "OTHER"]);
 export const propertyDetail = personalProperty.extend({
+  bedrooms: count.nullish(), bathrooms: count.nullish(), floor_area_sqm: count.nullish(), year_built: count.nullish(),
   timezone: z.string(),
   description: z.string().nullish(),
   address: z.object({

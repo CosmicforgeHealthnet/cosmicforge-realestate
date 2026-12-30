@@ -10,6 +10,7 @@ import {
 import type { Workspace } from "@/lib/contracts";
 import { words } from "./dashboard";
 import { IdentityVerification } from "./identity-verification";
+import { PropertyControls } from "./property-controls";
 import { ListingEditor } from "./listing-editor";
 import { Button, Field, Problem } from "./ui";
 
@@ -85,6 +86,12 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
         {detail.data.description && <div><dt className="caption muted">Description</dt><dd>{detail.data.description}</dd></div>}
       </dl>}
       {detail.data && <div><Button onClick={() => setReview(true)}>Ownership evidence</Button></div>}
+      {detail.data && <PropertyControls workspaceId={workspace.id} record={detail.data} changed={(next) => {
+        queryClient.setQueryData(["owner-property", accountId, workspace.id, next.id], next);
+        for (const section of ["owner-properties", "personal-overview"]) {
+          void queryClient.invalidateQueries({ queryKey: [section, accountId, workspace.id] });
+        }
+      }} />}
     </section>;
   }
   return <section className="panel stack">

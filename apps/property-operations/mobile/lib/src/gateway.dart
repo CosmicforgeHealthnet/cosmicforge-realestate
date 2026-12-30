@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:crypto/crypto.dart';
 
@@ -9,8 +10,15 @@ import 'canonical_models.dart';
 import 'models.dart';
 
 part 'dashboard_data.dart';
+part 'business_analytics.dart';
+part 'listing_market_gateway.dart';
+part 'listing_media.dart';
+part 'property_gateway.dart';
 part 'company_gateway.dart';
 part 'staff_gateway.dart';
+part 'professional_gateway.dart';
+part 'reports_gateway.dart';
+part 'operations_gateway.dart';
 part 'identity_link.dart';
 part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';
@@ -109,6 +117,7 @@ class Gateway
     String? after,
     int? offset,
     Map<String, Object?>? filters,
+    int? version,
     bool paginated = false,
     bool allowMissingCompanyReview = false,
     String? canonicalProperty,
@@ -129,6 +138,7 @@ class Gateway
             'Accept': 'application/json',
             if (bearer != null) 'Authorization': 'Bearer $bearer',
             'Idempotency-Key': ?key,
+            if (version != null) 'If-Match': '"$version"',
           },
         ),
       );
@@ -160,7 +170,7 @@ class Gateway
         if (status == 429) throw Problem.limited;
         if (status == 401) throw authError ?? Problem.expired;
         if (status == 403 || status == 404) throw authError ?? Problem.denied;
-        if (status == 409) {
+        if (status == 409 || status == 412) {
           throw authError == Problem.linking
               ? Problem.linking
               : Problem.conflict;

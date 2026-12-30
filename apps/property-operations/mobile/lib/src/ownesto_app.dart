@@ -14,6 +14,9 @@ import 'evidence_review.dart';
 import 'models.dart';
 import 'ownesto_theme.dart';
 import 'owner_portfolio.dart';
+import 'professional_services.dart';
+import 'owner_reports.dart';
+import 'owner_operations.dart';
 import 'portfolio_home.dart';
 import 'passwordless_entry.dart';
 import 'account_recovery.dart';
@@ -47,6 +50,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late ThemeMode _appearance;
   late bool _reducedMotion;
   bool _team = false;
+  bool _professionals = false;
+  bool _reports = false;
+  OwnerTool? _tool;
+  String? _toolStatus;
   bool _recovering = false;
   bool _review = false, _picking = false, _pickerCovered = false;
   WorkspaceSource? _companyReview;
@@ -66,6 +73,18 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
+    if (_professionals) {
+      setState(() => _professionals = false);
+      return;
+    }
+    if (_reports) {
+      setState(() => _reports = false);
+      return;
+    }
+    if (_tool != null) {
+      setState(() => _tool = null);
+      return;
+    }
     if (_team) {
       setState(() => _team = false);
       return;
@@ -130,6 +149,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_session.current == null) {
       _filter = null;
+      _professionals = false;
+      _reports = false;
+      _tool = null;
+      _toolStatus = null;
       _team = false;
     }
     if (_hadSession && !_session.signedIn) {
@@ -302,6 +325,9 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _professionals ||
+            _reports ||
+            _tool != null ||
             _team ||
             _companyReview != null ||
             _recovering ||
@@ -330,7 +356,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_team &&
+                if (!_professionals &&
+                    !_reports &&
+                    _tool == null &&
+                    !_team &&
                     !_settings &&
                     !_review &&
                     !_recovering &&
@@ -420,17 +449,51 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 api: widget.gateway,
                                 workspace: TeamContext.active(current!),
                               )
-                            : current != null && _session.area == Area.dashboard
-                            ? PortfolioHome(
-                                team: () => setState(() => _team = true),
+                            : current?.kind == WorkspaceKind.individual &&
+                                  _tool != null
+                            ? OwnerOperations(
                                 key: ValueKey(_session.scope),
                                 session: _session,
                                 api: widget.gateway,
-                                guide: guide!,
-                                open: _openPortfolio,
-                                settings: () =>
-                                    setState(() => _settings = true),
+                                tool: _tool!,
+                                picking: (v) => _picking = v,
+                                status: _toolStatus,
                               )
+                            : current != null && _session.area == Area.dashboard
+                            ? _professionals
+                                  ? ProfessionalServices(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _reports &&
+                                        current.kind == WorkspaceKind.individual
+                                  ? OwnerReports(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      picking: (v) => _picking = v,
+                                    )
+                                  : PortfolioHome(
+                                      professionals: () =>
+                                          setState(() => _professionals = true),
+                                      reports: () =>
+                                          setState(() => _reports = true),
+                                      operations: (tool, status) =>
+                                          setState(() {
+                                            _tool = tool;
+                                            _toolStatus = status;
+                                          }),
+                                      team: () => setState(() => _team = true),
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      guide: guide!,
+                                      open: _openPortfolio,
+                                      settings: () =>
+                                          setState(() => _settings = true),
+                                    )
                             : current?.kind == WorkspaceKind.individual &&
                                   _session.area == Area.properties
                             ? OwnerPortfolio(

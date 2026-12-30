@@ -21,7 +21,7 @@
       "notification-service": 20,
       "payment-service": 15,
       "professional-services-service": 27,
-      "property-manager-service": 29,
+      "property-manager-service": 30,
       "property-operations-service": 11,
       "vendor-artisan-service": 214,
       "verification-service": 8
@@ -1979,7 +1979,11 @@
         "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
       },
       {
-        "file": "00029_account_links.sql",
+        "file": "00029_guide_progress.sql",
+        "sha256_lf": "cb2066d7f5bd8f79d950eb19738b386093660e8aa0d2b06b0637eb20d5a1e4f2"
+      },
+      {
+        "file": "00030_account_links.sql",
         "sha256_lf": "7df13fc68c95dbfb27a4e3d5565ab0be53507c884a834e88f71882ab83be28b7"
       }
     ],

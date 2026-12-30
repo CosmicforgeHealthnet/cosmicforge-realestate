@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'gateway.dart';
+import 'company_performance.dart';
 import 'models.dart';
 import 'session_controller.dart';
 
@@ -74,12 +75,17 @@ class PortfolioHome extends StatefulWidget {
     required this.open,
     required this.settings,
     required this.team,
+    this.operations,
+    this.reports,
+    this.professionals,
   });
   final SessionController session;
   final Gateway api;
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
   final VoidCallback settings, team;
+  final VoidCallback? reports, professionals;
+  final void Function(OwnerTool, String?)? operations;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
 }
@@ -232,6 +238,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     String title,
     Map<String, int> values, {
     bool drill = false,
+    bool listings = false,
   }) {
     final max = values.values.fold(0, (a, b) => a > b ? a : b);
     return Column(
@@ -256,15 +263,16 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               '${item.value}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            onTap:
-                drill &&
-                    {
-                      'DRAFT',
-                      'ACTIVE',
-                      'RESTRICTED',
-                      'TRANSFER_PENDING',
-                      'ARCHIVED',
-                    }.contains(item.key)
+            onTap: listings && OwnerTool.listings.statuses.contains(item.key)
+                ? () => widget.operations?.call(OwnerTool.listings, item.key)
+                : drill &&
+                      {
+                        'DRAFT',
+                        'ACTIVE',
+                        'RESTRICTED',
+                        'TRANSFER_PENDING',
+                        'ARCHIVED',
+                      }.contains(item.key)
                 ? () => open(item.key)
                 : null,
           ),
@@ -423,7 +431,9 @@ class _PortfolioHomeState extends State<PortfolioHome> {
         'INSIGHTS' => ExpansionTile(
           title: const Text('Listings'),
           childrenPadding: const EdgeInsets.all(16),
-          children: [breakdown('Listings by status', snapshot.listings)],
+          children: [
+            breakdown('Listings by status', snapshot.listings, listings: true),
+          ],
         ),
         'LEADS' => ExpansionTile(
           title: const Text('Sales and rental pipeline'),
@@ -527,6 +537,41 @@ class _PortfolioHomeState extends State<PortfolioHome> {
             ),
           ),
           const SizedBox(height: 12),
+          if (personal && widget.operations != null)
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final tool in OwnerTool.values)
+                  ActionChip(
+                    avatar: Icon(switch (tool) {
+                      OwnerTool.listings => Icons.campaign_outlined,
+                      OwnerTool.leases => Icons.description_outlined,
+                      OwnerTool.stays => Icons.bed_outlined,
+                      OwnerTool.maintenance =>
+                        Icons.home_repair_service_outlined,
+                    }, size: 18),
+                    label: Text(tool.label),
+                    onPressed: widget.session.busy
+                        ? null
+                        : () => widget.operations!(tool, null),
+                  ),
+                if (widget.reports != null)
+                  ActionChip(
+                    avatar: const Icon(Icons.insert_chart_outlined, size: 18),
+                    label: const Text("Reports"),
+                    onPressed: widget.session.busy ? null : widget.reports,
+                  ),
+              ],
+            ),
+          if (widget.professionals != null)
+            ListTile(
+              leading: const Icon(Icons.work_outline),
+              title: const Text("Professionals"),
+              subtitle: const Text("Find services and review quote requests"),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.session.busy ? null : widget.professionals,
+            ),
           if (personal && loading)
             const LinearProgressIndicator(semanticsLabel: 'Loading overview'),
           if (personal && !loading && snapshot == null)
@@ -557,6 +602,12 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               icon: const Icon(Icons.tune),
             ),
           ],
+          if (!personal)
+            CompanyPerformancePanel(
+              api: widget.api,
+              session: widget.session,
+              workspace: w,
+            ),
           if (!personal && w.role == 'REPRESENTATIVE')
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'gateway.dart';
+import 'property_register.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
@@ -30,6 +31,7 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
   String? _cursor;
   final _previous = <String?>[];
   OwnerRecord? _created;
+  String? _details;
   late String? status = widget.status;
   late bool guiding = widget.guide?.step == 'draft';
 
@@ -95,147 +97,171 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _page,
-    builder: (context, snapshot) => ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          'My properties',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: 8),
-        Text(widget.session.current?.title ?? 'Personal workspace'),
-        const SizedBox(height: 16),
-        if (guiding)
-          GuidePanel(
-            title: '3 · Add a property',
-            text:
-                'Choose Add property. Enter the address exactly as it appears on the supporting documents. You can leave before saving.',
-            controls: [
-              TextButton(
-                onPressed: () {
-                  finishGuide('portfolio');
-                  widget.session.open(Area.dashboard);
-                },
-                child: const Text('Back'),
-              ),
-              TextButton(
-                onPressed: () => finishGuide('paused:draft'),
-                child: const Text('Pause'),
-              ),
-              TextButton(
-                onPressed: () => finishGuide('skipped'),
-                child: const Text('Skip'),
-              ),
-            ],
-          ),
-        if (status != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InputChip(
-              label: Text(_words(status!)),
-              onDeleted: widget.session.busy
-                  ? null
-                  : () {
-                      status = null;
-                      _previous.clear();
-                      _selectPage(null);
-                    },
-            ),
-          ),
-        FilledButton.icon(
-          style: guiding
-              ? FilledButton.styleFrom(
-                  side: BorderSide(
-                    color: Theme.of(context).colorScheme.secondary,
-                    width: 4,
-                  ),
-                )
-              : null,
-          onPressed: widget.session.busy ? null : _addProperty,
-          icon: const Icon(Icons.add),
-          label: const Text('Add property'),
-        ),
-        if (_created case final record?)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Semantics(
-              liveRegion: true,
-              child: Text('Draft saved for ${record.title}.'),
-            ),
-          ),
-        if (_created != null && widget.onReview != null)
-          OutlinedButton.icon(
-            onPressed: widget.session.busy
-                ? null
-                : () => widget.onReview!(_created!),
-            icon: const Icon(Icons.verified_user_outlined),
-            label: const Text('Review ownership evidence'),
-          ),
-        if (snapshot.connectionState == ConnectionState.waiting)
-          const Text('Loading properties…'),
-        if (snapshot.data?.items.isEmpty == true)
-          const Text('There are no properties on this page.'),
-        if (snapshot.connectionState == ConnectionState.done &&
-            snapshot.data == null)
-          OutlinedButton(
-            onPressed: () => _selectPage(_cursor),
-            child: const Text('Reload properties'),
-          ),
-        for (final record in snapshot.data?.items ?? const <OwnerRecord>[])
-          Card(
-            child: ExpansionTile(
-              title: Text(record.title),
-              subtitle: Text(
-                '${_words(record.status)} · ${_words(record.type)}',
-              ),
-              children: [
-                ListTile(
-                  title: const Text('Property ID'),
-                  subtitle: SelectableText(record.id),
-                ),
-                if (widget.onReview != null)
-                  ListTile(
-                    leading: const Icon(Icons.verified_user_outlined),
-                    title: const Text('Ownership evidence'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => widget.onReview!(record),
-                  ),
-                ListTile(
-                  title: const Text('Category'),
-                  subtitle: Text(_words(record.category)),
-                ),
-              ],
-            ),
-          ),
-        if (_previous.isNotEmpty || snapshot.data?.cursor != null)
-          Wrap(
-            spacing: 12,
+  Widget build(BuildContext context) => _details != null
+      ? PropertyRegisterPanel(
+          id: _details!,
+          session: widget.session,
+          api: widget.gateway,
+          close: () {
+            setState(() {
+              _details = null;
+              _created = null;
+              _page = _load();
+            });
+          },
+        )
+      : FutureBuilder(
+          future: _page,
+          builder: (context, snapshot) => ListView(
+            padding: const EdgeInsets.all(24),
             children: [
-              OutlinedButton(
-                onPressed: _previous.isEmpty || widget.session.busy
-                    ? null
-                    : () => _selectPage(_previous.removeLast()),
-                child: const Text('Previous'),
+              Text(
+                'My properties',
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-              OutlinedButton(
-                onPressed: snapshot.data?.cursor == null || widget.session.busy
-                    ? null
-                    : () {
-                        final next = snapshot.data!.cursor;
-                        if (next != _cursor && !_previous.contains(next)) {
-                          _previous.add(_cursor);
-                          _selectPage(next);
-                        }
+              const SizedBox(height: 8),
+              Text(widget.session.current?.title ?? 'Personal workspace'),
+              const SizedBox(height: 16),
+              if (guiding)
+                GuidePanel(
+                  title: '3 · Add a property',
+                  text:
+                      'Choose Add property. Enter the address exactly as it appears on the supporting documents. You can leave before saving.',
+                  controls: [
+                    TextButton(
+                      onPressed: () {
+                        finishGuide('portfolio');
+                        widget.session.open(Area.dashboard);
                       },
-                child: const Text('Next'),
+                      child: const Text('Back'),
+                    ),
+                    TextButton(
+                      onPressed: () => finishGuide('paused:draft'),
+                      child: const Text('Pause'),
+                    ),
+                    TextButton(
+                      onPressed: () => finishGuide('skipped'),
+                      child: const Text('Skip'),
+                    ),
+                  ],
+                ),
+              if (status != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    label: Text(_words(status!)),
+                    onDeleted: widget.session.busy
+                        ? null
+                        : () {
+                            status = null;
+                            _previous.clear();
+                            _selectPage(null);
+                          },
+                  ),
+                ),
+              FilledButton.icon(
+                style: guiding
+                    ? FilledButton.styleFrom(
+                        side: BorderSide(
+                          color: Theme.of(context).colorScheme.secondary,
+                          width: 4,
+                        ),
+                      )
+                    : null,
+                onPressed: widget.session.busy ? null : _addProperty,
+                icon: const Icon(Icons.add),
+                label: const Text('Add property'),
               ),
+              if (_created case final record?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text('Draft saved for ${record.title}.'),
+                  ),
+                ),
+              if (_created != null && widget.onReview != null)
+                OutlinedButton.icon(
+                  onPressed: widget.session.busy
+                      ? null
+                      : () => widget.onReview!(_created!),
+                  icon: const Icon(Icons.verified_user_outlined),
+                  label: const Text('Review ownership evidence'),
+                ),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Text('Loading properties…'),
+              if (snapshot.data?.items.isEmpty == true)
+                const Text('There are no properties on this page.'),
+              if (snapshot.connectionState == ConnectionState.done &&
+                  snapshot.data == null)
+                OutlinedButton(
+                  onPressed: () => _selectPage(_cursor),
+                  child: const Text('Reload properties'),
+                ),
+              for (final record
+                  in snapshot.data?.items ?? const <OwnerRecord>[])
+                Card(
+                  child: ExpansionTile(
+                    title: Text(record.title),
+                    subtitle: Text(
+                      '${_words(record.status)} · ${_words(record.type)}',
+                    ),
+                    children: [
+                      ListTile(
+                        title: const Text('Property ID'),
+                        subtitle: SelectableText(record.id),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.home_work_outlined),
+                        title: const Text("Property details"),
+                        subtitle: const Text(
+                          "Edit, manage units and view history",
+                        ),
+                        onTap: () => setState(() => _details = record.id),
+                      ),
+                      if (widget.onReview != null)
+                        ListTile(
+                          leading: const Icon(Icons.verified_user_outlined),
+                          title: const Text('Ownership evidence'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => widget.onReview!(record),
+                        ),
+                      ListTile(
+                        title: const Text('Category'),
+                        subtitle: Text(_words(record.category)),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_previous.isNotEmpty || snapshot.data?.cursor != null)
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _previous.isEmpty || widget.session.busy
+                          ? null
+                          : () => _selectPage(_previous.removeLast()),
+                      child: const Text('Previous'),
+                    ),
+                    OutlinedButton(
+                      onPressed:
+                          snapshot.data?.cursor == null || widget.session.busy
+                          ? null
+                          : () {
+                              final next = snapshot.data!.cursor;
+                              if (next != _cursor &&
+                                  !_previous.contains(next)) {
+                                _previous.add(_cursor);
+                                _selectPage(next);
+                              }
+                            },
+                      child: const Text('Next'),
+                    ),
+                  ],
+                ),
             ],
           ),
-      ],
-    ),
-  );
+        );
 }
 
 String _words(String value) => value.isEmpty

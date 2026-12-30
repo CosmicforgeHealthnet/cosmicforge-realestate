@@ -7,6 +7,8 @@ import {
   transactionType, pricePeriod, paymentCycle, type ListingDetail, type ListingPreview, type PricingSchedule,
 } from "@/lib/listing-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
+import { ListingMarket } from "./listing-market";
+import { ListingPhotos } from "./listing-photos";
 import { words } from "./dashboard";
 import { Button, Field, Problem } from "./ui";
 
@@ -17,6 +19,7 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
   const [cursor, setCursor] = useState<string>();
   const [preview, setPreview] = useState<ListingPreview>();
   const [pending, setPending] = useState<"publish" | "pause" | "withdraw" | "archive">();
+  const [photos, setPhotos] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>();
   const intent = useRef<{ key: string; identity: string } | undefined>(undefined);
@@ -36,6 +39,10 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
     enabled: Boolean(listingId),
   });
   const listing = detail.data;
+  // PublishListing moves a ready draft through READY_FOR_REVIEW in one transaction.
+  const canRequestPublication = listing && listing.pause_source !== "ADMIN" &&
+    (listing.allowed_next_statuses.includes("PUBLISHED") ||
+     (listing.status === "DRAFT" && listing.allowed_next_statuses.includes("READY_FOR_REVIEW")));
 
   function key(action: string, value: unknown) {
     const identity = JSON.stringify([action, value]);
@@ -89,23 +96,43 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <ListingFields />
         <div><Button type="submit" disabled={busy}>Save listing draft</Button></div>
       </form> : <p className="muted">{propertyChoices.isPending ? "Loading available properties…" : "A property record is needed to create a listing."}</p>
-    ) : listing ? <>
+    ) : listing && photos ? <>
+      <Button variant="ghost" onClick={() => setPhotos(false)}>Back to editor</Button>
+      <ListingPhotos listing={listing} workspaceId={workspaceId} saved={async () => {
+        await detail.refetch();
+        setPhotos(false);
+        onChanged();
+      }} />
+    </> : listing ? <>
       <p className="muted">{words(listing.status)} · {words(listing.transaction_type ?? "")}</p>
       <form className="stack" key={listing.version} onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
         void perform(async () => {
           await call("owner-edit-listing", { workspaceId, listingId, version: listing.version,
-            draft: { title: fields.get("title"), description: fields.get("description") } });
+            draft: { title: fields.get("title"), description: fields.get("description"), details: listingTerms(fields, listing) } });
           setPreview(undefined);
           await detail.refetch();
           onChanged();
         });
       }}>
         <ListingFields listing={listing} />
+        <ListingTerms listing={listing} />
         <div><Button variant="secondary" type="submit" disabled={busy}>Save details</Button></div>
       </form>
       <hr className="separator" />
+      <div className="split"><strong>Listing media · {listing.media?.length ?? 0}</strong>
+        <Button variant="secondary" disabled={busy} onClick={() => {
+          setPreview(undefined); setPending(undefined); setPhotos(true);
+        }}>Manage media</Button></div>
+      <ListingMarket key={listing.id} listing={listing} workspaceId={workspaceId} disabled={busy}
+        saved={async (copy) => {
+          setPreview(undefined);
+          setPending(undefined);
+          if (copy) setListingId(copy.id);
+          else await detail.refetch();
+          onChanged();
+        }} />
       <h3 className="font-bold">Pricing</h3>
       <Problem value={schedule.error} />
       {schedule.data && (schedule.data.active ?
@@ -154,7 +181,7 @@ export function ListingEditor({ workspaceId, initialId, onBack, onChanged }: {
         <h3 className="font-bold">{preview.snapshot.title}</h3>
         {preview.snapshot.description && <p>{preview.snapshot.description}</p>}
         {preview.problems.length > 0 && <ul className="list-disc ps-6">{preview.problems.map(({ code, message }, index) => <li key={code + index}>{message}</li>)}</ul>}
-        {preview.publishable && listing.allowed_next_statuses.includes("PUBLISHED") &&
+        {preview.publishable && canRequestPublication &&
           <div><Button disabled={busy} onClick={() => setPending("publish")}>Review publication</Button></div>}
       </section>}
       {pending && <section className="panel stack" aria-label="Confirm change">
@@ -182,4 +209,69 @@ function ListingFields({ listing }: { listing?: ListingDetail }) {
       <textarea className="listing-description" name="description" rows={4} maxLength={10_000} defaultValue={listing?.description ?? ""} />
     </label>
   </>;
+}
+
+function listingTerms(fields: FormData, listing: ListingDetail) {
+  // PATCH replaces the complete details object. Retain all fields outside this form.
+  const values: Record<string, unknown> = { ...listing.details };
+  for (const [key, value] of fields) {
+    if (!key.startsWith("detail.") || typeof value !== "string") continue;
+    const field = key.slice(7);
+    if (!value.trim()) delete values[field];
+    else if (["max_guests", "min_nights", "min_term_months", "max_occupants", "parking_spaces"].includes(field))
+      values[field] = Number(value);
+    else if (["instant_book", "fenced", "pets_allowed", "smoking_allowed"].includes(field))
+      values[field] = value === "true";
+    else values[field] = value.trim();
+  }
+  return values;
+}
+
+function ListingTerms({ listing }: { listing: ListingDetail }) {
+  const type = listing.transaction_type;
+  const terms = listing.details ?? {};
+  const number = (name: keyof typeof terms, label: string, max: number, min = 1) =>
+    <Field type="number" label={label} name={"detail." + name} defaultValue={String(terms[name] ?? "")}
+      min={min} max={max} step={1} />;
+  const choice = (name: keyof typeof terms, label: string, choices = ["true", "false"]) =>
+    <label className="field">{label}
+      <select name={"detail." + name} defaultValue={String(terms[name] ?? "")}>
+        <option value="">Unspecified</option>
+        {choices.map((option) => <option key={option} value={option}>
+          {option === "true" ? "Yes" : option === "false" ? "No" : words(option)}
+        </option>)}
+      </select>
+    </label>;
+  return <fieldset className="stack">
+    <legend>{words(type ?? "")} details</legend>
+    {type === "RENT_LONG_TERM" && <div className="cluster">
+      {choice("furnishing", "Furnishing", ["UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"])}
+      {number("max_occupants", "Maximum occupants", 200)}
+    </div>}
+    {(type === "RENT_LONG_TERM" || type === "COMMERCIAL_LEASE" || type === "LAND_LEASE") &&
+      number("min_term_months", "Minimum term in months", 600)}
+    {type === "SHORT_LET" && <>
+      <div className="cluster">{number("max_guests", "Maximum guests", 100)}{number("min_nights", "Minimum nights", 365)}</div>
+      <div className="cluster">
+        <Field type="time" label="Check-in time" name="detail.check_in_time" defaultValue={terms.check_in_time} />
+        <Field type="time" label="Check-out time" name="detail.check_out_time" defaultValue={terms.check_out_time} />
+        {choice("instant_book", "Instant booking")}
+      </div>
+      <label className="field">House rules
+        <textarea name="detail.house_rules" rows={3} maxLength={4000} defaultValue={terms.house_rules} />
+      </label>
+    </>}
+    {type === "SALE" && <Field label="Title document type" name="detail.title_document_type"
+      pattern="[A-Z][A-Z0-9_]{1,39}" placeholder="CERTIFICATE_OF_OCCUPANCY" defaultValue={terms.title_document_type} />}
+    {(type === "LAND_LEASE" || type === "COMMERCIAL_LEASE") &&
+      <Field label="Permitted use" name="detail.permitted_use" defaultValue={terms.permitted_use} maxLength={200} />}
+    {type === "COMMERCIAL_LEASE" && choice("fit_out", "Fit-out", ["SHELL", "SEMI_FINISHED", "FINISHED"])}
+    {type === "LAND_LEASE" && choice("fenced", "Fenced")}
+    <div className="cluster">
+      {number("parking_spaces", "Parking spaces", 1000, 0)}
+      {(type === "SHORT_LET" || type === "RENT_LONG_TERM") && <>
+        {choice("smoking_allowed", "Smoking allowed")}{choice("pets_allowed", "Pets allowed")}
+      </>}
+    </div>
+  </fieldset>;
 }

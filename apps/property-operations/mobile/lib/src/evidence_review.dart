@@ -11,14 +11,15 @@ import 'session_controller.dart';
 
 Future<ProofFile?> pickProof(
   ValueChanged<bool> picking,
-  bool Function() active,
-) async {
+  bool Function() active, {
+  bool imagesOnly = false,
+}) async {
   picking(true);
   PlatformFile? picked;
   try {
     picked = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      allowedExtensions: [if (!imagesOnly) 'pdf', 'jpg', 'jpeg', 'png'],
     );
   } finally {
     picking(false);

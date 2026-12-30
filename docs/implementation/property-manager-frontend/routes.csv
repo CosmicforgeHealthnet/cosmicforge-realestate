@@ -1,0 +1,314 @@
+ref,method,route,operationId,area,consumer
+P001,POST,/api/v1/property-manager/account/closure,property_managerPOST_account_closure,Account,workflow
+P002,GET,/api/v1/property-manager/agreements,property_managerGET_agreements,Contracts,workflow
+P003,GET,/api/v1/property-manager/agreements/{agreement_id},property_managerGET_agreements_agreement_id,Contracts,workflow
+P004,POST,/api/v1/property-manager/agreements/{agreement_id}/accept,property_managerPOST_agreements_agreement_id_accept,Contracts,workflow
+P005,POST,/api/v1/property-manager/agreements/{agreement_id}/amendment-request,property_managerPOST_agreements_agreement_id_amendment_request,Contracts,workflow
+P006,GET,/api/v1/property-manager/agreements/{agreement_id}/amendments,property_managerGET_agreements_agreement_id_amendments,Contracts,workflow
+P007,GET,/api/v1/property-manager/agreements/{agreement_id}/amendments/{amendment_id},property_managerGET_agreements_agreement_id_amendments_amendment_id,Contracts,workflow
+P008,POST,/api/v1/property-manager/agreements/{agreement_id}/amendments/{amendment_id}/accept,property_managerPOST_agreements_agreement_id_amendments_amendment_id_accept,Contracts,workflow
+P009,POST,/api/v1/property-manager/agreements/{agreement_id}/amendments/{amendment_id}/reject,property_managerPOST_agreements_agreement_id_amendments_amendment_id_reject,Contracts,workflow
+P010,POST,/api/v1/property-manager/agreements/{agreement_id}/terminate,property_managerPOST_agreements_agreement_id_terminate,Contracts,workflow
+P011,GET,/api/v1/property-manager/agreements/{agreement_id}/versions,property_managerGET_agreements_agreement_id_versions,Contracts,workflow
+P012,GET,/api/v1/property-manager/applications,property_managerGET_applications,Property,workflow
+P013,GET,/api/v1/property-manager/appointment-requests,property_managerGET_appointment_requests,Contracts,workflow
+P014,GET,/api/v1/property-manager/appointment-requests/{appointment_id},property_managerGET_appointment_requests_appointment_id,Contracts,workflow
+P015,POST,/api/v1/property-manager/appointment-requests/{appointment_id}/accept,property_managerPOST_appointment_requests_appointment_id_accept,Contracts,workflow
+P016,POST,/api/v1/property-manager/appointment-requests/{appointment_id}/decline,property_managerPOST_appointment_requests_appointment_id_decline,Contracts,workflow
+P017,POST,/api/v1/property-manager/appointment-requests/{appointment_id}/request-scope-change,property_managerPOST_appointment_requests_appointment_id_request_scope_change,Contracts,workflow
+P018,GET,/api/v1/property-manager/approval-requests,property_managerGET_approval_requests,Authority,workflow
+P019,POST,/api/v1/property-manager/approval-requests,property_managerPOST_approval_requests,Authority,workflow
+P020,GET,/api/v1/property-manager/approval-requests/{approval_request_id},property_managerGET_approval_requests_approval_request_id,Authority,workflow
+P021,POST,/api/v1/property-manager/approval-requests/{approval_request_id}/cancel,property_managerPOST_approval_requests_approval_request_id_cancel,Authority,workflow
+P022,GET,/api/v1/property-manager/artisans,property_managerGET_artisans,Services,workflow
+P023,POST,/api/v1/property-manager/auth/email-change/confirm,property_managerPOST_auth_email_change_confirm,Account,workflow
+P024,POST,/api/v1/property-manager/auth/email-change/request,property_managerPOST_auth_email_change_request,Account,workflow
+P025,POST,/api/v1/property-manager/auth/identity-recovery,property_managerPOST_auth_identity_recovery,Account,workflow
+P026,POST,/api/v1/property-manager/auth/identity-recovery/cancel,property_managerPOST_auth_identity_recovery_cancel,Account,workflow
+P027,POST,/api/v1/property-manager/auth/identity-recovery/evidence,property_managerPOST_auth_identity_recovery_evidence,Account,workflow
+P028,POST,/api/v1/property-manager/auth/identity-recovery/evidence/complete,property_managerPOST_auth_identity_recovery_evidence_complete,Account,workflow
+P029,POST,/api/v1/property-manager/auth/identity-recovery/status,property_managerPOST_auth_identity_recovery_status,Account,workflow
+P030,POST,/api/v1/property-manager/auth/identity-recovery/submit,property_managerPOST_auth_identity_recovery_submit,Account,workflow
+P031,POST,/api/v1/property-manager/auth/identity-recovery/verify,property_managerPOST_auth_identity_recovery_verify,Account,workflow
+P032,POST,/api/v1/property-manager/auth/logout,property_managerPOST_auth_logout,Account,lifecycle
+P033,POST,/api/v1/property-manager/auth/logout-all,property_managerPOST_auth_logout_all,Account,workflow
+P034,POST,/api/v1/property-manager/auth/otp/request,property_managerPOST_auth_otp_request,Account,workflow
+P035,POST,/api/v1/property-manager/auth/otp/verify,property_managerPOST_auth_otp_verify,Account,lifecycle
+P036,POST,/api/v1/property-manager/auth/phone-change/confirm,property_managerPOST_auth_phone_change_confirm,Account,workflow
+P037,POST,/api/v1/property-manager/auth/phone-change/request,property_managerPOST_auth_phone_change_request,Account,workflow
+P038,POST,/api/v1/property-manager/auth/refresh,property_managerPOST_auth_refresh,Account,lifecycle
+P039,POST,/api/v1/property-manager/auth/register,property_managerPOST_auth_register,Account,workflow
+P040,POST,/api/v1/property-manager/auth/step-up/challenge,property_managerPOST_auth_step_up_challenge,Account,workflow
+P041,POST,/api/v1/property-manager/auth/step-up/verify,property_managerPOST_auth_step_up_verify,Account,workflow
+P042,GET,/api/v1/property-manager/capacity-rules,property_managerGET_capacity_rules,Setup,workflow
+P043,POST,/api/v1/property-manager/capacity-rules,property_managerPOST_capacity_rules,Setup,workflow
+P044,PATCH,/api/v1/property-manager/capacity-rules/{rule_id},property_managerPATCH_capacity_rules_rule_id,Setup,workflow
+P045,GET,/api/v1/property-manager/commercial,property_managerGET_commercial,Property,workflow
+P046,GET,/api/v1/property-manager/communication-contexts,property_managerGET_communication_contexts,Inbox,workflow
+P047,POST,/api/v1/property-manager/communication-contexts,property_managerPOST_communication_contexts,Inbox,workflow
+P048,GET,/api/v1/property-manager/communication-contexts/{context_id},property_managerGET_communication_contexts_context_id,Inbox,workflow
+P049,POST,/api/v1/property-manager/communication-contexts/{context_id}/close,property_managerPOST_communication_contexts_context_id_close,Inbox,workflow
+P050,POST,/api/v1/property-manager/communication-contexts/{context_id}/participants,property_managerPOST_communication_contexts_context_id_participants,Inbox,workflow
+P051,POST,/api/v1/property-manager/communication-contexts/{context_id}/participants/{participant_id}/revoke,property_managerPOST_communication_contexts_context_id_participants_participant_id_revoke,Inbox,workflow
+P052,GET,/api/v1/property-manager/complaints,property_managerGET_complaints,Inbox,workflow
+P053,POST,/api/v1/property-manager/complaints/{complaint_id}/appeal,property_managerPOST_complaints_complaint_id_appeal,Inbox,workflow
+P054,GET,/api/v1/property-manager/consents,property_managerGET_consents,Account,workflow
+P055,POST,/api/v1/property-manager/consents,property_managerPOST_consents,Account,workflow
+P056,GET,/api/v1/property-manager/dashboard,property_managerGET_dashboard,Home,workflow
+P057,GET,/api/v1/property-manager/delegated-actions,property_managerGET_delegated_actions,Authority,workflow
+P058,GET,/api/v1/property-manager/delegated-commands,property_managerGET_delegated_commands,Authority,workflow
+P059,POST,/api/v1/property-manager/delegated-commands,property_managerPOST_delegated_commands,Authority,workflow
+P060,GET,/api/v1/property-manager/delegated-commands/{command_id},property_managerGET_delegated_commands_command_id,Authority,workflow
+P061,GET,/api/v1/property-manager/deposit-obligations,property_managerGET_deposit_obligations,Property,workflow
+P062,GET,/api/v1/property-manager/devices,property_managerGET_devices,Account,workflow
+P063,DELETE,/api/v1/property-manager/devices/{id},property_managerDELETE_devices_id,Account,workflow
+P064,GET,/api/v1/property-manager/directory,property_managerGET_directory,Setup,workflow
+P065,GET,/api/v1/property-manager/directory/{profile_id},property_managerGET_directory_profile_id,Setup,workflow
+P066,GET,/api/v1/property-manager/directory/{profile_id}/availability,property_managerGET_directory_profile_id_availability,Setup,workflow
+P067,GET,/api/v1/property-manager/directory/{profile_id}/packages,property_managerGET_directory_profile_id_packages,Setup,workflow
+P068,GET,/api/v1/property-manager/earnings,property_managerGET_earnings,Finance,workflow
+P069,GET,/api/v1/property-manager/fee-statements,property_managerGET_fee_statements,Finance,workflow
+P070,GET,/api/v1/property-manager/fees,property_managerGET_fees,Finance,workflow
+P071,POST,/api/v1/property-manager/fees/additional-services,property_managerPOST_fees_additional_services,Finance,workflow
+P072,GET,/api/v1/property-manager/fees/{obligation_id},property_managerGET_fees_obligation_id,Finance,workflow
+P073,POST,/api/v1/property-manager/fees/{obligation_id}/readback,property_managerPOST_fees_obligation_id_readback,Finance,workflow
+P074,GET,/api/v1/property-manager/field-tasks,property_managerGET_field_tasks,Work,workflow
+P075,POST,/api/v1/property-manager/field-tasks,property_managerPOST_field_tasks,Work,workflow
+P076,GET,/api/v1/property-manager/field-tasks/{task_id},property_managerGET_field_tasks_task_id,Work,workflow
+P077,POST,/api/v1/property-manager/field-tasks/{task_id}/assign,property_managerPOST_field_tasks_task_id_assign,Work,workflow
+P078,POST,/api/v1/property-manager/field-tasks/{task_id}/block,property_managerPOST_field_tasks_task_id_block,Work,workflow
+P079,POST,/api/v1/property-manager/field-tasks/{task_id}/cancel,property_managerPOST_field_tasks_task_id_cancel,Work,workflow
+P080,POST,/api/v1/property-manager/field-tasks/{task_id}/evidence,property_managerPOST_field_tasks_task_id_evidence,Work,workflow
+P081,POST,/api/v1/property-manager/field-tasks/{task_id}/inspection,property_managerPOST_field_tasks_task_id_inspection,Work,workflow
+P082,POST,/api/v1/property-manager/field-tasks/{task_id}/inspection/finish,property_managerPOST_field_tasks_task_id_inspection_finish,Work,workflow
+P083,POST,/api/v1/property-manager/field-tasks/{task_id}/inspection/responses,property_managerPOST_field_tasks_task_id_inspection_responses,Work,workflow
+P084,POST,/api/v1/property-manager/field-tasks/{task_id}/review,property_managerPOST_field_tasks_task_id_review,Work,workflow
+P085,POST,/api/v1/property-manager/field-tasks/{task_id}/review-start,property_managerPOST_field_tasks_task_id_review_start,Work,workflow
+P086,POST,/api/v1/property-manager/field-tasks/{task_id}/start,property_managerPOST_field_tasks_task_id_start,Work,workflow
+P087,POST,/api/v1/property-manager/field-tasks/{task_id}/submit,property_managerPOST_field_tasks_task_id_submit,Work,workflow
+P088,POST,/api/v1/property-manager/field-tasks/{task_id}/unblock,property_managerPOST_field_tasks_task_id_unblock,Work,workflow
+P089,GET,/api/v1/property-manager/firms,property_managerGET_firms,Team,workflow
+P090,POST,/api/v1/property-manager/firms,property_managerPOST_firms,Team,workflow
+P091,GET,/api/v1/property-manager/firms/{firm_id},property_managerGET_firms_firm_id,Team,workflow
+P092,PATCH,/api/v1/property-manager/firms/{firm_id},property_managerPATCH_firms_firm_id,Team,workflow
+P093,GET,/api/v1/property-manager/firms/{firm_id}/branches,property_managerGET_firms_firm_id_branches,Team,workflow
+P094,POST,/api/v1/property-manager/firms/{firm_id}/branches,property_managerPOST_firms_firm_id_branches,Team,workflow
+P095,GET,/api/v1/property-manager/firms/{firm_id}/members,property_managerGET_firms_firm_id_members,Team,workflow
+P096,PATCH,/api/v1/property-manager/firms/{firm_id}/members/{member_id},property_managerPATCH_firms_firm_id_members_member_id,Team,workflow
+P097,POST,/api/v1/property-manager/firms/{firm_id}/members/{member_id}/revoke,property_managerPOST_firms_firm_id_members_member_id_revoke,Team,workflow
+P098,GET,/api/v1/property-manager/firms/{firm_id}/roles,property_managerGET_firms_firm_id_roles,Team,workflow
+P099,POST,/api/v1/property-manager/firms/{firm_id}/roles,property_managerPOST_firms_firm_id_roles,Team,workflow
+P100,GET,/api/v1/property-manager/firms/{firm_id}/scope-grants,property_managerGET_firms_firm_id_scope_grants,Team,workflow
+P101,POST,/api/v1/property-manager/firms/{firm_id}/scope-grants,property_managerPOST_firms_firm_id_scope_grants,Team,workflow
+P102,GET,/api/v1/property-manager/firms/{firm_id}/staff-invitations,property_managerGET_firms_firm_id_staff_invitations,Team,workflow
+P103,POST,/api/v1/property-manager/firms/{firm_id}/staff-invitations,property_managerPOST_firms_firm_id_staff_invitations,Team,workflow
+P104,POST,/api/v1/property-manager/firms/{firm_id}/staff-invitations/{invitation_id}/revoke,property_managerPOST_firms_firm_id_staff_invitations_invitation_id_revoke,Team,workflow
+P105,GET,/api/v1/property-manager/firms/{firm_id}/teams,property_managerGET_firms_firm_id_teams,Team,workflow
+P106,POST,/api/v1/property-manager/firms/{firm_id}/teams,property_managerPOST_firms_firm_id_teams,Team,workflow
+P107,GET,/api/v1/property-manager/guest-requests,property_managerGET_guest_requests,Hospitality,workflow
+P108,GET,/api/v1/property-manager/handover-cases,property_managerGET_handover_cases,Custody,workflow
+P109,GET,/api/v1/property-manager/handover-cases/{case_id},property_managerGET_handover_cases_case_id,Custody,workflow
+P110,POST,/api/v1/property-manager/handover-cases/{case_id}/complete,property_managerPOST_handover_cases_case_id_complete,Custody,workflow
+P111,POST,/api/v1/property-manager/handover-cases/{case_id}/items,property_managerPOST_handover_cases_case_id_items,Custody,workflow
+P112,POST,/api/v1/property-manager/handover-cases/{case_id}/residual,property_managerPOST_handover_cases_case_id_residual,Custody,workflow
+P113,GET,/api/v1/property-manager/housekeeping-tasks,property_managerGET_housekeeping_tasks,Hospitality,workflow
+P114,GET,/api/v1/property-manager/inspection-templates,property_managerGET_inspection_templates,Work,workflow
+P115,POST,/api/v1/property-manager/inspection-templates,property_managerPOST_inspection_templates,Work,workflow
+P116,POST,/api/v1/property-manager/inspection-templates/{template_id}/versions,property_managerPOST_inspection_templates_template_id_versions,Work,workflow
+P117,GET,/api/v1/property-manager/insurance-incidents,property_managerGET_insurance_incidents,Custody,workflow
+P118,POST,/api/v1/property-manager/insurance-incidents,property_managerPOST_insurance_incidents,Custody,workflow
+P119,POST,/api/v1/property-manager/insurance-incidents/{incident_id}/evidence,property_managerPOST_insurance_incidents_incident_id_evidence,Custody,workflow
+P120,GET,/api/v1/property-manager/keys,property_managerGET_keys,Custody,workflow
+P121,POST,/api/v1/property-manager/keys,property_managerPOST_keys,Custody,workflow
+P122,POST,/api/v1/property-manager/keys/{key_id}/compromised,property_managerPOST_keys_key_id_compromised,Custody,workflow
+P123,POST,/api/v1/property-manager/keys/{key_id}/return,property_managerPOST_keys_key_id_return,Custody,workflow
+P124,POST,/api/v1/property-manager/keys/{key_id}/transfer,property_managerPOST_keys_key_id_transfer,Custody,workflow
+P125,GET,/api/v1/property-manager/land,property_managerGET_land,Property,workflow
+P126,GET,/api/v1/property-manager/listings,property_managerGET_listings,Property,workflow
+P127,GET,/api/v1/property-manager/maintenance,property_managerGET_maintenance,Services,workflow
+P128,GET,/api/v1/property-manager/maintenance-quotes,property_managerGET_maintenance_quotes,Services,workflow
+P129,GET,/api/v1/property-manager/mandates,property_managerGET_mandates,Authority,workflow
+P130,GET,/api/v1/property-manager/mandates/{id},property_managerGET_mandates_id,Authority,workflow
+P131,POST,/api/v1/property-manager/mandates/{id}/accept,property_managerPOST_mandates_id_accept,Authority,workflow
+P132,GET,/api/v1/property-manager/mandates/{id}/authorization,property_managerGET_mandates_id_authorization,Authority,workflow
+P133,POST,/api/v1/property-manager/mandates/{id}/decline,property_managerPOST_mandates_id_decline,Authority,workflow
+P134,POST,/api/v1/property-manager/mandates/{id}/maintenance-requests,property_managerPOST_mandates_id_maintenance_requests,Authority,workflow
+P135,POST,/api/v1/property-manager/mandates/{id}/purchase-requests,property_managerPOST_mandates_id_purchase_requests,Authority,workflow
+P136,POST,/api/v1/property-manager/mandates/{id}/rental-requests,property_managerPOST_mandates_id_rental_requests,Authority,workflow
+P137,POST,/api/v1/property-manager/mandates/{id}/returns,property_managerPOST_mandates_id_returns,Authority,workflow
+P138,POST,/api/v1/property-manager/mandates/{id}/service-bookings,property_managerPOST_mandates_id_service_bookings,Authority,workflow
+P139,GET,/api/v1/property-manager/mandates/{id}/supply-commands/{command_id},property_managerGET_mandates_id_supply_commands_command_id,Authority,workflow
+P140,GET,/api/v1/property-manager/mandates/{id}/supply-commands/{command_id}/feedback,property_managerGET_mandates_id_supply_commands_command_id_feedback,Authority,workflow
+P141,POST,/api/v1/property-manager/mandates/{id}/supply-commands/{command_id}/feedback,property_managerPOST_mandates_id_supply_commands_command_id_feedback,Authority,workflow
+P142,GET,/api/v1/property-manager/me,property_managerGET_me,Account,lifecycle
+P143,PATCH,/api/v1/property-manager/me,property_managerPATCH_me,Account,workflow
+P144,GET,/api/v1/property-manager/memberships,property_managerGET_memberships,Team,lifecycle
+P145,GET,/api/v1/property-manager/night-audits,property_managerGET_night_audits,Hospitality,workflow
+P146,GET,/api/v1/property-manager/notification-status,property_managerGET_notification_status,Inbox,workflow
+P147,POST,/api/v1/property-manager/offline-sync,property_managerPOST_offline_sync,Work,lifecycle
+P148,GET,/api/v1/property-manager/orders,property_managerGET_orders,Services,workflow
+P149,GET,/api/v1/property-manager/owner-mandates,property_managerGET_owner_mandates,Authority,workflow
+P150,GET,/api/v1/property-manager/owner-mandates/{id},property_managerGET_owner_mandates_id,Authority,workflow
+P151,POST,/api/v1/property-manager/owner-mandates/{id}/accept,property_managerPOST_owner_mandates_id_accept,Authority,workflow
+P152,POST,/api/v1/property-manager/owner-mandates/{id}/activities,property_managerPOST_owner_mandates_id_activities,Authority,workflow
+P153,GET,/api/v1/property-manager/owner-mandates/{id}/authorization,property_managerGET_owner_mandates_id_authorization,Authority,workflow
+P154,POST,/api/v1/property-manager/owner-mandates/{id}/decline,property_managerPOST_owner_mandates_id_decline,Authority,workflow
+P155,GET,/api/v1/property-manager/packages,property_managerGET_packages,Setup,workflow
+P156,POST,/api/v1/property-manager/packages,property_managerPOST_packages,Setup,workflow
+P157,GET,/api/v1/property-manager/packages/{package_id},property_managerGET_packages_package_id,Setup,workflow
+P158,PATCH,/api/v1/property-manager/packages/{package_id},property_managerPATCH_packages_package_id,Setup,workflow
+P159,POST,/api/v1/property-manager/packages/{package_id}/publish,property_managerPOST_packages_package_id_publish,Setup,workflow
+P160,POST,/api/v1/property-manager/packages/{package_id}/retire,property_managerPOST_packages_package_id_retire,Setup,workflow
+P161,POST,/api/v1/property-manager/packages/{package_id}/versions,property_managerPOST_packages_package_id_versions,Setup,workflow
+P162,GET,/api/v1/property-manager/payout-beneficiary,property_managerGET_payout_beneficiary,Finance,workflow
+P163,PUT,/api/v1/property-manager/payout-beneficiary,property_managerPUT_payout_beneficiary,Finance,workflow
+P164,GET,/api/v1/property-manager/payouts,property_managerGET_payouts,Finance,workflow
+P165,POST,/api/v1/property-manager/payouts,property_managerPOST_payouts,Finance,workflow
+P166,GET,/api/v1/property-manager/performance,property_managerGET_performance,Home,workflow
+P167,GET,/api/v1/property-manager/portfolio,property_managerGET_portfolio,Home,workflow
+P168,POST,/api/v1/property-manager/portfolio/{mandate_source}/{mandate_id}/refresh,property_managerPOST_portfolio_mandate_source_mandate_id_refresh,Home,workflow
+P169,GET,/api/v1/property-manager/preferences,property_managerGET_preferences,Account,workflow
+P170,PUT,/api/v1/property-manager/preferences,property_managerPUT_preferences,Account,workflow
+P171,GET,/api/v1/property-manager/price-books,property_managerGET_price_books,Setup,workflow
+P172,POST,/api/v1/property-manager/price-books,property_managerPOST_price_books,Setup,workflow
+P173,GET,/api/v1/property-manager/price-books/{price_book_id},property_managerGET_price_books_price_book_id,Setup,workflow
+P174,POST,/api/v1/property-manager/price-books/{price_book_id}/preview,property_managerPOST_price_books_price_book_id_preview,Setup,workflow
+P175,POST,/api/v1/property-manager/price-books/{price_book_id}/publish,property_managerPOST_price_books_price_book_id_publish,Setup,workflow
+P176,POST,/api/v1/property-manager/price-books/{price_book_id}/retire,property_managerPOST_price_books_price_book_id_retire,Setup,workflow
+P177,POST,/api/v1/property-manager/price-books/{price_book_id}/versions,property_managerPOST_price_books_price_book_id_versions,Setup,workflow
+P178,GET,/api/v1/property-manager/price-quotes/{quote_id},property_managerGET_price_quotes_quote_id,Contracts,workflow
+P179,GET,/api/v1/property-manager/price-quotes/{quote_id}/breakdown,property_managerGET_price_quotes_quote_id_breakdown,Contracts,workflow
+P180,GET,/api/v1/property-manager/privacy-requests,property_managerGET_privacy_requests,Account,workflow
+P181,POST,/api/v1/property-manager/privacy-requests,property_managerPOST_privacy_requests,Account,workflow
+P182,GET,/api/v1/property-manager/privacy-requests/{request_id}/document,property_managerGET_privacy_requests_request_id_document,Account,workflow
+P183,GET,/api/v1/property-manager/professional-appointments,property_managerGET_professional_appointments,Professionals,workflow
+P184,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/bookings,property_managerGET_professional_services_mandate_source_mandate_id_bookings,Professionals,workflow
+P185,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/bookings/{id}/answer,property_managerPOST_professional_services_mandate_source_mandate_id_bookings_id_answer,Professionals,workflow
+P186,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/charges/{id},property_managerGET_professional_services_mandate_source_mandate_id_charges_id,Professionals,workflow
+P187,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/charges/{id}/dispute,property_managerPOST_professional_services_mandate_source_mandate_id_charges_id_dispute,Professionals,workflow
+P188,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/complaints,property_managerGET_professional_services_mandate_source_mandate_id_complaints,Professionals,workflow
+P189,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/complaints/{id}/appeal,property_managerPOST_professional_services_mandate_source_mandate_id_complaints_id_appeal,Professionals,workflow
+P190,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/complaints/{id}/settle,property_managerPOST_professional_services_mandate_source_mandate_id_complaints_id_settle,Professionals,workflow
+P191,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/conversations,property_managerPOST_professional_services_mandate_source_mandate_id_conversations,Professionals,workflow
+P192,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/conversations/{id},property_managerGET_professional_services_mandate_source_mandate_id_conversations_id,Professionals,workflow
+P193,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/conversations/{id}/consent,property_managerPOST_professional_services_mandate_source_mandate_id_conversations_id_consent,Professionals,workflow
+P194,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/conversations/{id}/leave,property_managerPOST_professional_services_mandate_source_mandate_id_conversations_id_leave,Professionals,workflow
+P195,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/escalations/{id}/acknowledge,property_managerPOST_professional_services_mandate_source_mandate_id_escalations_id_acknowledge,Professionals,workflow
+P196,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/evidence/{id}/download,property_managerPOST_professional_services_mandate_source_mandate_id_evidence_id_download,Professionals,workflow
+P197,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/evidence/{id}/file,property_managerPOST_professional_services_mandate_source_mandate_id_evidence_id_file,Professionals,workflow
+P198,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/files,property_managerPOST_professional_services_mandate_source_mandate_id_files,Professionals,workflow
+P199,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/files/{media_id},property_managerGET_professional_services_mandate_source_mandate_id_files_media_id,Professionals,workflow
+P200,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/files/{media_id}/complete,property_managerPOST_professional_services_mandate_source_mandate_id_files_media_id_complete,Professionals,workflow
+P201,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/files/{media_id}/parts,property_managerGET_professional_services_mandate_source_mandate_id_files_media_id_parts,Professionals,workflow
+P202,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/invoices/{id},property_managerGET_professional_services_mandate_source_mandate_id_invoices_id,Professionals,workflow
+P203,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates,property_managerGET_professional_services_mandate_source_mandate_id_mandates,Professionals,workflow
+P204,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id},property_managerGET_professional_services_mandate_source_mandate_id_mandates_id,Professionals,workflow
+P205,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/approvals,property_managerGET_professional_services_mandate_source_mandate_id_mandates_id_approvals,Professionals,workflow
+P206,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/complaints,property_managerPOST_professional_services_mandate_source_mandate_id_mandates_id_complaints,Professionals,workflow
+P207,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/escalations,property_managerGET_professional_services_mandate_source_mandate_id_mandates_id_escalations,Professionals,workflow
+P208,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/evidence,property_managerGET_professional_services_mandate_source_mandate_id_mandates_id_evidence,Professionals,workflow
+P209,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/invoices,property_managerGET_professional_services_mandate_source_mandate_id_mandates_id_invoices,Professionals,workflow
+P210,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions,property_managerGET_professional_services_mandate_source_mandate_id_mandates_id_questions,Professionals,workflow
+P211,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions,property_managerPOST_professional_services_mandate_source_mandate_id_mandates_id_questions,Professionals,workflow
+P212,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/mandates/{id}/questions/{question_id}/answer,property_managerPOST_professional_services_mandate_source_mandate_id_mandates_id_questions_question_id_answer,Professionals,workflow
+P213,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/quotes/{id}/decline,property_managerPOST_professional_services_mandate_source_mandate_id_quotes_id_decline,Professionals,workflow
+P214,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/reports,property_managerGET_professional_services_mandate_source_mandate_id_reports,Professionals,workflow
+P215,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/reports/{id},property_managerGET_professional_services_mandate_source_mandate_id_reports_id,Professionals,workflow
+P216,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/reports/{id}/acknowledge,property_managerPOST_professional_services_mandate_source_mandate_id_reports_id_acknowledge,Professionals,workflow
+P217,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/reports/{id}/files/{evidence_id}/download,property_managerPOST_professional_services_mandate_source_mandate_id_reports_id_files_evidence_id_download,Professionals,workflow
+P218,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/reports/{id}/query,property_managerPOST_professional_services_mandate_source_mandate_id_reports_id_query,Professionals,workflow
+P219,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests,property_managerGET_professional_services_mandate_source_mandate_id_requests,Professionals,workflow
+P220,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests,property_managerPOST_professional_services_mandate_source_mandate_id_requests,Professionals,workflow
+P221,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id},property_managerGET_professional_services_mandate_source_mandate_id_requests_id,Professionals,workflow
+P222,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict,property_managerGET_professional_services_mandate_source_mandate_id_requests_id_conflict,Professionals,workflow
+P223,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict/waive,property_managerPOST_professional_services_mandate_source_mandate_id_requests_id_conflict_waive,Professionals,workflow
+P224,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/messages,property_managerPOST_professional_services_mandate_source_mandate_id_requests_id_messages,Professionals,workflow
+P225,POST,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/withdraw,property_managerPOST_professional_services_mandate_source_mandate_id_requests_id_withdraw,Professionals,workflow
+P226,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/timeline,property_managerGET_professional_services_mandate_source_mandate_id_timeline,Professionals,workflow
+P227,GET,/api/v1/property-manager/professionals,property_managerGET_professionals,Professionals,workflow
+P228,GET,/api/v1/property-manager/profile,property_managerGET_profile,Setup,workflow
+P229,PATCH,/api/v1/property-manager/profile,property_managerPATCH_profile,Setup,workflow
+P230,POST,/api/v1/property-manager/profile/pause,property_managerPOST_profile_pause,Setup,workflow
+P231,POST,/api/v1/property-manager/profile/publish,property_managerPOST_profile_publish,Setup,workflow
+P232,POST,/api/v1/property-manager/provider-matches,property_managerPOST_provider_matches,Services,workflow
+P233,GET,/api/v1/property-manager/ratings,property_managerGET_ratings,Inbox,workflow
+P234,POST,/api/v1/property-manager/ratings/{rating_id}/report,property_managerPOST_ratings_rating_id_report,Inbox,workflow
+P235,GET,/api/v1/property-manager/reconciliation-tasks,property_managerGET_reconciliation_tasks,Work,workflow
+P236,POST,/api/v1/property-manager/reconciliation-tasks/{reconciliation_id}/resolve,property_managerPOST_reconciliation_tasks_reconciliation_id_resolve,Work,workflow
+P237,GET,/api/v1/property-manager/rent-obligations,property_managerGET_rent_obligations,Property,workflow
+P238,GET,/api/v1/property-manager/rentals,property_managerGET_rentals,Services,workflow
+P239,GET,/api/v1/property-manager/reports,property_managerGET_reports,Reports,workflow
+P240,POST,/api/v1/property-manager/reports,property_managerPOST_reports,Reports,workflow
+P241,GET,/api/v1/property-manager/reports/{report_id},property_managerGET_reports_report_id,Reports,workflow
+P242,POST,/api/v1/property-manager/reports/{report_id}/comments,property_managerPOST_reports_report_id_comments,Reports,workflow
+P243,GET,/api/v1/property-manager/reports/{report_id}/document,property_managerGET_reports_report_id_document,Reports,workflow
+P244,POST,/api/v1/property-manager/reports/{report_id}/regenerate,property_managerPOST_reports_report_id_regenerate,Reports,workflow
+P245,POST,/api/v1/property-manager/reports/{report_id}/submit,property_managerPOST_reports_report_id_submit,Reports,workflow
+P246,GET,/api/v1/property-manager/reservations,property_managerGET_reservations,Hospitality,workflow
+P247,GET,/api/v1/property-manager/sales,property_managerGET_sales,Property,workflow
+P248,POST,/api/v1/property-manager/scope-grants/{grant_id}/revoke,property_managerPOST_scope_grants_grant_id_revoke,Team,workflow
+P249,GET,/api/v1/property-manager/security-events,property_managerGET_security_events,Account,workflow
+P250,GET,/api/v1/property-manager/service-areas,property_managerGET_service_areas,Setup,workflow
+P251,POST,/api/v1/property-manager/service-areas,property_managerPOST_service_areas,Setup,workflow
+P252,PATCH,/api/v1/property-manager/service-areas/{area_id},property_managerPATCH_service_areas_area_id,Setup,workflow
+P253,GET,/api/v1/property-manager/sessions,property_managerGET_sessions,Account,workflow
+P254,DELETE,/api/v1/property-manager/sessions/{id},property_managerDELETE_sessions_id,Account,workflow
+P255,GET,/api/v1/property-manager/shifts,property_managerGET_shifts,Team,workflow
+P256,POST,/api/v1/property-manager/shifts,property_managerPOST_shifts,Team,workflow
+P257,POST,/api/v1/property-manager/staff-invitations/{invitation_id}/accept,property_managerPOST_staff_invitations_invitation_id_accept,Team,workflow
+P258,GET,/api/v1/property-manager/supply-handovers,property_managerGET_supply_handovers,Services,workflow
+P259,GET,/api/v1/property-manager/supply-offers,property_managerGET_supply_offers,Services,workflow
+P260,GET,/api/v1/property-manager/tenancies,property_managerGET_tenancies,Property,workflow
+P261,GET,/api/v1/property-manager/vendors,property_managerGET_vendors,Services,workflow
+P262,GET,/api/v1/property-manager/verification-cases,property_managerGET_verification_cases,Setup,workflow
+P263,POST,/api/v1/property-manager/verification-cases,property_managerPOST_verification_cases,Setup,workflow
+P264,GET,/api/v1/property-manager/verification-cases/{id},property_managerGET_verification_cases_id,Setup,workflow
+P265,POST,/api/v1/property-manager/verification-cases/{id}/evidence,property_managerPOST_verification_cases_id_evidence,Setup,workflow
+P266,POST,/api/v1/property-manager/verification-cases/{id}/submit,property_managerPOST_verification_cases_id_submit,Setup,workflow
+P267,GET,/api/v1/property-manager/viewings,property_managerGET_viewings,Property,workflow
+P268,GET,/api/v1/property-manager/warranties,property_managerGET_warranties,Services,workflow
+I001,POST,/internal/v1/accounts/{id}/status,internalproperty_managerPOST_accounts_id_status,Server,server only
+I002,GET,/internal/v1/admin/manager-complaints,internalproperty_managerGET_admin_manager_complaints,Server,server only
+I003,POST,/internal/v1/admin/manager-complaints/{complaint_id}/appeal-decision,internalproperty_managerPOST_admin_manager_complaints_complaint_id_appeal_decision,Server,server only
+I004,POST,/internal/v1/admin/manager-complaints/{complaint_id}/decision,internalproperty_managerPOST_admin_manager_complaints_complaint_id_decision,Server,server only
+I005,POST,/internal/v1/admin/manager-ratings/{rating_id}/hide,internalproperty_managerPOST_admin_manager_ratings_rating_id_hide,Server,server only
+I006,POST,/internal/v1/admin/privacy-requests/{request_id}/decision,internalproperty_managerPOST_admin_privacy_requests_request_id_decision,Server,server only
+I007,POST,/internal/v1/fee-obligations/{obligation_id}/remedy,internalproperty_managerPOST_fee_obligations_obligation_id_remedy,Server,server only
+I008,GET,/internal/v1/fee-payouts,internalproperty_managerGET_fee_payouts,Server,server only
+I009,POST,/internal/v1/fee-payouts/{payout_id}/decision,internalproperty_managerPOST_fee_payouts_payout_id_decision,Server,server only
+I010,POST,/internal/v1/legal-holds,internalproperty_managerPOST_legal_holds,Server,server only
+I011,POST,/internal/v1/legal-holds/{hold_id}/release,internalproperty_managerPOST_legal_holds_hold_id_release,Server,server only
+I012,GET,/internal/v1/manager-agreements/{agreement_id},internalproperty_managerGET_manager_agreements_agreement_id,Server,server only
+I013,POST,/internal/v1/manager-agreements/{agreement_id}/accept,internalproperty_managerPOST_manager_agreements_agreement_id_accept,Server,server only
+I014,GET,/internal/v1/manager-agreements/{agreement_id}/amendments,internalproperty_managerGET_manager_agreements_agreement_id_amendments,Server,server only
+I015,POST,/internal/v1/manager-agreements/{agreement_id}/amendments,internalproperty_managerPOST_manager_agreements_agreement_id_amendments,Server,server only
+I016,GET,/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id},internalproperty_managerGET_manager_agreements_agreement_id_amendments_amendment_id,Server,server only
+I017,POST,/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/accept,internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_accept,Server,server only
+I018,POST,/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/effective,internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_effective,Server,server only
+I019,POST,/internal/v1/manager-agreements/{agreement_id}/amendments/{amendment_id}/reject,internalproperty_managerPOST_manager_agreements_agreement_id_amendments_amendment_id_reject,Server,server only
+I020,POST,/internal/v1/manager-agreements/{agreement_id}/bindings,internalproperty_managerPOST_manager_agreements_agreement_id_bindings,Server,server only
+I021,POST,/internal/v1/manager-agreements/{agreement_id}/terminate,internalproperty_managerPOST_manager_agreements_agreement_id_terminate,Server,server only
+I022,POST,/internal/v1/manager-appointments,internalproperty_managerPOST_manager_appointments,Server,server only
+I023,GET,/internal/v1/manager-appointments/{appointment_id},internalproperty_managerGET_manager_appointments_appointment_id,Server,server only
+I024,POST,/internal/v1/manager-appointments/{appointment_id}/cancel,internalproperty_managerPOST_manager_appointments_appointment_id_cancel,Server,server only
+I025,POST,/internal/v1/manager-complaints,internalproperty_managerPOST_manager_complaints,Server,server only
+I026,GET,/internal/v1/manager-directory,internalproperty_managerGET_manager_directory,Server,server only
+I027,GET,/internal/v1/manager-fees,internalproperty_managerGET_manager_fees,Server,server only
+I028,GET,/internal/v1/manager-fees/{obligation_id},internalproperty_managerGET_manager_fees_obligation_id,Server,server only
+I029,POST,/internal/v1/manager-fees/{obligation_id}/collection,internalproperty_managerPOST_manager_fees_obligation_id_collection,Server,server only
+I030,POST,/internal/v1/manager-fees/{obligation_id}/collection-failed,internalproperty_managerPOST_manager_fees_obligation_id_collection_failed,Server,server only
+I031,POST,/internal/v1/manager-fees/{obligation_id}/dispute,internalproperty_managerPOST_manager_fees_obligation_id_dispute,Server,server only
+I032,POST,/internal/v1/manager-fees/{obligation_id}/readback,internalproperty_managerPOST_manager_fees_obligation_id_readback,Server,server only
+I033,POST,/internal/v1/manager-fees/{obligation_id}/service-decision,internalproperty_managerPOST_manager_fees_obligation_id_service_decision,Server,server only
+I034,GET,/internal/v1/manager-profiles/{profile_id},internalproperty_managerGET_manager_profiles_profile_id,Server,server only
+I035,POST,/internal/v1/manager-quotes,internalproperty_managerPOST_manager_quotes,Server,server only
+I036,GET,/internal/v1/manager-quotes/{quote_id},internalproperty_managerGET_manager_quotes_quote_id,Server,server only
+I037,POST,/internal/v1/manager-ratings,internalproperty_managerPOST_manager_ratings,Server,server only
+I038,GET,/internal/v1/manager-reports,internalproperty_managerGET_manager_reports,Server,server only
+I039,GET,/internal/v1/manager-reports/{report_id},internalproperty_managerGET_manager_reports_report_id,Server,server only
+I040,POST,/internal/v1/manager-reports/{report_id}/comments,internalproperty_managerPOST_manager_reports_report_id_comments,Server,server only
+I041,GET,/internal/v1/manager-reports/{report_id}/document,internalproperty_managerGET_manager_reports_report_id_document,Server,server only
+I042,GET,/internal/v1/manager-staff-authorizations/{account_id},internalproperty_managerGET_manager_staff_authorizations_account_id,Server,server only
+I043,GET,/internal/v1/mandates/by-assignment/{id},internalproperty_managerGET_mandates_by_assignment_id,Server,server only
+P269,GET,/api/v1/property-manager/guide-progress,property_managerGET_guide_progress,Home,lifecycle
+P270,PUT,/api/v1/property-manager/guide-progress,property_managerPUT_guide_progress,Home,lifecycle

@@ -29,3 +29,13 @@ Settings on both clients now includes Previous company identity. The flow reques
 ## Company setup and team
 
 Verify company opens the registration editor, incorporation certificate upload, evidence status and review controls. Set up initial team opens employees, role templates and pending invitations. After activation the representative can open Team and access from Home. Inviting an employee requires selecting grants and a reason. Revocation has a separate confirmation.
+
+## Property records and operations
+
+Personal portfolio → Property details opens year built, room counts, area and description, a versioned editor, history, archive confirmation and Buildings and units. A unit can be attached to a chosen parent, edited or retired. Address, authority and ownership changes are separate from profile edits. The service supplies history cursors and currently returns the full unit set.
+
+Listings opens filtered records and transaction-specific draft editing. Price and preview are separate steps. Publish is offered only after a publishable preview and allowed transition. Tenancies opens obligations with individual paid and refunded amounts. Reservations shows planned and actual arrivals. Maintenance opens property-scoped requests. Professionals uses the selected personal or business bearer and canonical property reference. Reports provides dates, balances by currency, export, status and access to a ready PDF. Company performance asks for the property and period before reading aggregate data.
+
+Personal listing editor on both clients includes scanned property photographs, captions, selection, cover, unlink and versioned save. The professional request flow includes origin property registration and canonical readback.
+
+Personal listing tools include availability dates and notes, freshness confirmation, customer cost by lease term or stay dates, published snapshots, price history and same-property draft copy. Flutter exposes these under Availability, cost and history.

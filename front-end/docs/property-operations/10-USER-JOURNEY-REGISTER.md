@@ -4,19 +4,23 @@ IDs here follow the master assignment.
 
 | IDs | Current evidence |
 |---|---|
-| J01, J02 | Canonical account entry implemented. Web fixture covers sign-in, invalid code and session readback after reload. Flutter widget fixtures cover code and ordered setup. The signed-gateway web journey passed registration, authenticator enrolment, identity evidence through verified status, personal workspace import and dashboard load. Native registration through those same stages remains open. The Android emulator separately passed returning-user authentication and session restoration through the signed gateway. |
+| J01, J02 | Canonical account entry implemented. Web fixture covers sign-in, invalid code and session readback after reload. Flutter widget fixtures cover code and ordered setup. The signed-gateway web journey passed registration, authenticator enrolment, identity evidence through verified status, personal workspace import and dashboard load. Android registration through those stages passed via the signed gateway. The Android emulator separately passed returning-user authentication and session restoration through the signed gateway. |
 | J03–J05 | Company creation, invitation acceptance and switching connected. Three-workspace browser fixture passed. Company creation passed in the signed-gateway browser smoke test. Company isolation passed in a separate signed-gateway Go test. Native acceptance remains open. |
-| J06 | The signed-gateway browser test passed personal property draft creation after identity verification. Company property reads are available. Ownership evidence, correction and property verification acceptance remain open. |
-| J07 | Personal listing draft, basic NGN pricing, readiness preview and server transitions wired. Full listing evidence, media, fees, business parity and publication rehearsal remain open. |
-| J08–J09 | Personal tenancy and rent obligation readback is connected on web. Lifecycle actions and reconciliation acceptance remain open. |
-| J12 | Personal and company professional directory and quote requests are wired on web. Appointment and engagement lifecycles remain open. |
-| J13, J19 | Initial maintenance reporting and short-let reservation readback available in the personal web workspace. Completion, vendor, checkout and refund journeys remain open. |
+| J06 | The signed-gateway browser test passed personal property draft creation after identity verification. Company property reads are available. Android and web passed the ownership claim through verified status. Corrections and iOS acceptance remain open. |
+| J07 | Web and Flutter connect personal listing drafts, transaction terms, base pricing, previews and server transitions. The signed browser test reached the missing photos checklist. Full listing evidence, media, fees, business parity and publication rehearsal remain open. |
+| J08–J09 | Personal tenancy and rent obligation readback is connected on web and Flutter. Lifecycle actions and reconciliation acceptance remain open. |
+| J12 | Personal and company professional directory and quote requests are wired on web and Flutter. Appointment and engagement lifecycles remain open. |
+| J13, J19 | Initial maintenance reporting and short-let reservation readback available on both personal clients. Completion, vendor, checkout and refund journeys remain open. |
 | J10–J11, J14–J18, J20–J23 | Full lifecycle journeys remain open. |
 | J24 | Personal status-bar selection opens the corresponding server-filtered property list. Browser fixture passed. Other chart drill-downs are open. |
-| J25 | Personal web portfolio report and PDF queue are connected. Browser fixture verifies status readback and the authorised link. Live storage and client-to-Gateway verification remain open. |
-| J26, J27 | Web walkthrough controls available. Real task completion, broad module coverage and Flutter are open. |
+| J25 | Personal web and Flutter portfolio report and PDF queue are connected. Browser fixture verifies status readback and the authorised link. Live storage and client-to-Gateway verification remain open. |
+| J26, J27 | Web and Flutter guide through the creation of a real property draft. Broad module coverage remains open. |
 | J28 | Browser light/dark setting reload and responsive fixture verified. Android/iOS device persistence awaits testing. |
 | J29 | Existing Flutter fixture covers offline read and workspace reselection. Browser and physical-device interruption journeys await verification. |
 | J30 | Logout tested with browser fixture. Two real identities in the same live client session and restored browser tabs await verification. |
 
 [API rows and status](12-API-INTEGRATION-MATRIX.csv)
+
+J07 personal rental draft through three ready photos, cover, preview, publish and pause passed in signed Chromium. Device publication, non-rental variants and company workflows remain open.
+
+J07 additional signed browser coverage includes changing and confirming an availability note, estimating the lease total, loading price and publication revisions, pausing and copying. The signed change exercised the default status with dates omitted.

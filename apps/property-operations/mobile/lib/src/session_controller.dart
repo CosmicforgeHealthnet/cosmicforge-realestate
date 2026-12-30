@@ -99,6 +99,26 @@ class SessionController extends ChangeNotifier {
     return ready.future;
   }
 
+  Future<T?> scopedRequest<T>(
+    Workspace workspace,
+    Future<T> Function(Session) action, {
+    bool write = false,
+  }) async {
+    final scope = _scope;
+    if (scope == null ||
+        workspace != _current ||
+        !workspace.active ||
+        _session?.workspaceId != workspace.id ||
+        _session?.membershipVersion != workspace.membershipVersion) {
+      return null;
+    }
+    T? result;
+    await _run((epoch) async {
+      result = await _authorized(epoch, action, replayRead: !write);
+    });
+    return _scope == scope ? result : null;
+  }
+
   Future<T?> workspaceRequest<T>(Future<T> Function(Session) action) async {
     final scope = _scope;
     if (scope == null || _current?.kind != WorkspaceKind.individual) {

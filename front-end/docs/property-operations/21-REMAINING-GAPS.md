@@ -7,11 +7,15 @@ The implementation is a partial Phase 1 and Phase 2 delivery. Current milestones
 | Foundation | Component galleries, complete device and account settings, translation and regional controls beyond the initial presentation, push, deep links, native parity, web recovery resumption and deployed session storage validation. |
 | Account onboarding | Complete Flutter settings and test recovery to a final decision. Verify identity review on iOS. Verify previous identity attachment through the signed gateway and verify renewal, invitation acceptance, delegation and privilege change approvals through both clients. |
 | Dashboards | Role-specific panels, company portfolio aggregation, remaining metric dictionary entries, money drill-downs, report filters, tasks, approvals, notifications, global search and additional dashboard customisation beyond personal section visibility and ordering. |
-| Portfolio and verification | Full hierarchy, ownership transfers and co-ownership, evidence correction, imports and bulk actions, updates, maps and complete authorised viewing and verification on mobile. |
-| Property commerce | Listing media, fees, availability, full approvals and business flows, enquiries, inspections, applications, sales, tenancy and all short-let/hospitality operating lifecycles. |
+| Portfolio and verification | Additional hierarchy levels, unit reinstatement, ownership transfers and co-ownership, evidence correction, imports and bulk actions, address changes, maps and complete authorised viewing and verification on mobile. |
+| Property commerce | Native media verification, fees, stay availability, full approvals and business flows, enquiries, inspections, applications, sales, tenancy and all short-let/hospitality operating lifecycles. |
 | Operations and finance | Manager mandates, professional engagement and delivery, vendors, procurement, development, maintenance, utilities, all CosmicForge Pay actions and reports, enterprise roles and controls, disputes, support, risk and compliance. |
 | API register | The inventory records all declarations. Generated dispositions require handler review. Most client implementations and end-to-end proofs remain open. Passing the drift check does not satisfy the acceptance check. |
 | Client and gateway verification | Full gateway-to-client suite, physical devices, revoked membership with live client state, authenticated iOS simulator workflows, WCAG acceptance, benchmarks and approved staging deployment. |
 | Providers | Follow the backend activation register. Windows supports the isolated email rehearsal through loopback SMTP. The phone journey still needs a supported test capture. |
 
-Next implementation steps are to extend the verified Android email journey to iOS and controlled SMS, complete ownership-evidence and listing parity, then continue with the tenancy, hospitality and professional-service milestones while attaching operation-level evidence.
+Next implementation steps are to extend the verified Android email journey to iOS and controlled SMS, complete correction and listing media coverage, then continue with the tenancy, hospitality and professional-service milestones while attaching operation-level evidence.
+
+After listing photography, 1,769 of 1,883 provisionally applicable operations still lack a client mapping. Native photo and publication evidence, other transaction types and end-to-end business journeys remain required.
+
+After availability and history, 1,762 operations remain unmapped. Availability dates on native devices, stay calculations, pricing rule management and business listing workflows still require verification or implementation.

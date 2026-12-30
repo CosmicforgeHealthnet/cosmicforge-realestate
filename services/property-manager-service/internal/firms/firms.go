@@ -61,8 +61,8 @@ func New(rt *domainkit.Runtime, deps Deps) *Module {
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
-	r := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
-		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+	r := func(method, path string, status int, req any, h http.HandlerFunc, summary string, query ...api.Param) api.Route {
+		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary, Query: query}
 	}
 	g, p := http.MethodGet, http.MethodPost
 	return []api.Route{
@@ -86,10 +86,10 @@ func (m *Module) Routes() []api.Route {
 		r(g, "/firms/{firm_id}/scope-grants", 200, nil, m.listGrants, "Active per-mandate scope grants."),
 		r(p, "/firms/{firm_id}/scope-grants", 201, grantInput{}, m.createGrant, "Grant a member operational capabilities on one firm-held mandate (staff.manage, recent step-up; only capabilities the member's role and the actor hold)."),
 		r(p, "/scope-grants/{grant_id}/revoke", 200, nil, m.revokeGrant, "Revoke a scope grant immediately (staff.manage in its firm)."),
-		r(g, "/shifts", 200, nil, m.listShifts, "Shifts (query: firm_id required; from, to)."),
+		r(g, "/shifts", 200, nil, m.listShifts, "Shifts (query: firm_id required; from, to).", api.Param{Name: "firm_id", Required: true}, api.Param{Name: "from"}, api.Param{Name: "to"}),
 		r(p, "/shifts", 201, shiftInput{}, m.createShift, "Schedule a member's shift (shifts.manage); overlapping shifts of the same member are refused."),
 		r(g, "/memberships", 200, nil, m.listMemberships, "The signed-in manager's live firm memberships."),
-		r(g, "/capacity-rules", 200, nil, m.listCapacity, "Capacity rules of the signed-in manager (query firm_id for a firm's), with units in use."),
+		r(g, "/capacity-rules", 200, nil, m.listCapacity, "Capacity rules of the signed-in manager (query firm_id for a firm's), with units in use.", api.Param{Name: "firm_id"}),
 		r(p, "/capacity-rules", 201, capacityInput{}, m.createCapacity, "Publish capacity for a service, property category and region: own (independent) or a firm's (capacity.manage)."),
 		r(http.MethodPatch, "/capacity-rules/{rule_id}", 200, capacityPatch{}, m.patchCapacity, "Change max units or deactivate; never below units already in use."),
 		{Method: g, Path: "/manager-staff-authorizations/{account_id}", Audience: api.Internal, Tag: "_Internal", Status: 200, Handler: m.internalAuthorization,

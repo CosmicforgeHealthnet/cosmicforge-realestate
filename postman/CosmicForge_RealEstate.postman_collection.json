@@ -724831,7 +724831,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events?before={{before}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -724840,6 +724840,16 @@
                     "v1",
                     "property-manager",
                     "security-events"
+                  ],
+                  "query": [
+                    {
+                      "key": "before",
+                      "value": "{{before}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    }
                   ]
                 },
                 "description": "The account's security log, newest first (query: before, limit)."
@@ -726391,7 +726401,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/shifts",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/shifts?firm_id={{firm_id}}&from={{from}}&to={{to}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -726400,6 +726410,20 @@
                     "v1",
                     "property-manager",
                     "shifts"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{from}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{to}}"
+                    }
                   ]
                 },
                 "description": "Shifts (query: firm_id required; from, to)."
@@ -726897,7 +726921,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/capacity-rules",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/capacity-rules?firm_id={{firm_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -726906,6 +726930,12 @@
                     "v1",
                     "property-manager",
                     "capacity-rules"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
                   ]
                 },
                 "description": "Capacity rules of the signed-in manager (query firm_id for a firm's), with units in use."
@@ -727112,7 +727142,7 @@
                 "description": "Create a package with a first draft version (service, property category, inclusions, exclusions, terms).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"firm_id\": \"{{firm_id}}\",\n  \"key\": \"\"\n}",
+                  "raw": "{\n  \"description\": \"\",\n  \"exclusions\": [],\n  \"firm_id\": \"{{firm_id}}\",\n  \"inclusions\": [],\n  \"key\": \"\",\n  \"name\": \"\",\n  \"property_category\": \"RESIDENTIAL\",\n  \"service_code\": \"LONG_LET_MANAGEMENT\",\n  \"terms\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -727457,7 +727487,7 @@
                 "description": "Create a price book for a package in one region and currency, with a first draft rule.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"package_id\": \"{{package_id}}\",\n  \"region_code\": \"\"\n}",
+                  "raw": "{\n  \"addons\": [],\n  \"effective_from\": \"2026-12-01T09:00:00Z\",\n  \"effective_to\": \"2026-12-01T09:00:00Z\",\n  \"package_id\": \"{{package_id}}\",\n  \"region_code\": \"\",\n  \"rule\": {},\n  \"tax\": {}\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -729760,7 +729790,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio?source={{source}}&property_id={{property_id}}&state={{state}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio?limit={{limit}}&offset={{offset}}&freshness={{freshness}}&firm_id={{firm_id}}&source={{source}}&property_id={{property_id}}&state={{state}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -729771,6 +729801,22 @@
                     "portfolio"
                   ],
                   "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
+                    },
+                    {
+                      "key": "freshness",
+                      "value": "{{freshness}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
                     {
                       "key": "source",
                       "value": "{{source}}"
@@ -729834,6 +729880,115 @@
                 },
                 "description": "Verify a mandate live at its source; a live answer makes the projection fresh again."
               }
+            },
+            {
+              "name": "GET /guide-progress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/guide-progress?firm_id={{firm_id}}&version={{version}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "guide-progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "version",
+                      "value": "{{version}}"
+                    }
+                  ]
+                },
+                "description": "Read current role and workspace guide progress. Revision zero means no previous checkpoint."
+              }
+            },
+            {
+              "name": "PUT /guide-progress",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/guide-progress?firm_id={{firm_id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "guide-progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    }
+                  ]
+                },
+                "description": "Save, reset or replay a guide using the last revision. Does not change verification or onboarding.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"completed\": [],\n  \"hints\": true,\n  \"modules\": [],\n  \"position\": \"\",\n  \"revision\": 1,\n  \"skipped\": [],\n  \"status\": \"ACTIVE\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             }
           ]
         },
@@ -729866,7 +730021,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&assigned={{assigned}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&assigned={{assigned}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -729884,6 +730039,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     },
                     {
                       "key": "assigned",
@@ -738089,7 +738252,7 @@
                 "description": "Replace preferences (version-checked).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accessibility\": [],\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": [],\n  \"timezone\": \"\",\n  \"version\": 1\n}",
+                  "raw": "{\n  \"accessibility\": \"\",\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": \"\",\n  \"timezone\": \"\",\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"

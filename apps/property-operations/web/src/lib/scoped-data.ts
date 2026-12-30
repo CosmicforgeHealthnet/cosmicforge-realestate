@@ -1,8 +1,11 @@
+import { availability, availabilityChange, publications, prices, scenario, estimate } from "./listing-market";
+import { photoActions, photoData } from "./photo-data";
+import { propertyActions, propertyData } from "./property-data";
 import { staffActions, staffData } from "./staff-data";
 import { ownershipActions, ownershipData } from "./ownership-data";
 import { z } from "zod";
-import { id, workspace } from "./contracts";
-import { basePrice, listingCopy, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
+import { id, property, workspace } from "./contracts";
+import { basePrice, listingEdit, listingDetail, listingDraft, listingPreview, pricingSchedule } from "./listing-contracts";
 import { reportActions, reportData } from "./report-data";
 import { operationsActions, operationsData } from "./operations-data";
 import { professionalActions, professionalData } from "./professional-data";
@@ -18,10 +21,11 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  "property-register", ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
+  "listing-availability", "listing-window", "listing-confirm", "listing-cost", "listing-prices", "listing-versions", "listing-copy",
 ]);
 type CallAccount = (path: string, method: string, data?: unknown) => Promise<unknown>;
 
@@ -29,6 +33,17 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   const request = z.object({ workspaceId: id }).parse(payload);
   const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if (action === "property-register") {
+    const { propertyId } = z.strictObject({ workspaceId: id, propertyId: id }).parse(payload);
+    if (scope.workspace.kind !== "INDIVIDUAL" || scope.workspace.role !== "OWNER") throw new GatewayError(403, "PERMISSION_DENIED");
+    const result = checked(property, await gateway(prefix + `/workspaces/${scope.workspace.id}/properties/import-origin`,
+      "POST", { origin: "OWNER", source_property_id: propertyId }, scope.access_token));
+    if (result.state !== "VERIFIED") throw new GatewayError(409, "VERIFICATION_REQUIRED");
+    // Only the canonical reference returned by the service may be used for a scoped read.
+    const source = checked(propertyDetail, await gateway(prefix + `/personal/properties/${result.id}`, "GET", undefined, scope.access_token));
+    if (source.id !== propertyId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    return { ...result, title: source.title };
+  }
   if (staffActions.has(action)) {
     if (scope.workspace.kind !== "BUSINESS" || scope.workspace.role !== "REPRESENTATIVE") {
       throw new GatewayError(403, "PERMISSION_DENIED");
@@ -62,13 +77,15 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
     const data = checked(businessDashboard, await gateway(
       `/api/v1/business/dashboards?${query}`, "GET", undefined, grant.access_token,
     ));
-    if (data.property_id !== mapped.id) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    if (data.property_id !== mapped.id || data.date_from !== filters.from || data.date_to !== filters.to) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
     return { ...data, property_id: filters.propertyId, property_name: mapped.name };
   }
 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if (photoActions.has(action)) return photoData(action, payload, access_token);
+  if (propertyActions.has(action)) return propertyData(action, payload, access_token);
   if (ownershipActions.has(action)) return ownershipData(action, payload, access_token);
   if (reportActions.has(action)) return reportData(action, payload, access_token);
   if (operationsActions.has(action)) return operationsData(action, payload, access_token);
@@ -105,6 +122,28 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (action === "owner-listing" || action === "owner-edit-listing" || action.startsWith("listing-")) {
     const input = z.object({ listingId: id }).parse(payload);
     const path = owner + `/listings/${input.listingId}`;
+    if (action === "listing-availability") return checked(availability, await gateway(path + "/availability", "GET", undefined, access_token));
+    if (action === "listing-window") {
+      const { version, change } = z.object({ version: z.number().int().positive(), change: availabilityChange }).parse(payload);
+      return checked(availability, await gateway(path + "/availability", "PUT", change, access_token, { version }));
+    }
+    if (action === "listing-confirm" || action === "listing-copy") {
+      const { intent } = z.object({ intent: id }).parse(payload);
+      const copy = action === "listing-copy";
+      const result = checked(listingDetail.extend({ copy_of_listing_id: id.nullish() }),
+        await gateway(path + (copy ? "/copy" : "/confirm-availability"), "POST", {}, access_token, { idempotencyKey: intent }));
+      if (copy ? result.status !== "DRAFT" || result.copy_of_listing_id !== input.listingId || result.id === input.listingId :
+        result.id !== input.listingId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+      return result;
+    }
+    if (action === "listing-cost") {
+      const options = z.object({ scenario }).parse(payload);
+      const result = checked(estimate, await gateway(path + "/cost-preview", "POST", options.scenario, access_token));
+      if (result.listing_id !== input.listingId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+      return result;
+    }
+    if (action === "listing-versions") return checked(publications, {items:await gateway(path + "/versions", "GET", undefined, access_token)});
+    if (action === "listing-prices") return checked(prices, {items:await gateway(path + "/price-history", "GET", undefined, access_token)});
     if (action === "listing-pricing") {
       return checked(pricingSchedule, await gateway(path + "/pricing", "GET", undefined, access_token));
     }
@@ -120,7 +159,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
       return checked(listingDetail, await gateway(path + "/" + change.transition, "POST", {}, access_token, { idempotencyKey: change.intent }));
     }
     if (action === "owner-edit-listing") {
-      const edit = z.object({ version: z.number().int().positive(), draft: listingCopy }).parse(payload);
+      const edit = z.object({ version: z.number().int().positive(), draft: listingEdit }).parse(payload);
       return checked(listingDetail, await gateway(path, "PATCH", edit.draft, access_token, { version: edit.version }));
     }
     return checked(listingDetail, await gateway(path, "GET", undefined, access_token));

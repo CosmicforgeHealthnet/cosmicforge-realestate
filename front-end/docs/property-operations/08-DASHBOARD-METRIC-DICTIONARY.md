@@ -22,3 +22,7 @@ The company endpoint can return a single currency label for an aggregate across 
 | Pipeline and operations | Owner dashboard read | Distinct server categories in portfolio.pipeline and portfolio.operations. Counts can overlap and are never summed. | Summary |
 | Short-let revenue | Owner dashboard read | shortlet_revenue_30d in reported minor units over the backend 30-day window, separately by currency | Summary |
 | Upcoming | Owner dashboard read | Individual returned calendar events for the next 14 days | Summary |
+
+## Portfolio report
+
+The personal report uses GET /api/v1/owner/reports/portfolio and owner ActReportsRead, with from and to dates. Counts are server-supplied properties, rentable and occupied units, active tenancies, open maintenance and disputes, overdue obligations. Occupancy divides occupancy_bps by 100 for display only and is unavailable without rentable units. Rent due, rent collected, arrears, deposits held, maintenance spend, professional fees and net income remain separate minor-unit maps. The service calculates net income as collected rent plus short-let revenue less maintenance and professional fees. See origins/owner/internal/usecases/reports.go for included statuses and time basis. Export is a separate action. Direct filtered-record drill-down is outstanding.
