@@ -30,3 +30,5 @@ Browser phone verification and trusted-device recovery passed in isolated servic
 Directory checkpoint after 9e19ef42. INTERNAL_BLOCKER_REMAINS. No deployment or external activation. The matrix lists 4,615 distinct operations with 1,883 provisionally required and 121 mapped. The remaining requirements and the latest verified journeys are tracked in PROGRESS.md.
 
 Personal enquiry checkpoint on 97503397. INTERNAL_BLOCKER_REMAINS. There are 127 client mappings and 1,756 outstanding provisional requirements. Both hosted build and gateway evidence are revision-specific. See the latest sections of 19-TEST-EVIDENCE.md and PROGRESS.md.
+
+Backend contract reconciliation after 936a499c. INTERNAL_BLOCKER_REMAINS. There are now 4,709 operations, including 1,898 provisional requirements. Fifteen new consent and ID operations remain to be implemented.

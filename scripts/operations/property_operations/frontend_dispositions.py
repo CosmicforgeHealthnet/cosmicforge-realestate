@@ -74,9 +74,18 @@ def classify(contract, method, path, operation, declared):
             return dict(exclude(ALIAS, who, permission, f"Use {method} {canonical} with canonical property references per {HANDOFF} section 5."), workspace=area)
         return required(who, area, permission + step, source.get("screen_group", "Professional services") + " / " + feature)
     if contract in {"property-operations.v1", "property-operations-professional-services"}:
+        if feature == "me/ownesto-id" or feature.partition("/")[0] in {"account-links", "link-requests"}:
+            permission = "Canonical account session"
+            if feature.endswith(("/approve", "/restore")):
+                permission += " + recent identity confirmation"
+            if feature.endswith("/approve"):
+                permission += " + matching consent hash"
+            return required("Property Operations account", "Account", permission, "Linked accounts / " + feature)
         if feature.startswith(("auth/", "workspaces/")):
             return required("Property Operations account", "Account", "Canonical session and requested membership where applicable",
                             "Account access / " + feature, feature.endswith("/origins"))
+        if "/" not in feature:
+            raise ValueError(f"Review new canonical account route {method} {path}")
         company = feature.startswith("business/")
         who, area = ("Authorised company member", "Business") if company else ("Individual owner", "Personal")
         legacy = "/api/v1/" + ("business/" if company else "owner/") + feature.split("/",1)[1]
