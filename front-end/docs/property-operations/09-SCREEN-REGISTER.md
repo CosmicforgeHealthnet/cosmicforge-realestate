@@ -127,3 +127,5 @@ Construction projects on Home and All tools supports scoped site selection, dire
 Construction projects → Review handover, or Find handover by reference for history. Inspect the independent finding, supply reconciliation, material consumption, workmanship coverage and equipment returns. Request a before or after photograph for a trade line. Confirm acceptance separately. Open defects, report a defect, or link separate cleaning and preventive maintenance records.
 
 Construction projects → Open project → Project payments. Personal and company users can inspect payable references, preview a charge, separately authorise it and follow checkout or an external receipt through allocation, release and refund lookup. Retain the charge reference to resume.
+
+Orders and suppliers → choose property → Order history or Find suppliers. Materials, artisans, equipment and vendors across both contexts, with conditionally available wholesale, rental, service, return and warranty ledgers in companies. Refresh an order, read supplier delivery, remaining quantity, quote, invoice or payment, and submit a decision against the exact revision.

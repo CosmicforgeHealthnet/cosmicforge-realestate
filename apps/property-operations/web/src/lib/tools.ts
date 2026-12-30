@@ -85,6 +85,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "supply",
+    "title": "Orders and suppliers",
+    "detail": "Materials, artisans and equipment hire",
+    "keywords": "vendors procurement equipment orders supply artisan services materials rentals returns warranties delivery purchasing",
+    "scope": "workspace"
+  },
+  {
     "key": "projects",
     "title": "Construction projects",
     "detail": "Spending ceilings and bills of quantities",

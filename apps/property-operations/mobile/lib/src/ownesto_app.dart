@@ -11,6 +11,7 @@ import 'company_review.dart';
 import 'team.dart';
 import 'my_authority.dart';
 import 'customer_inbox.dart';
+import 'supply.dart';
 import 'projects.dart';
 import 'passports.dart';
 import 'gateway.dart';
@@ -54,6 +55,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late ThemeMode _appearance;
   late bool _reducedMotion;
   bool _team = false, _claims = false;
+  bool _supply = false;
   bool _projects = false;
   bool _passports = false;
   bool _inbox = false;
@@ -81,6 +83,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
+    if (_supply) {
+      setState(() => _supply = false);
+      return;
+    }
     if (_projects) {
       setState(() => _projects = false);
       return;
@@ -177,6 +183,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_session.current == null) {
       _filter = null;
+      _supply = false;
       _projects = false;
       _passports = false;
       _inbox = false;
@@ -358,6 +365,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _supply ||
             _projects ||
             _passports ||
             _inbox ||
@@ -394,7 +402,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_projects &&
+                if (!_supply &&
+                    !_projects &&
                     !_passports &&
                     !_inbox &&
                     !_authority &&
@@ -514,6 +523,13 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       workspace: current,
                                       picking: (v) => _picking = v,
                                     )
+                                  : _supply
+                                  ? Supply(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
                                   : _projects
                                   ? Projects(
                                       key: ValueKey(_session.scope),
@@ -563,6 +579,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       picking: (v) => _picking = v,
                                     )
                                   : PortfolioHome(
+                                      supply: () =>
+                                          setState(() => _supply = true),
                                       projects: () =>
                                           setState(() => _projects = true),
                                       passports: () =>

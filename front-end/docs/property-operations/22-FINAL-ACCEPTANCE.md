@@ -112,3 +112,5 @@ J16 project authority and schedule — 4,960 classified, 1,949 required, 462 web
 J16 handover, evidence, defects and aftercare add 14 client mappings. 4,960 classified, 1,949 required, 476 web, 477 Flutter, 1,472 without either mapping, 312 with gateway evidence for a successful flow. Negative handover evidence is separate. INTERNAL_BLOCKER_REMAINS.
 
 INTERNAL_BLOCKER_REMAINS. Project payment checkpoint covers 494 web and 495 Flutter mappings out of 1,949 required operations. 312 have some gateway evidence. Check 12 for outcomes including refusals. Native financial verification and 1,454 required operations without a client mapping remain.
+
+INTERNAL_BLOCKER_REMAINS. Supplier checkpoint adds 19 mappings for a total of 513 web and 514 Flutter. 318 of 1,949 required rows have some gateway evidence, including limited and negative cases. 1,435 rows lack a client mapping. Supplier checkout and full device testing are outstanding.

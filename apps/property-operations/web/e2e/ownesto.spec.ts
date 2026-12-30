@@ -1611,3 +1611,76 @@ for(const variant of ["approved","uncertain","external"]){
   expect(calls).toEqual(["authorize","checkout","allocate","release"]);
  });
 }
+
+for(const variant of ["material","company","rental","artisan","restricted"]){
+ test("supplier ordering guards "+variant+" decisions",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const consent=page.getByLabel(/I have checked the property and supplier/);
+  const company=variant==="company";
+  const calls:string[]=[];
+  page.on("request",r=>{if(/supply-(create|review|reconcile|ledger|checkout)$/.test(r.url()))calls.push(r.url().split("-").at(-1)!);});
+  await enter(page);await confirm(page);
+  await page.getByRole("button",{name:company?/^Iroko Estates Company/:variant==="restricted"?/Lagoon Homes/:/^Personal Personal/}).click();
+  await button("Orders and suppliers").click();
+  if(variant==="restricted"){
+    await expect(page.getByText(/isn’t available in your current account or workspace/)).toBeVisible();
+    await expect(page.getByRole("button",{name:/^Supplies for/})).toHaveCount(0);expect(calls).toEqual([]);return;
+  }
+  await button(company?"Supplies for Marina Tower":"Supplies for Acacia Court").click();
+  await expect(page.getByText("No orders on this page.")).toBeVisible();
+  if(company){
+   for(const name of ["rentals","service-bookings","returns","warranties"]){
+    await page.getByLabel("Order type").selectOption(name);
+    await expect(page.getByText("No orders on this page.")).toBeVisible();
+   }
+  }
+  await button("Find suppliers").click();
+  await expect(page.getByText("Portland cement")).toBeVisible();
+  const kind=page.getByRole("combobox",{name:"Catalogue",exact:true});
+  if(!company)await expect(kind.locator("option[value=wholesale]")).toHaveCount(0);
+  if(company)await kind.selectOption("wholesale");
+  if(variant==="rental")await kind.selectOption("equipment");
+  if(variant==="artisan")await kind.selectOption("services");
+  if(variant==="material")await capture(page,run.project.name+"-supplier-catalogue");
+  await button("Prepare request").click();
+  const instant=(days:number)=>page.evaluate(n=>new Date(Date.now()+n*86400000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16),days);
+  if(variant==="artisan"){
+   await page.getByLabel("Work requested").fill("Inspect courtyard drainage");
+   await page.getByLabel("Maximum spend (NGN)").fill("5210.80");
+  }else{
+   if(variant==="rental"){
+    await page.getByLabel(/Hire starts/).fill(await instant(4));
+    await page.getByLabel("Duration in DAY").fill("2");
+   }else await page.getByLabel("Quantity in BAG").fill(company?"12":"2");
+   await page.getByLabel("Tax included (NGN)").fill("0");
+   await page.getByLabel(/Total including tax/).fill(company?"99600":variant==="rental"?"28000":"17000");
+  }
+  if(company){
+   await page.getByLabel("Active budget reference").fill("0193bc5e-f780-7000-8000-000000000910");
+   await page.getByLabel("Budget line").fill("3");
+  }
+  await page.getByLabel(/Request deadline/).fill(await instant(2));await consent.check();await button("Submit proposal").click();
+  await expect(page.getByRole("heading",{name:/ · Pending/})).toBeVisible();
+  expect(calls.filter(v=>v!=="ledger")).toEqual(["create"]);
+  if(company){await expect(button("Authorise order")).toHaveCount(0);return;}
+  if(variant!=="material")return;
+  async function decide(key:string){
+   await button(key).click();await expect(consent).not.toBeChecked();await consent.check();
+   await button("Confirm "+key.toLowerCase()).click();await expect(consent).toHaveCount(0);
+  }
+  await decide("Authorise order");
+  await expect(page.getByText("No supplier receipt yet.")).toBeVisible();
+  await decide("Send and reconcile");
+  await expect(page.getByText("LG-224 · 2 BAG")).toBeVisible();
+  await capture(page,run.project.name+"-supplier-delivery");
+  await decide("Accept delivery or remedy");
+  await expect(page.getByText("Waiting to send · Accept")).toBeVisible();
+  await expect(button("Accept delivery or remedy")).toHaveCount(0);
+  await decide("Send and reconcile");
+  await button("Request return or warranty").click();await page.getByLabel("Remedy").selectOption("WARRANTY");
+  await page.getByLabel("Issue with this delivery").fill("Sealed bag contained damp cement");
+  await page.getByLabel(/Request deadline/).fill(await instant(3));await consent.check();await button("Submit proposal").click();
+  await expect(page.getByText(/Warranty · Original order/)).toBeVisible();
+  expect(calls.filter(v=>v!=="ledger")).toEqual(["create","review","reconcile","review","reconcile","create"]);
+ });
+}

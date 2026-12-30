@@ -271,3 +271,7 @@ Parent 30487dafd3acd744e6acab40bfd59e5a0909ad84. Resolve delivery with `git log 
 ### Project payment review and reconciliation
 
 Parent 04578c3bd23c9cd8fc0b9e1d0f43eceb63421ff6. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-payments.ts`. Added 18 project payment mappings including explicit authority, collection, status, allocation, release and refund lookup. Signed browser 153.64 s with schedule refusal, 108 Chromium fixtures and 180 Flutter tests. Verify new iOS sign-in check in Actions. Next implement signed supplier catalogue, requests and orders for J13–J15, then outstanding rows in 12. See 19, 21 and 22 for evidence and blockers. INTERNAL_BLOCKER_REMAINS.
+
+### Acquisition, equipment and supplier decisions
+
+Parent b141c0ec56f9163145c8f2d9bec7d2986fd3d98e. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/supply-data.ts`. Integrated 19 operations in web and Flutter. Signed personal browser 171.77 s including refused unknown listing, ten Chromium fixtures, four Flutter tests, analysis, lint, production build and matrix check passed. Reconciled manager OpenAPI changes. Next implement scoped order handover, artisan visit, private evidence and feedback, then tendering. Continue remaining rows in 12, evidence in 19 and gaps in 21. INTERNAL_BLOCKER_REMAINS.

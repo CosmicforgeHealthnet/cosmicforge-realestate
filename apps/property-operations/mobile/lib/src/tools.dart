@@ -72,6 +72,12 @@ enum WorkspaceTool {
     "occupancy summary downloads",
     "personal",
   ),
+  supply(
+    "Orders and suppliers",
+    "Materials, artisans and equipment hire",
+    "vendors procurement equipment orders supply artisan services materials rentals returns warranties delivery purchasing",
+    "workspace",
+  ),
   projects(
     "Construction projects",
     "Spending ceilings and bills of quantities",

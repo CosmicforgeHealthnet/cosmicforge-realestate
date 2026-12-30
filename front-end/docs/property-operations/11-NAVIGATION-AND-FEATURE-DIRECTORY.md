@@ -63,3 +63,5 @@ Account settings use the personal account even when the last workspace was a bus
 Home → Customer inbox → open a property by original reference for Conversations or Customer reviews. Home → Customer inbox → Tenant works requests is independent of property import. The shared tool directory also matches messages, contacts, calls and reviews.
 
 Property passports is a workspace tool on Home and in All tools. Professionals → Report consent has its own cursor and returns to Professionals.
+
+Orders and suppliers is in both Home navigation and All tools. Catalogue search is scoped to the selected source property. Company ledgers include five server-side filters and use the last ID as the next cursor on full pages.

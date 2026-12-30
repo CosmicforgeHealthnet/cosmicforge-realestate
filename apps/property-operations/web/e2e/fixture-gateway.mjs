@@ -240,6 +240,80 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:records,page:{has_more:more,next_cursor:more?"second":null}}));
     }
+    if(path===root+"/workspaces/"+companyA+"/properties/origins"){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      return output(200,{items:[{origin:"BUSINESS",source_property_id:uuid(981),property_id:propertyA,name:"Marina Tower"}]});
+    }
+    const enterprise=path.startsWith("/api/v1/business/"),site=enterprise?uuid(981):uuid(811);
+    if(path==="/api/v1/business/properties/"+site){
+      assert.equal(auth,"Bearer fixture-company-token");
+      return output(200,{id:site,organisation_id:uuid(101),kind:"PROPERTY",state:"ACTIVE",currency:"NGN",version:5});
+    }
+    if(path==="/api/v1/owner/properties/"+site+"/ownership"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return output(200,{property_id:site,primary:{is_primary:true,version:4,status:"VERIFIED"}});
+    }
+    const supplyRoot="/api/v1/"+(enterprise?"business":"owner")+"/supply/";
+    if(path.startsWith(supplyRoot)){
+      assert.equal(auth,enterprise?"Bearer fixture-company-token":"Bearer fixture-owner-token");
+      const item=path.slice(supplyRoot.length),kind=url.searchParams.get("kind"),ref=uuid(980);
+      const entry={id:uuid(982),title:"Portland cement",version:2,region:"LAGOS",unit:"BAG",currency:"NGN",listing_modes:["READY_STOCK"],
+       variants:[{id:uuid(983),label:"50 kg",price_minor:850000,in_stock:true}],description:"For foundations and structural work",delivery_terms:"Gate delivery",warranty_terms:"Keep dry"};
+      if(item==="catalogue"){
+        assert.equal(url.searchParams.get("property_id"),site);
+        if(kind==="wholesale"){
+          assert.ok(enterprise);
+          return output(200,{items:[{wholesale_price_book_id:uuid(984),title:"Cement by pallet",listing_id:entry.id,listing_version:2,unit:"BAG",
+            currency:"NGN",variant_id:uuid(983),minimum_quantity:"12",tiers:[{unit_price_minor:830000}]}]});
+        }
+        if(kind==="services")return output(200,{items:[{id:uuid(985),name:"Drainage inspection",version:3,scope:"Check downpipes",property_type:["APARTMENT"],service_areas:["LAGOS"],price_model:"QUOTE",currency:"NGN",rate_minor:0}]});
+        if(kind==="equipment")return output(200,{items:[{id:uuid(986),title:"Plate compactor",version:1,region:"LAGOS",inspected_until:"2035-09-10T08:30:00Z",
+         terms:{rate_minor:1200000,deposit_minor:400000,minimum_units:1,maximum_units:5,currency:"NGN",rate_unit:"DAY",collection_terms:"Return to depot"}}]});
+        if(kind==="vendors")return output(200,{items:[{product_id:uuid(982),title:entry.title,vendor_ref:"e".repeat(64),version:2,region:"LAGOS"}]});
+        return output(200,{items:[entry]});
+      }
+      const saved=chatState[site];
+      if(req.method==="GET"&&!item.includes("/")){
+        assert.equal(url.searchParams.get("property_id"),site);
+        const items=saved&&item==="orders"?[saved]:[];
+        return output(200,enterprise?{items}:items);
+      }
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      if(item===(enterprise?"purchase-requests":"orders")){
+        assert.equal(input.property_id,site);
+        assert.equal(input.terms.source_version,enterprise?5:4);
+        if(enterprise){assert.ok(input.budget_id);assert.ok(input.budget_line_no);}
+        const result={...input,version:1,state:"PENDING",id:ref,digest:"c".repeat(64),direct:true};
+        if(input.action==="SUPPLY_RETURN"){
+          assert.equal(input.terms.listing_version,4);assert.equal(input.terms.original_command_id,ref);
+          assert.equal(input.terms.delivery_digest,"d".repeat(64));assert.equal(input.terms.amount_minor,0);
+          result.id=uuid(987);
+        }
+        return output(201,chatState[site]=result);
+      }
+      if(!saved)return output(404,"UNKNOWN_SUPPLY");
+      const read="orders/"+saved.id;
+      if(item===read)return output(200,saved);
+      if(item===read+"/payment")return output(200,saved.payment);
+      assert.equal(input.version,saved.version);
+      if(item===read+"/reconcile"){
+       const provider={source_digest:saved.digest,command_id:ref,id:uuid(988),version:3,state:"DISPATCHED",
+         deliveries:[{id:uuid(989),reference:"LG-224",quantity:"2",digest:"d".repeat(64),dispatched_at:"2026-03-01T10:00:00Z"}]};
+       if(saved.pending?.action==="ACCEPT"){
+         provider.version=4;provider.state="ACCEPTED";provider.deliveries[0].decision="ACCEPT";delete saved.pending;
+       }
+       saved.provider=provider;saved.state=provider.state;saved.observed_at=new Date().toISOString();
+      }else if(item===read+(enterprise?"/approve":"/authorize")){
+       if(input.action==="AUTHORIZE"){
+        assert.equal(input.digest,saved.digest);saved.state="AUTHORIZED";
+       }else{
+        assert.equal(input.action,"ACCEPT");assert.equal(input.digest,"d".repeat(64));
+        saved.pending={action:input.action};
+       }
+      }else return output(404,"INVALID_ACTION");
+      saved.version++;
+      return output(200,saved);
+    }
     const mailbox=root+"/workspaces/"+home;
     if(path.startsWith(mailbox+"/works-permissions")){
       assert.equal(auth,"Bearer scope-"+home);
@@ -512,7 +586,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["professional:read","approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});

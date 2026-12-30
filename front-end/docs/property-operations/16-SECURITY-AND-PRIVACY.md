@@ -71,3 +71,5 @@ Project proposals require a verified source property, distinct principals, idemp
 The handover receipt must match the requested project and reconcile each supply line. Only request a photo for a booking before acceptance. The web link expires after at most five minutes or earlier on service expiry, change of action or navigation. Mobile uses a private, bounded download and an in-memory preview. Acceptance never starts payment.
 
 Project collection requires a deliberate launch of the checkout URL returned by the payment flow. Display its host and reject insecure URLs, credentials and fragments. Re-read the service receipt before allocation and before release. Never infer payment success from opening a link or receiving a callback.
+
+Verify the source property, authority version, grant, receipt command and digest on each supply decision. Keep reading an order distinct from sending it to the supplier. Reconciliation can submit a reservation, transmit a pending decision or request allocation on verified funds. It requires a separate explicit confirmation.

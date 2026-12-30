@@ -479,6 +479,48 @@ try {
     assert.equal(revoked.id,proposal.id);
     assert.equal(revoked.state,"REVOKED");
   }
+  {
+    const sites=(await throughGateway("Orders and suppliers","supply-sites")).data.items;
+    const site=sites.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(site?.create&&site.approve);
+    const orders=(await throughGateway("Supplies for Ownesto Browser Test Apartment","supply-ledger")).data;
+    assert.deepEqual(orders.items,[]);
+    const materials=(await throughGateway("Find suppliers","supply-catalogue")).data;
+    assert.deepEqual(materials.items,[]);
+    await button("Request by service reference").click();
+    // This disposable reference is absent from the artisan service. Approval
+    // must not be reported as a successful booking or trigger collection.
+    await page.getByLabel("Service listing reference").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Listing revision").fill("1");
+    await page.getByLabel("Property type").fill("APARTMENT");
+    await page.getByLabel("Service region").fill("LAGOS");
+    await page.getByLabel("Work requested").fill("Inspect courtyard drainage");
+    await page.getByLabel("Maximum spend (NGN)").fill("5210.80");
+    await page.getByLabel(/Request deadline/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    const check=page.getByLabel(/I have checked the property and supplier/);
+    await check.check();
+    const proposal=(await throughGateway("Submit proposal","supply-create")).data;
+    assert.equal(proposal.property_id,site.source_property_id);
+    assert.equal(proposal.terms.amount_minor,521080);
+    assert.equal(proposal.state,"PENDING");
+    assert.equal((await throughGateway("Refresh order","supply-order")).data.digest,proposal.digest);
+    await button("Authorise order").click();
+    await check.check();
+    const approved=(await throughGateway("Confirm authorise order","supply-review")).data;
+    assert.equal(approved.id,proposal.id);
+    assert.equal(approved.state,"AUTHORIZED");
+    assert.equal(approved.provider,undefined);
+    await button("Send and reconcile").click();
+    await check.check();
+    const result=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/supply-reconcile");
+    await button("Confirm send and reconcile").click();
+    const response=await result;
+    assert.ok([404,409].includes(response.status()),"Missing supplier must be refused, received "+response.status());
+    const reread=(await throughGateway("Refresh order","supply-order")).data;
+    assert.equal(reread.state,"AUTHORIZED");
+    assert.equal(reread.payment,undefined);
+    assert.equal(reread.provider,undefined);
+  }
   const places=(await throughGateway("Customer inbox","customer-properties")).data;
   assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
   const conversations=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
