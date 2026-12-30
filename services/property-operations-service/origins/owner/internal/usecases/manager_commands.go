@@ -211,7 +211,8 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		tx := mustTx(ctx)
 		// Match the direct review lock order (request, then assignment).
 		// An actor with multiple mandates cannot move a quote between them.
-		if in.Action == "MAINTENANCE_APPROVE" {
+		approving := in.Action == "MAINTENANCE_APPROVE" || in.Action == "MAINTENANCE_ASSIGN"
+		if approving {
 			id, e := payloadID(in.Payload, "request_id")
 			if e != nil {
 				return e
@@ -226,7 +227,7 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 				return e
 			}
 		}
-		if in.Action == "MAINTENANCE_APPROVE" || domainkit.ManagedAction(in.Action) {
+		if approving || domainkit.ManagedAction(in.Action) {
 			if _, err := tx.Exec(ctx, "SELECT id FROM manager_assignments WHERE id=$1 FOR NO KEY UPDATE", in.AssignmentID); err != nil {
 				return err
 			}
@@ -406,7 +407,7 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		if err = decodePayload(p, &v); err != nil {
 			return nil, err
 		}
-		return s.approveMaintenance(ctx, subj, request, v, &a.ID)
+		return s.approveQuotedCommand(ctx, subj, request, v, a.ID, p)
 	case "ACCESS_ISSUE":
 		var v GrantInput
 		if err := decodePayload(p, &v); err != nil {

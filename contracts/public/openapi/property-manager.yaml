@@ -38518,6 +38518,23 @@
                               "provider": {
                                 "type": "string"
                               },
+                              "provider_ref": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "scope": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
                               "status": {
                                 "type": "string"
                               },
@@ -38546,6 +38563,9 @@
                             "required": [
                               "id",
                               "provider",
+                              "provider_ref",
+                              "source",
+                              "scope",
                               "status",
                               "amount_minor",
                               "currency",

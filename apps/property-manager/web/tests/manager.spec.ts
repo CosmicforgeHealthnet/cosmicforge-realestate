@@ -602,6 +602,49 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts") return send({ items: [topic] });
     if (path === "communication-contexts/" + topic.id) return send(topic);
+    if (path === "maintenance")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          { id: rental, title: "Repair valve", status: "APPROVAL_PENDING" },
+        ],
+      });
+    if (path === "maintenance-quotes") {
+      const quote = {
+        id: randomUUID(),
+        provider_ref: randomUUID(),
+        source: "ARTISAN_SERVICE",
+        scope: "Replace valve",
+        provider: "Pipe Pros",
+        status: "SUBMITTED",
+        currency: "NGN",
+        amount_minor: 1500000,
+        warranty_days: 7,
+        expired: false,
+      };
+      return send({
+        source: "owner",
+        mandate_id: mandate,
+        request_id: rental,
+        quotes: [
+          quote,
+          {
+            ...quote,
+            id: randomUUID(),
+            expired: true,
+            provider: "Expired contractor",
+          },
+          {
+            ...quote,
+            id: randomUUID(),
+            provider: "Self sourced",
+            source: "OWNER_RECORDED",
+          },
+        ],
+      });
+    }
     if (path === "viewings")
       return send({
         mandate_id: mandate,
@@ -676,6 +719,16 @@ test.beforeAll(async () => {
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "MAINTENANCE_APPROVE",
+            category: "MAINTENANCE",
+            approval: "ABOVE_LIMIT",
+          },
+          {
+            action: "MAINTENANCE_ASSIGN",
+            category: "MAINTENANCE",
+            approval: "NONE",
+          },
           {
             action: "SUPPLY_PURCHASE",
             category: "MAINTENANCE",
@@ -1128,6 +1181,22 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByRole("button", { name: "Requests", exact: true })
     .click();
+  await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+  await page.getByRole("button", { name: "Compare quotes" }).click();
+  await expect(
+    page.locator("summary").filter({ hasText: "Approve quote from" }),
+  ).toHaveCount(1);
+  const grant = page.locator("summary").filter({ hasText: "Assign work to" });
+  await expect(grant).toHaveCount(1);
+  await expect(grant).toContainText("Pipe Pros");
+  await grant.click();
+  await grant.locator("..").getByLabel("Reason").fill("Emergency water damage");
+  await page
+    .getByRole("button", { name: /Assign work to Pipe Pros/ })
+    .last()
+    .click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(commands).toBe(0);
   await page.getByRole("button", { name: "Viewings", exact: true }).click();
   await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
   await page

@@ -318,6 +318,9 @@ func fmtString(v any) string {
 type QuoteRow struct {
 	ID              string  `json:"id"`
 	Provider        string  `json:"provider"`
+	ProviderRef     *ids.ID `json:"provider_ref"`
+	Source          string  `json:"source"`
+	Scope           string  `json:"scope"`
 	Status          string  `json:"status"`
 	AmountMinor     *int64  `json:"amount_minor"`
 	Currency        string  `json:"currency"`
@@ -357,6 +360,9 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 			Quotes     []struct {
 				ID              string  `json:"id"`
 				ProviderName    string  `json:"provider_display_name"`
+				ProviderRef     *ids.ID `json:"provider_ref"`
+				Source          string  `json:"source"`
+				Scope           string  `json:"scope"`
 				Status          string  `json:"status"`
 				AmountMinor     *int64  `json:"amount_minor"`
 				Currency        string  `json:"currency"`
@@ -372,7 +378,7 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 			return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
 		for _, q := range view.Quotes {
-			rows = append(rows, QuoteRow{ID: q.ID, Provider: q.ProviderName, Status: q.Status, AmountMinor: q.AmountMinor, Currency: q.Currency, WarrantyDays: q.WarrantyDays, EarliestStartAt: q.EarliestStartAt, ValidUntil: q.ValidUntil})
+			rows = append(rows, QuoteRow{ID: q.ID, Provider: q.ProviderName, ProviderRef: q.ProviderRef, Source: q.Source, Scope: q.Scope, Status: q.Status, AmountMinor: q.AmountMinor, Currency: q.Currency, WarrantyDays: q.WarrantyDays, EarliestStartAt: q.EarliestStartAt, ValidUntil: q.ValidUntil})
 		}
 		return rows, nil
 	}

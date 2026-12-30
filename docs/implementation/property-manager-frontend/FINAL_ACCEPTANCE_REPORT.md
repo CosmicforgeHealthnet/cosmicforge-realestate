@@ -33,3 +33,5 @@ After 0898c7a6 web and Flutter source references reached 287 each. The signed jo
 After 97c6c571, 289 public operations and 43 internal. 68 operations observed in signed web flows, 7 Android, zero iOS. The new dashboard preferences passed real web save, reload and reset. Cross-client proof is outstanding.
 
 99 web, 7 Android and 0 iOS operations have signed local frontend evidence. No operation has signed evidence across all clients. Among 61 delegated actions, web has 49 partial editors and two related workflows. Native has 41 partial editors and two related workflows. MAINTENANCE_CREATE has signed web evidence from both sources. No action has full cross-platform acceptance.
+
+Owner quote controls increased partial editor coverage to 51 web and 44 native, in addition to two related workflows per client. Eight actions still lack web editors and 15 lack native editors. No end-to-end approval was made by a client.

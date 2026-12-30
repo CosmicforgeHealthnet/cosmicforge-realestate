@@ -8,6 +8,44 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test("repair terms require a current owner platform quote", () {
+    final q = {
+      'id': 'q1',
+      'amount_minor': 1500000,
+      'currency': 'NGN',
+      'source': 'ARTISAN_SERVICE',
+      'provider_ref': 'p1',
+      'status': 'SUBMITTED',
+      'expired': false,
+    };
+    Json? review(
+      Json delta, {
+      bool owner = true,
+      String status = 'APPROVAL_PENDING',
+    }) => repairTerms(
+      P128ResultQuotesItem({...q, ...delta}),
+      owner: owner,
+      status: status,
+    );
+    expect(review({}), {
+      'quote_id': 'q1',
+      'amount_minor': 1500000,
+      'currency': 'NGN',
+      'payment_collection': 'PLATFORM',
+    });
+    expect(review({}, owner: false), isNull);
+    expect(review({}, status: 'APPROVED'), isNull);
+    for (final delta in <Json>[
+      {'expired': true},
+      {'provider_ref': null},
+      {'source': 'OWNER_RECORDED'},
+      {'amount_minor': null},
+      {'currency': 'unknown'},
+      {'status': 'WITHDRAWN'},
+    ]) {
+      expect(review(delta), isNull);
+    }
+  });
   test('viewings use UTC and require an end for owner reschedules', () {
     final v = {
       'scheduled_for': '2099-01-02T10:00:00+01:00',

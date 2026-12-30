@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -515,20 +514,36 @@ func (s *Service) dispatchFieldwork(ctx context.Context, subj authz.Subject, in 
 		if err != nil {
 			return nil, true, err
 		}
-		i := slices.IndexFunc(m.Quotes, func(q QuoteView) bool {
-			return q.ProviderRef != nil && *q.ProviderRef == provider && q.Status == "SUBMITTED"
-		})
-		if i < 0 {
-			return nil, true, conflict("NO_PROVIDER_QUOTE", "The provider has no submitted quote on this request.")
+		var selected *ids.ID
+		if _, ok := p["quote_id"]; ok {
+			quote, e := payloadID(p, "quote_id")
+			if e != nil {
+				return nil, true, e
+			}
+			selected = &quote
 		}
-		v := ApprovalInput{Decision: "APPROVE", QuoteID: &m.Quotes[i].ID, PaymentCollection: text("payment_collection")}
+		var matched *ids.ID
+		for _, q := range m.Quotes {
+			if q.ProviderRef == nil || *q.ProviderRef != provider || q.Status != "SUBMITTED" || (selected != nil && *selected != q.ID) {
+				continue
+			}
+			if matched != nil {
+				return nil, true, conflict("QUOTE_SELECTION_REQUIRED", "Select the specific quote to assign.")
+			}
+			id := q.ID
+			matched = &id
+		}
+		if matched == nil {
+			return nil, true, conflict("NO_PROVIDER_QUOTE", "The selected quote is unavailable for this provider.")
+		}
+		v := ApprovalInput{Decision: "APPROVE", QuoteID: matched, PaymentCollection: text("payment_collection")}
 		if v.PaymentCollection == "" {
-			v.PaymentCollection = "OFF_PLATFORM"
+			v.PaymentCollection = "PLATFORM"
 		}
 		if note := text("note"); note != "" {
 			v.Note = &note
 		}
-		out, err := s.ApproveMaintenance(ctx, subj, request, v)
+		out, err := s.approveQuotedCommand(ctx, subj, request, v, a.ID, p)
 		return out, true, err
 	case "MAINTENANCE_CHANGE_ORDER":
 		request, err := payloadID(p, "request_id")
@@ -647,4 +662,31 @@ func (s *Service) dispatchFieldwork(ctx context.Context, subj authz.Subject, in 
 		return out, true, err
 	}
 	return nil, false, nil
+}
+
+// Both delegated paths hold the request and assignment locks. Older clients
+// omit price confirmation. If supplied, both fields must match the source.
+func (s *Service) approveQuotedCommand(ctx context.Context, subj authz.Subject, request ids.ID, v ApprovalInput, assignment ids.ID, payload map[string]any) (MaintenanceView, error) {
+	_, hasAmount := payload["amount_minor"]
+	_, hasCurrency := payload["currency"]
+	if v.Decision == "APPROVE" && v.QuoteID != nil && (hasAmount || hasCurrency) {
+		var terms struct {
+			Amount   *int64 `json:"amount_minor"`
+			Currency string `json:"currency"`
+		}
+		if err := decodePayload(payload, &terms); err != nil {
+			return MaintenanceView{}, err
+		}
+		q, err := s.q.GetMaintenanceQuote(ctx, mustTx(ctx), db.GetMaintenanceQuoteParams{ID: *v.QuoteID, RequestID: request})
+		if isNoRows(err) {
+			return MaintenanceView{}, notFound("maintenance_quote")
+		}
+		if err != nil {
+			return MaintenanceView{}, err
+		}
+		if terms.Amount == nil || *terms.Amount != q.AmountMinor || terms.Currency != q.Currency {
+			return MaintenanceView{}, conflict("QUOTE_TERMS_CHANGED", "Review the current quote amount and currency before approving.")
+		}
+	}
+	return s.approveMaintenance(ctx, subj, request, v, &assignment)
 }

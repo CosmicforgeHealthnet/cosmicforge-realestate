@@ -472,6 +472,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     const rule = registry.find((r) => r.action === a);
     if (!rule) return null;
     const needs = rule.approval === "ALWAYS";
+    const canRefer =
+      rule.approval === "ABOVE_LIMIT" &&
+      !(owner && a === "MAINTENANCE_APPROVE");
     return (
       <details key={a}>
         <summary>{name}</summary>
@@ -503,13 +506,13 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           }}
         >
           {fields}
-          {rule.approval === "ABOVE_LIMIT" && (
+          {canRefer && (
             <label>
               <input type="checkbox" name="seekApproval" />
               Seek approval first if the cost exceeds your authority
             </label>
           )}
-          {(needs || rule.approval === "ABOVE_LIMIT") && (
+          {(needs || canRefer) && (
             <label>
               Summary for the owner
               <textarea
@@ -1094,7 +1097,8 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                 >
                                   {(q) =>
                                     q.mandate_id === query.mandate_id &&
-                                    q.request_id === id ? (
+                                    q.request_id === id &&
+                                    q.source === source.toLowerCase() ? (
                                       <Rows items={q.quotes}>
                                         {(offer) => (
                                           <div key={offer.id}>
@@ -1115,7 +1119,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                               }
                                             />
                                             <p>
-                                              {offer.labour_material_breakdown}
+                                              {offer.scope ||
+                                                label(
+                                                  offer.labour_material_breakdown,
+                                                )}
                                             </p>
                                             <p>
                                               {offer.warranty_days !== null &&
@@ -1128,7 +1135,80 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                             {offer.flags?.map((flag) => (
                                               <p key={flag}>{label(flag)}</p>
                                             ))}
+                                            {owner &&
+                                              state === "APPROVAL_PENDING" &&
+                                              !offer.expired &&
+                                              offer.status === "SUBMITTED" &&
+                                              offer.source ===
+                                                "ARTISAN_SERVICE" &&
+                                              offer.provider_ref &&
+                                              offer.amount_minor !== null &&
+                                              Number.isSafeInteger(
+                                                offer.amount_minor,
+                                              ) &&
+                                              offer.amount_minor >= 0 &&
+                                              /^[A-Z]{3}$/.test(
+                                                offer.currency,
+                                              ) && (
+                                                <>
+                                                  {[
+                                                    "MAINTENANCE_APPROVE",
+                                                    "MAINTENANCE_ASSIGN",
+                                                  ].filter(can).length > 0 && (
+                                                    <p>
+                                                      Either choice commits the
+                                                      quoted cost through
+                                                      platform payment. If the
+                                                      cost exceeds your limit,
+                                                      recommend the quote for
+                                                      owner review.
+                                                    </p>
+                                                  )}
+                                                  {[
+                                                    "MAINTENANCE_APPROVE",
+                                                    "MAINTENANCE_ASSIGN",
+                                                  ].map((code) =>
+                                                    edit(
+                                                      code,
+                                                      (code ===
+                                                      "MAINTENANCE_APPROVE"
+                                                        ? "Approve quote from "
+                                                        : "Assign work to ") +
+                                                        offer.provider +
+                                                        " · " +
+                                                        money(
+                                                          offer.amount_minor!,
+                                                          offer.currency,
+                                                        ),
+                                                      (v) => ({
+                                                        request_id: id,
+                                                        quote_id: offer.id,
+                                                        ...(code ===
+                                                        "MAINTENANCE_ASSIGN"
+                                                          ? {
+                                                              provider_id:
+                                                                offer.provider_ref,
+                                                            }
+                                                          : {
+                                                              decision:
+                                                                "APPROVE",
+                                                            }),
+                                                        payment_collection:
+                                                          "PLATFORM",
+                                                        amount_minor:
+                                                          offer.amount_minor,
+                                                        currency:
+                                                          offer.currency,
+                                                        note: v.reason,
+                                                      }),
+                                                      requestReason,
+                                                    ),
+                                                  )}
+                                                </>
+                                              )}
                                             {!offer.expired &&
+                                              (!owner ||
+                                                offer.status === "SUBMITTED") &&
                                               edit(
                                                 "MAINTENANCE_QUOTE_RECOMMEND",
                                                 "Recommend quote",

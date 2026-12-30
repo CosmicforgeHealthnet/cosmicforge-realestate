@@ -98,9 +98,32 @@ func TestManagerMonthlyCapAndExplainedEmergencyApprovals(t *testing.T) {
 	h.expect(delegated(other.ID, q2, 2), 404, "")
 	r3, q3 := quoted("Replace tap", "NORMAL", 1500000)
 	h.expect(delegated(r3, q3, 2), 201, "")
+	provider := *h.maintenance(o, r2).Quotes[0].ProviderRef
+	assignVersion := 2
+	assign := func(request, quote, person ids.ID, price int64, currency string) result {
+		payload := map[string]any{"request_id": request.String(), "provider_id": person.String(), "quote_id": quote.String(), "amount_minor": price, "currency": currency, "payment_collection": "PLATFORM"}
+		body := map[string]any{"command_id": ids.New(), "assignment_id": as.ID, "property_id": p.ID, "action": "MAINTENANCE_ASSIGN", "capability": "maintenance.approve", "payload": payload, "digest": digestOf("MAINTENANCE_ASSIGN", as.ID, payload), "permission_version": assignVersion, "performed_by": ids.New(), "account_id": mgr.ActorID}
+		return h.do(call{method: "POST", path: internal + "/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: body})
+	}
+	h.expect(assign(other.ID, q2, provider, 1500001, "NGN"), 404, "")
+	h.expect(assign(r2, q2, ids.New(), 1500001, "NGN"), 409, "NO_PROVIDER_QUOTE")
+	h.expect(assign(r2, q3, provider, 1500001, "NGN"), 409, "NO_PROVIDER_QUOTE")
+	h.expect(assign(r2, q2, provider, 1500000, "NGN"), 409, "QUOTE_TERMS_CHANGED")
+	h.expect(assign(r2, q2, provider, 1500001, "USD"), 409, "QUOTE_TERMS_CHANGED")
+	h.expect(assign(r2, q2, provider, 1500001, "NGN"), 403, "PERIOD_LIMIT_EXCEEDED")
 	h.expect(approve(r2, q2, ""), 403, "PERIOD_LIMIT_EXCEEDED")
 	if h.count("SELECT count(*) FROM maintenance_approvals WHERE assignment_id=$1 AND decision='APPROVED'", as.ID) != 3 {
 		t.Fatal("amended approval count")
+	}
+	rr = h.get(o, "/manager-assignments/"+as.ID.String())
+	rr.data(t, &current)
+	h.expect(h.write(o, "PATCH", "/manager-assignments/"+as.ID.String(), current.Version, map[string]any{"period_limit_minor": 10000000}), 200, "")
+	assignVersion = 3
+	r4, q4 := quoted("Replace cistern", "NORMAL", 1000000)
+	vendor := *h.maintenance(o, r4).Quotes[0].ProviderRef
+	h.expect(assign(r4, q4, vendor, 1000000, "NGN"), 201, "")
+	if h.count("SELECT count(*) FROM maintenance_approvals WHERE assignment_id=$1 AND request_id=$2 AND quote_id=$3 AND amount_minor=1000000 AND decision='APPROVED'", as.ID, r4, q4) != 1 {
+		t.Fatal("assignment lost selected quote or mandate")
 	}
 
 }

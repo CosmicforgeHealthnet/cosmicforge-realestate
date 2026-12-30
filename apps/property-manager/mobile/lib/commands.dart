@@ -438,7 +438,44 @@ class _PropertyWorkState extends State<PropertyWork> {
                         ),
                   ],
                   if (section == 'Repairs') ...[
-                    _QuoteComparison(sdk, log.scope, id),
+                    _QuoteComparison(sdk, log.scope, id, (q) {
+                      final terms = repairTerms(q, owner: owner, status: state);
+                      return Column(
+                        children: [
+                          if (!q.expired && (!owner || q.status == "SUBMITTED"))
+                            action(
+                              "MAINTENANCE_QUOTE_RECOMMEND",
+                              "Recommend quote",
+                              {"request_id": id, "quote_id": q.id},
+                              fields: ["note"],
+                            ),
+                          if (terms != null) ...[
+                            if (actions.containsKey("MAINTENANCE_APPROVE") ||
+                                actions.containsKey("MAINTENANCE_ASSIGN"))
+                              const Text(
+                                "Approval or assignment commits the quoted cost through platform payment. Recommend the quote if it exceeds your limit.",
+                              ),
+                            for (final code in [
+                              "MAINTENANCE_APPROVE",
+                              "MAINTENANCE_ASSIGN",
+                            ])
+                              action(
+                                code,
+                                "${code == "MAINTENANCE_APPROVE" ? "Approve quote from" : "Assign work to"} ${q.provider} · ${minorAmount(q.amount_minor!, q.currency)}",
+                                {
+                                  ...terms,
+                                  "request_id": id,
+                                  if (code == "MAINTENANCE_ASSIGN")
+                                    "provider_id": q.provider_ref
+                                  else
+                                    "decision": "APPROVE",
+                                },
+                                fields: ["note"],
+                              ),
+                          ],
+                        ],
+                      );
+                    }),
                     action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
                       'request_id': id,
                     }),
@@ -987,4 +1024,28 @@ class _CommandFormState extends State<_CommandForm> {
       }, widget.done),
     ],
   );
+}
+
+Json? repairTerms(
+  P128ResultQuotesItem q, {
+  required bool owner,
+  required String? status,
+}) {
+  if (!owner ||
+      status != "APPROVAL_PENDING" ||
+      q.expired ||
+      q.status != "SUBMITTED" ||
+      q.source != "ARTISAN_SERVICE" ||
+      q.provider_ref == null ||
+      q.amount_minor == null ||
+      q.amount_minor! < 0 ||
+      !RegExp(r"^[A-Z]{3}$").hasMatch(q.currency)) {
+    return null;
+  }
+  return {
+    "quote_id": q.id,
+    "amount_minor": q.amount_minor,
+    "currency": q.currency,
+    "payment_collection": "PLATFORM",
+  };
 }

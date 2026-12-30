@@ -9236,6 +9236,9 @@ class P128ResultQuotesItem {
   String get id => data['id'] as String;
   String get labour_material_breakdown => data['labour_material_breakdown'] as String;
   String get provider => data['provider'] as String;
+  String? get provider_ref => data['provider_ref'] == null ? null : data['provider_ref'] as String;
+  String get scope => data['scope'] as String;
+  String get source => data['source'] as String;
   String get status => data['status'] as String;
   String? get valid_until => data['valid_until'] == null ? null : data['valid_until'] as String;
   int? get warranty_days => data['warranty_days'] == null ? null : data['warranty_days'] as int;

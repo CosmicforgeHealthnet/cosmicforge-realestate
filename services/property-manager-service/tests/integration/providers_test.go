@@ -85,7 +85,7 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 		t.Fatal("a suggestion never sends a command")
 	}
 
-	request := ids.New()
+	request, provider := ids.New(), ids.New()
 	soon, later, past := time.Now().UTC().Add(48*time.Hour).Format(time.RFC3339), time.Now().UTC().Add(96*time.Hour).Format(time.RFC3339), time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
 	valid := time.Now().UTC().Add(7 * 24 * time.Hour).Format(time.RFC3339)
 	k.Owner.Reply = func(c domaintest.Call) (int, any) {
@@ -93,7 +93,7 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 			return 404, map[string]any{"code": "NOT_FOUND", "message": "nope"}
 		}
 		return 200, map[string]any{"property_id": property, "quotes": []map[string]any{
-			{"id": "q1", "provider_display_name": "Lagos Plumbing", "status": "SUBMITTED", "amount_minor": 4500000, "currency": "NGN", "warranty_days": 90, "earliest_start_at": later, "valid_until": valid},
+			{"id": "q1", "source": "ARTISAN_SERVICE", "provider_ref": provider, "scope": "Replace valve", "provider_display_name": "Lagos Plumbing", "status": "SUBMITTED", "amount_minor": 4500000, "currency": "NGN", "warranty_days": 90, "earliest_start_at": later, "valid_until": valid},
 			{"id": "q2", "provider_display_name": "Nationwide Fixers", "status": "SUBMITTED", "amount_minor": 3900000, "currency": "NGN", "warranty_days": 30, "earliest_start_at": soon, "valid_until": valid},
 			{"id": "q3", "provider_display_name": "Expired", "status": "SUBMITTED", "amount_minor": 100, "currency": "NGN", "valid_until": past},
 			{"id": "q4", "provider_display_name": "Dollar quote", "status": "SUBMITTED", "amount_minor": 30000, "currency": "USD", "valid_until": valid}}}
@@ -106,6 +106,9 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 	for _, x := range c.Data()["quotes"].([]any) {
 		row := x.(map[string]any)
 		flags[row["id"].(string)] = row["flags"].([]any)
+		if row["id"] == "q1" && (row["scope"] != "Replace valve" || row["source"] != "ARTISAN_SERVICE" || row["provider_ref"] != provider.String()) {
+			t.Fatal("missing source terms")
+		}
 		if row["labour_material_breakdown"] != "NOT_PROVIDED_BY_SOURCE" {
 			t.Fatalf("no invented breakdown %v", row)
 		}

@@ -205,7 +205,8 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
     return false;
   }
   final p = a.payload as Json;
-  if (p.isEmpty || p.values.any((v) => v is! String && v is! int && v is! bool)) {
+  if (p.isEmpty ||
+      p.values.any((v) => v is! String && v is! int && v is! bool)) {
     return false;
   }
   if (p.keys.any((k) => k.endsWith('_minor')) &&
@@ -292,7 +293,11 @@ class _Approvals extends StatelessWidget {
                                 NativeDecision('Submit approved action', (
                                   key,
                                 ) async {
-                                  if (!approvedTerms(a, log.x, DateTime.now())) {
+                                  if (!approvedTerms(
+                                    a,
+                                    log.x,
+                                    DateTime.now(),
+                                  )) {
                                     throw const GatewayError(
                                       409,
                                       'REVIEW_AGAIN',
@@ -324,7 +329,8 @@ class _Approvals extends StatelessWidget {
 }
 
 class _QuoteComparison extends StatelessWidget {
-  const _QuoteComparison(this.sdk, this.query, this.id);
+  const _QuoteComparison(this.sdk, this.query, this.id, this.actions);
+  final Widget Function(P128ResultQuotesItem) actions;
   final ManagerClient sdk;
   final Json query;
   final String id;
@@ -334,7 +340,10 @@ class _QuoteComparison extends StatelessWidget {
     children: [
       Load(
         () => sdk.p128(query: P128Query({...query, 'request_id': id})),
-        (r) => r.request_id != id || r.mandate_id != query['mandate_id']
+        (r) =>
+            r.request_id != id ||
+                r.mandate_id != query['mandate_id'] ||
+                r.source.toUpperCase() != query['mandate_source']
             ? const Text('Check the request.')
             : records(
                 r.quotes.map(
@@ -347,13 +356,18 @@ class _QuoteComparison extends StatelessWidget {
                     ),
                     children: [
                       Text(q.expired ? 'Expired' : title(q.status)),
-                      Text(q.labour_material_breakdown),
+                      Text(
+                        q.scope.isNotEmpty
+                            ? q.scope
+                            : title(q.labour_material_breakdown),
+                      ),
                       if (q.valid_until != null)
                         _fact('Valid until', when(q.valid_until!)),
                       if (q.earliest_start_at != null)
                         _fact('Earliest start', when(q.earliest_start_at!)),
                       _fact('Warranty days', q.warranty_days),
                       for (final f in q.flags ?? []) Text(title(f)),
+                      actions(q),
                     ],
                   ),
                 ),
