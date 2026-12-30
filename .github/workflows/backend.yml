@@ -259,6 +259,7 @@ jobs:
           sudo setfacl -m u:"$USER":rw /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'platform-tools' 'emulator' 'system-images;android-35;default;x86_64'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/ownesto-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n Ownesto -k 'system-images;android-35;default;x86_64' -d pixel_7
@@ -297,6 +298,9 @@ jobs:
         # exceeds go test's default 10m package timeout.
         run: |
           set -o pipefail
+          if [[ "${{ matrix.suite }}" == "ownesto" ]]; then
+            adb -s "$OWNESTO_ANDROID_TEST_SERIAL" get-state | grep -Fx device
+          fi
           # Enumerate before selection. Listing alone needs no service binaries.
           CF_TEST_POSTGRES_URL="" go test -race -list '^(Test|Example|Fuzz)' -json ./... > test-inventory.jsonl
           suite="${{ matrix.suite }}"
