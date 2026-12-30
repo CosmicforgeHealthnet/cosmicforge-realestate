@@ -11,6 +11,7 @@ import 'field_views.dart';
 part 'links.dart';
 part 'company.dart';
 part 'finance.dart';
+part 'professionals.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -779,6 +780,16 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                       for (final c
                                           in x.capabilities ?? <String>[])
                                         ListTile(title: Text(title(c))),
+                                    if (x.freshness == 'FRESH' &&
+                                        (x.capabilities?.contains(
+                                              'professionals.appoint',
+                                            ) ??
+                                            false))
+                                      ProfessionalPanel(
+                                        sdk,
+                                        x,
+                                        widget.me.display_name,
+                                      ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
                                         onPressed: () async {

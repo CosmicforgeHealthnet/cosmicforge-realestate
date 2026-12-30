@@ -2228,6 +2228,34 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": []
+  },
+  "P286": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "service",
+      "jurisdiction",
+      "focus",
+      "language",
+      "mode",
+      "currency",
+      "max_fee_minor",
+      "min_rating",
+      "verified_firm",
+      "accepting",
+      "sort",
+      "limit",
+      "cursor"
+    ]
+  },
+  "P287": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id}",
+    "auth": true,
+    "keyed": false,
+    "query": []
   }
 };
 class P001Body {
@@ -15331,6 +15359,124 @@ class P285Result {
   String get product => data['product'] as String;
   String get status => data['status'] as String;
 }
+class P286Path {
+  final Json data;
+  const P286Path(this.data);
+  String get mandate_source => data['mandate_source'] as String;
+  String get mandate_id => data['mandate_id'] as String;
+}
+class P286Query {
+  final Json data;
+  const P286Query(this.data);
+  String? get service => data['service'] == null ? null : data['service'] as String;
+  String? get jurisdiction => data['jurisdiction'] == null ? null : data['jurisdiction'] as String;
+  String? get focus => data['focus'] == null ? null : data['focus'] as String;
+  String? get language => data['language'] == null ? null : data['language'] as String;
+  String? get mode => data['mode'] == null ? null : data['mode'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get max_fee_minor => data['max_fee_minor'] == null ? null : data['max_fee_minor'] as String;
+  String? get min_rating => data['min_rating'] == null ? null : data['min_rating'] as String;
+  String? get verified_firm => data['verified_firm'] == null ? null : data['verified_firm'] as String;
+  String? get accepting => data['accepting'] == null ? null : data['accepting'] as String;
+  String? get sort => data['sort'] == null ? null : data['sort'] as String;
+  String? get limit => data['limit'] == null ? null : data['limit'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
+class P286ResultItemsItemPractitionersItem {
+  final Json data;
+  const P286ResultItemsItemPractitionersItem(this.data);
+  String? get account_id => data['account_id'] == null ? null : data['account_id'] as String;
+  String? get issuing_body => data['issuing_body'] == null ? null : data['issuing_body'] as String;
+  String? get name => data['name'] == null ? null : data['name'] as String;
+  String? get profession => data['profession'] == null ? null : data['profession'] as String;
+  String? get region => data['region'] == null ? null : data['region'] as String;
+  String? get valid_until => data['valid_until'] == null ? null : data['valid_until'] as String;
+}
+class P286ResultItemsItem {
+  final Json data;
+  const P286ResultItemsItem(this.data);
+  bool? get accepting => data['accepting'] == null ? null : data['accepting'] as bool;
+  List<String>? get accessibility => data['accessibility'] == null ? null : (data['accessibility'] as List).map<String>((item) => item as String).toList();
+  int? get completed => data['completed'] == null ? null : data['completed'] as int;
+  List<String>? get consultation_modes => data['consultation_modes'] == null ? null : (data['consultation_modes'] as List).map<String>((item) => item as String).toList();
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get description => data['description'] == null ? null : data['description'] as String;
+  String? get fee_basis => data['fee_basis'] == null ? null : data['fee_basis'] as String;
+  int? get fee_from_minor => data['fee_from_minor'] == null ? null : data['fee_from_minor'] as int;
+  int? get fee_to_minor => data['fee_to_minor'] == null ? null : data['fee_to_minor'] as int;
+  List<String>? get focus => data['focus'] == null ? null : (data['focus'] as List).map<String>((item) => item as String).toList();
+  String? get id => data['id'] == null ? null : data['id'] as String;
+  List<String>? get jurisdictions => data['jurisdictions'] == null ? null : (data['jurisdictions'] as List).map<String>((item) => item as String).toList();
+  List<String>? get languages => data['languages'] == null ? null : (data['languages'] as List).map<String>((item) => item as String).toList();
+  String? get logo_media_id => data['logo_media_id'] == null ? null : data['logo_media_id'] as String;
+  String? get notice => data['notice'] == null ? null : data['notice'] as String;
+  List<P286ResultItemsItemPractitionersItem>? get practitioners => data['practitioners'] == null ? null : (data['practitioners'] as List).map<P286ResultItemsItemPractitionersItem>((item) => P286ResultItemsItemPractitionersItem(item as Json)).toList();
+  String? get provider_kind => data['provider_kind'] == null ? null : data['provider_kind'] as String;
+  String? get provider_name => data['provider_name'] == null ? null : data['provider_name'] as String;
+  int? get published_version => data['published_version'] == null ? null : data['published_version'] as int;
+  num? get rating_average => data['rating_average'] == null ? null : data['rating_average'] as num;
+  int? get rating_count => data['rating_count'] == null ? null : data['rating_count'] as int;
+  String? get service => data['service'] == null ? null : data['service'] as String;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  int? get turnaround_days => data['turnaround_days'] == null ? null : data['turnaround_days'] as int;
+  int? get upheld_complaints => data['upheld_complaints'] == null ? null : data['upheld_complaints'] as int;
+  bool? get verified_firm => data['verified_firm'] == null ? null : data['verified_firm'] as bool;
+  String? get workspace_id => data['workspace_id'] == null ? null : data['workspace_id'] as String;
+}
+class P286Result {
+  final Json data;
+  const P286Result(this.data);
+  List<P286ResultItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P286ResultItemsItem>((item) => P286ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
+class P287Path {
+  final Json data;
+  const P287Path(this.data);
+  String get mandate_source => data['mandate_source'] as String;
+  String get mandate_id => data['mandate_id'] as String;
+  String get id => data['id'] as String;
+}
+class P287ResultPractitionersItem {
+  final Json data;
+  const P287ResultPractitionersItem(this.data);
+  String? get account_id => data['account_id'] == null ? null : data['account_id'] as String;
+  String? get issuing_body => data['issuing_body'] == null ? null : data['issuing_body'] as String;
+  String? get name => data['name'] == null ? null : data['name'] as String;
+  String? get profession => data['profession'] == null ? null : data['profession'] as String;
+  String? get region => data['region'] == null ? null : data['region'] as String;
+  String? get valid_until => data['valid_until'] == null ? null : data['valid_until'] as String;
+}
+class P287Result {
+  final Json data;
+  const P287Result(this.data);
+  bool? get accepting => data['accepting'] == null ? null : data['accepting'] as bool;
+  List<String>? get accessibility => data['accessibility'] == null ? null : (data['accessibility'] as List).map<String>((item) => item as String).toList();
+  int? get completed => data['completed'] == null ? null : data['completed'] as int;
+  List<String>? get consultation_modes => data['consultation_modes'] == null ? null : (data['consultation_modes'] as List).map<String>((item) => item as String).toList();
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get description => data['description'] == null ? null : data['description'] as String;
+  String? get fee_basis => data['fee_basis'] == null ? null : data['fee_basis'] as String;
+  int? get fee_from_minor => data['fee_from_minor'] == null ? null : data['fee_from_minor'] as int;
+  int? get fee_to_minor => data['fee_to_minor'] == null ? null : data['fee_to_minor'] as int;
+  List<String>? get focus => data['focus'] == null ? null : (data['focus'] as List).map<String>((item) => item as String).toList();
+  String? get id => data['id'] == null ? null : data['id'] as String;
+  List<String>? get jurisdictions => data['jurisdictions'] == null ? null : (data['jurisdictions'] as List).map<String>((item) => item as String).toList();
+  List<String>? get languages => data['languages'] == null ? null : (data['languages'] as List).map<String>((item) => item as String).toList();
+  String? get logo_media_id => data['logo_media_id'] == null ? null : data['logo_media_id'] as String;
+  String? get notice => data['notice'] == null ? null : data['notice'] as String;
+  List<P287ResultPractitionersItem>? get practitioners => data['practitioners'] == null ? null : (data['practitioners'] as List).map<P287ResultPractitionersItem>((item) => P287ResultPractitionersItem(item as Json)).toList();
+  String? get provider_kind => data['provider_kind'] == null ? null : data['provider_kind'] as String;
+  String? get provider_name => data['provider_name'] == null ? null : data['provider_name'] as String;
+  int? get published_version => data['published_version'] == null ? null : data['published_version'] as int;
+  num? get rating_average => data['rating_average'] == null ? null : data['rating_average'] as num;
+  int? get rating_count => data['rating_count'] == null ? null : data['rating_count'] as int;
+  String? get service => data['service'] == null ? null : data['service'] as String;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  int? get turnaround_days => data['turnaround_days'] == null ? null : data['turnaround_days'] as int;
+  int? get upheld_complaints => data['upheld_complaints'] == null ? null : data['upheld_complaints'] as int;
+  bool? get verified_firm => data['verified_firm'] == null ? null : data['verified_firm'] as bool;
+  String? get workspace_id => data['workspace_id'] == null ? null : data['workspace_id'] as String;
+}
 class ManagerClient {
   final Send send;
   const ManagerClient(this.send);
@@ -15619,4 +15765,6 @@ class ManagerClient {
   Future<P283Result> p283({P283Path? path, P283Body? body, required String key}) async => P283Result(await send('P283', path: path?.data, body: body?.data, key: key));
   Future<P284Result> p284({P284Path? path, P284Body? body, required String key}) async => P284Result(await send('P284', path: path?.data, body: body?.data, key: key));
   Future<P285Result> p285() async => P285Result(await send('P285'));
+  Future<P286Result> p286({P286Path? path, P286Query? query}) async => P286Result(await send('P286', path: path?.data, query: query?.data));
+  Future<P287Result> p287({P287Path? path}) async => P287Result(await send('P287', path: path?.data));
 }

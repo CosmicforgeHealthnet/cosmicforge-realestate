@@ -13,3 +13,5 @@ Staging update 992f5819 increases public routes to 285 with shared identity. The
 After the finance increment 129 public operations are referenced on web and 47 in Flutter. Signed Android verification covers registration, OTP, account restoration and dashboard with restart after logout. No successful iOS runtime proof yet. All 285 require further verification at full scope. See the latest checkpoint in PROGRESS.md.
 
 After the company and financial increment the evidence counts are 41 web, four Android and zero iOS signed operations out of 285. 43 service-only operations remain excluded. No operation has complete three-platform acceptance. INTERNAL_BLOCKER_REMAINS.
+
+Professional Services checkpoint. 287 public operations with 191 web references and 92 on Flutter. 41 explicit signed browser and four Android cases by operation. 43 internal operations excluded from clients. Fully verified across all three platforms remains zero. INTERNAL_BLOCKER_REMAINS.

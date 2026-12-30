@@ -56704,6 +56704,564 @@
         "summary": "Answer the professional. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/mandates/{id}/questions/{question_id}/answer in the Professional Services contract."
       }
     },
+    "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_professional_services_mandate_source_mandate_id_offerings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "OWNER",
+                "BUSINESS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Service code.",
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ISO 3166 region the work is in.",
+            "in": "query",
+            "name": "jurisdiction",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Property focus.",
+            "in": "query",
+            "name": "focus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ISO 639-1 language.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Consultation mode.",
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Currency of max_fee_minor.",
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Highest starting fee.",
+            "in": "query",
+            "name": "max_fee_minor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Lowest average rating, 1-5.",
+            "in": "query",
+            "name": "min_rating",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true for verified firms only.",
+            "in": "query",
+            "name": "verified_firm",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true for those taking new work.",
+            "in": "query",
+            "name": "accepting",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "relevance, fee, rating or newest.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1-50.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "accepting": {
+                                "type": "boolean"
+                              },
+                              "accessibility": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "completed": {
+                                "type": "integer"
+                              },
+                              "consultation_modes": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "currency": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "fee_basis": {
+                                "type": "string"
+                              },
+                              "fee_from_minor": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "fee_to_minor": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "focus": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "jurisdictions": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "languages": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "logo_media_id": {
+                                "format": "uuid",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "notice": {
+                                "type": "string"
+                              },
+                              "practitioners": {
+                                "items": {
+                                  "properties": {
+                                    "account_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "issuing_body": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "profession": {
+                                      "type": "string"
+                                    },
+                                    "region": {
+                                      "type": "string"
+                                    },
+                                    "valid_until": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "provider_kind": {
+                                "type": "string"
+                              },
+                              "provider_name": {
+                                "type": "string"
+                              },
+                              "published_version": {
+                                "type": "integer"
+                              },
+                              "rating_average": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "rating_count": {
+                                "type": "integer"
+                              },
+                              "service": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "turnaround_days": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "upheld_complaints": {
+                                "type": "integer"
+                              },
+                              "verified_firm": {
+                                "type": "boolean"
+                              },
+                              "workspace_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Signed directory search. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/offerings in the Professional Services contract."
+      }
+    },
+    "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id}": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_professional_services_mandate_source_mandate_id_offerings_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "OWNER",
+                "BUSINESS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accepting": {
+                          "type": "boolean"
+                        },
+                        "accessibility": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "completed": {
+                          "type": "integer"
+                        },
+                        "consultation_modes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "fee_basis": {
+                          "type": "string"
+                        },
+                        "fee_from_minor": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "fee_to_minor": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "focus": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "jurisdictions": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "languages": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "logo_media_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notice": {
+                          "type": "string"
+                        },
+                        "practitioners": {
+                          "items": {
+                            "properties": {
+                              "account_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issuing_body": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "profession": {
+                                "type": "string"
+                              },
+                              "region": {
+                                "type": "string"
+                              },
+                              "valid_until": {
+                                "format": "date-time",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "provider_kind": {
+                          "type": "string"
+                        },
+                        "provider_name": {
+                          "type": "string"
+                        },
+                        "published_version": {
+                          "type": "integer"
+                        },
+                        "rating_average": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "rating_count": {
+                          "type": "integer"
+                        },
+                        "service": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "turnaround_days": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "upheld_complaints": {
+                          "type": "integer"
+                        },
+                        "verified_firm": {
+                          "type": "boolean"
+                        },
+                        "workspace_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Signed readback of a listed service; not found once it is no longer eligible. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/offerings/{id} in the Professional Services contract."
+      }
+    },
     "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/quotes/{id}/decline": {
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",

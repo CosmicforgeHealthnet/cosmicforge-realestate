@@ -1,3 +1,4 @@
+import { Professionals } from "./professionals";
 import { useState, useRef, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { Loading, type Go, type Area, type Me } from "./main";
@@ -16,7 +17,7 @@ import { execute, uncertain, acknowledge } from "./intent";
 import { Evidence } from "./evidence";
 import type { Operations, Result } from "./models";
 
-type Context = {
+export type Context = {
   me: Me;
   manageFirm: boolean;
   capabilities: string[];
@@ -35,7 +36,7 @@ type ListProps<K extends Ref> = {
   title: string;
   children: (data: Result<K>) => ReactNode;
 };
-function Panel<K extends Exclude<Ref, "P035">>({
+export function Panel<K extends Exclude<Ref, "P035">>({
   op,
   args,
   ctx,
@@ -50,7 +51,7 @@ function Panel<K extends Exclude<Ref, "P035">>({
     </section>
   );
 }
-function Rows<T>({
+export function Rows<T>({
   items,
   children,
   empty = "No records here yet.",
@@ -71,7 +72,7 @@ function Rows<T>({
     <p>{empty}</p>
   );
 }
-function Row({
+export function Row({
   title,
   sub,
   state,
@@ -334,7 +335,7 @@ function Portfolio({
 }
 type Assignment = Result<"P167">["items"][number];
 
-function StepUp() {
+export function StepUp() {
   const [challenge, set] = useState<Result<"P040">>(),
     [until, grant] = useState("");
   return (
@@ -1068,6 +1069,10 @@ function Mandate({
           done={ctx.refresh}
         />
       </section>
+      {x.freshness === "FRESH" &&
+        x.capabilities?.includes("professionals.appoint") && (
+          <Professionals ctx={ctx} path={mandate} />
+        )}
       {x.freshness === "FRESH" && <OperationsDesk ctx={ctx} x={x} />}
       {x.freshness === "FRESH" && (
         <section>

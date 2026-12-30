@@ -30,7 +30,10 @@ const appointCapability = "professionals.appoint"
 const clientPath = "/professional-services/{mandate_source}/{mandate_id}"
 
 func offered(o professionalclient.Operation) bool {
-	if o.Kind == professionalclient.Discover || o.Kind == professionalclient.Commit {
+	if o.Kind == professionalclient.Discover {
+		return o.Method == http.MethodGet && (o.Path == "/offerings" || o.Path == "/offerings/{id}")
+	}
+	if o.Kind == professionalclient.Commit {
 		return false
 	}
 	for _, p := range []string{"/tenders", "/bids", "/my-data", "/passport-consents", "/portfolio-requests", "/mandates/{id}/review", "/mandates/{id}/handover", "/mandates/{id}/ai-consent"} {
@@ -97,6 +100,17 @@ func (m *Module) gateway() professionalclient.Gateway {
 // Bind the timeline to the same property as the mandate, including on reads.
 func (m *Module) scopedHandler(g professionalclient.Gateway, o professionalclient.Operation) http.HandlerFunc {
 	next := g.Handler(o)
+	// Shared discovery normally skips party authorisation. Only managers with
+	// a live engagement capability may use the manager offering picker.
+	if o.Kind == professionalclient.Discover {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if _, err := m.underMandate(r); err != nil {
+				domainkit.Fail(w, r, err)
+				return
+			}
+			next(w, r)
+		}
+	}
 	if o.Path != "/timeline" {
 		return next
 	}

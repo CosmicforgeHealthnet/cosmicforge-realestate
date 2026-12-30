@@ -87,11 +87,27 @@ jobs:
           app="$PWD/build/ios/iphonesimulator/Runner.app"
           xcrun simctl install "$device" "$app"
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          xcrun simctl launch "$device" "$bundle"
-          sleep 15
-          xcrun simctl io "$device" screenshot build/ios/pm-login.png
-          xcrun simctl terminate "$device" "$bundle"
-          xcrun simctl shutdown "$device"
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          xcrun swiftc tool/check_sign_in.swift -o "$RUNNER_TEMP/pm-screen"
+          for attempt in 1 2 3; do
+            xcrun simctl launch "$device" "$bundle"
+            for delay in 10 20 30; do
+              sleep "$delay"
+              xcrun simctl io "$device" screenshot build/ios/pm-screen.png
+              if "$RUNNER_TEMP/pm-screen" build/ios/pm-screen.png; then
+                mv build/ios/pm-screen.png build/ios/pm-login.png
+                exit 0
+              fi
+            done
+          done
+          echo "::error::The sign-in screen did not appear"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: failure() && runner.os == 'macOS'
+        with:
+          name: pm-ios-launch-diagnostic
+          path: apps/property-manager/mobile/build/ios/pm-screen.png
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: pm-debug-${{ runner.os }}
