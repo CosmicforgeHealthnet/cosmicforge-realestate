@@ -1,3 +1,11 @@
+import {
+  focusLesson,
+  useSpotlight,
+  verifyVisit,
+  verifyReport,
+  verifyPortfolio,
+  verifyReturn,
+} from "./tour";
 import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
@@ -561,6 +569,7 @@ function Workspace({
             <PanelLeft />
           </button>
           <select
+            data-guide="workspace"
             aria-label="Workspace"
             value={workspace}
             onChange={(e) => change(e.target.value)}
@@ -905,44 +914,49 @@ function Guide({
       "portfolio",
       "Confirm authority",
       "An agreement alone does not grant access. Wait for a live mandate from the owner or business.",
-      async () =>
-        (
-          await call("P167", {
-            query: { ...firm, freshness: "FRESH", limit: 1 },
-          })
-        ).total > 0,
+      () => verifyPortfolio(workspace, true, staff),
     ],
     [
       "portfolio",
       "portfolio",
       "Check your portfolio",
       "Open an assignment to see its source and permissions. If you have no property yet, return after the first appointment.",
-      async () =>
-        (await call("P167", { query: { ...firm, limit: 1 } })).total > 0,
+      () => verifyPortfolio(workspace, false, staff),
     ],
     [
       "work",
       "work",
       "Prepare for a visit",
       "Review the assignee, due date and checklist before travelling. On mobile, download permitted work before going offline.",
+      () => verifyVisit(workspace, me.id, false),
     ],
     [
       "inspection",
       "work",
       "Record an inspection",
       "Start an assigned visit, record each checklist result and provide required evidence. Submit only when ready for review.",
+      () => verifyVisit(workspace, me.id, true),
     ],
     [
       "maintenance",
       "portfolio",
       "Request maintenance",
       "Open a live property and choose Request maintenance if authorised. Check the command receipt before trying again.",
+      async () =>
+        (await call("P058")).items.some(
+          (c) =>
+            (c.firm_id || "") === workspace &&
+            c.actor_account_id === me.id &&
+            c.action === "MAINTENANCE_CREATE" &&
+            c.state === "COMMITTED",
+        ),
     ],
     [
       "report",
       "reports",
       "Check a submitted report",
       "Review report dates and freshness. A draft is not proof of submission.",
+      () => verifyReport(workspace, me.id),
     ],
     [
       "earnings",
@@ -969,6 +983,7 @@ function Guide({
       "contracts",
       "Return access",
       "Review each handover item, resolve outstanding work and balances and return all keys before completion.",
+      () => verifyReturn(workspace),
     ],
   );
   const steps = lessons.filter((l) => allowed.includes(l[1]));
@@ -987,7 +1002,9 @@ function Guide({
     return () => window.removeEventListener("keydown", esc);
   }, [show]);
   const highlight =
-    visible && g ? (steps.find((s) => s[0] === g.position) || steps[0])[1] : "";
+    visible && g?.hints
+      ? (steps.find((s) => s[0] === g.position) || steps[0])[1]
+      : "";
   useEffect(() => {
     if (!highlight) return;
     const elements = document.querySelectorAll(
@@ -996,6 +1013,10 @@ function Guide({
     elements.forEach((el) => el.classList.add("hint-target"));
     return () => elements.forEach((el) => el.classList.remove("hint-target"));
   }, [highlight, area]);
+  const currentLesson = steps.find((s) => s[0] === g?.position) || steps[0];
+  useSpotlight(
+    visible && g?.hints && currentLesson[1] === area ? currentLesson[0] : "",
+  );
   if (!visible) return null;
   if (!g) return <Loading {...state} />;
   const i = Math.max(
@@ -1009,6 +1030,7 @@ function Guide({
     skip = false,
     verified = false,
     reset = false,
+    hints?: boolean,
   ) {
     if (!g || busy) return;
     note("");
@@ -1022,7 +1044,7 @@ function Guide({
         body: {
           version: g.version,
           revision: g.revision,
-          hints: g.hints,
+          hints: hints ?? g.hints,
           position,
           status,
           skipped: reset
@@ -1051,7 +1073,8 @@ function Guide({
       save(result);
       show(status === "ACTIVE");
       close(status !== "ACTIVE");
-      if (status === "ACTIVE" && !verified) go(steps[next][1]);
+      if (status === "ACTIVE" && !verified && hints === undefined)
+        go(steps[next][1]);
     } catch (e) {
       fail(message(e));
       state.retry();
@@ -1071,14 +1094,42 @@ function Guide({
         Getting started · {i + 1} of {steps.length}
       </small>
       <h2>{step[2]}</h2>
-      <p>{step[3]}</p>
+      <p id="guide-instruction">{step[3]}</p>
+      <div className="actions">
+        {step[1] === area && g.hints && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              note("");
+              if (!focusLesson(step[0]))
+                note(
+                  "Return to the module overview or open the related record to see this step.",
+                );
+            }}
+          >
+            Show me where
+          </button>
+        )}
+        <label className="hintPreference">
+          <input
+            type="checkbox"
+            checked={g.hints}
+            disabled={busy || checking}
+            onChange={(e) =>
+              move(i, "ACTIVE", false, false, false, e.target.checked)
+            }
+          />{" "}
+          Highlight controls
+        </label>
+      </div>
       {feedback && <p role="status">{feedback}</p>}
       <details>
         <summary>
           Guide checklist ·{" "}
           {steps.filter((s) => g.completed?.includes(s[0])).length} verified
         </summary>
-        {steps.map(([k, , title, verify], n) => (
+        {steps.map(([k, , title, , verify], n) => (
           <button
             className="line"
             key={k}
@@ -1140,14 +1191,14 @@ function Guide({
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button
-          disabled={busy || i === 0}
+          disabled={busy || checking || i === 0}
           onClick={() => move(i - 1, "ACTIVE")}
         >
           Back
         </button>
         <button
           className="primary"
-          disabled={busy}
+          disabled={busy || checking}
           onClick={() =>
             step[1] !== area
               ? go(step[1])
@@ -1166,8 +1217,15 @@ function Guide({
         >
           Skip step
         </button>
-        <button onClick={() => move(i, "DEFERRED")}>Remind me later</button>
-        <button onClick={() => move(i, "EXITED", true)}>Skip tour</button>
+        <button disabled={busy || checking} onClick={() => move(i, "DEFERRED")}>
+          Remind me later
+        </button>
+        <button
+          disabled={busy || checking}
+          onClick={() => move(i, "EXITED", true)}
+        >
+          Skip tour
+        </button>
       </div>
     </section>
   );
@@ -1301,6 +1359,7 @@ function Dashboard({
           <div className="actions">
             <input
               type="date"
+              data-guide="schedule"
               aria-label="Starting date"
               value={day || today}
               onChange={(e) => pick(e.target.value)}

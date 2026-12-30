@@ -1166,7 +1166,22 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
       fullPage: page.viewportSize()!.width >= 1024,
     });
   await shot("guide");
+  await page.getByText("Show me where", { exact: true }).click();
+  await expect(page.getByLabel("Workspace", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("Workspace", { exact: true })).toHaveAttribute(
+    "aria-describedby",
+    "guide-instruction",
+  );
+  const hints = page.getByRole("checkbox", { name: "Highlight controls" });
+  await hints.click();
+  await expect(hints).not.toBeChecked();
+  await expect(page.locator(".lesson-target")).toHaveCount(0);
+  expect(guide.hints).toBe(false);
+  await hints.click();
+  await expect(hints).toBeChecked();
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByText("Show me where", { exact: true }).click();
+  await expect(page.locator('[data-guide="registration"]')).toBeFocused();
   await page.getByRole("button", { name: "Check my progress" }).click();
   await expect(page.getByText("Guide checklist · 1 verified")).toBeVisible();
   expect(guide.completed).toEqual(["registration"]);

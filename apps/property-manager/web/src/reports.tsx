@@ -198,7 +198,7 @@ export function Reports({ ctx, id }: { ctx: Context; id: string }) {
         )}
       </section>
       <section>
-        <h2>Report history</h2>
+        <h2 data-guide="report">Report history</h2>
         {list.data ? (
           <>
             <Rows items={list.data.items}>

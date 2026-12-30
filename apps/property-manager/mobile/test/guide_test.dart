@@ -65,6 +65,7 @@ void main() {
   testWidgets('registration cannot be checked off before verified readback', (
     tester,
   ) async {
+    Lesson? target;
     bool verified = false;
     final writes = <Json>[];
     final sdk = ManagerClient((ref, {body, query, path, key}) async {
@@ -95,12 +96,16 @@ void main() {
               true,
               (_) {},
               (_) {},
+              locate: (s) => target = s,
             ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Show me where'));
+    expect(target?.key, 'registration');
+    expect(writes, isEmpty);
     await tester.tap(find.text('Check progress'));
     await tester.pumpAndSettle();
     expect(writes, isEmpty);

@@ -491,6 +491,76 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   int epoch = 0;
   String filter = '';
   bool replay = false;
+  final _list = ScrollController();
+  final _marker = GlobalKey();
+  Lesson? looking;
+  bool here(List<String> steps) =>
+      looking != null && looking!.tab == tab && steps.contains(looking!.key);
+  void returnToGuide() {
+    setState(() => looking = null);
+    if (_list.hasClients) _list.jumpTo(0);
+  }
+
+  Widget pointer() => Card(
+    key: _marker,
+    color: Theme.of(context).colorScheme.secondaryContainer,
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              looking!.name,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          Text(looking!.text),
+          TextButton.icon(
+            onPressed: returnToGuide,
+            icon: const Icon(Icons.arrow_upward),
+            label: const Text('Back to guide'),
+          ),
+        ],
+      ),
+    ),
+  );
+  Future<void> locate(Lesson step) async {
+    setState(() => looking = step);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 230);
+    // Off-screen ListView children are lazy. Advance one viewport until the anchor mounts.
+    for (var i = 0; i < 32; i++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || looking != step || !_list.hasClients) return;
+      final target = _marker.currentContext;
+      if (target != null) {
+        await Scrollable.ensureVisible(
+          target,
+          duration: duration,
+          alignment: 0.03,
+        );
+        return;
+      }
+      final p = _list.position;
+      final next = (p.pixels + p.viewportDimension * 0.8).clamp(
+        0.0,
+        p.maxScrollExtent,
+      );
+      if (next <= p.pixels) break;
+      _list.jumpTo(next);
+    }
+    if (!mounted || looking != step) return;
+    returnToGuide();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('This section is unavailable in the current workspace.'),
+      ),
+    );
+  }
+
   static const names = ['Home', 'Portfolio', 'Work', 'Inbox', 'More'];
   static const icons = [
     Icons.home_outlined,
@@ -508,6 +578,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _list.dispose();
     visits.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -525,6 +596,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   void reload() => setState(() => epoch++);
   void go(int v, [String value = '']) => setState(() {
+    looking = null;
     tab = v;
     filter = value;
     if (v == 1) {
@@ -574,6 +646,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   }
 
   void switchFirm(String? id) => setState(() {
+    looking = null;
     firm = id;
     propertySearch = '';
     portfolioPage = 0;
@@ -642,10 +715,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                   reload();
                 },
                 child: ListView(
+                  controller: _list,
                   key: ValueKey('$tab-$epoch-$filter'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(18),
                   children: [
+                    if (here(['welcome'])) pointer(),
                     if (tab == 0 || tab == 4)
                       WorkspacePicker(g, scope, switchFirm),
                     if (tab != 0 && replay)
@@ -656,7 +731,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         tab,
                         replay,
                         (t) => go(t),
-                        (v) => setState(() => replay = v),
+                        (v) => setState(() {
+                          replay = v;
+                          looking = null;
+                        }),
+                        locate: locate,
                       ),
                     if (tab == 0) ...[
                       if (g.staffInvite != null) JoinCompany(g, switchFirm),
@@ -679,8 +758,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         tab,
                         replay,
                         (t) => go(t),
-                        (v) => setState(() => replay = v),
+                        (v) => setState(() {
+                          replay = v;
+                          looking = null;
+                        }),
+                        locate: locate,
                       ),
+                      if (here(["dashboard"])) pointer(),
                       Load(
                         () => sdk.p056(query: P056Query({'firm_id': ?firm})),
                         (a) => Column(
@@ -850,6 +934,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                    if (here(['appointment', 'agreement', 'handover']))
+                      pointer(),
                     if (tab == 1 &&
                         (scope?.can('mandate.respond') ??
                             widget.me.account_type != 'STAFF'))
@@ -860,6 +946,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         reload,
                         key: ValueKey('agreements.$firm.$epoch'),
                       ),
+                    if (here(['mandate', 'portfolio', 'maintenance']))
+                      pointer(),
                     if (tab == 1 && firm == null) SourceOffers(sdk, reload),
                     if (tab == 1) ...[
                       TextFormField(
@@ -1061,6 +1149,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                         ],
                       ),
+                    if (here(['work', 'inspection'])) pointer(),
                     if (tab == 2) FieldDownloads(visits, reload),
                     if (tab == 2)
                       TaskPages(
@@ -1070,6 +1159,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         (id) => task(id, scope),
                         key: ValueKey('tasks.$firm.$epoch.$filter'),
                       ),
+                    if (here(['inbox'])) pointer(),
                     if (tab == 3) ...[
                       if (filter == 'approvals' || filter.isEmpty)
                         Load(
@@ -1168,6 +1258,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                         ),
                     ],
+                    if (here(['profile', 'services', 'pricing', 'publication']))
+                      pointer(),
                     if (tab == 4) ...[
                       if (canVerify)
                         PracticePanel(
@@ -1176,6 +1268,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           widget.me.display_name,
                           reload,
                         ),
+                      if (here(['registration'])) pointer(),
                       ListTile(
                         title: Text(widget.me.display_name),
                         subtitle: Text(widget.me.email),
@@ -1186,6 +1279,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         widget.updated,
                         key: ValueKey(widget.me.version),
                       ),
+                      if (here(['firm', 'team'])) pointer(),
                       if (scope == null &&
                           widget.me.account_type == 'COMPANY_REPRESENTATIVE')
                         NewFirm(g, switchFirm),
@@ -1198,12 +1292,15 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           reload,
                           key: ValueKey("company.$firm.$epoch"),
                         ),
+                      if (here(['earnings', 'payout'])) pointer(),
                       if (scope?.can('finance.view') ??
                           widget.me.account_type != 'STAFF')
                         FinancePanel(g, widget.me.id, firm, canVerify, reload),
+                      if (here(['report'])) pointer(),
                       if (scope?.can('report.submit') ??
                           widget.me.account_type != 'STAFF')
                         ReportPanel(g, firm),
+                      if (here(['verification', 'kyb'])) pointer(),
                       if (canVerify) const Text('Verification'),
                       if (canVerify)
                         Load(

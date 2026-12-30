@@ -6,7 +6,7 @@ from pathlib import Path
 
 here = Path(__file__).parent
 apps = here.parents[2] / "apps/property-manager"
-web = [apps / "web/server.mjs", apps / "web/src/intent.ts", apps / "web/src/fieldStore.ts", *(apps / "web/src").glob("*.tsx")]
+web = [apps / "web/server.mjs", apps / "web/src/tour.ts", apps / "web/src/intent.ts", apps / "web/src/fieldStore.ts", *(apps / "web/src").glob("*.tsx")]
 native = [f for f in (apps / "mobile/lib").rglob("*.dart") if f.name != "generated.dart"]
 
 

@@ -213,6 +213,7 @@ class GuideCard extends StatefulWidget {
     this.force,
     this.go,
     this.active, {
+    this.locate,
     super.key,
   });
   final ManagerClient sdk;
@@ -222,6 +223,7 @@ class GuideCard extends StatefulWidget {
   final bool force;
   final ValueChanged<int> go;
   final ValueChanged<bool> active;
+  final ValueChanged<Lesson>? locate;
   @override
   State<GuideCard> createState() => _GuideState();
 }
@@ -359,7 +361,7 @@ class _GuideState extends State<GuideCard> {
     key: ValueKey(reload),
     () => sdk.p269(query: P269Query({...scope, 'version': 1})),
     (read) {
-      final g = saved ?? read;
+      final g = (saved?.revision ?? -1) > read.revision ? saved! : read;
       if (!widget.force && (g.status != 'ACTIVE' || widget.tab != 0)) {
         return const SizedBox.shrink();
       }
@@ -449,6 +451,14 @@ class _GuideState extends State<GuideCard> {
               Wrap(
                 spacing: 4,
                 children: [
+                  if (g.hints &&
+                      widget.locate != null &&
+                      step.tab == widget.tab)
+                    TextButton.icon(
+                      icon: const Icon(Icons.my_location),
+                      label: const Text('Show me where'),
+                      onPressed: busy ? null : () => widget.locate!(step),
+                    ),
                   if (i > 0)
                     TextButton(
                       onPressed: () => move(i - 1),

@@ -76,3 +76,5 @@ P247 now separates the active offer list from property sales. C42–44 permit ex
 2797187f includes the tested sale increment and retained Owner source pin. pm-regression passed 147 test records with no failed or skipped individual tests. pm-trends passed fieldwork and UTC drill-down regressions. Web 9/9 across 3 engines, Flutter 55/55 with clean analysis. Signed Owner controls journey running independently.
 
 Signed browser run pm-controls-live passed against the local consolidated stack, with 42 successful distinct PM operations. Combined signed browser count is now 106 of 290. Web, Android and iOS are incomplete.
+
+Guidance now locates the active control from the current lesson and follows navigation. Local production web build and lint, nine browser fixture cases across three engines and 55 Flutter tests passed. Device testing of this revision and end-to-end completion checks for outstanding lessons remain open.

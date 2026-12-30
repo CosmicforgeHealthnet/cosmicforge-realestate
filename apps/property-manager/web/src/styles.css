@@ -1124,3 +1124,26 @@ summary small {
     display: none;
   }
 }
+
+.lesson-target {
+  outline: 3px solid var(--outline);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px var(--soft);
+  scroll-margin: 100px 0;
+}
+.hintPreference {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.hintPreference input {
+  width: 20px;
+  min-height: 44px;
+  accent-color: var(--primary);
+}
+.guide .actions {
+  gap: 10px;
+}

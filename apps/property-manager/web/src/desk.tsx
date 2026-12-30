@@ -66,7 +66,7 @@ export function Panel<K extends Exclude<Ref, "P035">>({
 }: ListProps<K>) {
   const read = useRead(op, args || {}, ctx.epoch);
   return (
-    <section>
+    <section data-guide={op}>
       <h2>{title}</h2>
       {read.data ? children(read.data) : <Loading {...read} />}
     </section>
@@ -481,7 +481,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       !(owner && a === "MAINTENANCE_APPROVE");
     return (
       <details key={a + name}>
-        <summary>{name}</summary>
+        <summary
+          data-guide={a === "MAINTENANCE_CREATE" ? "maintenance" : undefined}
+        >
+          {name}
+        </summary>
         {(rule.mfa || !!rule.mfa_when || (!owner && rule.business_mfa)) && (
           <p>Confirm your identity above first.</p>
         )}
@@ -1660,7 +1664,7 @@ function Mandate({
         </p>
         {x.ends_at && <p>Ends {date(x.ends_at)}</p>}
         <details>
-          <summary>Delegated permissions</summary>
+          <summary data-guide="authority">Delegated permissions</summary>
           {x.capabilities?.map((c) => (
             <p key={c}>{label(c)}</p>
           ))}
@@ -1814,7 +1818,7 @@ function Inspection({
     ) : null;
   return (
     <section>
-      <h2>Inspection checklist</h2>
+      <h2 data-guide="inspection">Inspection checklist</h2>
       <p>
         {current.responses.length} of {current.items.length} recorded · Started{" "}
         {date(current.started_at)}
@@ -2855,7 +2859,7 @@ function Account({ ctx }: { ctx: Context }) {
   return (
     <>
       <section>
-        <h2>{ctx.me.display_name}</h2>
+        <h2 data-guide="registration">{ctx.me.display_name}</h2>
         <p>
           {ctx.me.email} · {label(ctx.me.account_type)}
         </p>
@@ -3039,7 +3043,7 @@ export function Desk(ctx: Context) {
           <Company key={workspace} ctx={ctx} />
         ) : (
           <section>
-            <h2>Register a management company</h2>
+            <h2 data-guide="firm">Register a management company</h2>
             <p>
               Choose an existing firm above or create one to begin company
               verification.
@@ -3596,7 +3600,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
   return (
     <>
       <section>
-        <h2>Professional profile</h2>
+        <h2 data-guide="profile">Professional profile</h2>
         <p>
           <ShieldCheck /> {p ? label(p.state) : "Create your public profile"}
         </p>
@@ -4470,6 +4474,7 @@ function Finance({
           (name) => (
             <button
               key={name}
+              data-guide={name}
               aria-pressed={tab === name}
               className={tab === name ? "primary" : ""}
               onClick={() => {
@@ -4680,7 +4685,7 @@ function Finance({
       )}
       {tab === "Payouts" && (
         <section>
-          <h2>Payout requests</h2>
+          <h2 data-guide="payout">Payout requests</h2>
           {payouts.data ? (
             <Rows items={payouts.data.items}>
               {(p) => (
@@ -5158,7 +5163,7 @@ function Company({ ctx }: { ctx: Context }) {
       )}
       {tab === "Members" && (
         <section>
-          <h2>Staff</h2>
+          <h2 data-guide="team">Staff</h2>
           <Rows items={members.data!.items}>
             {(m) => (
               <details key={m.id}>
