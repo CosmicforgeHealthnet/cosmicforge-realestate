@@ -53,3 +53,5 @@ Site observation status changes still require a signed fixture with a real repor
 J19 personal stays still need device verification, signed guest-origin extension decisions, external settlement evidence, platform refund paths and failure recovery. The signed test uses a controlled Marketplace actor, not a deployed customer application. Business hospitality, channel activation, broader reports and all unmapped required rows remain open.
 
 J12 still requires device coverage, signed company cases, negative step-up and revoked-staff cases, all remaining professional workflows, mandate changes, deliverables, invoices, disputes, field appointments and report evidence. The client presents service-denied actions as unavailable. Fine-grained staff action visibility needs the applicable grants. No live commercial provider is active.
+
+Mandates still require signed company, expired extensions, negative authority and native populated-case testing. End and change decisions do not replace contractual handover, dispute, deliverable and financial workflows. Several local process suites have seen intermittent 503 errors when running concurrently. The root cause is unconfirmed.

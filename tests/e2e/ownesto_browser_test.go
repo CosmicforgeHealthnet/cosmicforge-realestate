@@ -60,23 +60,28 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	law.qualify("LAWYER")
 	offering := law.draft("TITLE_SEARCH")
 	law.ok("POST", "/offerings/"+offering+"/publish", nil)
-	proposal := make(chan string)
-	issued := make(chan struct{})
+	type professionalStep struct {
+		path string
+		id   string
+		done chan struct{}
+	}
+	proposal := make(chan professionalStep)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && r.URL.Path == "/professional-offer" {
+		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change") {
 			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, parseErr := ids.ParseV7(string(raw))
 			if err != nil || parseErr != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
+			step := professionalStep{r.URL.Path, id.String(), make(chan struct{})}
 			select {
-			case proposal <- id.String():
+			case proposal <- step:
 			case <-r.Context().Done():
 				return
 			}
 			select {
-			case <-issued:
+			case <-step.done:
 				w.WriteHeader(http.StatusCreated)
 			case <-r.Context().Done():
 			}
@@ -256,7 +261,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		finished <- outcome{output, err}
 	}()
 	// Keep test assertions on the test goroutine and issue exactly one quote.
-	didQuote := false
+	didQuote, didChange := false, false
 	for browser != nil {
 		select {
 		case result := <-finished:
@@ -264,17 +269,27 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 				t.Fatalf("production browser flow: %v\n%s", result.err, result.output)
 			}
 			browser = nil
-		case request := <-proposal:
-			if didQuote {
-				t.Fatal("duplicate professional quote request")
+		case step := <-proposal:
+			if step.path == "/professional-offer" {
+				if didQuote {
+					t.Fatal("duplicate professional quote request")
+				}
+				law.quote(step.id, 5000000)
+				didQuote = true
+			} else {
+				if !didQuote || didChange {
+					t.Fatal("unexpected professional change request")
+				}
+				mandate := law.ok("GET", "/mandates/"+step.id, nil)
+				active := law.begins(mandate)
+				law.ok("POST", "/mandates/"+active+"/changes", fields{"kind": "SCOPE", "description": "Include a separate registry index in the signed report."})
+				didChange = true
 			}
-			law.quote(request, 5000000)
-			didQuote = true
-			close(issued)
+			close(step.done)
 		}
 	}
-	if !didQuote {
-		t.Fatal("professional quote path was not exercised")
+	if !didQuote || !didChange {
+		t.Fatal("professional appointment and change path was not exercised")
 	}
 	var count int
 	if err := sessions.Pool.QueryRow(ctx, "SELECT count(*) FROM ownesto_browser_sessions").Scan(&count); err != nil || count != 0 {

@@ -395,6 +395,23 @@ export const fixture=createServer(async (req, res) => {
       id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
       service: "VALUATION", jurisdiction: "NG", currency: "NGN",
     };
+    if(path.startsWith(professional+"/mandates")){
+      assert.equal(auth,"Bearer scope-"+home);
+      const root=professional+"/mandates";
+      const pending={id:uuid(236),title:"Test valuation mandate",version:2,state:"ACTIVE",request_id:quote.id,service:"VALUATION",jurisdiction:"NG",
+        currency:"NGN",fee_minor:5000000,expense_cap_minor:200000,source_fee:false,property_label:"Test apartment",property_ref:propertyB,
+        client_accepted_by:"Test Client",client_accepted_at:"2026-03-01T10:00:00Z",provider_accepted_at:"2026-03-01T12:00:00Z",
+        starts_on:null,ends_on:"2030-04-04T00:00:00Z",end_reason:"",completed_at:null};
+      const route=root+"/"+pending.id;
+      const change={id:uuid(237),mandate_id:pending.id,state:"PROPOSED",version:1,digest:"c".repeat(64),kind:"EXPENSE_CAP",
+        description:"Include travel for a second site visit",amount_minor:150000,ends_on:null,answered_at:null};
+      if(path===root)return output(200,{items:[pending],next_cursor:null});
+      if(path===route)return output(200,{...pending,members:[{mandate_id:pending.id,account_id:uuid(239),role:"LEAD",discipline:"VALUATION",active:true}],changes:[change]});
+      if(path===route+"/changes/"+change.id+"/answer"){
+        assert.equal(input.accept,true);assert.equal(input.digest,change.digest);assert.ok(req.headers["idempotency-key"]);
+        return output(409,"TERMS_CHANGED");
+      }
+    }
     const reviewPath=professional+"/requests/"+quote.id;
     const issued={id:uuid(273),request_id:quote.id,revision:2,state:"ISSUED",basis:"MILESTONE",amount_minor:5000000,
       currency:"NGN",assumptions:"Safe access",reliance:"Client only",exclusions:"No legal opinion",expense_policy:"Pre-approved",

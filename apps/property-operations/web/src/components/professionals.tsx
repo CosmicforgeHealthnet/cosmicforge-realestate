@@ -1,5 +1,6 @@
 "use client";
 
+import {ProfessionalMandates} from "./professional-mandates";
 import {QuoteReview} from "./quote-review";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { Button, Field, Problem } from "./ui";
 
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [mandates, showMandates]=useState(false);
   const [review, setReview] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [jurisdiction, setJurisdiction] = useState("");
@@ -22,9 +24,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected && !review,
+    enabled: !selected && !review && !mandates,
   });
 
+  if(mandates)return <ProfessionalMandates workspace={workspace} back={()=>showMandates(false)}/>;
   if(review)return <QuoteReview workspace={workspace} requestId={review} back={()=>{setReview(undefined);records.refetch();}}/>;
   if (selected) return <ProfessionalDetail accountId={accountId} workspace={workspace} id={selected} close={(requested) => {
     setSelected(undefined);
@@ -36,6 +39,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   return <section className="panel stack">
     <div className="split">
       <h2>{view === "directory" ? "Professional directory" : "Quote requests"}</h2>
+      <Button variant="secondary" onClick={()=>showMandates(true)}>Mandates</Button>
       <Button variant="secondary" onClick={() => {
         setCursor(undefined);
         setView(view === "directory" ? "requests" : "directory");

@@ -89,3 +89,7 @@ Listings → Short let → Stay rules, Nightly rates and Stay calendar. Short le
 ### Professional request review
 
 Professionals → My quote requests → Review request. See property, scope, clarification history, the current disclosure, fee components, assumptions, reliance, deliverables, exclusions, validity dates, cancellation and no-show terms. Review one exact quote before signing or declining it. A pending mandate remains separate from an active engagement and from any payment.
+
+### Professional mandates
+
+Professionals → Mandates → Open mandate. Both apps show current status, client and professional acceptance, service dates, fee, separate expense limit, team, prior changes and any reason for ending. The user can answer an exact proposal or end a pending, active or paused mandate with a reason.

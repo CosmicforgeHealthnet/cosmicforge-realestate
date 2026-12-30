@@ -187,3 +187,7 @@ Parent `d5c91b0719c4fb51fa55a7dbbad1341097e4d8c6`. Resolve delivery via `git log
 ### Milestone 7 · Professional requests and quote decisions
 
 Parent `d7008b966f4df8a0d390c43d969b58b5589859eb`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/proposal_gateway.dart`. 14 new mappings across canonical personal and business paths. 1,645 unmapped operations. Signed personal browser reached a pending mandate in 173.07 s after correcting stale service charge approval. See 19 for the split between server and fixture evidence. Browser, Android and iOS CI pending. Next connect mandate list, detail, changes and termination for both workspaces, verify signed and continue all remaining work. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional mandates
+
+Parent `ee12a1b77d5be5fc830b8139a7b7e875ceb6236b`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/mandates_gateway.dart`. Web and Flutter list, detail, changes and ending connected, eight mappings. 1,637 still unmapped. Flutter analysis and 130 tests, Android debug build, Next build, two Chromium mandate checks and inventory checks passed. First browser gateway attempt ended on agreements 503, see 19. Rerun TestOwnestoBrowserRegistrationRealProcess separately after Android signed smoke and update evidence. Next extend J26 and J27 guidance into the professional task controls, then work on professional handover, invoices and remaining owner workflows. INTERNAL_BLOCKER_REMAINS.

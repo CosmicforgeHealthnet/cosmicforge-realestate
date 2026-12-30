@@ -6,6 +6,7 @@ import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 part 'quote_review.dart';
+part 'mandates.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
@@ -33,6 +34,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
+  bool mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
@@ -217,6 +219,10 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       onPressed: () => reset(!requests),
       child: Text(requests ? 'Find professionals' : 'My quote requests'),
     ),
+    OutlinedButton(
+      onPressed: () => setState(() => mandates = true),
+      child: const Text('Mandates'),
+    ),
     if (!requests) ...[
       TextField(
         controller: filter,
@@ -367,7 +373,9 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     ],
   ];
   @override
-  Widget build(BuildContext context) => review != null
+  Widget build(BuildContext context) => mandates
+      ? _Mandates(area: widget, back: () => setState(() => mandates = false))
+      : review != null
       ? _QuoteReview(item: review!, area: widget, back: () => reset(true))
       : ListView(
           key: ValueKey([cursor, receipt?.id, offering?.id, form].join('/')),

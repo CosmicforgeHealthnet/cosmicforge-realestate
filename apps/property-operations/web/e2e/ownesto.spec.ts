@@ -677,3 +677,26 @@ test("budget approval waits for the saved revision before asking for consent",as
   await expect(page.getByText("Expected NGN 45,000.00",{exact:true})).toBeVisible();
   await expect(page.getByLabel(/I reviewed the amounts/)).not.toBeChecked();
 });
+
+test("mandate changes keep expenses separate and preserve the decision on conflict",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);
+  await confirm(page);
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Professionals").click();
+  await button("Mandates").click();
+  await button("Open mandate Test valuation mandate").click();
+  await expect(page.getByText("Agreed fee").locator("..")).toContainText("50,000.00");
+  await expect(page.getByText(/Proposed total/)).toContainText("3,500.00");
+  await capture(page,run.project.name+"-mandate");
+  await button("Accept change").click();
+  await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();
+  await button("Confirm change decision").click();
+  await expect(page.getByRole("alert").filter({hasText:"changed"})).toBeVisible();
+  await expect(button("Confirm change decision")).toBeVisible();
+  await button("Cancel").click();
+  await button("End mandate").click();
+  await button("Confirm termination").click();
+  await expect(page.getByLabel("Reason for ending")).toBeFocused();
+});

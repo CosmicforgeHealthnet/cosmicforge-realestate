@@ -70,3 +70,7 @@ Maintenance adds 15 mapped personal operations, 11 with signed browser evidence.
 ### J12 quote checkpoint · INTERNAL_BLOCKER_REMAINS
 
 4,871 classified. Of 1,932 required routes, 286 have web mappings, 287 have Flutter mappings, 221 have some signed evidence, 1,645 have no implementation mapping. The signed personal case stops at a pending mandate. Company-wide signatures, device journeys and later lifecycle evidence are outstanding.
+
+### Mandate checkpoint · INTERNAL_BLOCKER_REMAINS
+
+4,871 classified. Of 1,932 required routes, 294 have web mappings, 295 have Flutter mappings, 221 have some gateway evidence, 1,637 have neither platform mapped. This inventory does not imply journey or device verification.
