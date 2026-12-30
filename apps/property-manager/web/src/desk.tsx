@@ -1,4 +1,5 @@
 import { ControlChoices, controls } from "./controls";
+import { InspectionStart } from "./inspectionStart";
 import { DownloadVisit } from "./field";
 import { Procurement } from "./procurement";
 import {
@@ -20,198 +21,14 @@ import {
 import { Reports } from "./reports";
 import { AccountSettings } from "./security";
 import { Professionals } from "./professionals";
-import { useState, useRef, type ReactNode, type FormEvent } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
-import { Loading, type Go, type Area, type Me } from "./main";
-import {
-  call,
-  Problem,
-  useRead,
-  label,
-  date,
-  money,
-  message,
-  type Ref,
-  type Args,
-} from "./api";
+import { Loading, StepUp, Row, Rows, Panel, Action, type Context } from "./ui";
+import { call, Problem, useRead, label, date, money } from "./api";
 import { execute, uncertain, acknowledge } from "./intent";
 import { Evidence } from "./evidence";
 import type { Operations, Result } from "./models";
 
-export type Context = {
-  me: Me;
-  manageFirm: boolean;
-  capabilities: string[];
-  epoch: number;
-  area: Area;
-  route: string;
-  go: Go;
-  workspace: string;
-  refresh: () => void;
-  logout: (all?: boolean) => void;
-};
-type ListProps<K extends Ref> = {
-  op: K;
-  args?: Args<K>;
-  ctx: Context;
-  title: string;
-  children: (data: Result<K>) => ReactNode;
-};
-export function Panel<K extends Exclude<Ref, "P035">>({
-  op,
-  args,
-  ctx,
-  title,
-  children,
-}: ListProps<K>) {
-  const read = useRead(op, args || {}, ctx.epoch);
-  return (
-    <section>
-      <h2>{title}</h2>
-      {read.data ? children(read.data) : <Loading {...read} />}
-    </section>
-  );
-}
-export function Rows<T>({
-  items,
-  children,
-  empty = "No records here yet.",
-}: {
-  items: T[];
-  children: (item: T) => ReactNode;
-  empty?: string;
-}) {
-  const [count, more] = useState(25);
-  return items.length ? (
-    <>
-      {items.slice(0, count).map(children)}
-      {count < items.length && (
-        <button onClick={() => more(count + 25)}>Show more</button>
-      )}
-    </>
-  ) : (
-    <p>{empty}</p>
-  );
-}
-export function Row({
-  title,
-  sub,
-  state,
-  open,
-}: {
-  title: string;
-  sub?: string;
-  state?: string;
-  open?: () => void;
-}) {
-  const inner = (
-    <>
-      <div>
-        <b>{title}</b>
-        {sub && <span>{sub}</span>}
-      </div>
-      {state && <em>{label(state)}</em>}
-      {open && <ChevronRight />}
-    </>
-  );
-  return open ? (
-    <button className="line" onClick={open}>
-      {inner}
-    </button>
-  ) : (
-    <div className="line">{inner}</div>
-  );
-}
-export function Action({
-  name,
-  children,
-  run,
-  done,
-  confirm = false,
-}: {
-  name: string;
-  children?: ReactNode;
-  run: (values: Record<string, string>, key: string) => Promise<unknown>;
-  done: () => void;
-  confirm?: boolean;
-}) {
-  const [busy, wait] = useState(false),
-    [error, fail] = useState("");
-  const intent = useRef({ data: "", key: "" });
-  const dialog = useRef<HTMLDialogElement>(null);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy || !navigator.onLine) return;
-    if (
-      confirm &&
-      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirm") !==
-        "yes"
-    ) {
-      dialog.current?.showModal();
-      return;
-    }
-    dialog.current?.close();
-    const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<
-      string,
-      string
-    >;
-    const data = JSON.stringify(values);
-    if (intent.current.data !== data)
-      intent.current = { data, key: crypto.randomUUID() };
-    wait(true);
-    fail("");
-    try {
-      await run(values, intent.current.key);
-      done();
-    } catch (e) {
-      fail(message(e));
-    } finally {
-      wait(false);
-    }
-  }
-  return (
-    <form
-      onSubmit={submit}
-      onInvalid={(event) => {
-        const input = event.target;
-        if (
-          input instanceof HTMLInputElement &&
-          input.type === "checkbox" &&
-          input.required
-        ) {
-          event.preventDefault();
-          input.focus();
-          fail(
-            "Review the terms and select the confirmation box before continuing.",
-          );
-        }
-      }}
-    >
-      {children}
-      {error && <span role="alert">{error}</span>}
-      <button
-        disabled={busy || !navigator.onLine}
-        className={children ? "primary" : "secondary"}
-      >
-        {busy ? "Checking…" : name}
-      </button>
-      {confirm && (
-        <dialog ref={dialog} aria-label={name}>
-          <h2>{name}?</h2>
-          <p>Check that the details are correct before you continue.</p>
-          <div className="actions">
-            <button type="button" onClick={() => dialog.current?.close()}>
-              Go back
-            </button>
-            <button type="submit" className="primary" data-confirm="yes">
-              Confirm
-            </button>
-          </div>
-        </dialog>
-      )}
-    </form>
-  );
-}
 const short = (v: string) => v.slice(-8).toUpperCase();
 function Portfolio({
   ctx,
@@ -381,47 +198,6 @@ function Portfolio({
 }
 type Assignment = Result<"P167">["items"][number];
 
-export function StepUp() {
-  const [challenge, set] = useState<Result<"P040">>(),
-    [until, grant] = useState("");
-  return (
-    <details>
-      <summary>Confirm your identity for sensitive changes</summary>
-      {until && <p>Last confirmed until {date(until)}</p>}
-      <Action
-        name="Request a security code"
-        done={() => {}}
-        run={async () => set(await call("P040"))}
-      />
-      {challenge && (
-        <Action
-          name="Verify security code"
-          done={() => set(undefined)}
-          run={async (v) =>
-            grant(
-              (
-                await call("P041", {
-                  body: { challenge_id: challenge.challenge_id, code: v.code },
-                })
-              ).step_up_expires_at,
-            )
-          }
-        >
-          <label>
-            Code sent to {challenge.destination_hint}
-            <input
-              name="code"
-              required
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              autoComplete="one-time-code"
-            />
-          </label>
-        </Action>
-      )}
-    </details>
-  );
-}
 type Values = Record<string, string>;
 const requestReason = (
   <label>
@@ -481,7 +257,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       !(owner && a === "MAINTENANCE_APPROVE");
     return (
       <details key={a + name}>
-        <summary>{name}</summary>
+        <summary
+          data-guide={a === "MAINTENANCE_CREATE" ? "maintenance" : undefined}
+        >
+          {name}
+        </summary>
         {(rule.mfa || !!rule.mfa_when || (!owner && rule.business_mfa)) && (
           <p>Confirm your identity above first.</p>
         )}
@@ -557,13 +337,23 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       (a) => a.category === category || a.action.startsWith(category + "_"),
     ),
   );
+  const offers = owner && view === "offers" && can("SALE_OFFER");
   const orders = view === "orders" && !owner;
   const budgets =
     view === "budgets" && owner && can("COMMERCIAL_SERVICE_CHARGE");
   const rooms = view === "rooms" && !owner && can("HOTEL_ROOM_STATUS");
   const active = available.find(
     ([op]) =>
-      op === (rooms ? "P246" : orders ? "P127" : budgets ? "P045" : view),
+      op ===
+      (offers
+        ? "P247"
+        : rooms
+          ? "P246"
+          : orders
+            ? "P127"
+            : budgets
+              ? "P045"
+              : view),
   );
   const control = controls.find(
     ([id, code]) => owner && id === view && can(code),
@@ -791,6 +581,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                     </button>
                   ),
               )}
+            {owner && can("SALE_OFFER") && (
+              <button
+                aria-pressed={offers}
+                className={offers ? "primary" : "secondary"}
+                onClick={() => choose(offers ? "" : "offers")}
+              >
+                Buyer offers
+              </button>
+            )}
             {available.map(([ref, name]) => (
               <button
                 key={ref}
@@ -842,22 +641,30 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               ctx={ctx}
               op={active[0]}
               args={{
-                query: rooms
-                  ? { ...query, room_view: "ROOMS" as const }
-                  : budgets
-                    ? { ...query, section: "BUDGETS" as const }
-                    : orders
-                      ? { ...query, record_kind: "WORK_ORDER" as const }
-                      : query,
+                query: offers
+                  ? {
+                      ...query,
+                      mandate_source: "OWNER" as const,
+                      section: "OFFERS" as const,
+                    }
+                  : rooms
+                    ? { ...query, room_view: "ROOMS" as const }
+                    : budgets
+                      ? { ...query, section: "BUDGETS" as const }
+                      : orders
+                        ? { ...query, record_kind: "WORK_ORDER" as const }
+                        : query,
               }}
               title={
-                rooms
-                  ? "Room status"
-                  : orders
-                    ? "Work orders"
-                    : budgets
-                      ? "Approved service charge budgets"
-                      : active[1]
+                offers
+                  ? "Buyer offers"
+                  : rooms
+                    ? "Room status"
+                    : orders
+                      ? "Work orders"
+                      : budgets
+                        ? "Approved service charge budgets"
+                        : active[1]
               }
             >
               {(d) => {
@@ -1633,7 +1440,7 @@ function Mandate({
         </p>
         {x.ends_at && <p>Ends {date(x.ends_at)}</p>}
         <details>
-          <summary>Delegated permissions</summary>
+          <summary data-guide="authority">Delegated permissions</summary>
           {x.capabilities?.map((c) => (
             <p key={c}>{label(c)}</p>
           ))}
@@ -1775,20 +1582,13 @@ function Inspection({
   const editable = mine && ["IN_PROGRESS", "REWORK"].includes(t.state);
   if (!current)
     return editable ? (
-      <Action
-        name="Open inspection"
-        done={ctx.refresh}
-        run={(_, key) =>
-          call("P081", { key, path, body: { location_consented: false } })
-        }
-      >
-        <p>Use the assigned checklist without sharing location.</p>
-      </Action>
+      <InspectionStart key={t.id} task={t.id} refresh={ctx.refresh} />
     ) : null;
   return (
     <section>
-      <h2>Inspection checklist</h2>
+      <h2 data-guide="inspection">Inspection checklist</h2>
       <p>
+        {current.location_consented && "Location included · "}
         {current.responses.length} of {current.items.length} recorded · Started{" "}
         {date(current.started_at)}
       </p>
@@ -2033,26 +1833,22 @@ function Work({
                     </Action>
                   </details>
                 )}
-              {t.evidence?.map((e) => (
-                <Row
-                  key={e.media_id}
-                  title={label(e.kind)}
-                  sub={date(e.captured_at)}
-                />
-              ))}
             </>
           );
         }}
       </Panel>
     );
-  const member = filter.includes("-");
+  const byDay = /^(CREATED|COMPLETED)@(\d{4}-\d{2}-\d{2})$/.exec(filter);
+  const member = !byDay && filter.includes("-");
   return (
     <Panel
       ctx={ctx}
       op="P074"
       args={{
         query: {
-          state: !member && filter !== "overdue" ? filter : undefined,
+          activity: byDay?.[1] as "CREATED" | "COMPLETED" | undefined,
+          activity_day: byDay?.[2],
+          state: !byDay && !member && filter !== "overdue" ? filter : undefined,
           firm_id: ctx.workspace || undefined,
           assignee_id: member ? filter : undefined,
           overdue: filter === "overdue" ? "only" : undefined,
@@ -2061,11 +1857,13 @@ function Work({
         },
       }}
       title={
-        filter
-          ? member
-            ? "Assigned work"
-            : label(filter)
-          : "All visible tasks"
+        byDay
+          ? label(byDay[1]) + " on " + byDay[2] + " UTC"
+          : filter
+            ? member
+              ? "Assigned work"
+              : label(filter)
+            : "All visible tasks"
       }
     >
       {(d) => (
@@ -2689,6 +2487,32 @@ function Inbox({
                 ? "We’re checking whether this went through. Do not send it again."
                 : label(c.state)}
             </p>
+            {c.state === "COMMITTED" && (
+              <>
+                {(c.result as { state?: string } | null)?.state ===
+                  "RECOMMENDATION_RECORDED" && (
+                  <p>
+                    The recommendation was recorded. The owner must make the
+                    sale decision.
+                  </p>
+                )}
+                {c.action === "ACCESS_KEY_TRANSFER" && (
+                  <p>
+                    Owner approval recorded. Return to Key custody to confirm
+                    physical transfer.
+                  </p>
+                )}
+                {c.action === "ACCESS_ISSUE" && (
+                  <p>Awaiting owner approval. Access has not been issued.</p>
+                )}
+                {c.action === "INSURANCE_INCIDENT" && (
+                  <p>
+                    Incident recorded. The owner must contact the insurer
+                    separately.
+                  </p>
+                )}
+              </>
+            )}
             <p>{c.message}</p>
             <p>
               Reference {c.id} · {date(c.created_at)}
@@ -2797,7 +2621,7 @@ function Account({ ctx }: { ctx: Context }) {
   return (
     <>
       <section>
-        <h2>{ctx.me.display_name}</h2>
+        <h2 data-guide="registration">{ctx.me.display_name}</h2>
         <p>
           {ctx.me.email} · {label(ctx.me.account_type)}
         </p>
@@ -2981,7 +2805,7 @@ export function Desk(ctx: Context) {
           <Company key={workspace} ctx={ctx} />
         ) : (
           <section>
-            <h2>Register a management company</h2>
+            <h2 data-guide="firm">Register a management company</h2>
             <p>
               Choose an existing firm above or create one to begin company
               verification.
@@ -3538,7 +3362,7 @@ function Catalogue({ ctx }: { ctx: Context }) {
   return (
     <>
       <section>
-        <h2>Professional profile</h2>
+        <h2 data-guide="profile">Professional profile</h2>
         <p>
           <ShieldCheck /> {p ? label(p.state) : "Create your public profile"}
         </p>
@@ -4412,6 +4236,7 @@ function Finance({
           (name) => (
             <button
               key={name}
+              data-guide={name}
               aria-pressed={tab === name}
               className={tab === name ? "primary" : ""}
               onClick={() => {
@@ -4622,7 +4447,7 @@ function Finance({
       )}
       {tab === "Payouts" && (
         <section>
-          <h2>Payout requests</h2>
+          <h2 data-guide="payout">Payout requests</h2>
           {payouts.data ? (
             <Rows items={payouts.data.items}>
               {(p) => (
@@ -5100,7 +4925,7 @@ function Company({ ctx }: { ctx: Context }) {
       )}
       {tab === "Members" && (
         <section>
-          <h2>Staff</h2>
+          <h2 data-guide="team">Staff</h2>
           <Rows items={members.data!.items}>
             {(m) => (
               <details key={m.id}>

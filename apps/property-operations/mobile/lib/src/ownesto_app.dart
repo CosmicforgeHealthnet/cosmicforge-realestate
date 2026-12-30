@@ -479,6 +479,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                     )
                                   : _professionals
                                   ? ProfessionalServices(
+                                      guide: guide,
                                       key: ValueKey(_session.scope),
                                       session: _session,
                                       api: widget.gateway,

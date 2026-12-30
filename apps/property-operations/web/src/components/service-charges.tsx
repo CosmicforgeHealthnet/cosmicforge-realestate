@@ -45,9 +45,15 @@ export function ServiceCharges({editable,...scope}:Scope&{editable:boolean}){
    intent.current.key="";bump(n=>n+1);
    if(create)open(result.id);
    else{
+    // Keep approval unavailable until the server has returned the saved revision.
+    const latest=await budget.refetch({throwOnError:true});
+    if(!entry&&latest.data?.version!==(result as Budget).version){
+     warn("This budget changed again. Review the current amounts before approving.");
+     edit(false);
+     return;
+    }
     edit(false);
-    await budget.refetch();
-    if(entry)await entries.refetch();
+    if(entry)await entries.refetch({throwOnError:true});
    }
    warn(entry?"Entry recorded.":"Budget saved.");
   }catch(e){setError(e);}
@@ -92,7 +98,7 @@ export function ServiceCharges({editable,...scope}:Scope&{editable:boolean}){
      </>:<p role="status">Loading items…</p>}
     </>}
     {editable&&row.status!=="CLOSED"&&<form key={row.version} className="stack" onSubmit={e=>{e.preventDefault();void send(row.status==="DRAFT"?"budget-approve":"budget-close",{});}}>
-     <label className="cluster"><input type="checkbox" required/>{row.status==="DRAFT"?"I reviewed the amounts. Lock the categories and approve this budget.":"I reviewed the entries. Close the budget and prevent further entries."}</label>
+     <label className="cluster"><input type="checkbox" disabled={busy||q.isFetching} required/>{row.status==="DRAFT"?"I reviewed the amounts. Lock the categories and approve this budget.":"I reviewed the entries. Close the budget and prevent further entries."}</label>
      <Button type="submit" disabled={busy||q.isFetching||(row.status==="APPROVED"&&(!entries.data||!!entries.error||entries.isFetching))}>{row.status==="DRAFT"?"Approve budget":"Close budget"}</Button>
     </form>}
    </>}

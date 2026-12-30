@@ -439,6 +439,7 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
+      "key_id",
       "command_key",
       "mandate_source",
       "mandate_id"
@@ -590,6 +591,8 @@ const routes = {
       "offset",
       "firm_id",
       "assignee_id",
+      "activity",
+      "activity_day",
       "overdue",
       "assigned"
     ]
@@ -1916,7 +1919,8 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "section"
     ]
   },
   "P248": {
@@ -5980,6 +5984,13 @@ class P056Query {
   String? get to => data['to'] == null ? null : data['to'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
 }
+class P056ResultActivityItem {
+  final Json data;
+  const P056ResultActivityItem(this.data);
+  int get completed => data['completed'] as int;
+  int get created => data['created'] as int;
+  String get day => data['day'] as String;
+}
 class P056ResultApprovals {
   final Json data;
   const P056ResultApprovals(this.data);
@@ -6052,6 +6063,7 @@ class P056ResultWindow {
 class P056Result {
   final Json data;
   const P056Result(this.data);
+  List<P056ResultActivityItem> get activity => (data['activity'] as List).map<P056ResultActivityItem>((item) => P056ResultActivityItem(item as Json)).toList();
   P056ResultApprovals get approvals => P056ResultApprovals(data['approvals'] as Json);
   List<P056ResultCalendarItem> get calendar => (data['calendar'] as List).map<P056ResultCalendarItem>((item) => P056ResultCalendarItem(item as Json)).toList();
   P056ResultCommands get commands => P056ResultCommands(data['commands'] as Json);
@@ -6094,6 +6106,7 @@ class P057Result {
 class P058Query {
   final Json data;
   const P058Query(this.data);
+  String? get key_id => data['key_id'] == null ? null : data['key_id'] as String;
   String? get command_key => data['command_key'] == null ? null : data['command_key'] as String;
   String? get mandate_source => data['mandate_source'] == null ? null : data['mandate_source'] as String;
   String? get mandate_id => data['mandate_id'] == null ? null : data['mandate_id'] as String;
@@ -6807,6 +6820,8 @@ class P074Query {
   int? get offset => data['offset'] == null ? null : data['offset'] as int;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String? get assignee_id => data['assignee_id'] == null ? null : data['assignee_id'] as String;
+  String? get activity => data['activity'] == null ? null : data['activity'] as String;
+  String? get activity_day => data['activity_day'] == null ? null : data['activity_day'] as String;
   String? get overdue => data['overdue'] == null ? null : data['overdue'] as String;
   String? get assigned => data['assigned'] == null ? null : data['assigned'] as String;
 }
@@ -15016,15 +15031,37 @@ class P247Query {
   const P247Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get section => data['section'] == null ? null : data['section'] as String;
+}
+class P247ResultItemsItem {
+  final Json data;
+  const P247ResultItemsItem(this.data);
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  int? get asking_price_minor => data['asking_price_minor'] == null ? null : data['asking_price_minor'] as int;
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  int? get condition_count => data['condition_count'] == null ? null : data['condition_count'] as int;
+  String get created_at => data['created_at'] as String;
+  String get currency => data['currency'] as String;
+  String? get expires_at => data['expires_at'] == null ? null : data['expires_at'] as String;
+  String? get financing => data['financing'] == null ? null : data['financing'] as String;
+  String get id => data['id'] as String;
+  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  int? get offer_version => data['offer_version'] == null ? null : data['offer_version'] as int;
+  String get record => data['record'] as String;
+  String? get sale_id => data['sale_id'] == null ? null : data['sale_id'] as String;
+  String? get sale_kind => data['sale_kind'] == null ? null : data['sale_kind'] as String;
+  String get status => data['status'] as String;
+  String? get target_closing_date => data['target_closing_date'] == null ? null : data['target_closing_date'] as String;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  int get version => data['version'] as int;
 }
 class P247Result {
   final Json data;
   const P247Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P247ResultItemsItem> get items => (data['items'] as List).map<P247ResultItemsItem>((item) => P247ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
   String get property_id => data['property_id'] as String;
-  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
 class P248Path {

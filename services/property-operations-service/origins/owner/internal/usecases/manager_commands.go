@@ -451,6 +451,17 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		return s.approveManagedSupply(ctx, in, a)
 	}
 	p := in.Payload
+	if (in.Action == "SALE_CONDITION" || in.Action == "SALE_HANDOVER" || in.Action == "SALE_OFFER") && p["intent"] == "RECOMMENDATION" {
+		note, err := s.saleAdvice(ctx, a.PropertyID, in.Action, p, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		id, _ := payloadID(p, "sale_id")
+		if err = s.propertyHistory(ctx, a.PropertyID, "MANAGER_SALE_RECOMMENDATION", note, AggSale, id); err != nil {
+			return nil, err
+		}
+		return map[string]any{"sale_id": id, "state": "RECOMMENDATION_RECORDED", "owner_action_required": true}, nil
+	}
 	switch in.Action {
 	case "LISTING_PAUSE", "LISTING_AVAILABILITY_CONFIRM":
 		listing, err := payloadID(p, "listing_id")
@@ -999,9 +1010,20 @@ func (s *Service) CreateManagerApprovalRequest(ctx context.Context, subj authz.S
 	}
 	var out ManagerApprovalView
 	err = s.InTx(ctx, func(ctx context.Context) error {
-		a, _, err := s.liveManagerAssignment(ctx, mustTx(ctx), manager, in.AssignmentID, in.PropertyID)
+		a, perm, err := s.liveManagerAssignment(ctx, mustTx(ctx), manager, in.AssignmentID, in.PropertyID)
 		if err != nil {
 			return err
+		}
+		if (in.Action == "SALE_HANDOVER" || in.Action == "SALE_OFFER") && in.Payload["intent"] == "RECOMMENDATION" {
+			if !slices.Contains(perm.Capabilities, string(authz.CapOffersManage)) {
+				return apperrors.PermissionDenied("Offer review authority required.")
+			}
+			if in.Action == "SALE_OFFER" && (in.AmountMinor == nil || in.Currency == nil) {
+				return apperrors.InvalidRequest("Specify the recommended amount and currency.")
+			}
+			if _, err = s.saleAdvice(ctx, a.PropertyID, in.Action, in.Payload, in.AmountMinor, in.Currency); err != nil {
+				return err
+			}
 		}
 		if in.Action == "COMMERCIAL_SERVICE_CHARGE" {
 			if err = checkChargeRequest(ctx, a.PropertyID, in.Payload, in.AmountMinor, in.Currency); err != nil {
@@ -1170,4 +1192,62 @@ func (s *Service) DecideManagerApprovalRequest(ctx context.Context, subj authz.S
 		return err
 	})
 	return out, err
+}
+
+// saleAdvice checks a recommendation under row locks. It cannot change the
+// sale stage, decide a buyer offer, waive a condition or settle a transaction.
+// Those actions always use the owner's existing sale.manage policy.
+func (s *Service) saleAdvice(ctx context.Context, property ids.ID, action string, p map[string]any, amount *int64, currency *string) (string, error) {
+	var v struct {
+		Version      int64  `json:"version"`
+		OfferVersion int64  `json:"offer_version"`
+		Amount       int64  `json:"amount_minor"`
+		Offered      int64  `json:"offered_minor"`
+		Currency     string `json:"currency"`
+		Decision     string `json:"decision"`
+		To           string `json:"to"`
+	}
+	id, err := payloadID(p, "sale_id")
+	if err != nil {
+		return "", err
+	}
+	if err = decodePayload(p, &v); err != nil {
+		return "", err
+	}
+	tx := mustTx(ctx)
+	sale, err := s.q.GetSaleForUpdate(ctx, tx, id)
+	if isNoRows(err) || err == nil && sale.PropertyID != property {
+		return "", notFound(AggSale)
+	}
+	if err != nil {
+		return "", err
+	}
+	if sale.Version != v.Version {
+		return "", conflict("VERSION_CONFLICT", "The sale changed. Review it again.")
+	}
+	if action != "SALE_OFFER" {
+		i := slices.Index(saleForward, sale.Status)
+		if len(p) != 4 || i < 0 || i+1 >= len(saleForward) || saleForward[i+1] != v.To || (v.To == "COMPLETED") != (action == "SALE_HANDOVER") {
+			return "", apperrors.InvalidStateTransition(sale.Status, v.To)
+		}
+		return "Manager recommends " + strings.ToLower(strings.ReplaceAll(v.To, "_", " ")) + ". Owner review required.", nil
+	}
+	offerID, err := payloadID(p, "offer_id")
+	if err != nil {
+		return "", err
+	}
+	offer, err := s.q.GetSaleOfferForUpdate(ctx, tx, offerID)
+	if isNoRows(err) || err == nil && offer.SaleID != id {
+		return "", notFound("sale_offer")
+	}
+	if err != nil {
+		return "", err
+	}
+	if sale.Status != "OFFERING" || offer.Status != "SUBMITTED" || offer.MadeBy != "BUYER" || !offer.ExpiresAt.After(s.now()) || offer.Version != v.OfferVersion {
+		return "", conflict("OFFER_CHANGED", "Review the current offer and deadline.")
+	}
+	if len(p) != 9 || !slices.Contains([]string{"ACCEPT", "DECLINE", "COUNTER"}, v.Decision) || v.Offered != offer.AmountMinor || v.Currency != offer.Currency || v.Amount <= 0 || v.Decision != "COUNTER" && v.Amount != v.Offered || amount != nil && *amount != v.Amount || currency != nil && *currency != v.Currency {
+		return "", apperrors.InvalidRequest("Recommend a decision for the current offer, amount and currency.")
+	}
+	return "Manager recommends " + strings.ToLower(v.Decision) + " for the buyer offer. Owner decision required.", nil
 }

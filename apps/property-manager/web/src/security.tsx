@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Action, Panel, Rows, Row, StepUp, type Context } from "./desk";
+import { Action, Panel, Rows, Row, StepUp, type Context } from "./ui";
 import { call, date, label, Problem } from "./api";
 import type { Operations, Result } from "./models";
 const code = (

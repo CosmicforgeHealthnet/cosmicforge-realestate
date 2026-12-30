@@ -71,11 +71,11 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/complaints/{complaint_id}/appeal` | Appeal an upheld complaint once; Admin decides the appeal. |
 | GET | `/api/v1/property-manager/consents` | The current consent per purpose (profile publication, marketing communications, product analytics). |
 | POST | `/api/v1/property-manager/consents` | Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile. |
-| GET | `/api/v1/property-manager/dashboard` | Counts, calendar, workload and quick actions (each with allowed + reason code). |
+| GET | `/api/v1/property-manager/dashboard` | Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope. |
 | GET | `/api/v1/property-manager/dashboard-preferences` | Read this account and role’s dashboard layout for this workspace. The default has revision zero. |
 | PUT | `/api/v1/property-manager/dashboard-preferences` | Save an ordered subset of SCHEDULE, MANDATES, TASKS, WORKLOAD, PERFORMANCE and EARNINGS with the last revision. Choose 7, 30, 90 or 365 days. Does not grant access. |
 | GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions. |
-| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. |
+| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. |
 | POST | `/api/v1/property-manager/delegated-commands` | Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key. |
 | GET | `/api/v1/property-manager/delegated-commands/{command_id}` | One command; an unknown outcome is read back from the source first. |
 | GET | `/api/v1/property-manager/deposit-obligations` | Deposits of a managed property with the payment state the source read back from payment-service (no PM copy). |
@@ -143,7 +143,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/keys` | Record a key, card, lockbox or smart-access reference received for a live mandate (never the code itself). |
 | POST | `/api/v1/property-manager/keys/{key_id}/compromised` | Report a key lost or compromised; the source is told to revoke and re-key. |
 | POST | `/api/v1/property-manager/keys/{key_id}/return` | Return the key to the owner side. |
-| POST | `/api/v1/property-manager/keys/{key_id}/transfer` | Transfer custody to an account within scope on the mandate. |
+| POST | `/api/v1/property-manager/keys/{key_id}/transfer` | Transfer a held key within the mandate. OWNER requires a committed ACCESS_KEY_TRANSFER for this exact key, recipient and version. |
 | GET | `/api/v1/property-manager/land` | Land terms of a managed owner property, read live (no PM copy). |
 | GET | `/api/v1/property-manager/link-requests` | List the requests to link that you sent or received. |
 | POST | `/api/v1/property-manager/link-requests` | Ask to link your account in another Ownesto application, found by its Ownesto ID, email address or phone number. The answer never says whether that account exists; it has ten minutes to approve. |

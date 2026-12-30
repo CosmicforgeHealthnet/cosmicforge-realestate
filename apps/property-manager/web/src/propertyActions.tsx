@@ -575,27 +575,100 @@ export function recordTools(
           </>
         )
       );
-    case "P247":
+    case "P247": {
+      if (!owner || typeof version !== "number" || version < 1) return null;
+      const common = { version, intent: "RECOMMENDATION" };
+      const guidance = (
+        <p>
+          Recommendations are recorded for the owner. Only the owner can decide
+          a buyer offer, advance the sale or complete handover.
+        </p>
+      );
+      if (r.record === "OFFER") {
+        const expires = Date.parse(str(r.expires_at)),
+          offered = r.amount_minor;
+        if (
+          state !== "SUBMITTED" ||
+          !Number.isFinite(expires) ||
+          Date.now() >= expires ||
+          !code ||
+          !str(r.sale_id) ||
+          !Number.isSafeInteger(r.offer_version) ||
+          typeof offered !== "number" ||
+          !Number.isSafeInteger(offered)
+        )
+          return <p>Check the latest offer before recommending a decision.</p>;
+        return (
+          <>
+            {guidance}
+            <p>
+              {label(str(r.financing))} · {Number(r.condition_count)} conditions
+              · Expires {new Date(expires).toLocaleString()}
+            </p>
+            {(["ACCEPT", "DECLINE", "COUNTER"] as const).map((decision) =>
+              edit(
+                "SALE_OFFER",
+                decision === "ACCEPT"
+                  ? "Recommend accepting"
+                  : decision === "DECLINE"
+                    ? "Recommend declining"
+                    : "Recommend a counteroffer",
+                (v) => {
+                  if (Date.now() >= expires)
+                    throw new Problem(409, "VERSION_CONFLICT");
+                  const amount_minor =
+                    decision === "COUNTER" ? minor(v.amount, code) : offered;
+                  if (amount_minor <= 0)
+                    throw new Problem(422, "INVALID_AMOUNT");
+                  return {
+                    ...common,
+                    decision,
+                    offer_id: id,
+                    sale_id: r.sale_id,
+                    offer_version: r.offer_version,
+                    offered_minor: offered,
+                    amount_minor,
+                    currency: code,
+                  };
+                },
+                decision === "COUNTER"
+                  ? field("amount", "Counteroffer in " + code)
+                  : null,
+              ),
+            )}
+          </>
+        );
+      }
+      const next: Record<string, string> = {
+        OFFER_ACCEPTED: "DUE_DILIGENCE",
+        DUE_DILIGENCE: "CONTRACTING",
+        CONTRACTING: "CONDITIONS_PENDING",
+        CONDITIONS_PENDING: "CLOSING",
+        CLOSING: "COMPLETED",
+      };
+      const to = next[state];
+      if (!to)
+        return (
+          <>
+            {guidance}
+            {state === "OFFERING" && (
+              <p>Open Buyer offers to review current terms.</p>
+            )}
+          </>
+        );
       return (
         <>
+          {guidance}
           {edit(
-            "SALE_CONDITION",
-            "Update sale stage",
-            (v) => ({ sale_id: id, to: v.stage }),
-            options("stage", "Next stage", [
-              "DUE_DILIGENCE",
-              "CONTRACTING",
-              "CONDITIONS_PENDING",
-              "CLOSING",
-            ]),
+            to === "COMPLETED" ? "SALE_HANDOVER" : "SALE_CONDITION",
+            to === "COMPLETED"
+              ? "Recommend final handover"
+              : "Recommend " + label(to).toLowerCase(),
+            () => ({ ...common, sale_id: id, to }),
           )}
-          {state === "CLOSING" &&
-            edit("SALE_HANDOVER", "Request final handover", () => ({
-              sale_id: id,
-              to: "COMPLETED",
-            }))}
         </>
       );
+    }
     case "P246":
       if (!owner && r.record === "PHYSICAL_ROOM" && version !== undefined) {
         const next: Record<string, string[]> = {
@@ -859,6 +932,8 @@ export function recordFacts(r: Data) {
   );
 }
 const approved = [
+  "SALE_OFFER",
+  "ACCESS_KEY_TRANSFER",
   "COMMERCIAL_SERVICE_CHARGE",
   "SUPPLY_PURCHASE",
   "SUPPLY_RENTAL",
@@ -879,6 +954,7 @@ const approved = [
 export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
   if (
     !approved.includes(a.action) ||
+    (a.action.startsWith("SALE_") && p?.intent !== "RECOMMENDATION") ||
     !p ||
     Array.isArray(p) ||
     typeof p !== "object" ||
@@ -912,6 +988,12 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
   return (
     <>
       <h3>Approved terms</h3>
+      {a.action.startsWith("SALE_") && (
+        <p>
+          Record the recommendation only. The owner still makes the final sale
+          decision.
+        </p>
+      )}
       <dl>
         {rows.map(([k, v]) => (
           <div key={k}>

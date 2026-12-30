@@ -61,7 +61,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/handover-cases/{case_id}/complete", 200, nil, m.completeHandover, "Complete the handover once every item is resolved."),
 		a(g, "/keys", 200, nil, m.listKeys, "Key and access references held for the manager's mandates."),
 		a(p, "/keys", 201, keyInput{}, m.createKey, "Record a key, card, lockbox or smart-access reference received for a live mandate (never the code itself)."),
-		a(p, "/keys/{key_id}/transfer", 200, transferInput{}, m.transferKey, "Transfer custody to an account within scope on the mandate."),
+		a(p, "/keys/{key_id}/transfer", 200, transferInput{}, m.transferKey, "Transfer a held key within the mandate. OWNER requires a committed ACCESS_KEY_TRANSFER for this exact key, recipient and version."),
 		a(p, "/keys/{key_id}/return", 200, noteInput{}, m.returnKey, "Return the key to the owner side."),
 		a(p, "/keys/{key_id}/compromised", 200, noteInput{}, m.compromisedKey, "Report a key lost or compromised; the source is told to revoke and re-key."),
 		a(g, "/privacy-requests", 200, nil, m.listPrivacy, "The actor's privacy requests."),
@@ -541,6 +541,23 @@ func (m *Module) transferKey(w http.ResponseWriter, r *http.Request) {
 		if !allowed {
 			return "", nil, apperrors.Unprocessable("CUSTODIAN_NOT_IN_SCOPE", "Keys pass only to someone within scope on this mandate.")
 		}
+		if md.Source == "OWNER" {
+			if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+				return "", nil, apperrors.Conflict("MANDATE_STALE", "Refresh authority before transferring custody.")
+			}
+			payload := map[string]any{"key_id": k.ID.String(), "to": in.ToAccountID.String(), "version": k.Version}
+			var approved bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM delegated_commands WHERE action='ACCESS_KEY_TRANSFER' AND mandate_source='OWNER'
+			AND mandate_id=$1 AND property_id=$2 AND source_assignment_id=$3 AND actor_account_id=$4 AND state='COMMITTED' AND approval_request_id IS NOT NULL AND digest=$5
+			AND permission_version=$6 AND membership_version IS NOT DISTINCT FROM $7 AND firm_id IS NOT DISTINCT FROM $8 AND result->>'state'='APPROVED_BY_OWNER'
+            AND result->>'key_id'=$9 AND result->>'to'=$10 AND 'access.grant'=ANY($11::text[]))`, md.ID, k.PropertyID, md.AssignmentID, domainkit.ActorID(ctx),
+				commands.Digest("ACCESS_KEY_TRANSFER", md.AssignmentID, payload), md.PermissionVersion, md.MembershipVersion, md.FirmID, k.ID.String(), in.ToAccountID.String(), md.Capabilities).Scan(&approved); err != nil {
+				return "", nil, err
+			}
+			if !approved {
+				return "", nil, apperrors.Conflict("APPROVAL_REQUIRED", "Record owner approval for this exact key and recipient first.")
+			}
+		}
 		if _, err := tx.Exec(ctx, `UPDATE key_references SET custodian_id=$2,version=version+1,updated_at=now() WHERE id=$1`, k.ID, in.ToAccountID); err != nil {
 			return "", nil, err
 		}
@@ -595,7 +612,37 @@ func (m *Module) listKeys(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, k)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows.Close()
+	// Being the original recorder is not continuing authority after staff removal.
+	valid := map[firms.MandateRef]ids.ID{}
+	visible := out[:0]
+	for _, k := range out {
+		ref := firms.MandateRef{Source: k.MandateSource, ID: k.MandateID}
+		property, seen := valid[ref]
+		if !seen {
+			md, e := commands.ResolveMandate(r.Context(), m.rt, m.rt.Pool, k.MandateSource, k.MandateID, firms.CapInspection)
+			if e != nil {
+				var ae *apperrors.Error
+				if !errors.As(e, &ae) || (ae.Status != 403 && ae.Status != 404) {
+					domainkit.Fail(w, r, e)
+					return
+				}
+				valid[ref] = property
+				continue
+			}
+			property = md.PropertyID
+			valid[ref] = property
+		}
+		if property == k.PropertyID {
+			visible = append(visible, k)
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": visible})
 }
 
 // ---- privacy and closure ----

@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
-import { call, label, Problem, message } from "./api";
+import { call, label, Problem, message, boundAccount } from "./api";
 import type { Result } from "./models";
-import { z } from "zod";
+import { z } from "zod/mini";
 const init = z.object({
   id: z.uuid(),
   url: z.url(),
@@ -33,7 +33,7 @@ export async function scannedMedia(
   known: { current: MediaTicket | null },
   tell: (s: string) => void,
   save: () => Promise<void> = async () => {},
-  actor?: string,
+  actor: string | undefined = boundAccount(),
 ) {
   const media = (ref: string, args: object) =>
     requestMedia(ref, { ...args, actor });

@@ -9,6 +9,20 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    'pending and failed report files give different recovery instructions',
+    () {
+      expect(
+        const GatewayError(409, 'DOCUMENT_NOT_READY').toString(),
+        contains('shortly'),
+      );
+      expect(
+        const GatewayError(409, 'DOCUMENT_FAILED').toString(),
+        contains('report reference'),
+      );
+    },
+  );
+
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   testWidgets('recovery resumes separately and deletes a cancelled case', (
     tester,

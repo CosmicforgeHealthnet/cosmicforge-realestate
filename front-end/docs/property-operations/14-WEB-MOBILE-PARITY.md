@@ -41,3 +41,13 @@ Both apps expose the ten claim routes and separate buyer and seller actions. Nat
 Web and Flutter implement utility setup, shared rules, meter readings including photo requirements and correction references, bill attachments, allocations, disputes and resolution. Native utility device validation remains outstanding.
 
 Web and Flutter implement all six owner service-charge routes. Device evidence for the service-charge screens and file selection is pending.
+
+The personal maintenance controls share 15 additional operations across web and Flutter. Eleven have signed local browser evidence. The Flutter tests for acceptance restrictions use widget fixtures. No device maintenance journey has been certified.
+
+Both apps expose the same eight asset, schedule and observation operations. Retiring a schedule requires explicit confirmation. Creation uses at least one day of notice because zero maps to seven on creation. Edits can specify zero days.
+
+Both apps implement personal hosting rules, rate replacement, date blocks, reservation review, status changes, extensions, turnover and damage handling. Web uses native date fields and Flutter uses platform pickers. Fixture Chromium mobile emulation and Flutter widget tests are separate from device evidence.
+
+Both apps show the request and price terms, conflict declarations, consent, clarification, withdrawal, acceptance and refusal. Desktop Chromium and Pixel 7 emulation cover a sample acceptance. Flutter loopback tests cover both scopes, membership version rejection, another request’s quote and changed digests. Native sign-off is outstanding.
+
+Both clients support the three professional paths. Web also starts the paths from Help. Flutter restores an interrupted guide paused and uses a bottom panel, while web uses an inline panel and focusable controls.

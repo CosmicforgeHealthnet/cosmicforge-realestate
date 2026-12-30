@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { call, date, label, money, useRead, Problem } from "./api";
-import { Action, Rows, Row, type Context } from "./desk";
+import { Action, Rows, Row, type Context } from "./ui";
 import type { Operations, Result } from "./models";
-import { Loading } from "./main";
+import { Loading } from "./ui";
 import { saveDocument } from "./security";
 const kinds = [
   "DAILY",
@@ -198,7 +198,7 @@ export function Reports({ ctx, id }: { ctx: Context; id: string }) {
         )}
       </section>
       <section>
-        <h2>Report history</h2>
+        <h2 data-guide="report">Report history</h2>
         {list.data ? (
           <>
             <Rows items={list.data.items}>
@@ -250,6 +250,7 @@ function Report({ ctx, r }: { ctx: Context; r: Result<"P241"> }) {
           {date(r.window_start)} – {date(r.window_end)}
         </p>
         <p>{r.summary}</p>
+        <p>Report reference · {r.id}</p>
         {r.due_at && <p>Due {date(r.due_at)}</p>}
         <Counts title="Field tasks" items={c.tasks_by_kind_state} />
         <Counts title="Delegated work" items={c.source_commands} />

@@ -435,6 +435,7 @@
     "auth": true,
     "keyed": false,
     "query": [
+      "key_id",
       "command_key",
       "mandate_source",
       "mandate_id"
@@ -586,6 +587,8 @@
       "offset",
       "firm_id",
       "assignee_id",
+      "activity",
+      "activity_day",
       "overdue",
       "assigned"
     ]
@@ -1912,7 +1915,8 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "section"
     ]
   },
   "P248": {

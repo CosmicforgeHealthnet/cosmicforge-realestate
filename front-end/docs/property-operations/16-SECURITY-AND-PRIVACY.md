@@ -29,3 +29,13 @@ Claims use the canonical identity for PROPERTY_CLAIM uploads. Scope results to t
 Late fee review checks scope, period, amount, policy and agreement before an idempotent empty command. The service enforces a single fee per period. An unconfirmed write requires checking rent obligations before retry.
 
 Provider account suffix is limited to four alphanumeric characters. Meter images and bill documents use the owner media flow, domain-restricted classification and readiness checks. Utility service commands do not call a charge endpoint.
+
+Repairs are restricted to personal origin access. Triage and change decisions pin the version. Written quotes, completion photos and external receipts require a ready media reference. Owners cannot submit provider payment acknowledgement. Platform settlement on acceptance is gated pending a separate review.
+
+Short-let turnover records must match both the listing and the booking. Revisions protect job and stay edits. A job type stays unavailable until cancellation, matching the database uniqueness rule. Damage photos and external receipts go through existing private media processing. Platform settlements are unavailable in the manual receipt form. A proposal leaves the guest decision outstanding. No approval or checkout is evidence of settlement.
+
+The quote action must name a current issued revision from the same request. Acceptance carries the reviewed digest and signing capacity. The returned pending mandate must match the request, quote, currency, fee and digest. Conflict consent is separately bound to the exact disclosure. The browser test uses a loopback-only Go coordinator to issue a quote from a distinct professional account. It never gives that principal’s token to the browser.
+
+Change decisions require the mandate ID, change ID, current mandate version at preflight, proposal digest and an explicit choice. The confirmation validates the returned decision and parent relationship. Fee and expense limit increases have separate totals. Termination has its own confirmation, reason and idempotency key. A change does not authorise a charge.
+
+The new walkthroughs store the task identifier, mode and step under the current account and workspace. They store no firm or property identifiers, brief text, documents, decision or authorisation content. All professional reads and writes remain subject to workspace checks in the normal application.

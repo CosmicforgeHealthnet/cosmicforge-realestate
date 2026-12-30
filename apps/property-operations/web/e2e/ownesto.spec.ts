@@ -169,22 +169,58 @@ test("creates a listing draft and shows a blocked publication checklist", async 
   await expect(page.getByRole("region", {name: "Listing tools"}).getByRole("alert")).toHaveText("Choose an end date on or after the start date.");
 });
 
-test("finds a professional and sends a property-scoped quote request", async ({ page }) => {
+test("finds a professional and sends a property-scoped quote request", async ({ page },run) => {
   await enter(page);
   await confirm(page);
   await page.getByRole("button", { name: "Personal Personal" }).click();
   await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Professionals" }).click();
+  const tour=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  const marker=(name:string)=>page.locator('[data-professional-step="'+name+'"][data-coached]');
+  await tour("Professional guides");
+  await tour("Request a professional quote");
+  await expect(marker("service")).toBeVisible();
   await page.getByRole("button", { name: "View service Test valuation service" }).click();
+  await expect(marker("brief")).toBeVisible();
+  await tour("Pause guide");
+  await expect(marker("brief")).toHaveCount(0);
+  await tour("Resume professional guide");
+  await expect(marker("brief")).toBeVisible();
   await page.getByRole("button", { name: "Request a quote" }).click();
+  await expect(marker("send")).toBeVisible();
   await page.getByLabel("Your name").fill("Test Owner");
   await page.getByLabel("Purpose of the work").fill("Test valuation purpose");
   await page.getByLabel("Scope of work").fill("A fixture request about a test property.");
   await page.getByRole("button", { name: "Send quote request" }).click();
   await expect(page.getByRole("heading", { name: "Quote requests", exact: true })).toBeVisible();
   await expect(page.getByText("Test valuation purpose", { exact: true })).toBeVisible();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await expect(page.getByText(/Guide complete/)).toBeVisible();
+  await tour("Professional guides");
+  await expect(button("Replay · Request a professional quote")).toBeVisible();
+  await tour("Review a professional quote");
+  await expect(marker("request-item")).toBeVisible();
+  await button("Review request Test valuation purpose").click();
+  await expect(marker("terms")).toBeVisible();
+  await tour("Finish review");
+  await expect(page.getByText("The valuer has reviewed the parties.")).toBeVisible();
+  await expect(page.getByText(/Revision 2/)).toContainText("50,000.00");
+  await capture(page,run.project.name+"-proposal");
+  await button("Accept quote").click();
+  await page.getByLabel("Full name",{exact:true}).fill("Test Owner");
+  await page.getByLabel("Signing capacity").fill("Property owner");
+  const writes:string[]=[];
+  page.on("request",r=>{if(r.method()==="POST")writes.push(new URL(r.url()).pathname);});
+  await button("Confirm accept quote").click();
+  await expect(page.getByRole("checkbox",{name:/I reviewed this decision/})).not.toBeChecked();
+  expect(writes).toEqual([]);
+  await page.getByRole("checkbox",{name:/I reviewed this decision/}).check();
+  await button("Confirm accept quote").click();
+  await expect(page.getByText(/awaits the professional’s acceptance/)).toBeVisible();
+  expect(writes.filter(p=>p.endsWith("/proposal-accept"))).toHaveLength(1);
+  expect(writes.some(p=>/charge|payment|checkout/.test(p))).toBe(false);
 });
 
-test("reports a maintenance issue and reads personal short-let reservations", async ({ page }) => {
+test("reports a maintenance issue and reads personal short-let reservations", async ({ page },run) => {
   await enter(page);
   await confirm(page);
   await page.getByRole("button", { name: "Personal Personal" }).click();
@@ -196,6 +232,27 @@ test("reports a maintenance issue and reads personal short-let reservations", as
   await page.getByLabel("Priority").selectOption("HIGH");
   await page.getByRole("button", { name: "Create maintenance request" }).click();
   await expect(page.getByRole("heading", { name: "Test water leak", exact: true })).toBeVisible();
+  const action=(name:string)=>page.getByRole("button",{name,exact:true});
+  await action("Assess request").click();
+  await page.getByLabel("Budget (NGN)").fill("15000");
+  await action("Save assessment").click();
+  await action("Choose providers").click();
+  await action("Open quoting").click();
+  const confirmWork=page.getByRole("checkbox",{name:/I reviewed this action/});
+  await expect(confirmWork).toBeFocused();
+  await confirmWork.check();
+  await action("Open quoting").click();
+  await action("Add a quote").click();
+  await expect(action("Record quote")).toBeDisabled();
+  await expect(action("Confirm quote decision")).toHaveCount(0);
+  await capture(page,run.project.name+"-repair");
+  await action("Back to request").click();
+  await action("Review cancellation").click();
+  await page.getByLabel("Cancellation reason code").fill("DUPLICATE_REQUEST");
+  await confirmWork.check();
+  await action("Cancel request").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Cancellation reason code")).toHaveValue("DUPLICATE_REQUEST");
   await nav.getByRole("button", { name: "Short lets", exact: true }).click();
   await expect(page.getByText("2026-12-30 to 2027-01-02")).toBeVisible();
 });
@@ -538,4 +595,140 @@ test("budget entries keep billed, paid and corrected amounts separate",async({pa
   await expect(page.getByLabel("Original entry")).toHaveAttribute("required","");
   await button("Close budget").click();
   await expect(page.getByLabel(/I reviewed the entries/)).toBeFocused();
+});
+
+test("schedules are asset-scoped and stale inspection decisions keep the selected action",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Draft").click();
+  await page.getByRole("button",{name:"Open property Test apartment"}).click();
+  await button("Assets and servicing").click();
+  await expect(page.getByText("2026-03-31",{exact:true})).toBeVisible();
+  await expect(button("Confirm archive")).toHaveCount(0);
+  await button("Schedule service").click();
+  await expect(page.getByLabel("Scheduled asset")).toHaveValue("0193bc5e-f780-7000-8000-000000000187");
+  await expect(page.getByLabel("Repeat every (days)")).toHaveValue("30");
+  await button("Cancel").click();
+  await expect(page.getByText("Inspect backup power",{exact:true})).toBeVisible();
+  await expect(button("Edit schedule")).toHaveCount(0);
+  await button("Inspection reports").click();
+  await button("Review report").click();
+  await page.getByLabel("Report decision").selectOption("ACKNOWLEDGED");
+  await page.getByRole("checkbox",{name:/I reviewed the changes to this record/}).check();
+  await button("Save decision").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Report decision")).toHaveValue("ACKNOWLEDGED");
+  await capture(page,run.project.name+"-inspection");
+});
+
+test("short lets show original and extension amounts and enforce guest and turnover evidence",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Short lets").click();
+  await button("Open reservation").click();
+  await expect(page.getByText("Original stay").locator("..")).toContainText("90,000.00");
+  await expect(page.getByText("Applied extensions").locator("..")).toContainText("15,000.00");
+  await button("Check in").click();
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  await button("Confirm stay decision").click();
+  await expect(page.getByRole("alert").filter({hasText:"primary guest"})).toBeVisible();
+  await button("Back to reservation").click();
+  await button("Turnover").click();
+  await expect(page.getByText("Inspect bedding")).toBeVisible();
+  await capture(page,run.project.name+"-stay");
+  await button("Add turnover job").click();
+  const task=page.getByRole("combobox",{name:"Task",exact:true});
+  await expect(task.locator('option[value="INSPECTION"]')).toHaveCount(0);
+  await expect(task.locator('option[value="RESTOCK"]')).toHaveCount(1);
+  await button("Back to reservation").click();
+  await button("Update task").click();
+  await page.getByLabel("Task status").selectOption("COMPLETED");
+  await expect(button("Save job")).toBeDisabled();
+  await button("Back to reservation").click();
+  await button("Damage claims").click();
+  await expect(button("Withdraw claim")).toBeVisible();
+  await expect(button("Record settlement")).toHaveCount(0);
+  await expect(button("Report damage")).toHaveCount(0);
+});
+
+test("budget approval waits for the saved revision before asking for consent",async({page})=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);
+  await confirm(page);
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Draft").click();
+  await page.getByRole("button",{name:"Open property Test apartment"}).click();
+  await button("Service charges").click();
+  let changed=false,reading=false;
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  function draft(version:number,amount:number){
+    return {data:{version,id:"0193bc5e-f780-7000-8000-000000000155",period_start:"2027-01-01",period_end:"2027-12-31",
+      currency:"NGN",status:"DRAFT",total_expected_minor:amount,lines:[{category:"CLEANING",expected_minor:amount,
+        actual_minor:0,paid_minor:0,adjusted_minor:0,billed_minor:0}]}};
+  }
+  await page.route("**/api/ownesto/budget",async route=>{
+    if(changed){reading=true;await gate;}
+    await route.fulfill({json:changed?draft(2,4500000):draft(1,4800000)});
+  });
+  await page.route("**/api/ownesto/budget-edit",async route=>{
+    expect(route.request().postDataJSON().draft.categories[0].expected_minor).toBe(4500000);
+    changed=true;
+    await route.fulfill({json:draft(2,4500000)});
+  });
+  await button("Open budget").click();
+  await button("Edit budget").click();
+  await page.getByLabel("Expected amount 1").fill("45000");
+  await button("Save draft budget").click();
+  try{
+    await expect.poll(()=>reading).toBeTruthy();
+    await expect(button("Save draft budget")).toBeDisabled();
+    await expect(page.getByLabel(/I reviewed the amounts/)).toHaveCount(0);
+  }finally{release();}
+  await expect(page.getByText("Expected NGN 45,000.00",{exact:true})).toBeVisible();
+  await expect(page.getByLabel(/I reviewed the amounts/)).not.toBeChecked();
+});
+
+test("mandate changes keep expenses separate and preserve the decision on conflict",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);
+  await confirm(page);
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Help").click();
+  await button("Check a professional mandate").click();
+  await expect(button("Mandates")).toHaveAttribute("data-coached","");
+  await button("Pause guide").click();
+  await button("Switch workspace").click();
+  await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+  await button("Help").click();
+  await expect(button("Resume professional guide")).toHaveCount(0);
+  await button("Switch workspace").click();
+  await button("Personal Personal · owner").click();
+  await button("Help").click();
+  await button("Resume professional guide").click();
+  await button("Mandates").click();
+  await expect(button("Open mandate Test valuation mandate")).toHaveAttribute("data-coached","");
+  await button("Open mandate Test valuation mandate").click();
+  await expect(page.locator('[data-professional-step="mandate-terms"][data-coached]')).toBeVisible();
+  await button("Finish review").click();
+  await expect(page.getByText("Agreed fee").locator("..")).toContainText("50,000.00");
+  await expect(page.getByText(/Proposed total/)).toContainText("3,500.00");
+  await capture(page,run.project.name+"-mandate");
+  await button("Accept change").click();
+  await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();
+  await button("Confirm change decision").click();
+  await expect(page.getByRole("alert").filter({hasText:"changed"})).toBeVisible();
+  await expect(button("Confirm change decision")).toBeVisible();
+  await button("Cancel").click();
+  await button("End mandate").click();
+  await button("Confirm termination").click();
+  await expect(page.getByLabel("Reason for ending")).toBeFocused();
 });

@@ -26,14 +26,48 @@ class _Session extends Fake implements SessionController {
           }, id)
           as T;
     }
+    if (T == List<FacilityRecord>) return <FacilityRecord>[] as T;
     if (T == List<ServiceBudget>) return <ServiceBudget>[] as T;
     return <UtilityAccount>[] as T;
   }
 }
 
 void main() {
+  test(
+    'Preventive schedules require the right property, version and lifecycle',
+    () {
+      const assetId = '0193bc5e-f780-7000-8000-000000000003';
+      const data = {
+        'property_id': id,
+        'id': assetId,
+        'category': 'PUMP',
+        'title': 'Inspect pump',
+        'status': 'RETIRED',
+        'next_due_on': '2027-03-03',
+        'interval_days': 30,
+        'lead_days': 3,
+        'priority': 'NORMAL',
+        'version': 2,
+      };
+      FacilityRecord parse(Map<String, dynamic> o) =>
+          FacilityRecord(FacilityArea.schedules, o, id);
+      expect(parse(data).canChange, isFalse);
+      expect(parse({...data, 'status': 'PAUSED'}).canChange, isTrue);
+      expect(
+        () => parse({...data, 'property_id': assetId}),
+        throwsA(Problem.contract),
+      );
+      expect(() => parse({...data, 'version': 0}), throwsA(Problem.contract));
+      expect(
+        () => parse({...data, 'priority': 'EMERGENCY'}),
+        throwsA(Problem.contract),
+      );
+    },
+  );
+
   for (final entry in {
     'Service charges': 'No budget recorded for this property.',
+    'Assets and servicing': 'No records for this property yet.',
     'Utilities': 'No utility accounts for this property yet.',
   }.entries) {
     testWidgets(

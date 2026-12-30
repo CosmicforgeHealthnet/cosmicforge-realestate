@@ -9,6 +9,94 @@ import 'package:property_manager/generated.dart';
 
 void main() {
   test(
+    'a sale recommendation preserves the source versions and expires with the offer',
+    () {
+      const r = {
+        'record': 'OFFER',
+        'status': 'SUBMITTED',
+        'sale_id': 'sale',
+        'id': 'buyer proposal',
+        'currency': 'NGN',
+        'amount_minor': 120099,
+        'version': 4,
+        'offer_version': 2,
+        'expires_at': '2027-01-02T00:00:00Z',
+      };
+      final terms = offerAdvice(
+        r,
+        'COUNTER',
+        '1250.46',
+        DateTime.utc(2027, 1, 1),
+      );
+      expect(terms['amount_minor'], 125046);
+      expect(terms['offered_minor'], 120099);
+      expect(terms['intent'], 'RECOMMENDATION');
+      expect(terms['offer_version'], 2);
+      expect(terms['version'], 4);
+      expect(
+        () => offerAdvice(r, 'ACCEPT', null, DateTime.utc(2027, 1, 2)),
+        throwsA(isA<GatewayError>()),
+      );
+      expect(saleNext['DUE_DILIGENCE'], 'CONTRACTING');
+      expect(saleNext['COMPLETED'], isNull);
+    },
+  );
+
+  test('only an exact committed key receipt enables a physical transfer', () {
+    const item = P120ResultItemsItem({
+      'id': 'key',
+      'version': 2,
+      'property_id': 'prop',
+      'mandate_id': 'm',
+      'mandate_source': 'OWNER',
+      'custodian_id': 'staff',
+      'state': 'IN_CUSTODY',
+    });
+    const c = {
+      'actor_account_id': 'staff',
+      'action': 'ACCESS_KEY_TRANSFER',
+      'approval_request_id': 'approved',
+      'source_assignment_id': 'assignment',
+      'property_id': 'prop',
+      'mandate_id': 'm',
+      'mandate_source': 'OWNER',
+      'payload': {'key_id': 'key', 'version': 2, 'to': 'recipient'},
+      'result': {
+        'state': 'APPROVED_BY_OWNER',
+        'key_id': 'key',
+        'to': 'recipient',
+      },
+      'state': 'COMMITTED',
+    };
+    bool allowed(Json patch) => transferConfirmed(
+      P058ResultItemsItem({...c, ...patch}),
+      item,
+      'assignment',
+      'recipient',
+      'staff',
+    );
+    expect(allowed({}), isTrue);
+    for (final patch in <Json>[
+      {'state': 'UNKNOWN_PENDING_READBACK'},
+      {'approval_request_id': null},
+      {'actor_account_id': 'other'},
+      {'property_id': 'other'},
+      {
+        'payload': {'key_id': 'key', 'version': 1, 'to': 'recipient'},
+      },
+      {
+        'result': {
+          'state': 'APPROVED_BY_OWNER',
+          'key_id': 'key',
+          'to': 'other',
+        },
+      },
+    ]) {
+      expect(allowed(patch), isFalse);
+    }
+  });
+
+  test(
     'temporary access can only refer to an eligible record during its window',
     () {
       const visit = P290ResultItemsItem({

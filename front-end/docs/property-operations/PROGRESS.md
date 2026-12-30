@@ -171,3 +171,27 @@ Closure fix 7d17ae5f4a22315497aee91ece3bde15f96cef8a. Source reconciliation b8b0
 ### Property editors and retained Business room availability
 
 Parent `bd17d39cbb67fb03420605ff73705479e042dfb0`. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/test/property_register_test.dart`. A temporary loading row was remounting stateful Flutter forms. Preserved the editor position through busy, transfer and error changes. Two delayed-response tests and budget detail browser review passed. Reviewed the retained hotel room projection and fixture diffs and pinned their exact before and after blobs. Two Business integration tests plus both origin checks and the regenerated inventory passed. Still 1,705 unmapped operations. Next implement personal maintenance triage through warranty, signed browser and native tests. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Personal maintenance decisions
+
+Parent `8e526d268f8a7d83797a1e56ec72193283e82f48`. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/repair_controls.dart`. Web and Flutter include triage, sourcing, changes, provider records, completion, receipt and warranty. Signed browser passed 124.30s for the self-sourced path. Nine targeted backend tests and 119 Flutter tests plus two review widget tests passed. 4,871 classified, 1,690 unmapped. See 19 and 21 for evidence and outstanding authorisation and native cases. Next add property assets, preventive schedules and observations. Continue short lets and remaining modules. CI pending. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Property equipment, servicing and observations
+
+Parent `2797187fe3f0d7c30c4575f9a22cb1092a64c1f6`. Delivery SHA via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/facility_gateway.dart`. Eight new mappings. The signed gateway rerun passed in 88.78s, 123 Flutter tests passed, both browser fixtures passed. See 19 and 21 for initial 503 and outstanding device, observation and CI gaps. 1,682 unmapped operations. Next implement J19 stay decisions, extensions, turnover and damage handling, then listing inventory, rates and calendar. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 6 · Personal reservations and inventory
+
+Parent `d5c91b0719c4fb51fa55a7dbbad1341097e4d8c6`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/stay_gateway.dart`. J19 implements listing settings, date rates, inventory, stays, extensions, turnover and damage handling. First signed browser run passed in 265.06 s. A later timeout is tracked in 19. All 50 browser fixtures, 125 Flutter tests, 24 follow-up tests, eight service tests, inventory and source checks passed. 1,659 unmapped requirements. Next implement J12 canonical request detail, conflict review, quote decisions and mandate access for both workspaces, then continue remaining signed and native journeys. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional requests and quote decisions
+
+Parent `d7008b966f4df8a0d390c43d969b58b5589859eb`. Resolve delivery via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/proposal_gateway.dart`. 14 new mappings across canonical personal and business paths. 1,645 unmapped operations. Signed personal browser reached a pending mandate in 173.07 s after correcting stale service charge approval. See 19 for the split between server and fixture evidence. Browser, Android and iOS CI pending. Next connect mandate list, detail, changes and termination for both workspaces, verify signed and continue all remaining work. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional mandates
+
+Parent `ee12a1b77d5be5fc830b8139a7b7e875ceb6236b`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/mandates_gateway.dart`. Web and Flutter list, detail, changes and ending connected, eight mappings. 1,637 still unmapped. Flutter analysis and 130 tests, Android debug build, Next build, two Chromium mandate checks and inventory checks passed. First browser gateway attempt ended on agreements 503, see 19. Rerun TestOwnestoBrowserRegistrationRealProcess separately after Android signed smoke and update evidence. Next extend J26 and J27 guidance into the professional task controls, then work on professional handover, invoices and remaining owner workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Milestones 3 and 7 · Professional walkthroughs and signed mandate rerun
+
+Parent `c715af37a5130de8533bb9b77d5e66229b6328c8`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/professional_guide.dart`. The two clients guide request submission, quote review and mandate review. Signed personal browser passed in 165.19 s. Four walkthrough fixtures, Flutter analysis, 131 tests passed. Android rerun in progress after correcting empty list semantics. See 19. Update the three signed native registers only after a pass. Next implement mandate questions and answers, safety acknowledgements and work approvals independently of payments, then handover, finance and remaining owner workflows. 1,637 unmapped operations. INTERNAL_BLOCKER_REMAINS.

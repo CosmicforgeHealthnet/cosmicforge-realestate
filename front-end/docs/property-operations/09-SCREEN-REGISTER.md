@@ -75,3 +75,23 @@ Tenancies → Property policy displays the jurisdiction, source of rules, deposi
 Personal property details → Utilities lists account responsibility, masked references and allocation versions. Create or edit an account, choose the whole property or a unit, maintain rules, enter readings or corrections, and record or review bills.
 
 Property details → Service charges. List budgets, inspect lines, edit a draft, approve, record items and close. Corrections link to the original item and keep it visible. Evidence is required for actual and paid entries.
+
+### Personal maintenance request
+
+Open Maintenance → a request. Assess responsibility and budget, choose sourcing, record a written quote, compare providers, offer a tenant split or review a decision. A work order shows events, invoices, changes, asset history, completion review, external evidence and warranty follow-up as available. Web `repair-desk.tsx`, Flutter `repair_controls.dart`.
+
+Personal property detail → Assets and servicing contains Asset register, Preventive schedules and Inspection reports. Add or edit equipment on the property or a unit, link a recurring maintenance task, pause or retire the schedule, and acknowledge or close eligible site reports. Components are `facilities.tsx` and `facilities.dart`.
+
+### Short-let hosting
+
+Listings → Short let → Stay rules, Nightly rates and Stay calendar. Short lets → Reservation details → Stay decision, Extensions, Turnover and Damage claims. Flutter uses Reservations and the same actions. Dates on the stay use property days. Turnover appointments use device time converted to an instant. Changes require an explicit review. Guest approval, payment, refunds and claim awards are distinct service states.
+
+### Professional request review
+
+Professionals → My quote requests → Review request. See property, scope, clarification history, the current disclosure, fee components, assumptions, reliance, deliverables, exclusions, validity dates, cancellation and no-show terms. Review one exact quote before signing or declining it. A pending mandate remains separate from an active engagement and from any payment.
+
+### Professional mandates
+
+Professionals → Mandates → Open mandate. Both apps show current status, client and professional acceptance, service dates, fee, separate expense limit, team, prior changes and any reason for ending. The user can answer an exact proposal or end a pending, active or paused mandate with a reason.
+
+Professionals / Professional guides and web Help launch task guidance directly on the existing quote, request and mandate views. Flutter uses a persistent lower panel above navigation and hides it during keyboard entry.

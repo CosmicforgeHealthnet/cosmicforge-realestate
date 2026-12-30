@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Action, Panel, Rows, Row, type Context } from "./desk";
+import { Action, Panel, Rows, Row, type Context } from "./ui";
 import type { Operations, Result } from "./models";
 import { call, label, date } from "./api";
 type Template = Result<"P114">["items"][number];

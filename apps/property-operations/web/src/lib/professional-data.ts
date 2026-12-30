@@ -1,10 +1,12 @@
+import {mandateActions,mandateData} from "./mandate-data";
+import {reviewActions,reviewData} from "./proposal-data";
 import { z } from "zod";
 import { id, type Workspace } from "./contracts";
 import { checked, gateway, GatewayError, prefix } from "./gateway";
 import { professionalOffering, professionalRequest, professionalRequestDraft } from "./professional-contracts";
 
 export const professionalActions = new Set([
-  "professional-directory", "professional-offering", "professional-requests", "professional-request",
+  ...mandateActions, ...reviewActions, "professional-directory", "professional-offering", "professional-requests", "professional-request",
 ]);
 
 export async function professionalData(
@@ -12,6 +14,8 @@ export async function professionalData(
 ) {
   const personal = scoped.workspace.kind === "INDIVIDUAL";
   const path = prefix + `/${personal ? "personal" : "business"}/professional-services`;
+  if(mandateActions.has(action))return mandateData(action,value,path,scoped.access_token);
+  if(reviewActions.has(action))return reviewData(action,value,path,scoped.access_token);
   if (action === "professional-offering") {
     const input = z.object({ offeringId: id }).parse(value);
     const card = checked(professionalOffering, await gateway(path + `/offerings/${input.offeringId}`, "GET", undefined, scoped.access_token));

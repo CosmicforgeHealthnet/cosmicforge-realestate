@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
+let repairState;
 const account = uuid(1);
 const home = uuid(2);
 const companyA = uuid(3);
@@ -183,6 +184,29 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200,{"Content-Type":"application/json"});
       res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
     };
+    const propertyPath="/api/v1/owner/properties/"+draft.id;
+    if(path===propertyPath+"/assets"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      assert.equal(url.searchParams.get("include_retired"),"true");
+      return collection([{id:uuid(187),property_id:draft.id,name:"West wing pump",asset_type:"PUMP",version:2,status:"ACTIVE",
+       installed_on:"2025-01-01",last_serviced_on:"2026-03-01",service_interval_days:30,next_service_due:"2026-03-31"}]);
+    }
+    if(path===propertyPath+"/preventive-schedules"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return collection([{id:uuid(188),property_id:draft.id,title:"Inspect backup power",category:"POWER",version:4,status:"RETIRED",interval_days:90,lead_days:7,priority:"NORMAL",next_due_on:"2026-07-14"}]);
+    }
+    if(path===propertyPath+"/observations"||path.startsWith(propertyPath+"/observations/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="POST"){
+        assert.equal(path,propertyPath+"/observations/"+uuid(189)+"/status");
+        assert.equal(req.headers["if-match"],'"5"');
+        assert.equal(input.status,"ACKNOWLEDGED");
+        return output(409,"VERSION_CONFLICT");
+      }
+      return collection([{id:uuid(189),property_id:draft.id,kind:"LAND_ISSUE",category:"DRAINAGE",version:5,
+        summary:"Blocked drainage channel",status:"REPORTED",reported_via:"MANAGER",created_at:"2026-02-01T10:00:00Z",
+        evidence_media_ids:[],note:"A site report does not establish a boundary."}]);
+    }
     if(path.endsWith("/"+draft.id+"/service-charge-budgets")||path.startsWith("/api/v1/owner/service-charge-budgets/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
@@ -371,6 +395,42 @@ export const fixture=createServer(async (req, res) => {
       id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
       service: "VALUATION", jurisdiction: "NG", currency: "NGN",
     };
+    if(path.startsWith(professional+"/mandates")){
+      assert.equal(auth,"Bearer scope-"+home);
+      const root=professional+"/mandates";
+      const pending={id:uuid(236),title:"Test valuation mandate",version:2,state:"ACTIVE",request_id:quote.id,service:"VALUATION",jurisdiction:"NG",
+        currency:"NGN",fee_minor:5000000,expense_cap_minor:200000,source_fee:false,property_label:"Test apartment",property_ref:propertyB,
+        client_accepted_by:"Test Client",client_accepted_at:"2026-03-01T10:00:00Z",provider_accepted_at:"2026-03-01T12:00:00Z",
+        starts_on:null,ends_on:"2030-04-04T00:00:00Z",end_reason:"",completed_at:null};
+      const route=root+"/"+pending.id;
+      const change={id:uuid(237),mandate_id:pending.id,state:"PROPOSED",version:1,digest:"c".repeat(64),kind:"EXPENSE_CAP",
+        description:"Include travel for a second site visit",amount_minor:150000,ends_on:null,answered_at:null};
+      if(path===root)return output(200,{items:[pending],next_cursor:null});
+      if(path===route)return output(200,{...pending,members:[{mandate_id:pending.id,account_id:uuid(239),role:"LEAD",discipline:"VALUATION",active:true}],changes:[change]});
+      if(path===route+"/changes/"+change.id+"/answer"){
+        assert.equal(input.accept,true);assert.equal(input.digest,change.digest);assert.ok(req.headers["idempotency-key"]);
+        return output(409,"TERMS_CHANGED");
+      }
+    }
+    const reviewPath=professional+"/requests/"+quote.id;
+    const issued={id:uuid(273),request_id:quote.id,revision:2,state:"ISSUED",basis:"MILESTONE",amount_minor:5000000,
+      currency:"NGN",assumptions:"Safe access",reliance:"Client only",exclusions:"No legal opinion",expense_policy:"Pre-approved",
+      cancellation_terms:"Before the visit",expense_cap_minor:250000,no_show_fee_minor:50000,starts_on:null,
+      ends_on:"2032-05-04T00:00:00Z",valid_until:"2032-03-04T12:00:00Z",digest:"a".repeat(64),deliverables:["Signed valuation"],
+      lines:[{code:"WORK",description:"Inspect property",component:"MILESTONE",hours:"",rate_minor:0,due_on:"",amount_minor:5000000}]};
+    if(path===reviewPath||path.startsWith(reviewPath+"/")||path.startsWith(professional+"/quotes/")){
+      assert.equal(auth,"Bearer scope-"+home);
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      if(path===reviewPath)return output(200,{...quote,state:"QUOTED",quotes:[issued],messages:[],client_id:uuid(281),
+       conflict:"CLEAR",mandate_id:null,property_ref:propertyB,property_label:"Test apartment"});
+      if(path===reviewPath+"/conflict")return output(200,{id:uuid(274),request_id:quote.id,parties:[],interests:[],findings:[],
+       statement:"The valuer has reviewed the parties.",outcome:"CLEAR",digest:"b".repeat(64),waived_at:null,waived_by:""});
+      if(path===professional+"/quotes/"+issued.id+"/accept"){
+       assert.equal(input.digest,issued.digest);assert.equal(input.capacity,"Property owner");
+       return output(201,{id:uuid(275),quote_id:issued.id,request_id:quote.id,terms_digest:issued.digest,fee_minor:issued.amount_minor,
+         currency:issued.currency,state:"PENDING"});
+      }
+    }
     if (path === professional + "/requests") {
       assert.equal(auth, `Bearer scope-${home}`);
       if (req.method === "POST") {
@@ -384,21 +444,58 @@ export const fixture=createServer(async (req, res) => {
     const issue = {
       id: uuid(51), property_id: draft.id, status: "OPEN", title: "Test water leak",
       description: "Fixture water leak in the kitchen.", priority: "HIGH", category: "PLUMBING",
-      responsibility: "OWNER", created_at: "2026-01-15T12:00:00Z",
+      responsibility: "OWNER", version:1, currency:"NGN", created_at: "2026-01-15T12:00:00Z",
     };
     if (path === "/api/v1/owner/maintenance" && req.method === "POST") {
       assert.equal(auth, "Bearer fixture-owner-token");
       assert.equal(input.property_id, draft.id);
       assert.equal(input.priority, issue.priority);
+      repairState=issue;
       return output(201, issue);
     }
-    if (path === "/api/v1/owner/maintenance/" + issue.id) return output(200, issue);
+    const requestPath="/api/v1/owner/maintenance/"+issue.id;
+    if(path===requestPath||path.startsWith(requestPath+"/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="GET")return output(200,repairState??issue);
+      assert.ok(req.headers["idempotency-key"]);
+      if(req.method==="PATCH"){
+        assert.equal(req.headers["if-match"],'"1"');
+        assert.equal(input.budget_minor,1500000);
+        assert.equal(input.responsibility,"OWNER");
+        repairState={...issue,...input,version:2,status:"TRIAGED"};
+      }else if(path===requestPath+"/request-quotes"){
+        assert.equal(input.sourcing,"SELF_SOURCED");
+        repairState={...repairState,sourcing:input.sourcing,version:3,status:"QUOTING"};
+      }else return output(409,"VERSION_CONFLICT");
+      return output(200,repairState);
+    }
+    const stay={id:uuid(52),property_id:draft.id,listing_id:uuid(30),status:"CONFIRMED",
+      check_in:"2026-12-30",check_out:"2027-01-02",guests:2,version:4,total_minor:9000000,extensions_total_minor:1500000,currency:"NGN",
+      payment_collection:"PLATFORM",paid_minor:9000000,refund_due_minor:0,refunded_minor:0,
+      guest_list:[{id:uuid(221),primary:true,display_name:"Test lead guest",verification_status:"PENDING"}]};
+    const stayPath="/api/v1/owner/shortlet/bookings/"+stay.id;
+    if(path===stayPath){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="PATCH"){
+        assert.equal(input.action,"CHECK_IN");
+        assert.equal(req.headers["if-match"],'"4"');
+        return output(422,"GUEST_VERIFICATION_REQUIRED");
+      }
+      return output(200,stay);
+    }
+    if(path==="/api/v1/owner/listings/"+stay.listing_id+"/shortlet/turnover"){
+      assert.equal(auth,"Bearer fixture-owner-token");assert.equal(url.searchParams.get("booking_id"),stay.id);
+      return collection([{id:uuid(223),listing_id:stay.listing_id,booking_id:stay.id,version:1,job_type:"INSPECTION",
+        status:"SCHEDULED",scheduled_for:"2026-12-30T10:00:00Z",checklist:["Inspect bedding"],assignee_type:"OWNER",evidence_media_ids:[]}]);
+    }
+    if(path===stayPath+"/damage-claims"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return collection([{id:uuid(224),booking_id:stay.id,version:1,status:"GUEST_ACCEPTED",items:[],currency:"NGN",
+        claimed_minor:450000,paid_minor:0,settlement:"PLATFORM",respond_by:"2027-01-03T11:00:00Z"}]);
+    }
     if (path === "/api/v1/owner/maintenance" || path === "/api/v1/owner/shortlet/bookings") {
       assert.equal(auth, "Bearer fixture-owner-token");
-      const data = path.endsWith("bookings") ? [{
-        id: uuid(52), property_id: draft.id, listing_id: uuid(30), status: "CONFIRMED",
-        check_in: "2026-12-30", check_out: "2027-01-02", guests: 2,
-      }] : [];
+      const data = path.endsWith("bookings") ? [stay] : [];
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ data, page: { has_more: false, next_cursor: null } }));
     }

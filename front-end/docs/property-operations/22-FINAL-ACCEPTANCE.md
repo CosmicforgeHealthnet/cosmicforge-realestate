@@ -58,3 +58,21 @@ Claims checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 operations classified 
 Utility checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified operations, 1,939 required. 227 web and 228 Flutter mappings, 175 gateway evidence references. 1,711 required rows lack a mapping. The 2663a21e review artifacts predate utility changes. Full CI, hosted and device verification remain incomplete.
 
 Service-charge checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified declarations, 1,939 required operations, 233 web mappings, 234 Flutter mappings, 181 gateway evidence references and 1,705 unmapped operations. Review all incomplete statuses in 12. Fixture tests and cross-service proof are tracked separately. Native parity, full accessibility, scale, provider activation and deployment sign-off remain outstanding.
+
+Maintenance adds 15 mapped personal operations, 11 with signed browser evidence. Inventory on parent `8e526d26` contains 4,871 method and path pairs, 1,939 required, 248 web mappings, 249 Flutter mappings and 192 required operations with gateway evidence. 1,690 lack a screen or background mapping. INTERNAL_BLOCKER_REMAINS.
+
+4,871 classified. The 1,939 required operations include 256 web mappings, 257 Flutter mappings and 199 with gateway evidence. 1,682 unmapped. INTERNAL_BLOCKER_REMAINS.
+
+### J19 checkpoint · INTERNAL_BLOCKER_REMAINS
+
+4,871 distinct declarations. 1,932 required, 272 with web mappings, 273 with Flutter mappings, 215 with some signed gateway evidence and 1,659 with neither app mapped. Seven aliases reconciled from route definitions. Coverage measures operation mappings and recorded evidence, not all outcomes. Neither registered platform evidence nor previous green builds certify the new hosting forms. See 19 and 21.
+
+### J12 quote checkpoint · INTERNAL_BLOCKER_REMAINS
+
+4,871 classified. Of 1,932 required routes, 286 have web mappings, 287 have Flutter mappings, 221 have some signed evidence, 1,645 have no implementation mapping. The signed personal case stops at a pending mandate. Company-wide signatures, device journeys and later lifecycle evidence are outstanding.
+
+### Mandate checkpoint · INTERNAL_BLOCKER_REMAINS
+
+4,871 classified. Of 1,932 required routes, 294 have web mappings, 295 have Flutter mappings, 221 have some gateway evidence, 1,637 have neither platform mapped. This inventory does not imply journey or device verification.
+
+Personal mandate reads, acceptance of a proposed scope revision and termination now have signed browser evidence. The professional walkthrough checks are frontend tests. INTERNAL_BLOCKER_REMAINS.

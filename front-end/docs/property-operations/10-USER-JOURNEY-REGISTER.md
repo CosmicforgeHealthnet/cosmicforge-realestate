@@ -56,3 +56,17 @@ J09 manual assessment re-reads the obligation, current tenancy, effective agreem
 J09 Utilities → shared account → versioned percentage rule → meter reading → bill → allocate → dispute → resolve. Preserve the previous distribution during review. A bill records an obligation without moving funds.
 
 J09 Service charges → new draft with currency, dates and unique categories → edit → confirm approval → record billed item → record signed adjustment referencing the original → confirm closure → read back. Paid and actual entries require media. Closed budgets are read-only.
+
+J13 personal maintenance. A self-sourced case continues from triage through written quote, off-platform assignment, extra work, invoicing, photo evidence, acceptance, attestation and warranty. Rejecting all quotes, disputing work and rework are separate choices. The signed journey also cancels a warranty follow-up.
+
+J13 preventive work covers equipment registration, updates, service dates, linked schedules and task generation by the service. An inspection report is informational and does not establish title or contractual terms.
+
+### J19 · Personal hosted stay
+
+Configure a short-let listing, review publication eligibility, receive a Marketplace booking and open its price snapshot. Approve an eligible guest, check in, propose a later departure, check out, review housekeeping, schedule an additional task, document damage and withdraw a claim. A guest decision and off-platform settlement are separate workflows. The browser test supplies the guest from the signed Marketplace test actor. Owner clients have no access to internal booking creation.
+
+J12 request review on both platforms. Open a personal or company request, ask a clarification, read interests and findings, consent only when waivable, review one issued revision and sign in the declared capacity. Declining a quotation or withdrawing closes the request. The server independently checks authority and terms. Receiving a pending mandate does not indicate the professional has begun work.
+
+J12 mandate review begins with the workspace’s paginated mandates. Select the engagement by title, review scope or fee changes, explicitly choose accept or decline, then confirm. The gateway re-reads current terms before submission. Ending a mandate is separately confirmed and does not settle financial obligations.
+
+J26 and J27 extend to J12 on both clients. Choose a service, check availability, select a property, enter the brief and submit. Only a scoped success receipt completes the request path. Quote and mandate review finish separately from any commercial decision.

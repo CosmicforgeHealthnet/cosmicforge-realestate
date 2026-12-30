@@ -243,6 +243,9 @@ func (m *Module) documentURL(ctx context.Context, report ids.ID) (map[string]any
 	if err != nil {
 		return nil, err
 	}
+	if state == "FAILED" {
+		return nil, apperrors.Conflict("DOCUMENT_FAILED", "The report is submitted, but the file could not be prepared.")
+	}
 	if state != "READY" || media == nil {
 		return map[string]any{"report_id": report, "state": state}, apperrors.Conflict("DOCUMENT_NOT_READY", "The document is "+strings.ToLower(state)+".")
 	}
@@ -303,7 +306,7 @@ func (m *Module) sourceDocument(w http.ResponseWriter, r *http.Request) {
 
 // reportLines renders the immutable snapshot as text lines (deterministic).
 func reportLines(rep Report) []string {
-	lines := []string{"CosmicForge Property Manager report", "",
+	lines := []string{"Ownesto Property Manager report", "",
 		"Report: " + rep.ID.String(), "Kind: " + rep.Kind, "Mandate: " + rep.MandateSource + " " + rep.MandateID.String(), "Property: " + rep.PropertyID.String(),
 		"Window: " + rep.WindowStart.UTC().Format(time.RFC3339) + " to " + rep.WindowEnd.UTC().Format(time.RFC3339),
 		fmt.Sprintf("Source version: %d   Freshness: %s", rep.SourceVersion, rep.Freshness)}

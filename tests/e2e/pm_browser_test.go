@@ -133,8 +133,12 @@ func TestPropertyManagerOwnerBrowserRealProcess(t *testing.T) {
 		t.Skip("different browser scenario")
 	}
 	p := startOwnerPlatformWith(t, nil, true, true)
-	m, _ := p.listingWithOffer(t, "visit", "RENT_LONG_TERM", []string{"property.view", "listing.manage", "listing.pause", "maintenance.request"}, 0, false)
-	runManagerVisit(t, p, m, "OWNER")
+	m, _ := p.listingWithOffer(t, "visit", "RENT_LONG_TERM", []string{"property.view", "listing.manage", "listing.pause", "maintenance.request", "offers.manage", "access.grant", "access.revoke", "property.edit"}, 0, false)
+	runManagerVisit(t, p, m, "OWNER", freeAddr(t))
+	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
+	if listing["status"] != "PAUSED" {
+		t.Fatal("owner did not confirm the paused listing")
+	}
 	if p.ownerCount(`SELECT count(*) FROM maintenance_requests WHERE property_id=$1 AND title='Kitchen leak'`, m.propertyID) != 1 {
 		t.Fatal("expected exactly one maintenance request on the owner property")
 	}
@@ -147,14 +151,15 @@ func TestPropertyManagerBusinessBrowserRealProcess(t *testing.T) {
 	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "business-browser" {
 		t.Skip("different browser scenario")
 	}
-	p := startCrossPlatform(t)
+	addr := freeAddr(t)
+	p := startCrossPlatformWithStorage(t, false, "http://"+addr)
 	b := onboardBusiness(t, p)
 	b.supplyBusiness()
 	m := offerToManager(t, p, b, "manager-visit@business.cross", []string{"listings:read", "content:write", "maintenance:write"})
-	runManagerVisit(t, p.platformEnv, managedListing{mgrEmail: m.email, mgrTok: m.tok, propertyID: b.property, mandateID: m.mandate.String()}, "BUSINESS")
+	runManagerVisit(t, p.platformEnv, managedListing{mgrEmail: m.email, mgrTok: m.tok, propertyID: b.property, mandateID: m.mandate.String()}, "BUSINESS", addr)
 }
 
-func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source string) {
+func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source, addr string) {
 	t.Helper()
 	last := p.capturedCode(m.mgrEmail)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +173,6 @@ func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source stri
 		}
 	}))
 	defer otp.Close()
-	addr := freeAddr(t)
 	origin := "http://" + addr
 	web, err := filepath.Abs(filepath.Join("..", "..", "apps", "property-manager", "web"))
 	if err != nil {

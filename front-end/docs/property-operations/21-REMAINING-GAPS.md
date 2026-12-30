@@ -45,3 +45,15 @@ Signed browser fee write coverage requires a controlled overdue rent fixture. Cu
 No utility attachment, corrected meter or fixed/sub-meter split has signed end-to-end coverage yet. Native utility device journeys and independent verification of the signed contract for every outcome remain open. The server applies the then-current rule during resolution. It does not expose a caller-supplied rule version precondition.
 
 Budget actual and paid evidence upload still need signed browser and device tests. A concurrent change can affect what an authorised user sees while reviewing entries. Budget edits use If-Match, while the separate append-only item commands use idempotency keys. Do not treat recorded paid entries as settlement.
+
+Repairs still need signed tenant split, delegated change decision and asset history journeys, device evidence, and separate platform charge review. The underlying service can request a payment on platform work acceptance, so the clients restrict acceptance and quote approval to off-platform collection. Shared-owner approval depends on a fresh accepted tenant agreement. Real external settlement remains untested.
+
+Site observation status changes still require a signed fixture with a real report. The 409 test uses a fixture. Device evidence for both property editors and maintenance remains outstanding.
+
+J19 personal stays still need device verification, signed guest-origin extension decisions, external settlement evidence, platform refund paths and failure recovery. The signed test uses a controlled Marketplace actor, not a deployed customer application. Business hospitality, channel activation, broader reports and all unmapped required rows remain open.
+
+J12 still requires device coverage, signed company cases, negative step-up and revoked-staff cases, all remaining professional workflows, mandate changes, deliverables, invoices, disputes, field appointments and report evidence. The client presents service-denied actions as unavailable. Fine-grained staff action visibility needs the applicable grants. No live commercial provider is active.
+
+Mandates still require signed company, expired extensions, negative authority and native populated-case testing. End and change decisions do not replace contractual handover, dispute, deliverable and financial workflows. Several local process suites have seen intermittent 503 errors when running concurrently. The root cause is unconfirmed.
+
+The signed browser mandate rerun succeeded for personal use. Business and populated native decisions, additional guides, independent step previews, and the remaining unconnected operations are outstanding.

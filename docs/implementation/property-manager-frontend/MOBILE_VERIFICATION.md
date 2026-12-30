@@ -51,3 +51,19 @@ Shared Flutter dashboard settings now use P288 and P289, with a bottom sheet for
 50 Flutter tests and analysis passed including stale reservation and wrong-room status checks. Native hotel commands have no signed device evidence yet.
 
 Access and insurance increment passed flutter analyze and 52 Flutter tests. The claim test caught and corrected locale dependence when serialising the local calendar day. Device execution for these forms is pending.
+
+53 tests passed including an exact key receipt and refusals for uncertain command, wrong party, wrong key version or missing approval. Flutter analysis passed. Procurement also uses local ISO days without loading locale data.
+
+54 Flutter tests and analysis passed for the sale increment. Offer tests use integer units, immutable versions and expiry. No signed native sale journey has run.
+
+55 Flutter tests and analysis passed. A 320 logical pixel widget test checked full-period activity totals, prior-period difference, selection and both pages of a filtered task list. No device claim for the new chart.
+
+The 55 passing Flutter cases include guide navigation without submitting an action. This is widget evidence only.
+
+TestPropertyManagerNativeJourney runs the Flutter integration test on a disposable Android emulator or iOS simulator. It uses a real gateway and platform processes with a single-use loopback delivery capture for one synthetic registration. Windows API 35 run pm-native2 passed in 402 seconds including builds. It follows the guide to the account record, defers it, rebuilds the widget tree with a fresh gateway and OS-backed credentials, drills down on a day without tasks, signs out and verifies the credential is gone. That is a warm relaunch. The earlier Android harness tests actual process death. [Restored dashboard](evidence/android-device-home.png). The twelve successful references overlap the earlier seven, yielding thirteen distinct successes. The Apple runner result is still outstanding.
+
+57 local Flutter tests passed. The position widget test injects a location result, verifies that no lookup precedes consent, checks cancellation, denial and expiration and preserves one key for retries. It does not prove a real location reading. Android requests only coarse permission. The dashboard uses one, two or four columns depending on text size and available width. A widget test checks tap targets at 320, 414 and 820 logical pixels and text up to twice default.
+
+pm-native4 passed the revised home, signed-in day drill-down, guide, same-account restoration and secure logout. The app ran on a disposable Android 35 emulator. The keyboard timing issue observed in pm-native3 was fixed in the driver. Package resolution with the enforced lockfile passed. The build tool warns about the transitive package_info_plus Kotlin plugin under a future Flutter version.
+
+The report build passed analysis and 58 Flutter tests. Both the local debug APK and release-mode build signed with the local Android debug key passed apksigner verification. The release-mode artifact points at gateway.invalid and is for build inspection only. No distribution signature, real staging session or release-mode device verification is implied.

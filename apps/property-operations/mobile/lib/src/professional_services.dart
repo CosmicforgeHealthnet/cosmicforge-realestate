@@ -5,13 +5,19 @@ import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
+part 'quote_review.dart';
+part 'mandates.dart';
+part 'professional_guide.dart';
+
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
     super.key,
+    this.guide,
     required this.session,
     required this.api,
     required this.workspace,
   });
+  final WorkspaceGuide? guide;
   final Workspace workspace;
   final SessionController session;
   final Gateway api;
@@ -20,6 +26,7 @@ class ProfessionalServices extends StatefulWidget {
 }
 
 class _ProfessionalServicesState extends State<ProfessionalServices> {
+  late final _Tour tour = _Tour(widget.guide);
   final name = TextEditingController(),
       purpose = TextEditingController(),
       scope = TextEditingController(),
@@ -31,7 +38,8 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
-  QuoteRequest? receipt;
+  bool mandates = false;
+  QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
   @override
@@ -44,6 +52,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
 
   @override
   void dispose() {
+    tour.dispose();
     for (final c in [name, purpose, scope, filter]) {
       c.dispose();
     }
@@ -107,6 +116,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       property = null;
       region = null;
       receipt = null;
+      review = null;
       name.clear();
       scope.clear();
       purpose.clear();
@@ -187,6 +197,9 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         reference = null;
         last = null;
       });
+      if (tour.live && tour.route == _Path.request) {
+        tour.change(_Mode.complete);
+      }
     }
   }
 
@@ -202,13 +215,30 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         Text(displayWords(item.service)),
         Text(item.scope),
         SelectableText(item.id),
+        OutlinedButton(
+          onPressed: () => setState(() => review = item),
+          child: const Text('Review request'),
+        ),
       ],
     ),
   );
+  Widget mark(bool eligible, String name, Widget child) =>
+      eligible ? _Spot(name, child) : child;
   List<Widget> browse() => [
-    OutlinedButton(
-      onPressed: () => reset(!requests),
-      child: Text(requests ? 'Find professionals' : 'My quote requests'),
+    mark(
+      !requests,
+      'requests',
+      OutlinedButton(
+        onPressed: () => reset(!requests),
+        child: Text(requests ? 'Find professionals' : 'My quote requests'),
+      ),
+    ),
+    _Spot(
+      'mandates',
+      OutlinedButton(
+        onPressed: () => setState(() => mandates = true),
+        child: const Text('Mandates'),
+      ),
     ),
     if (!requests) ...[
       TextField(
@@ -227,18 +257,28 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     ],
     if (directory case final page?) ...[
       if (page.rows.isEmpty)
-        const Text('No matching records were returned for this workspace.'),
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: const Text(
+            'No matching records were returned for this workspace.',
+          ),
+        ),
       for (final row in page.rows)
         if (row is Offering)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(row.title),
-            subtitle: Text('${row.name} · ${row.regions.join(", ")}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showOffering(row),
+          mark(
+            page.rows.first == row,
+            'service',
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row.title),
+              subtitle: Text('${row.name} · ${row.regions.join(", ")}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showOffering(row),
+            ),
           )
         else if (row is QuoteRequest)
-          request(row),
+          mark(page.rows.first == row, 'request-item', request(row)),
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -280,9 +320,12 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     if (!item.accepting || item.regions.isEmpty)
       const Text('This service is currently unavailable for quote requests.')
     else if (!form)
-      FilledButton(
-        onPressed: () => choose(null),
-        child: const Text('Request a quote'),
+      _Spot(
+        'brief',
+        FilledButton(
+          onPressed: () => choose(null),
+          child: const Text('Request a quote'),
+        ),
       )
     else ...[
       const Divider(height: 32),
@@ -297,17 +340,21 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
             'Register a property in this workspace before requesting a quote.',
           ),
         for (final record in page.rows)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(record.id),
-            subtitle: Text(displayWords(record.status)),
-            selected: property == record,
-            leading: Icon(
-              property == record
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
+          mark(
+            (property ?? page.rows.first) == record,
+            'send',
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(record.id),
+              subtitle: Text(displayWords(record.status)),
+              selected: property == record,
+              leading: Icon(
+                property == record
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
+              onTap: () => setState(() => property = record),
             ),
-            onTap: () => setState(() => property = record),
           ),
         Wrap(
           children: [
@@ -360,33 +407,48 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     ],
   ];
   @override
-  Widget build(BuildContext context) => ListView(
-    key: ValueKey([cursor, receipt?.id, offering?.id, form].join('/')),
-    padding: const EdgeInsets.all(20),
+  Widget build(BuildContext context) => Column(
     children: [
-      Text('Professionals', style: Theme.of(context).textTheme.displaySmall),
-      Text(workspace.title),
-      const SizedBox(height: 18),
-      if (busy) const LinearProgressIndicator(),
-      if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
-      IgnorePointer(
-        ignoring: busy,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: receipt != null
-              ? [
-                  const Text('Quote request received'),
-                  request(receipt!),
-                  TextButton(
-                    onPressed: () => reset(true),
-                    child: const Text('My quote requests'),
-                  ),
-                ]
-              : offering == null
-              ? browse()
-              : details(offering!),
-        ),
-      ),
+      Expanded(child: body(context)),
+      if (MediaQuery.viewInsetsOf(context).bottom == 0)
+        _TourBar(tour, workspace.role == 'STAFF'),
     ],
   );
+  Widget body(BuildContext context) => mandates
+      ? _Mandates(area: widget, back: () => setState(() => mandates = false))
+      : review != null
+      ? _QuoteReview(item: review!, area: widget, back: () => reset(true))
+      : ListView(
+          key: ValueKey([cursor, receipt?.id, offering?.id, form].join('/')),
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              'Professionals',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            Text(workspace.title),
+            const SizedBox(height: 18),
+            if (busy) const LinearProgressIndicator(),
+            if (notice != null)
+              Semantics(liveRegion: true, child: Text(notice!)),
+            IgnorePointer(
+              ignoring: busy,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: receipt != null
+                    ? [
+                        const Text('Quote request received'),
+                        _Spot('request-item', request(receipt!)),
+                        TextButton(
+                          onPressed: () => reset(true),
+                          child: const Text('My quote requests'),
+                        ),
+                      ]
+                    : offering == null
+                    ? browse()
+                    : details(offering!),
+              ),
+            ),
+          ],
+        );
 }

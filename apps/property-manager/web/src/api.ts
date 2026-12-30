@@ -1,5 +1,5 @@
 import type { Operations, Result } from "./models";
-import routes from "../routes.json";
+import { anonymous } from "./models";
 import { useEffect, useState } from "react";
 export type Ref = keyof Operations;
 export type Args<K extends Ref> = {
@@ -17,47 +17,58 @@ export class Problem extends Error {
     readonly code: string,
   ) {
     super(
-      code === "OUTSIDE_RELATION_PERIOD"
-        ? "Choose a window that fits the visit and ends in the future."
-        : code === "INCIDENT_OUTSIDE_COVER"
-          ? "Choose a past incident during the policy period."
-          : code === "ABOVE_COVERAGE"
-            ? "Enter a positive amount within the policy cover."
-            : code === "CLOSURE_BLOCKED"
-              ? "Resolve open obligations and handovers before closing your account."
-              : code === "INVALID_RECOVERY"
-                ? "Your recovery session has expired or is unavailable. Request a new code."
-                : code === "EVIDENCE_NOT_READY"
-                  ? "The security scan is still in progress. Try submitting again shortly."
-                  : code === "NO_SCOPES"
-                    ? "Choose at least one permission."
-                    : code === "STEP_UP_REQUIRED"
-                      ? "Confirm your identity with a security code first."
-                      : code === "CONTACT_NOT_CONFIRMED"
-                        ? "Verify this address or phone with a new code."
-                        : code === "KEYS_IN_CUSTODY"
-                          ? "Return or account for all keys before finishing this item."
-                          : code === "BALANCES_OPEN"
-                            ? "Payment still shows unsettled fees. Check Finance before continuing."
-                            : code === "OPEN_TASKS_REMAIN"
-                              ? "Close or cancel outstanding field tasks first."
-                              : code === "VERSION_CONFLICT"
-                                ? "This record changed. Reload and review it before continuing."
-                                : status === 401
-                                  ? "Your session has ended. Sign in again."
-                                  : status === 403
-                                    ? "You don’t have access in this workspace."
-                                    : status === 404
-                                      ? "This record is unavailable."
-                                      : status === 429
-                                        ? "Too many attempts. Please wait before trying again."
-                                        : status === 409
-                                          ? "The record has changed. Check its current status."
-                                          : status === 400 || status === 422
-                                            ? "Check your entries and try again."
-                                            : "Unable to confirm the result. Check your connection and refresh.",
+      code === "DOCUMENT_NOT_READY"
+        ? "The PDF is being prepared or checked. Try the download again shortly."
+        : code === "DOCUMENT_FAILED"
+          ? "Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference."
+          : code === "OUTSIDE_RELATION_PERIOD"
+            ? "Choose a window that fits the visit and ends in the future."
+            : code === "INCIDENT_OUTSIDE_COVER"
+              ? "Choose a past incident during the policy period."
+              : code === "ABOVE_COVERAGE"
+                ? "Enter a positive amount within the policy cover."
+                : code === "CLOSURE_BLOCKED"
+                  ? "Resolve open obligations and handovers before closing your account."
+                  : code === "INVALID_RECOVERY"
+                    ? "Your recovery session has expired or is unavailable. Request a new code."
+                    : code === "EVIDENCE_NOT_READY"
+                      ? "The security scan is still in progress. Try submitting again shortly."
+                      : code === "NO_SCOPES"
+                        ? "Choose at least one permission."
+                        : code === "STEP_UP_REQUIRED"
+                          ? "Confirm your identity with a security code first."
+                          : code === "CONTACT_NOT_CONFIRMED"
+                            ? "Verify this address or phone with a new code."
+                            : code === "KEYS_IN_CUSTODY"
+                              ? "Return or account for all keys before finishing this item."
+                              : code === "BALANCES_OPEN"
+                                ? "Payment still shows unsettled fees. Check Finance before continuing."
+                                : code === "OPEN_TASKS_REMAIN"
+                                  ? "Close or cancel outstanding field tasks first."
+                                  : code === "VERSION_CONFLICT"
+                                    ? "This record changed. Reload and review it before continuing."
+                                    : status === 401
+                                      ? "Your session has ended. Sign in again."
+                                      : status === 403
+                                        ? "You don’t have access in this workspace."
+                                        : status === 404
+                                          ? "This record is unavailable."
+                                          : status === 429
+                                            ? "Too many attempts. Please wait before trying again."
+                                            : status === 409
+                                              ? "The record has changed. Check its current status."
+                                              : status === 400 || status === 422
+                                                ? "Check your entries and try again."
+                                                : "Unable to confirm the result. Check your connection and refresh.",
     );
   }
+}
+// Bind authenticated actions to the account that opened this tab. The
+// server still derives the account and all permissions from its session.
+let actor: string | undefined;
+export const boundAccount = () => actor;
+export function bindAccount(id?: string) {
+  actor = id;
 }
 export async function call<K extends Ref>(
   ref: K,
@@ -74,12 +85,16 @@ export async function call<K extends Ref>(
     signal,
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Ownesto": "manager" },
-    body: JSON.stringify(args),
+    body: JSON.stringify(
+      !anonymous.includes(ref) && actor
+        ? { ...args, actor: args.actor ?? actor }
+        : args,
+    ),
   });
   if (r.status === 204) return {} as never;
   const v = await r.json();
   if (!r.ok) {
-    if (r.status === 401 && routes[ref].auth)
+    if (r.status === 401 && !anonymous.includes(ref))
       window.dispatchEvent(new Event("expired"));
     throw new Problem(r.status, v.error?.code);
   }

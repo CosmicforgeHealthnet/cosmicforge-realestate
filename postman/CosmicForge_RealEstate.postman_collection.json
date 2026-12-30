@@ -735989,7 +735989,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?key_id={{key_id}}&command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736000,6 +736000,10 @@
                     "delegated-commands"
                   ],
                   "query": [
+                    {
+                      "key": "key_id",
+                      "value": "{{key_id}}"
+                    },
                     {
                       "key": "command_key",
                       "value": "{{command_key}}"
@@ -736014,7 +736018,7 @@
                     }
                   ]
                 },
-                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history."
+                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions."
               }
             },
             {
@@ -736589,7 +736593,7 @@
                     }
                   ]
                 },
-                "description": "Counts, calendar, workload and quick actions (each with allowed + reason code)."
+                "description": "Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope."
               }
             },
             {
@@ -736958,7 +736962,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&overdue={{overdue}}&assigned={{assigned}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&overdue={{overdue}}&assigned={{assigned}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736992,6 +736996,14 @@
                     {
                       "key": "assignee_id",
                       "value": "{{assignee_id}}"
+                    },
+                    {
+                      "key": "activity",
+                      "value": "{{activity}}"
+                    },
+                    {
+                      "key": "activity_day",
+                      "value": "{{activity_day}}"
                     },
                     {
                       "key": "overdue",
@@ -740666,7 +740678,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/sales?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sales?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&section={{section}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -740684,6 +740696,10 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "section",
+                      "value": "{{section}}"
                     }
                   ]
                 },
@@ -746105,7 +746121,7 @@
                     "transfer"
                   ]
                 },
-                "description": "Transfer custody to an account within scope on the mandate.",
+                "description": "Transfer a held key within the mandate. OWNER requires a committed ACCESS_KEY_TRANSFER for this exact key, recipient and version.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"note\": \"\",\n  \"to_account_id\": \"{{to_account_id}}\",\n  \"version\": 1\n}",
@@ -746234,7 +746250,7 @@
                 "description": "ACCESS action ACCESS_KEY_TRANSFER sent to the mandate's source (Owner or Business), which re-authorizes and decides; required payload fields shown.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"action\": \"ACCESS_KEY_TRANSFER\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"payload\": {\n    \"key_id\": \"{{key_id}}\",\n    \"to\": \"{{to}}\"\n  }\n}",
+                  "raw": "{\n  \"action\": \"ACCESS_KEY_TRANSFER\",\n  \"mandate_id\": \"{{mandate_id}}\",\n  \"mandate_source\": \"OWNER\",\n  \"payload\": {\n    \"key_id\": \"{{key_id}}\",\n    \"to\": \"{{to}}\",\n    \"version\": \"{{version}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

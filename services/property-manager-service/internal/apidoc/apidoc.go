@@ -77,7 +77,14 @@ func body(rt api.Route) map[string]any {
 	if t == nil {
 		return nil
 	}
-	return map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": api.Schema(t)}}}
+	request := api.Schema(t)
+	if rt.Path == "/field-tasks/{task_id}/inspection" {
+		request["description"] = "A one-time location is optional. Only send a complete pair when the inspector has consented."
+		request["if"] = schema{"required": []string{"location_consented"}, "properties": schema{"location_consented": schema{"const": true}}}
+		request["then"] = schema{"required": []string{"latitude", "longitude"}}
+		request["else"] = schema{"not": schema{"anyOf": []schema{{"required": []string{"latitude"}}, {"required": []string{"longitude"}}}}}
+	}
+	return map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": request}}}
 }
 
 // PublicOpenAPI is the gateway actor/public document.

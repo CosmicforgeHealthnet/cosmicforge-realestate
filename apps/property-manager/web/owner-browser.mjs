@@ -98,6 +98,82 @@ try {
   );
   await click("Listings");
   if (!(await listings).ok()) throw Error("listings");
+  if (!business) {
+    step = "owner listing pause";
+    await page.locator("summary").filter({ hasText: "Pause listing" }).click();
+    await submit("P059", "Pause listing", true);
+    await page.getByRole("heading", { name: "Command receipt" }).waitFor();
+    await expect(page.getByText("Committed", { exact: true })).toBeVisible();
+    await click("Portfolio");
+    await row.click();
+    await click("Listings");
+    await expect(
+      page.getByText("Paused", { exact: true }).first(),
+    ).toBeVisible();
+    for (const [name, op] of [
+      ["Buyer offers", "P247"],
+      ["Sales", "P247"],
+      ["Temporary access", "P290"],
+      ["Review access", "P290"],
+      ["Insurance claims", "P290"],
+    ]) {
+      step = name;
+      await submit(op, name);
+      await page.getByRole("heading", { name, exact: true }).waitFor();
+    }
+    await click("Key custody");
+    await page
+      .locator("summary")
+      .filter({ hasText: "Record key received" })
+      .click();
+    const label = page.getByLabel("Key label");
+    await label.fill("Entrance gate key");
+    await label
+      .locator("xpath=ancestor::form")
+      .getByRole("combobox")
+      .selectOption("PHYSICAL_KEY");
+    await submit("P121", "Record receipt", true);
+    await click("Key custody");
+    await expect(
+      page.getByText("Entrance gate key", { exact: true }),
+    ).toBeVisible();
+    const back = page.locator("summary").filter({ hasText: "Return to owner" });
+    await back.click();
+    await back
+      .locator("..")
+      .getByLabel("Details")
+      .fill("Handed back to owner at the property");
+    await submit("P123", "Record return", true);
+    await click("Key custody");
+    await expect(page.getByText("Returned", { exact: true })).toBeVisible();
+    await click("Insurance incidents");
+    const report = page
+      .locator("summary")
+      .filter({ hasText: "Report an incident" });
+    await report.click();
+    await report
+      .locator("..")
+      .getByRole("combobox")
+      .selectOption("WATER_DAMAGE");
+    const occurred = new Date(Date.now() - 3600000);
+    await report
+      .locator("..")
+      .getByLabel("When it happened")
+      .fill(
+        new Date(+occurred - occurred.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16),
+      );
+    await report
+      .locator("..")
+      .getByLabel("What happened")
+      .fill("Small leak below the sink cabinet");
+    await submit("P118", "Record incident", true);
+    await click("Insurance incidents");
+    await expect(
+      page.getByText("Small leak below the sink cabinet", { exact: true }),
+    ).toBeVisible();
+  }
   step = "schedule inspection";
   await page.getByLabel("Task title").fill("Inspect the entry");
   await page.getByLabel("Visit type").selectOption("INSPECTION");
@@ -116,15 +192,89 @@ try {
   await page.getByText("Inspect the entry", { exact: true }).first().click();
   await submit("P086", "Start work");
   await submit("P081", "Open inspection");
-  await page
-    .locator("summary")
-    .filter({ hasText: "Check entry lighting" })
-    .click();
-  await page.getByRole("combobox", { name: "Result" }).selectOption("PASS");
-  await page
-    .getByLabel("Notes", { exact: true })
-    .fill("Entry light and timer working");
-  await submit("P083", "Save observation");
+  if (business) {
+    step = "download the live inspection";
+    const item = page
+      .locator("summary")
+      .filter({ hasText: "Check entry lighting" });
+    await expect(item).toContainText("Pending");
+    await click("Save for offline use");
+    const local = page.getByRole("region", { name: "Offline visits" });
+    await local.getByText(/Saved locally/).click();
+    step = "queue the offline observation";
+    await page.context().setOffline(true);
+    await local.getByLabel("Offline finding").selectOption("PASS");
+    await local
+      .getByLabel("Field notes")
+      .fill("Confirmed offline that the timer works");
+    await local.getByText("Queue observation").click();
+    await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+    expect(seen.filter(([id]) => id === "P147")).toHaveLength(0);
+    if (process.env.PM_REVIEW_DIR)
+      await page.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-business-offline.png",
+        fullPage: true,
+      });
+    step = "reconnect and confirm the same observation";
+    const uploaded = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P147"),
+    );
+    await page.context().setOffline(false);
+    expect((await uploaded).ok()).toBe(true);
+    await expect(local.getByText(/· Confirmed/)).toBeVisible();
+    await local.getByText("Remove local copy").click();
+    await expect(local).toHaveCount(0);
+    const synced = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P076"),
+    );
+    await page.reload();
+    step = "authoritative note";
+    const current = (await (await synced).json()).data;
+    expect(current.inspection.responses[0].note).toBe(
+      "Confirmed offline that the timer works",
+    );
+    step = "saved observation editor";
+    await expect(item).toContainText("Pass");
+    await item.click();
+    await expect(item.locator("..").locator("textarea[name=note]")).toHaveValue(
+      "Confirmed offline that the timer works",
+    );
+    expect(seen.filter(([id]) => id === "P147")).toHaveLength(1);
+  } else {
+    await page
+      .locator("summary")
+      .filter({ hasText: "Check entry lighting" })
+      .click();
+    await page.getByRole("combobox", { name: "Result" }).selectOption("PASS");
+    await page
+      .getByLabel("Notes", { exact: true })
+      .fill("Entry light and timer working");
+    await submit("P083", "Save observation");
+  }
+  if (business) {
+    step = "task evidence";
+    await page
+      .locator("summary")
+      .filter({ hasText: "Add task evidence" })
+      .click();
+    const captured = new Date(Date.now() - 120000);
+    await page
+      .getByLabel("When was this captured?")
+      .fill(
+        new Date(+captured - captured.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16),
+      );
+    const fixture = await (await page.request.get(origin + "/mark.png")).body();
+    await page.getByLabel("Supporting file", { exact: true }).setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: fixture,
+    });
+    await submit("P080", "Attach evidence");
+    step = "attached photo readback";
+    await expect(page.getByText("Photo", { exact: true })).toHaveCount(1);
+  }
   await submit("P082", "Finish inspection", true);
   await submit("P087", "Submit for review", true);
   await expect(
@@ -139,6 +289,20 @@ try {
           : "/pm-inspection-signed.png"),
       fullPage: true,
     });
+  step = "activity chart";
+  await click("Home");
+  await page.getByLabel("Task activity period").selectOption("7");
+  const day = page
+    .locator(".readout")
+    .getByRole("button", { name: /^Completed/ });
+  const filtered = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/session/P074") &&
+      r.request().postDataJSON().query.activity === "COMPLETED",
+  );
+  await day.click();
+  expect((await filtered).status()).toBe(200);
+  await page.getByRole("heading", { name: /Completed on .* UTC/ }).waitFor();
   step = "work order";
   await click("Portfolio");
   await row.click();
@@ -177,6 +341,80 @@ try {
     await page
       .getByRole("heading", { name: "Work orders", exact: true })
       .waitFor();
+  }
+  if (business) {
+    step = "inspection report";
+    await click("Reports");
+    const properties = page.getByLabel("Filter by property");
+    await expect(properties).toContainText(property.slice(-8));
+    await properties.selectOption({ index: 1 });
+    await page.getByLabel("Report type").selectOption("INSPECTION");
+    const localDate = (offset) => {
+      const t = new Date(Date.now() + offset);
+      return new Date(+t - t.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+    };
+    await page.getByLabel("Period start").fill(localDate(-3600000));
+    await page.getByLabel("Period end").fill(localDate(120000));
+    await page
+      .getByLabel("Summary", { exact: true })
+      .fill("Arrival inspection and follow-up");
+    await submit("P240", "Generate draft");
+    await page.getByRole("heading", { name: "Review draft" }).waitFor();
+    await expect(
+      page.getByText("Inspect the entry", { exact: true }).first(),
+    ).toBeVisible();
+    const refreshed = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P241"),
+    );
+    await submit("P244", "Regenerate snapshot", true);
+    expect((await refreshed).ok()).toBe(true);
+    await page.getByLabel(/I have reviewed this version/).check();
+    await submit("P245", "Submit report", true);
+    await page.getByRole("heading", { name: "Submitted report" }).waitFor();
+    await page
+      .getByLabel("Comment", { exact: true })
+      .fill("Cabinet leak was reported for maintenance.");
+    await submit("P242", "Post reply");
+    await expect(
+      page.getByText("Cabinet leak was reported for maintenance.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    if (process.env.PM_REVIEW_DIR)
+      await page.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-business-report.png",
+        fullPage: true,
+      });
+    step = "render and scan the submitted report";
+    let downloaded;
+    page.on("download", (d) => {
+      downloaded = d;
+    });
+    for (let i = 0; i < 36; i++) {
+      const waiting = page.waitForResponse((r) =>
+        r.url().endsWith("/session/P243"),
+      );
+      await click("Download PDF");
+      const result = await waiting;
+      if (result.ok()) break;
+      if (
+        result.status() !== 409 ||
+        (await result.json()).error?.code !== "DOCUMENT_NOT_READY"
+      )
+        throw Error("Report unavailable");
+      await page.waitForTimeout(3000);
+    }
+    await expect.poll(() => !!downloaded, { timeout: 20000 }).toBe(true);
+    const stream = await downloaded.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString("latin1");
+    expect(raw.startsWith("%PDF-")).toBe(true);
+    expect(raw.includes("Content digest")).toBe(true);
+    expect(raw.trim().endsWith("%%EOF")).toBe(true);
+    await downloaded.delete();
   }
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();

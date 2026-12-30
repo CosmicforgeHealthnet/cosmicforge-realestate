@@ -122,6 +122,7 @@ class _ReportState extends State<ReportPanel> {
         Text('${when(r.window_start)} – ${when(r.window_end)}'),
         Text('Source version ${r.source_version} · ${title(r.freshness)}'),
         Text(r.summary),
+        SelectableText('Report reference · ${r.id}'),
         for (final group in [
           ('Tasks', c.tasks_by_kind_state),
           ('Delegated work', c.source_commands),

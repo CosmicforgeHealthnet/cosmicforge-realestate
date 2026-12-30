@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { call, label, date } from "./api";
-import { Panel, Action, Row, Rows, type Context } from "./desk";
+import { Panel, Action, Row, Rows, type Context } from "./ui";
 import type { Operations, Result } from "./models";
 import { Evidence } from "./evidence";
 type Args = { ctx: Context };
@@ -64,6 +64,168 @@ export function TeamSelect({
         </label>
       )}
     </Panel>
+  );
+}
+function OwnerTransfer({
+  ctx,
+  x,
+  item,
+}: {
+  ctx: Context;
+  x: Result<"P167">["items"][number];
+  item: Result<"P120">["items"][number];
+}) {
+  const [open, toggle] = useState(false);
+  const scope = { mandate_source: "OWNER" as const, mandate_id: x.mandate_id };
+  if (!ctx.workspace || ctx.workspace !== x.firm_id) return null;
+  return (
+    <details onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>Transfer custody</summary>
+      {open && (
+        <Panel
+          op="P057"
+          title="Owner permission"
+          args={{ query: scope }}
+          ctx={ctx}
+        >
+          {(d) =>
+            d.items.some((a) => a.action === "ACCESS_KEY_TRANSFER") ? (
+              <Panel
+                op="P058"
+                title="Handover decisions"
+                args={{ query: { ...scope, key_id: item.id } }}
+                ctx={ctx}
+              >
+                {(history) => (
+                  <Panel
+                    op="P095"
+                    title="Choose a colleague"
+                    args={{ path: { firm_id: ctx.workspace! } }}
+                    ctx={ctx}
+                  >
+                    {(team) => (
+                      <>
+                        <p>
+                          Request the owner’s approval, then submit the approved
+                          action in Manage this property. Return here when the
+                          recipient is ready to take the key.
+                        </p>
+                        <Rows
+                          items={team.items.filter(
+                            (a) =>
+                              a.state === "ACTIVE" &&
+                              a.account_id !== ctx.me.id &&
+                              Date.parse(a.effective_from) <= Date.now() &&
+                              (!a.effective_to ||
+                                Date.parse(a.effective_to) > Date.now()),
+                          )}
+                        >
+                          {(a) => {
+                            const payload = {
+                              key_id: item.id,
+                              to: a.account_id,
+                              version: item.version,
+                            };
+                            const match = history.items.find((c) => {
+                              const p = c.payload as Partial<
+                                typeof payload
+                              > | null;
+                              return (
+                                c.action === "ACCESS_KEY_TRANSFER" &&
+                                c.mandate_source === "OWNER" &&
+                                c.mandate_id === x.mandate_id &&
+                                c.property_id === x.property_id &&
+                                c.source_assignment_id ===
+                                  x.source_assignment_id &&
+                                c.actor_account_id === ctx.me.id &&
+                                p?.key_id === item.id &&
+                                p.to === a.account_id &&
+                                p.version === item.version
+                              );
+                            });
+                            const result = match?.result as {
+                              state?: string;
+                              to?: string;
+                              key_id?: string;
+                            } | null;
+                            return (
+                              <details key={a.id}>
+                                <summary>
+                                  {a.display_name} · {label(a.role_key)}
+                                </summary>
+                                {match?.state === "COMMITTED" &&
+                                match.approval_request_id &&
+                                result?.state === "APPROVED_BY_OWNER" &&
+                                result.to === a.account_id &&
+                                result.key_id === item.id ? (
+                                  <Action
+                                    name="Confirm physical transfer"
+                                    confirm
+                                    done={ctx.refresh}
+                                    run={(v, key) =>
+                                      call("P124", {
+                                        path: { key_id: item.id },
+                                        key,
+                                        body: {
+                                          to_account_id: a.account_id,
+                                          version: item.version,
+                                          note: v.note,
+                                        },
+                                      })
+                                    }
+                                  >
+                                    <p>
+                                      Owner approval recorded. Confirm only
+                                      after handing over {item.label} to{" "}
+                                      {a.display_name}.
+                                    </p>
+                                    {note}
+                                  </Action>
+                                ) : match &&
+                                  !["CONFLICT", "DENIED"].includes(
+                                    match.state,
+                                  ) ? (
+                                  <button
+                                    onClick={() => ctx.go("inbox/" + match.id)}
+                                  >
+                                    Check original transfer decision
+                                  </button>
+                                ) : (
+                                  <Action
+                                    name="Ask for transfer approval"
+                                    confirm
+                                    done={ctx.refresh}
+                                    run={(v, key) =>
+                                      call("P019", {
+                                        key,
+                                        body: {
+                                          ...scope,
+                                          action: "ACCESS_KEY_TRANSFER",
+                                          payload,
+                                          summary: v.note,
+                                        },
+                                      })
+                                    }
+                                  >
+                                    {note}
+                                  </Action>
+                                )}
+                              </details>
+                            );
+                          }}
+                        </Rows>
+                      </>
+                    )}
+                  </Panel>
+                )}
+              </Panel>
+            ) : (
+              <p>The current mandate does not permit this transfer.</p>
+            )
+          }
+        </Panel>
+      )}
+    </details>
   );
 }
 export function Custody({
@@ -151,30 +313,34 @@ export function Custody({
                       {r.state === "IN_CUSTODY" &&
                         r.custodian_id === ctx.me.id && (
                           <>
-                            {ctx.workspace && ctx.manageFirm && (
-                              <details>
-                                <summary>Transfer custody</summary>
-                                <Action
-                                  name="Confirm transfer"
-                                  confirm
-                                  done={ctx.refresh}
-                                  run={(v, key) =>
-                                    call("P124", {
-                                      path,
-                                      key,
-                                      body: {
-                                        to_account_id: v.member,
-                                        version: r.version,
-                                        note: v.note,
-                                      },
-                                    })
-                                  }
-                                >
-                                  <TeamSelect ctx={ctx} exclude={ctx.me.id} />
-                                  {note}
-                                </Action>
-                              </details>
-                            )}
+                            {ctx.workspace &&
+                              ctx.manageFirm &&
+                              (x.mandate_source === "OWNER" ? (
+                                <OwnerTransfer {...{ ctx, x, item: r }} />
+                              ) : (
+                                <details>
+                                  <summary>Transfer custody</summary>
+                                  <Action
+                                    name="Confirm transfer"
+                                    confirm
+                                    done={ctx.refresh}
+                                    run={(v, key) =>
+                                      call("P124", {
+                                        path,
+                                        key,
+                                        body: {
+                                          to_account_id: v.member,
+                                          version: r.version,
+                                          note: v.note,
+                                        },
+                                      })
+                                    }
+                                  >
+                                    <TeamSelect ctx={ctx} exclude={ctx.me.id} />
+                                    {note}
+                                  </Action>
+                                </details>
+                              ))}
                             <details>
                               <summary>Return to owner</summary>
                               <Action

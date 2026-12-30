@@ -94,11 +94,11 @@ class _ProposalState extends State<_Proposal> {
         ...values,
         'deadline': ?deadline?.toUtc().toIso8601String(),
         if (incurred != null)
-          'incurred_on': DateFormat('yyyy-MM-dd', 'en').format(incurred!),
+          'incurred_on': incurred!.toIso8601String().substring(0, 10),
         'starts_at': ?start?.toUtc().toIso8601String(),
         if (nights != null) ...{
-          'start_date': DateFormat('yyyy-MM-dd', 'en').format(nights!.start),
-          'end_date': DateFormat('yyyy-MM-dd', 'en').format(nights!.end),
+          'start_date': nights!.start.toIso8601String().substring(0, 10),
+          'end_date': nights!.end.toIso8601String().substring(0, 10),
         },
       });
       setState(() {
@@ -255,6 +255,9 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
     return false;
   }
   final p = a.payload as Json;
+  if (a.action.startsWith('SALE_') && p['intent'] != 'RECOMMENDATION') {
+    return false;
+  }
   if (p.isEmpty ||
       p.values.any((v) => v is! String && v is! int && v is! bool)) {
     return false;

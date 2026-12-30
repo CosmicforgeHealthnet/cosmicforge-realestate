@@ -307,7 +307,28 @@ class Stay extends OperationRecord {
       departure = _day(raw, 'check_out'),
       guests = _integer(raw, 'guests'),
       inAt = _optional(raw, 'checked_in_at'),
-      outAt = _optional(raw, 'checked_out_at');
+      outAt = _optional(raw, 'checked_out_at'),
+      version = _revision(raw, 'version'),
+      currency = _currency(raw),
+      collection = _text(raw, 'payment_collection'),
+      total = _integer(raw, 'total_minor'),
+      paid = _integer(raw, 'paid_minor'),
+      due = _integer(raw, 'refund_due_minor'),
+      refunded = _integer(raw, 'refunded_minor'),
+      extra = _integer(raw, 'extensions_total_minor'),
+      refundStatus = _optional(raw, 'refund_status'),
+      people = _leaseList(raw['guest_list'] ?? []) {
+    for (final guest in people) {
+      _text(guest, 'display_name');
+      _text(guest, 'verification_status');
+    }
+    if ([total, paid, due, refunded, extra].any((n) => n < 0)) {
+      throw Problem.contract;
+    }
+  }
+  final int version, total, paid, due, refunded, extra;
+  final List<Map<String, dynamic>> people;
+  final String currency, collection, refundStatus;
   final String listing, arrival, departure, inAt, outAt;
   final int guests;
   @override
@@ -321,7 +342,48 @@ class MaintenanceTicket extends OperationRecord {
       priority = _text(raw, 'priority'),
       category = _text(raw, 'category'),
       responsibility = _text(raw, 'responsibility'),
-      created = _text(raw, 'created_at');
+      created = _text(raw, 'created_at'),
+      version = _revision(raw, 'version'),
+      currency = _currency(raw),
+      budget = raw['budget_minor'] == null
+          ? null
+          : _integer(raw, 'budget_minor'),
+      sourcing = _optional(raw, 'sourcing'),
+      note = _optional(raw, 'responsibility_note'),
+      contextId = _optional(raw, 'cfmeet_context_id'),
+      asset = _optional(raw, 'asset_id'),
+      source = _optional(raw, 'warranty_of_request_id'),
+      cancelReason = _optional(raw, 'cancel_reason'),
+      quotes = _leaseList(raw['quotes'] ?? []),
+      approvals = _leaseList(raw['approvals'] ?? []),
+      job = raw['job'] == null ? null : _object(raw['job']),
+      warranty = raw['warranty'] == null ? null : _object(raw['warranty']) {
+    for (final q in quotes) {
+      _id(q, 'id');
+      _text(q, 'scope');
+      _text(q, 'status');
+      _integer(q, 'warranty_days');
+      if (_currency(q) != currency || _integer(q, 'amount_minor') <= 0) {
+        throw Problem.contract;
+      }
+    }
+    if (job case final j?) {
+      _id(j, 'id');
+      _text(j, 'payment_collection');
+      _text(j, 'status');
+      if (_currency(j) != currency ||
+          _integer(j, 'amount_minor') < 0 ||
+          _integer(j, 'paid_minor') < 0) {
+        throw Problem.contract;
+      }
+      _leaseList(j['events'] ?? []);
+    }
+  }
+  final int version;
+  final int? budget;
+  final String currency, sourcing, note, contextId, asset, source, cancelReason;
+  final List<Map<String, dynamic>> quotes, approvals;
+  final Map<String, dynamic>? job, warranty;
   @override
   final String title;
   final String description, priority, category, responsibility, created;

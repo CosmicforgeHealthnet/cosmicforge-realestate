@@ -14,7 +14,11 @@ class GatewayError implements Exception {
   final String code;
   const GatewayError(this.status, this.code);
   @override
-  String toString() => code == 'CLOSURE_BLOCKED'
+  String toString() => code == 'DOCUMENT_NOT_READY'
+      ? 'The PDF is being prepared or checked. Try the download again shortly.'
+      : code == 'DOCUMENT_FAILED'
+      ? 'Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference.'
+      : code == 'CLOSURE_BLOCKED'
       ? 'Resolve open obligations and handovers before closing your account.'
       : code == 'EVIDENCE_NOT_READY'
       ? 'Security checks are still running. Submit again shortly.'

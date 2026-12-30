@@ -4,7 +4,9 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>NSCameraUsageDescription</key>
+	<key>NSLocationWhenInUseUsageDescription</key>
+   <string>Include a one-time location with an assigned inspection if you choose to share it.</string>
+   <key>NSCameraUsageDescription</key>
  <string>Take a photo to document work on your assigned property.</string>
  <key>NSPhotoLibraryUsageDescription</key>
  <string>Attach photos you choose to your assigned property task.</string>

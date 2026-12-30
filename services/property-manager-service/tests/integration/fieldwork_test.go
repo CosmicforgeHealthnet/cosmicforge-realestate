@@ -109,10 +109,22 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := k.Actor(ada, "POST", path+"/inspection", "i-nocons", map[string]any{"latitude": 6.45, "longitude": 3.39}); r.Status != 400 {
 		t.Fatalf("location needs consent: %d", r.Status)
 	}
+	for key, sample := range map[string]map[string]any{
+		"i-nopair": {"location_consented": true, "longitude": 3.39},
+		"i-lat":    {"location_consented": true, "latitude": 91, "longitude": 3.39},
+		"i-lng":    {"location_consented": true, "latitude": 6.45, "longitude": -181},
+	} {
+		if r := k.Actor(ada, "POST", path+"/inspection", key, sample); r.Status != 400 {
+			t.Fatalf("invalid coordinates %s returned %d", key, r.Status)
+		}
+	}
 	if r := k.Actor(ada, "POST", path+"/inspection", "i-1", map[string]any{"location_consented": true, "latitude": 6.45, "longitude": 3.39}); r.Status != 201 {
 		t.Fatalf("inspection %d %s", r.Status, r.Raw)
 	}
 	inspection := k.Actor(ada, "GET", path, "", nil).Data()["inspection"].(map[string]any)
+	if inspection["location_consented"] != true || inspection["latitude"] != nil || inspection["longitude"] != nil {
+		t.Fatal("task should expose only the consent flag")
+	}
 	checks := inspection["items"].([]any)
 	if len(checks) != 3 || checks[0].(map[string]any)["label"] != "Roof and gutters" || inspection["checklist_version_id"] != tpl.Data()["version_id"] {
 		t.Fatal("assigned staff must receive the inspection's exact pinned checklist")
@@ -167,6 +179,34 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("completed %s", done.Raw)
 	}
 
+	// Midnight UTC is included exactly once. Historical projection and drill-down
+	// use current staff visibility, not access remembered from creation.
+	yesterday := k.RT.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -1)
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE field_tasks SET created_at=$2,completed_at=$3 WHERE id=$1", tid, yesterday.Add(-time.Second), yesterday); err != nil {
+		t.Fatal(err)
+	}
+	points := k.Actor(ada, "GET", "/dashboard?firm_id="+firm, "", nil).Data()["activity"].([]any)
+	if len(points) != 60 || points[58].(map[string]any)["created"] != float64(1) || points[59].(map[string]any)["completed"] != float64(1) || points[59].(map[string]any)["day"] != yesterday.Format(time.DateOnly) {
+		t.Fatal("UTC activity")
+	}
+	drill := "/field-tasks?activity=COMPLETED&activity_day=" + yesterday.Format(time.DateOnly) + "&firm_id="
+	if r := k.Actor(ada, "GET", drill+firm, "", nil); r.Status != 200 || len(r.Items()) != 1 || r.Items()[0].(map[string]any)["id"] != tid {
+		t.Fatalf("drill %s", r.Raw)
+	}
+	foreign := ids.New().String()
+	if r := k.Actor(ada, "GET", drill+foreign, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatal("cross firm activity")
+	}
+	for _, point := range k.Actor(ada, "GET", "/dashboard?firm_id="+foreign, "", nil).Data()["activity"].([]any) {
+		if point.(map[string]any)["created"] != float64(0) || point.(map[string]any)["completed"] != float64(0) {
+			t.Fatal("foreign activity leaked")
+		}
+	}
+	for _, q := range []string{"activity=CREATED", "activity_day=2026-03-03", "activity=CREATED&activity_day=2026-02-29", "activity=OVERDUE&activity_day=2026-01-01"} {
+		if r := k.Actor(ada, "GET", "/field-tasks?"+q, "", nil); r.Status != 400 {
+			t.Fatalf("invalid activity %s", q)
+		}
+	}
 	// Portfolio and dashboard.
 	pf := k.Actor(ada, "GET", "/portfolio", "", nil).Items()
 	if len(pf) != 1 || pf[0].(map[string]any)["freshness"] != "FRESH" || pf[0].(map[string]any)["source_version"].(float64) != 1 {

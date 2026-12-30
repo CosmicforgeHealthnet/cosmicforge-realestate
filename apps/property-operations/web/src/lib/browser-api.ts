@@ -10,6 +10,14 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if (this.code === "GUEST_VERIFICATION_REQUIRED") return "The primary guest must complete verification before approval or check-in.";
+    if (this.code === "TOO_EARLY") return "Check the property’s local date. This stay action is not available yet.";
+    if (this.code === "CLAIM_WINDOW_CLOSED") return "Report damage after checkout and within the listing’s claim window.";
+    if (this.code === "DATES_UNAVAILABLE" || this.code === "CALENDAR_CONFLICT") return "These dates conflict with existing inventory. Reload the calendar and choose available nights.";
+    if (this.code === "MAINTENANCE_PAYER_CHANGED") return "Refresh the work request and check the tenant agreement, expiry and your recent security verification.";
+    if (this.code === "REVIEW_PAYMENT_REQUIRED") return "Reload the work request. Platform payment needs a separate review.";
+    if (this.code === "QUOTE_NOT_AVAILABLE") return "This quote expired or is no longer available. Review current quotes.";
+    if (this.code === "OVER_BUDGET") return "This quote exceeds the budget. Review the amount and approval requirements.";
     if (this.code === "GATEWAY_NOT_CONFIGURED") return "This preview needs a configured API gateway before you can sign in.";
     if (this.code === "RECOVERY_CHANGED") return "This recovery request changed or expired. Return to sign-in and open recovery again.";
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
