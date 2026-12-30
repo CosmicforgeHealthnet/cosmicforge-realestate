@@ -41,3 +41,5 @@ No live provider was used. Deposit readback, notices and proposed deductions are
 Purchase claims still need end-to-end testing against populated Marketplace parties. The service caps candidates at 200 and buyer and seller lists at 100 without pagination. Account-level withdrawal when a previous workspace is unavailable needs a separate safe recovery path.
 
 Signed browser fee write coverage requires a controlled overdue rent fixture. Current live-process test covers the policy read. Access to the original agreement is required for a safe preview.
+
+No utility attachment, corrected meter or fixed/sub-meter split has signed end-to-end coverage yet. Native utility device journeys and independent verification of the signed contract for every outcome remain open. The server applies the then-current rule during resolution. It does not expose a caller-supplied rule version precondition.

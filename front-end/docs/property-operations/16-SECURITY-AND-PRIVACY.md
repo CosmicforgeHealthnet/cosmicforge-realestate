@@ -27,3 +27,5 @@ Tenancy commands use personal owner grants. Responses are checked against the se
 Claims use the canonical identity for PROPERTY_CLAIM uploads. Scope results to the current party before rendering. Deny staff and mismatched companies. Require the current version and action for changes. Preserve existing evidence on corrections unless explicitly changed.
 
 Late fee review checks scope, period, amount, policy and agreement before an idempotent empty command. The service enforces a single fee per period. An unconfirmed write requires checking rent obligations before retry.
+
+Provider account suffix is limited to four alphanumeric characters. Meter images and bill documents use the owner media flow, domain-restricted classification and readiness checks. Utility service commands do not call a charge endpoint.

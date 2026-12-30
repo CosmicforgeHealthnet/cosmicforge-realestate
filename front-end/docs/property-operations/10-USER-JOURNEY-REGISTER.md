@@ -52,3 +52,5 @@ J10 includes legal template discovery, draft creation, explicit issue, proof of 
 Purchase → matching personal or company party → evidence → claim → review or correction → outcome and contest. Seller objections begin from Sold properties. Only present transitions allowed by the returned version and next actions.
 
 J09 manual assessment re-reads the obligation, current tenancy, effective agreement and property policy. Owners must review and confirm the obligation. No payment is initiated.
+
+J09 Utilities → shared account → versioned percentage rule → meter reading → bill → allocate → dispute → resolve. Preserve the previous distribution during review. A bill records an obligation without moving funds.

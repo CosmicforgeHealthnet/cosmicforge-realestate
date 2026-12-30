@@ -71,3 +71,5 @@ Personal → Tenancies → Deposit shows platform funding, held amounts, release
 Property claims opens My claims, Shared purchases and Sold properties. Open a claim for its timeline, evidence and available decisions. Start from the shared purchase, attach evidence and submit for review. A review does not certify title.
 
 Tenancies → Property policy displays the jurisdiction, source of rules, deposit response and release windows. Payment history → Review late fee checks overdue rent against effective terms and the periodic rent cap.
+
+Personal property details → Utilities lists account responsibility, masked references and allocation versions. Create or edit an account, choose the whole property or a unit, maintain rules, enter readings or corrections, and record or review bills.

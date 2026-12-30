@@ -16,7 +16,7 @@ const verification = "/api/v1/owner/verification";
 export type IdentityCase = z.infer<typeof review>;
 export type EvidenceFile = z.infer<typeof media>;
 
-export async function identityData(action: string, value: unknown, bearer: string, uploadKind: z.ZodType<string> = evidenceType, mediaClass: "DOCUMENT"|"VERIFICATION_DOCUMENT"="VERIFICATION_DOCUMENT") {
+export async function identityData(action: string, value: unknown, bearer: string, uploadKind: z.ZodType<string> = evidenceType, mediaClass: "IMAGE"|"DOCUMENT"|"VERIFICATION_DOCUMENT"="VERIFICATION_DOCUMENT") {
   if (action === "identity-cases") {
     const input = z.strictObject({ cursor: z.string().max(512).optional() }).parse(value);
     const query = new URLSearchParams({ limit: "20" });
@@ -39,7 +39,7 @@ export async function identityData(action: string, value: unknown, bearer: strin
   if (action === "identity-upload") {
     const { intent, evidence_type, ...metadata } = z.strictObject({
       intent: id, evidence_type: uploadKind, filename: z.string().min(1).max(255),
-      mime_type: z.enum(["application/pdf", "image/jpeg", "image/png"]),
+      mime_type: mediaClass==="IMAGE"?z.enum(["image/jpeg","image/png"]):z.enum(["application/pdf", "image/jpeg", "image/png"]),
       size_bytes: z.number().int().min(1).max(15 * 1024 * 1024), checksum_sha256: z.string().regex(/^[0-9a-f]{64}$/),
     }).parse(value);
     return checked(z.object({

@@ -402,10 +402,12 @@ class _LeaseState extends State<_AgreementControls> {
 
 class _AgreementFile extends StatefulWidget {
   const _AgreementFile({
+    this.kind,
     required this.parent,
     required this.label,
     required this.ready,
   });
+  final String? kind;
   final _DocumentHost parent;
   final String label;
   final ValueChanged<String?> ready;
@@ -430,6 +432,10 @@ class _FileState extends State<_AgreementFile> {
     try {
       final file = await pickProof(p.picking, () => mounted);
       if (file == null || !mounted) return;
+      if (widget.kind == 'METER_READING' && !file.mime.startsWith('image/')) {
+        setState(() => error = 'Select a JPEG or PNG meter photo.');
+        return;
+      }
       final token = CancelToken();
       widget.ready(null);
       setState(() {
@@ -444,7 +450,9 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is _ClaimState
+          p is UtilityLedger
+              ? widget.kind!
+              : p is _ClaimState
               ? 'PROPERTY_CLAIM'
               : p is _AgreementControls
               ? 'AGREEMENT'

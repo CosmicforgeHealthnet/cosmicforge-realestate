@@ -37,3 +37,5 @@ The web and Flutter personal tenancy detail include handover, inspections with d
 Personal deposits and notices share status guards on both clients. File selection supports PDF, PNG and JPEG. Signed browser evidence covers six routes. Flutter tests cover deduction limits and owner versus tenant permissions. Native devices remain unverified for this change.
 
 Both apps expose the ten claim routes and separate buyer and seller actions. Native device proof of claims remains open.
+
+Web and Flutter implement utility setup, shared rules, meter readings including photo requirements and correction references, bill attachments, allocations, disputes and resolution. Native utility device validation remains outstanding.

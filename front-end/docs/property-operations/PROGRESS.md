@@ -155,3 +155,7 @@ Base 34116a9c includes concurrent manager changes. Resolve delivery with `git lo
 ### Milestone 5 · J09 property rules and manual assessment
 
 Claims shipped in 359b3f7eadb8eb3a58c131e8e76184ca172a0e9e. Its Contracts job detected a missing migration in the provider inventory. Same correction merged from 9e18d45c at 2e472a68. The J09 delivery SHA is available via `git log -1 -S 'lease-fee-review' --format=%H -- apps/property-operations/web/src/lib/tenancy-data.ts`. Web and Flutter read the policy and require a refreshed assessment. Local signed policy read, web production build, 42 Chromium fixtures and 112 Flutter tests passed. 1,720 mappings remain. Next connect property utilities and service charges. Gateway mutation, native and hosted tests remain open. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 5 · Utilities and source reconciliation
+
+Base efe237b5 includes mandate scope checks from 87093147. Resolve the utility SHA with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/utility_ledger.dart`. Nine additional routes are connected. See 19 for the signed journey, native test boundaries and source tests. 1,711 required rows lack mappings. Next connect service-charge budgets and their evidence-backed items. Exercise approved budget closure and preserve the original adjustment chain. Then resume maintenance, hospitality, business parity, dashboards and the remaining module register. Check pending Actions again on the current revision.

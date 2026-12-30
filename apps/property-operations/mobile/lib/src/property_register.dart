@@ -1,20 +1,35 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'gateway.dart';
+import 'owner_operations.dart' show UtilityLedger;
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
-enum _View { info, edit, units, add, change, retire, archive, history }
+part 'utility_accounts.dart';
+
+enum _View {
+  info,
+  utilities,
+  edit,
+  units,
+  add,
+  change,
+  retire,
+  archive,
+  history,
+}
 
 class PropertyRegisterPanel extends StatefulWidget {
   const PropertyRegisterPanel({
     super.key,
+    this.picking,
     required this.id,
     required this.session,
     required this.api,
     required this.close,
   });
+  final ValueChanged<bool>? picking;
   final String id;
   final SessionController session;
   final Gateway api;
@@ -30,6 +45,7 @@ class _RegisterState extends State<PropertyRegisterPanel> {
   List<OwnerUnit>? units;
   OwnerUnit? selected;
   int shown = 20;
+  VoidCallback? cancelTransfer;
   bool busy = false, archived = false;
   String unitType = 'UNIT';
   String? error, intent, fingerprint;
@@ -48,6 +64,10 @@ class _RegisterState extends State<PropertyRegisterPanel> {
   void dispose() {
     clear();
     super.dispose();
+  }
+
+  void transferChanged(VoidCallback? cancel) {
+    if (mounted) setState(() => cancelTransfer = cancel);
   }
 
   void clear() {
@@ -423,6 +443,11 @@ class _RegisterState extends State<PropertyRegisterPanel> {
         label: Text(view == _View.info ? 'My properties' : 'Property details'),
       ),
       if (busy) const LinearProgressIndicator(),
+      if (cancelTransfer != null)
+        TextButton(
+          onPressed: cancelTransfer,
+          child: const Text('Cancel upload'),
+        ),
       if (error != null) Semantics(liveRegion: true, child: Text(error!)),
       if (profile case final row?) ...[
         Text(row.title, style: Theme.of(context).textTheme.headlineMedium),
@@ -454,6 +479,10 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   child: const Text('Buildings and units'),
                 ),
                 OutlinedButton(
+                  onPressed: () => show(_View.utilities),
+                  child: const Text('Utilities'),
+                ),
+                OutlinedButton(
                   onPressed: () => history(),
                   child: const Text('Property history'),
                 ),
@@ -462,7 +491,9 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                     onPressed: () => show(_View.archive),
                     child: const Text('Archive property'),
                   ),
-              ] else if (view == _View.history) ...[
+              ] else if (view == _View.utilities)
+                _Utilities(host: this)
+              else if (view == _View.history) ...[
                 if (events?.rows.isEmpty == true)
                   const Text('No events recorded.'),
                 for (final event in events?.rows ?? <PropertyEvent>[])

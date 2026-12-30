@@ -516,6 +516,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                             : current?.kind == WorkspaceKind.individual &&
                                   _session.area == Area.properties
                             ? OwnerPortfolio(
+                                picking: (v) => _picking = v,
                                 guide: guide,
                                 status: _filter,
                                 onReview: _startReview,

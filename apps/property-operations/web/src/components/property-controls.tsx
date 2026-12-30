@@ -3,12 +3,13 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
+import { Utilities } from "./utilities";
 import { unitKind, type PropertyDetail } from "@/lib/portfolio-contracts";
 import type { Unit, PropertyEvent } from "@/lib/property-data";
 import { Button, Field, Problem } from "./ui";
 import { words } from "./dashboard";
 
-type Action = "edit" | "archive" | "history" | "units" | "add" | "change" | "retire";
+type Action = "utilities" | "edit" | "archive" | "history" | "units" | "add" | "change" | "retire";
 const sizes = ["bedrooms", "bathrooms", "floor_area_sqm"] as const;
 
 export function PropertyControls({ workspaceId, record, changed }: {
@@ -84,10 +85,12 @@ export function PropertyControls({ workspaceId, record, changed }: {
     <div className="cluster">
       {editable && <Button variant="secondary" disabled={busy} onClick={() => show("edit")}>Edit property</Button>}
       <Button variant="secondary" disabled={busy} onClick={() => show("units")}>Buildings and units</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => show("utilities")}>Utilities</Button>
       <Button variant="ghost" disabled={busy} onClick={() => show("history")}>Property history</Button>
       {editable && <Button variant="ghost" disabled={busy} onClick={() => show("archive")}>Archive property</Button>}
     </div>
     <Problem value={error} />
+    {action==="utilities"&&<Utilities key={record.id} {...target} editable={editable}/>}
     {editable && <details className="stack">
       <summary>Use this property for professional services</summary>
       <p>Register this exact record in your personal workspace after ownership review. The service checks your current authority and preserves the original identifier.</p>

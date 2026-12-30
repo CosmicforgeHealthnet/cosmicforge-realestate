@@ -179,6 +179,17 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ data: [draft], page: { has_more: false, next_cursor: null } }));
     }
+    if(path.endsWith("/"+draft.id+"/meter-readings")||path.endsWith("/"+draft.id+"/utility-bills")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      assert.equal(url.searchParams.get("utility_account_id"),uuid(150));
+      return output(200,[]);
+    }
+    if(path==="/api/v1/owner/properties/"+draft.id+"/utilities"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
+      return output(200,[{id:uuid(150),property_id:draft.id,utility_type:"WATER",provider_name:"Garden water",
+        account_ref_last4:"4411",meter_type:"SHARED",responsibility:"SHARED",status:"ACTIVE",version:1,allocation_rule_version:0}]);
+    }
     if (path === "/api/v1/owner/properties/" + draft.id) return output(200, draft);
     if (path.startsWith("/api/v1/owner/inquiries")) {
       assert.equal(auth, "Bearer fixture-owner-token");

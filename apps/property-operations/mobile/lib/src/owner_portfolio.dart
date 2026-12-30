@@ -9,6 +9,7 @@ import 'session_controller.dart';
 class OwnerPortfolio extends StatefulWidget {
   const OwnerPortfolio({
     super.key,
+    this.picking,
     this.onReview,
     this.guide,
     this.status,
@@ -16,6 +17,7 @@ class OwnerPortfolio extends StatefulWidget {
     required this.gateway,
   });
 
+  final ValueChanged<bool>? picking;
   final ValueChanged<OwnerRecord>? onReview;
   final WorkspaceGuide? guide;
   final String? status;
@@ -100,6 +102,7 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
   Widget build(BuildContext context) => _details != null
       ? PropertyRegisterPanel(
           id: _details!,
+          picking: widget.picking,
           session: widget.session,
           api: widget.gateway,
           close: () {

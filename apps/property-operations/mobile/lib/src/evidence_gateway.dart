@@ -223,10 +223,12 @@ extension EvidenceGateway on Gateway {
         'size_bytes': file.bytes.length,
         'mime_type': file.mime,
         'checksum_sha256': file.digest,
-        'media_class':
-            (kind == 'AGREEMENT' ||
-                kind == 'TENANCY' ||
-                kind == 'PROPERTY_CLAIM')
+        'media_class': kind == 'METER_READING'
+            ? 'IMAGE'
+            : (kind == 'UTILITY_BILL' ||
+                  kind == 'AGREEMENT' ||
+                  kind == 'TENANCY' ||
+                  kind == 'PROPERTY_CLAIM')
             ? 'DOCUMENT'
             : 'VERIFICATION_DOCUMENT',
         'document_type': kind,

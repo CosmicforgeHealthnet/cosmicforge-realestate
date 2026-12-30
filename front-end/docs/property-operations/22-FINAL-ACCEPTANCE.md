@@ -54,3 +54,5 @@ INTERNAL_BLOCKER_REMAINS. The local signed browser reaches the personal handover
 INTERNAL_BLOCKER_REMAINS. Additional tenancy routes bring the provisional totals to 206 web and 207 mobile mappings. Of 1,939 proposed frontend operations, 162 have a gateway evidence entry. A mapping or a route test does not certify every workflow branch.
 
 Claims checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 operations classified at 34116a9c plus claims changes. Of 1,939 required operations, 216 have web mappings, 217 have Flutter mappings and 165 have a gateway evidence reference. A reference does not certify device parity or all outcomes.
+
+Utility checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified operations, 1,939 required. 227 web and 228 Flutter mappings, 175 gateway evidence references. 1,711 required rows lack a mapping. The 2663a21e review artifacts predate utility changes. Full CI, hosted and device verification remain incomplete.
