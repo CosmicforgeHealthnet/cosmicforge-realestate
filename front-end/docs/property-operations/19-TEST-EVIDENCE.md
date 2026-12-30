@@ -116,3 +116,9 @@ On the isolated local stack, TestOwnestoBrowserRegistrationRealProcess passed in
 Merged f78f2055 and reconciled Professional Services traceability to the actual boot test at line 565. The documents check and generated directory check passed. The new platform suite Android test requires the dedicated ownesto_pm_test AVD and debug APK. Revision 0e40a40a supplies those separately from the owner suite. YAML parsing, bash syntax checks for the process steps and 11 provider evidence tests passed. Hosted device execution remains pending.
 
 The signed production browser journey passed again in 98.89 s with the new market desk migrations from f78f2055 on the merged backend. Both Next workers used one isolated PostgreSQL 18 session store.
+
+## Market desk migration compatibility
+
+Hosted job 163239678137 failed on 681df955 when the pre-market schema was compared with owner migration 45. A separate clean PostgreSQL 18 installation and review of owner 45, business 61 and canonical 12 established the expected catalogue changes. The test now compares the complete changed definitions of 12 owner and 22 business tables including predicates, validity, existing indexes and the viewing constraint. It checks the three new business table definitions and two new functions, rejects other drift and verifies the new data stores are empty. Six offline tests passed including negative controls for invalidated indexes and unintended column changes.
+
+After merging cdce778d, local PostgreSQL 18 paid-supply and empty rehearsals passed. The populated run copied 818 rows and restored 880. The empty run copied 371 and restored 413. Both exercise two interrupted upgrades, import replay and rollback verification. No live payment was initiated. A new hosted run is required.

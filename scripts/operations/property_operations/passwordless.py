@@ -6,7 +6,7 @@ anything else stops the rehearsal.
 """
 import json
 
-from catalogue import ORIGINS, current, digest, inspect, tables, validate_history
+from catalogue import HERE, ORIGINS, current, digest, inspect, tables, validate_history
 from checks import aggregates, ancestry
 from fixtures import canonical
 from restore import TARGET, backup
@@ -31,7 +31,27 @@ ADDED = {
     "BUSINESS": {"business_accounts": {"person_id": "IS NULL"}, "organisations": {"platform_hold": "=''"},
                  "listings": {"platform_hold": "=false"}},
 }
-NEW = {"OWNER": {"account_recoveries"}, "BUSINESS": {"platform_decisions"}}
+# PostgreSQL 18 catalogue delta for owner 45 and business 61, reviewed against
+# the origin migrations on a fresh isolated database. Keep this independent
+# of the upgraded database, including index predicates and validation flags.
+MARKET = json.loads((HERE / "market_desk_schema.json").read_text(encoding="utf-8"))
+NEW = {"OWNER": {"account_recoveries"}, "BUSINESS": {"platform_decisions", *MARKET["BUSINESS"]["new"]}}
+
+
+def check_market_tables(before, after, changes):
+    """Apply only the reviewed index and constraint changes to the old definitions."""
+    for name, changes_by_kind in changes.items():
+        expected = dict(before[name])
+        for kind, delta in changes_by_kind.items():
+            items = dict(expected.get(kind, {}))
+            for key in delta["removed"]:
+                del items[key]
+            if items.keys() & delta["added"].keys():
+                raise ValueError(f"{name}: unexpected replacement of a {kind} entry")
+            items.update(delta["added"])
+            expected[kind] = items
+        if after.get(name) != expected:
+            raise ValueError(f"unexpected market desk definition for {name}")
 
 
 def names(objects, table):
@@ -39,8 +59,16 @@ def names(objects, table):
 
 
 def structure(origin, before, after):
-    """Only the listed relations may differ. No function, type, extension or other table may."""
-    for kind in ("type", "function", "extension"):
+    """Reject all changes outside the specified origin migration effects."""
+    market = MARKET[origin]
+    functions = dict(after["function"])
+    for name, fingerprint in market["functions"].items():
+        body = functions.pop(name, "")
+        if digest(body.replace("\r\n", "\n")) != fingerprint:
+            raise ValueError(f"{origin}: unexpected market function definition for {name}")
+    if functions != before["function"]:
+        raise ValueError(f"{origin}: unexpected function change")
+    for kind in ("type", "extension"):
         if before[kind] != after[kind]:
             raise ValueError(f"{origin}: unexpected change of a {kind}")
     old, new = before["relation"], after["relation"]
@@ -51,6 +79,11 @@ def structure(origin, before, after):
     allowed = {*REMOVED[origin], *ADDED[origin], *ENDED[origin]} - gone
     if origin == "OWNER":
         allowed.add("auth_sessions")  # accepts sessions that began with an e-mailed code
+    for table, fingerprint in market["new"].items():
+        if digest(new[table]) != fingerprint:
+            raise ValueError(f"{origin}: unexpected new table definition for {table}")
+    check_market_tables(old, new, market["changes"])
+    allowed.update(market["changes"])
     if not altered <= allowed:
         raise ValueError(f"{origin}: unexpected definition change of {sorted(altered - allowed)}")
     for table in altered:

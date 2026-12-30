@@ -8,6 +8,24 @@ from catalogue import digest, dumps
 from snapshot import MANIFEST, ROW_LIMIT, batches, measure, read, save, validate
 
 
+class MarketTests(unittest.TestCase):
+    def test_only_exact_index_delta_allowed(self):
+        from passwordless import MARKET, check_market_tables
+        index = {"inquiries": MARKET["OWNER"]["changes"]["inquiries"]}
+        before = {"inquiries": {"indexes": {"old": {"valid": True}}, "columns": ["id"]}}
+        after = copy.deepcopy(before)
+        after["inquiries"]["indexes"].update(copy.deepcopy(index["inquiries"]["indexes"]["added"]))
+        check_market_tables(before, after, index)
+        for key in ("old", "inquiries_customer"):
+            bad = copy.deepcopy(after)
+            bad["inquiries"]["indexes"][key]["valid"] = False
+            with self.assertRaisesRegex(ValueError, "unexpected market"):
+                check_market_tables(before, bad, index)
+        after["inquiries"]["columns"].append("drift")
+        with self.assertRaisesRegex(ValueError, "unexpected market"):
+            check_market_tables(before, after, index)
+
+
 class BundleTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
