@@ -47,14 +47,20 @@ func (m *Module) requestSupply(action string) http.HandlerFunc {
 }
 
 type supplyReceipt struct {
-	Source   Command                  `json:"source_command"`
-	State    string                   `json:"dispatch_state,omitempty"`
-	Provider *domainkit.ManagedResult `json:"provider,omitempty"`
-	Observed *time.Time               `json:"observed_at,omitempty"`
-	Code     *string                  `json:"last_code,omitempty"`
+	SourceVersion int64                    `json:"source_version,omitempty"`
+	Remedy        string                   `json:"remedy,omitempty"`
+	Source        Command                  `json:"source_command"`
+	State         string                   `json:"dispatch_state,omitempty"`
+	Provider      *domainkit.ManagedResult `json:"provider,omitempty"`
+	Observed      *time.Time               `json:"observed_at,omitempty"`
+	Code          *string                  `json:"last_code,omitempty"`
 }
 
 func (m *Module) currentSupply(ctx context.Context, c Command) error {
+	return m.supplyAuthority(ctx, c, nil)
+}
+
+func (m *Module) supplyAuthority(ctx context.Context, c Command, version *int64) error {
 	md, e := m.resolve(ctx, m.rt.Pool, c.MandateSource, c.MandateID, firms.CapMaintenance)
 	if e != nil {
 		return e
@@ -70,7 +76,16 @@ func (m *Module) currentSupply(ctx context.Context, c Command) error {
 	if e = json.Unmarshal(c.Payload, &raw); e != nil {
 		return e
 	}
-	return check(a, md, raw)
+	if e = check(a, md, raw); e != nil || version == nil {
+		return e
+	}
+	// An owner's permission version need not equal the projection's event
+	// version. Use the same authority as the current supplier directory.
+	if md.PermissionVersion != nil {
+		*version = *md.PermissionVersion
+		return nil
+	}
+	return m.rt.Pool.QueryRow(ctx, "SELECT business_version FROM mandates WHERE id=$1", md.ID).Scan(version)
 }
 
 // The manager transmits only a command identifier. The Provider fetches the
@@ -210,9 +225,40 @@ func (m *Module) getSupply(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
+	// Recheck scope after the supplier round trip. A contact, original listing
+	// revision or cached list entry cannot authorize a subsequent return.
+	if e = m.supplyAuthority(ctx, c, &view.SourceVersion); e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	view.Remedy = view.proposal()
 	w.Header().Set("Cache-Control", "private, no-store")
 	domainkit.Data(w, http.StatusOK, view)
 }
+
+// proposal identifies the form that may be offered. Dispatch still requires
+// a separate exact approval and authoritative acceptance by both services.
+func (v supplyReceipt) proposal() string {
+	p := v.Provider
+	if v.SourceVersion <= 0 || v.Source.State != "COMMITTED" || v.State != "ACCEPTED" || p == nil || p.Command != v.Source.ID || p.Version < 1 {
+		return ""
+	}
+	switch v.Source.Action {
+	case domainkit.ManagedRental:
+		if p.State == "HELD" {
+			return "RELEASE"
+		}
+	case domainkit.ManagedPurchase:
+		if p.State == "HELD" || p.State == "RESERVED" {
+			return "RELEASE"
+		}
+		if p.State == "ACCEPTED" && len(p.Delivery) == 64 {
+			return "CLAIM"
+		}
+	}
+	return ""
+}
+
 func (m *Module) listSupply(action string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()

@@ -148,6 +148,17 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
       return <p role="alert">This receipt could not be verified.</p>;
     const src = object(c.payload);
     const amount = src.amount_minor;
+    const claim =
+      r.remedy === "CLAIM" &&
+      c.action === "SUPPLY_PURCHASE" &&
+      p?.state === "ACCEPTED" &&
+      !!p.delivery_digest;
+    const release =
+      r.remedy === "RELEASE" &&
+      (c.action === "SUPPLY_RENTAL" || c.action === "SUPPLY_PURCHASE") &&
+      (p?.state === "HELD" || p?.state === "RESERVED");
+    const rental = c.action === "SUPPLY_RENTAL";
+
     return (
       <>
         <Row
@@ -164,6 +175,15 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
         {nonnegative(amount) && src.currency === "NGN" && (
           <p>Approved amount {money(amount, "NGN")}</p>
         )}
+        {rental && p?.state === "HELD" && (
+          <p>
+            This hold reserves the equipment. Payment and collection still need
+            confirmation from the principal.
+          </p>
+        )}
+        {rental && p?.state === "CANCELLED" && (
+          <p>The equipment hold was cancelled. No collection is due.</p>
+        )}
         {c.state !== "COMMITTED" && (
           <p>
             Do not repeat this request. Check the original command in the inbox.
@@ -171,28 +191,33 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
         )}
         {c.state === "COMMITTED" &&
         p &&
-        c.action !== "SUPPLY_RETURN" &&
+        r.dispatch_state === "ACCEPTED" &&
+        (claim || release) &&
+        r.source_version &&
+        p.version > 0 &&
         src.listing_id &&
         src.listing_version
           ? edit(
               "SUPPLY_RETURN",
-              "Request a return or warranty remedy",
+              claim
+                ? "Request a return or warranty remedy"
+                : "Request release of this hold",
               (v) => ({
                 original_command_id: c.id,
-                source_version: x.source_version,
+                source_version: r.source_version,
                 listing_id: src.listing_id,
-                listing_version: src.listing_version,
+                listing_version: p.version,
                 amount_minor: 0,
                 currency: "NGN",
                 scope: v.scope,
                 deadline: expiry(v),
                 ...(src.unit_id ? { unit_id: src.unit_id } : {}),
-                ...(p.delivery_digest
+                ...(claim
                   ? { claim_kind: v.remedy, delivery_digest: p.delivery_digest }
                   : {}),
               }),
               <>
-                {p.delivery_digest && (
+                {claim && (
                   <label>
                     Remedy
                     <select name="remedy">
@@ -203,7 +228,19 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
                     </select>
                   </label>
                 )}
-                {terms}
+                {claim ? (
+                  terms
+                ) : (
+                  <label>
+                    Reason for release
+                    <textarea
+                      name="scope"
+                      minLength={5}
+                      maxLength={500}
+                      required
+                    />
+                  </label>
+                )}
                 {deadline}
               </>,
             )

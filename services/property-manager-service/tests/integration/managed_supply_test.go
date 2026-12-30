@@ -128,6 +128,15 @@ func exerciseManagerSupply(t *testing.T, revoke bool) {
 	}
 	mandate := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
 	q := "?mandate_source=OWNER&mandate_id=" + mandate
+	if !revoke {
+		if _, err := k.RT.Pool.Exec(t.Context(), "UPDATE owner_mandates SET owner_version=8 WHERE id=$1", mandate); err != nil {
+			t.Fatal(err)
+		}
+		projected := k.Actor(mgr, "GET", "/portfolio", "", nil).Items()[0].(map[string]any)
+		if projected["supply_version"] != float64(1) || projected["source_version"] != float64(8) {
+			t.Fatal("owner event and spending permission revisions must remain distinct")
+		}
+	}
 	offers := k.Actor(mgr, "GET", "/supply-offers"+q+"&q=pump&region=NG-LA", "", nil)
 	if r := offers; r.Status != 200 || len(r.Items()) != 1 {
 		t.Fatalf("offers %d %s", r.Status, r.Raw)
@@ -214,6 +223,9 @@ func exerciseManagerSupply(t *testing.T, revoke bool) {
 
 	if r = k.Actor(mgr, "GET", detail, "", nil); r.Status != 200 || r.Data()["dispatch_state"] != "ACCEPTED" {
 		t.Fatalf("dispatch %d %s", r.Status, r.Raw)
+	}
+	if r.Data()["remedy"] != "RELEASE" || r.Data()["source_version"] != offers.Data()["source_version"] {
+		t.Fatal("missing reservation release proposal or wrong authority version")
 	}
 	if p := r.Data()["provider"].(map[string]any); p["id"] != directory.booked.ID.String() || p["state"] != "RESERVED" {
 		t.Fatal("failed to restore the single original reservation", p)

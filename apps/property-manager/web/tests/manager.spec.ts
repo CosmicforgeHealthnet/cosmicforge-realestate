@@ -1256,6 +1256,8 @@ test.beforeAll(async () => {
             source_state: "ACTIVE",
             capabilities: ["professionals.appoint"],
             freshness: "FRESH",
+            source_version: 3,
+            supply_version: 8,
             open_tasks: 3,
             last_synced_at: now,
           },

@@ -1538,6 +1538,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       review(
                         a,
                         payload,
+                        x.supply_version,
                         <Action
                           name="Submit approved action"
                           confirm

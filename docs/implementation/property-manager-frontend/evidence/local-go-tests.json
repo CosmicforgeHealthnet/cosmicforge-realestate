@@ -24246,5 +24246,96 @@
     "Test": "TestManagerPendingSupplyRevoked",
     "Action": "pass",
     "Elapsed": 1.93
+  },
+  {
+    "run": "pm-hire-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerHireBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 223.13
+  },
+  {
+    "run": "pm-remedy",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands",
+    "Test": "TestSupplyProposalRequiresCurrentSupplierReceipt",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-remedy",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.19
+  },
+  {
+    "run": "pm-remedy",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-remedy",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerManagedSupply",
+    "Action": "pass",
+    "Elapsed": 1.45
+  },
+  {
+    "run": "pm-remedy",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerPendingSupplyRevoked",
+    "Action": "pass",
+    "Elapsed": 1.34
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands",
+    "Test": "TestSupplyProposalRequiresCurrentSupplierReceipt",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 2.24
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestFieldworkInspectionPortfolioDashboardAndOffline",
+    "Action": "pass",
+    "Elapsed": 3.85
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerManagedSupply",
+    "Action": "pass",
+    "Elapsed": 2.55
+  },
+  {
+    "run": "pm-sup-auth2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerPendingSupplyRevoked",
+    "Action": "pass",
+    "Elapsed": 2
+  },
+  {
+    "run": "pm-release-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerReleaseBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 211.21
   }
 ]

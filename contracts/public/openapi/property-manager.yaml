@@ -42758,6 +42758,13 @@
                           ],
                           "type": "object"
                         },
+                        "remedy": {
+                          "enum": [
+                            "RELEASE",
+                            "CLAIM"
+                          ],
+                          "type": "string"
+                        },
                         "source_command": {
                           "additionalProperties": false,
                           "properties": {
@@ -42893,6 +42900,9 @@
                             "settled_at"
                           ],
                           "type": "object"
+                        },
+                        "source_version": {
+                          "type": "integer"
                         }
                       },
                       "required": [
@@ -48758,6 +48768,10 @@
                               "source_version": {
                                 "format": "int64",
                                 "type": "integer"
+                              },
+                              "supply_version": {
+                                "format": "int64",
+                                "type": "integer"
                               }
                             },
                             "required": [
@@ -48768,6 +48782,7 @@
                               "property_id",
                               "source_state",
                               "source_version",
+                              "supply_version",
                               "capabilities",
                               "ends_at",
                               "agreement_id",

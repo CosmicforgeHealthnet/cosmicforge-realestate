@@ -568,6 +568,8 @@ func success(rt api.Route) schema {
 	case "/mandates/{id}/supply-commands/{command_id}", "/orders", "/rentals", "/warranties":
 		receipt := schema{"type": "object", "required": []string{"source_command"}, "properties": schema{"source_command": model(commands.Command{}), "dispatch_state": str, "provider": model(domainkit.ManagedResult{}), "observed_at": timestamp, "last_code": str}}
 		if path == "/mandates/{id}/supply-commands/{command_id}" {
+			receipt["properties"].(schema)["source_version"] = n
+			receipt["properties"].(schema)["remedy"] = api.Enum("RELEASE", "CLAIM")
 			return receipt
 		}
 		return obj(schema{"items": array(receipt)})

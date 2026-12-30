@@ -778,7 +778,11 @@ void main() {
     'approved purchase checks exact amount, source version and deadline',
     () {
       final now = DateTime.utc(2027);
-      final m = P167ResultItemsItem({...x.data, 'source_version': 8});
+      final m = P167ResultItemsItem({
+        ...x.data,
+        'source_version': 3,
+        'supply_version': 8,
+      });
       final p = <String, dynamic>{
         'listing_version': 3,
         'listing_id': 'part',
@@ -803,6 +807,7 @@ void main() {
         {'amount_minor': 176324},
         {'currency': 'EUR'},
         {'source_version': 9},
+        {'source_version': 3},
         {'deadline': '2027-01-01T00:00:00Z'},
       ]) {
         expect(

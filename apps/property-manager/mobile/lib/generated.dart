@@ -10022,7 +10022,9 @@ class P139Result {
   String? get last_code => data['last_code'] == null ? null : data['last_code'] as String;
   String? get observed_at => data['observed_at'] == null ? null : data['observed_at'] as String;
   P139ResultProvider? get provider => data['provider'] == null ? null : P139ResultProvider(data['provider'] as Json);
+  String? get remedy => data['remedy'] == null ? null : data['remedy'] as String;
   P139ResultSourceCommand get source_command => P139ResultSourceCommand(data['source_command'] as Json);
+  int? get source_version => data['source_version'] == null ? null : data['source_version'] as int;
 }
 class P140Path {
   final Json data;
@@ -11034,6 +11036,7 @@ class P167ResultItemsItem {
   String get source_assignment_id => data['source_assignment_id'] as String;
   String get source_state => data['source_state'] as String;
   int get source_version => data['source_version'] as int;
+  int get supply_version => data['supply_version'] as int;
 }
 class P167Result {
   final Json data;

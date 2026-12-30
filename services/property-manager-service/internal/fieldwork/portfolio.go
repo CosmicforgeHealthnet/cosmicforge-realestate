@@ -33,6 +33,7 @@ type PortfolioItem struct {
 	PropertyID         ids.ID     `json:"property_id"`
 	SourceState        string     `json:"source_state"`
 	SourceVersion      int64      `json:"source_version"`
+	SupplyVersion      int64      `json:"supply_version"`
 	Capabilities       []string   `json:"capabilities"`
 	EndsAt             *time.Time `json:"ends_at"`
 	AgreementID        *ids.ID    `json:"agreement_id"`
@@ -48,11 +49,11 @@ type PortfolioItem struct {
 // live member of the holding firm with a firm-wide role or a scope grant.
 const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates,r.capabilities FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
 p AS (
- SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
+ SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.permission_version AS supply_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.starts_at<=now() AND m.ends_at>now()) AS live,m.manager_account_id
  FROM owner_mandates m
  UNION ALL
- SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
+ SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)),(m.state='ACTIVE' AND m.business_state IN ('ACTIVE','EXPIRING') AND (m.ends_at IS NULL OR m.ends_at>now())),m.manager_account_id
  FROM mandates m)
  ,visible AS (
@@ -74,7 +75,7 @@ const portfolioPageSQL = portfolioSQL + `, matches AS MATERIALIZED (
  SELECT * FROM matches ORDER BY synced DESC,src,id LIMIT $9 OFFSET $10
 ), details AS (
  SELECT p.src AS mandate_source,p.id AS mandate_id,p.assignment_id AS source_assignment_id,p.organisation_id,p.property_id,
- p.state AS source_state,p.sv AS source_version,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced AS last_synced_at,p.freshness,
+ p.state AS source_state,p.sv AS source_version,p.supply_version,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced AS last_synced_at,p.freshness,
  CASE WHEN $11 THEN 0 ELSE (SELECT count(*) FROM field_tasks t WHERE t.mandate_source=p.src AND t.mandate_id=p.id
  AND t.state NOT IN ('COMPLETED','CANCELLED') AND ` + taskVisibility + `) END AS open_tasks,
  CASE WHEN $11 AND p.firm_id IS NOT NULL THEN ARRAY(

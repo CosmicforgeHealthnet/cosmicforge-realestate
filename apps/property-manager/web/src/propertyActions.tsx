@@ -1400,7 +1400,12 @@ const approved = [
   "PROFESSIONAL_REQUEST",
   "MAINTENANCE_APPROVE",
 ];
-export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
+export function review(
+  a: Result<"P020">,
+  p: Data,
+  supplyVersion: number,
+  submit: ReactNode,
+) {
   if (
     !approved.includes(a.action) ||
     (a.action.startsWith("SALE_") && p?.intent !== "RECOMMENDATION") ||
@@ -1412,14 +1417,21 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
     return null;
   if (
     a.action.startsWith("SUPPLY_") &&
-    (!Number.isSafeInteger(a.amount_minor) ||
+    (!Number.isSafeInteger(supplyVersion) ||
+      supplyVersion < 1 ||
+      p.source_version !== supplyVersion ||
+      !Number.isSafeInteger(a.amount_minor) ||
       a.amount_minor !== p.amount_minor ||
       a.currency !== p.currency ||
       !str(p.deadline) ||
+      !Number.isFinite(Date.parse(str(p.deadline))) ||
       Date.parse(str(p.deadline)) <= Date.now())
   )
     return (
-      <p>These terms are incomplete or expired. Review the current offer.</p>
+      <p>
+        These terms are incomplete, expired or out of date. Refresh authority
+        and review the current offer.
+      </p>
     );
   const code = iso(p.currency) || iso(a.currency);
   const rows = Object.entries(p);
