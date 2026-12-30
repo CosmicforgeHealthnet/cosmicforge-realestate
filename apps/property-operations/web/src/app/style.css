@@ -171,3 +171,12 @@ code { overflow-wrap: anywhere; }
 .professional-help {gap:8px;position:sticky;top:8px;z-index:4;border-color:var(--oe-accent);padding:14px 20px;box-shadow:0 6px 20px color-mix(in srgb,var(--oe-text) 8%, transparent)}
 [data-professional-step][data-coached] {scroll-margin-block-start:18rem}
 @media (max-height:700px),(max-width:700px){.professional-help {position:static}}
+
+.mandate-register summary {cursor:pointer;min-height:44px;align-content:center;color:var(--oe-accent);font-weight:600}
+.mandate-register details,.mandate-entry {overflow-wrap:anywhere;min-width:0}
+.mandate-entry {gap:8px}
+.mandate-entry h3 {font-size:1.15rem;font-weight:650}
+.mandate-entry .work-amount {font-size:1.4rem;letter-spacing:-.02em;color:var(--oe-accent)}
+.mandate-entry dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px;padding-block:12px;border-block-start:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mandate-entry dl dl {padding-block:4px;border:0}
+@media (max-width:640px){.mandate-register,.mandate-register .panel{padding:14px}}

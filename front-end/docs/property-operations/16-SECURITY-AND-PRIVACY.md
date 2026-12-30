@@ -39,3 +39,5 @@ The quote action must name a current issued revision from the same request. Acce
 Change decisions require the mandate ID, change ID, current mandate version at preflight, proposal digest and an explicit choice. The confirmation validates the returned decision and parent relationship. Fee and expense limit increases have separate totals. Termination has its own confirmation, reason and idempotency key. A change does not authorise a charge.
 
 The new walkthroughs store the task identifier, mode and step under the current account and workspace. They store no firm or property identifiers, brief text, documents, decision or authorisation content. All professional reads and writes remain subject to workspace checks in the normal application.
+
+Mandate actions re-read the scoped cursor page and require matching record, mandate and version. Work approvals additionally require matching terms digest. The application preserves the idempotency reference for an unchanged retry. No automatic POST after a timeout, no implicit charge. Only the server determines whether the user may make a decision.

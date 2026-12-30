@@ -37,3 +37,5 @@ Personal → Listings → Short-let listing → Stay rules, Nightly rates, Stay 
 Personal and business → Professionals → My quote requests → Review request → Clarifications, conflict check and issued quotes. Permissions are evaluated by the workspace-scoped gateway. The independently authenticated professional supplies a conflict declaration and an issued quote.
 
 Personal and business → Professionals → Mandates. The detail response is limited to 100 members and 100 changes. At the limit the UI identifies this boundary.
+
+Mandate detail links to Safety warnings, Work approvals and Questions in both clients. These are contextual views of one agreement. The directory remains the starting point for professional work.

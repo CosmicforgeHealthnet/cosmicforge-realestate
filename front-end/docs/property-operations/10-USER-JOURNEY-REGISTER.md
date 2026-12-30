@@ -70,3 +70,5 @@ J12 request review on both platforms. Open a personal or company request, ask a 
 J12 mandate review begins with the workspace’s paginated mandates. Select the engagement by title, review scope or fee changes, explicitly choose accept or decline, then confirm. The gateway re-reads current terms before submission. Ending a mandate is separately confirmed and does not settle financial obligations.
 
 J26 and J27 extend to J12 on both clients. Choose a service, check availability, select a property, enter the brief and submit. Only a scoped success receipt completes the request path. Quote and mandate review finish separately from any commercial decision.
+
+J12 follows an active mandate into its data room. The owner asks or answers a question. The warnings register acknowledges an open warning without resolving it. J16 work reviews pin the terms digest and show cost details. Approval and decline are independent of J17 payment authorisation.

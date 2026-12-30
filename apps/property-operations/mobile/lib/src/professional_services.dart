@@ -7,6 +7,7 @@ import 'session_controller.dart';
 
 part 'quote_review.dart';
 part 'mandates.dart';
+part 'mandate_register.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {

@@ -983,6 +983,23 @@ try {
   assert.equal((await throughGateway("Confirm change decision","mandate-answer")).data.state,"ACCEPTED");
   await wait(page.getByText("Change accepted."));
   await wait(page.getByText("Scope · Accepted",{exact:true}));
+  const questions=(await throughGateway("Questions","mandate-register")).data;
+  assert.ok(questions.items.some(q=>q.mandate_id===mandate.id&&q.side==="PROVIDER"&&q.state==="OPEN"));
+  await button("Answer question").click();
+  await page.getByLabel("Your answer").fill("Begin with the Lagos Lands Registry.");
+  assert.equal((await throughGateway("Send answer","mandate-reply")).data.state,"ANSWERED");
+  await wait(page.getByText("Answer sent.",{exact:true}));
+  await button("Ask a question").click();
+  await page.getByLabel("Your question").fill("When will the search report be available?");
+  const asked=(await throughGateway("Send question","mandate-ask")).data;
+  assert.equal(asked.side,"CLIENT");
+  assert.equal(asked.mandate_id,mandate.id);
+  await wait(page.getByText("Question sent.",{exact:true}));
+  await button("Back to mandate").click();
+  for(const name of ["Safety warnings","Work approvals"]){
+    assert.deepEqual((await throughGateway(name,"mandate-register")).data.items,[]);
+    await button("Back to mandate").click();
+  }
   await button("End mandate").click();
   await page.getByLabel("Reason for ending").fill("Test title search is no longer needed.");
   await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();

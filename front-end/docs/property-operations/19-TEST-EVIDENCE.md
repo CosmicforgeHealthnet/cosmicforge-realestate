@@ -198,3 +198,7 @@ Flutter analysis and 130 tests passed. Android x64 debug build for the loopback 
 ### Professional guide and mandate follow-up
 
 The isolated production Next signed browser rerun passed TestOwnestoBrowserRegistrationRealProcess in 165.19 s. Personal mandate list and detail, change acceptance, and termination passed via the gateway after the prior 503. The earlier intermittent failure is still recorded. The guide interactions themselves passed four Chromium fixtures on desktop and handheld, including pause across workspaces, replay availability and Help launch. Flutter analysis and 131 tests passed including an unsuccessful send followed by a confirmed receipt and a separate workspace with no resume state. Android's preceding signed attempt passed identity and authority and stopped on the empty directory accessibility check. No signed native or business mandate evidence inferred.
+
+### Professional mandate registers
+
+56 Chromium fixture checks passed in 3.5 minutes including explicit confirmation for warnings and work decisions with no payment requests, plus workspace and tool accessibility checks. Flutter analysis and 133 tests passed including rejection of stale, foreign and malformed items. Source, inventory and directory checks passed. The second signed Android attempt at `9820ce24` stopped on registration 503 before the professional directory. A fresh isolated rerun was started. Signed questions and populated decisions are tracked separately from fixture results.

@@ -57,3 +57,5 @@ J12 still requires device coverage, signed company cases, negative step-up and r
 Mandates still require signed company, expired extensions, negative authority and native populated-case testing. End and change decisions do not replace contractual handover, dispute, deliverable and financial workflows. Several local process suites have seen intermittent 503 errors when running concurrently. The root cause is unconfirmed.
 
 The signed browser mandate rerun succeeded for personal use. Business and populated native decisions, additional guides, independent step previews, and the remaining unconnected operations are outstanding.
+
+Customer project permissions, holder conversations and reviews, guest service requests and wallet statements have been inventoried. Delivery and gateway evidence remain open. Professional approval and safety mutations have fixture evidence only. Additional work includes linked evidence questions and all remaining coverage gaps.

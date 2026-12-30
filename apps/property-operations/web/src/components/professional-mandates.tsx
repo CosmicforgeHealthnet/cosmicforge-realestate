@@ -1,5 +1,7 @@
 "use client";
 
+import {MandateRegister,registers} from "./mandate-register";
+import type {DeskSection} from "@/lib/mandate-register";
 import {useState,useRef,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {v7} from "uuid";
@@ -14,6 +16,7 @@ type Review={row:Mandate;change?:Revision;accept?:boolean};
 const day=(v:string|null)=>v?.slice(0,10);
 export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:()=>void}){
  const ref={workspaceId:workspace.id};
+ const [register,show]=useState<DeskSection>();
  const [cursor,page]=useState<string>();
  const [mandateId,select]=useState<string>();
  const [review,open]=useState<Review>();
@@ -23,7 +26,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
  const token=useRef({key:"",intent:""});
  const key=["mandates",workspace.id,workspace.membership_version];
  const list=useQuery({queryKey:[...key,cursor],enabled:!mandateId,queryFn:({signal})=>call<{items:MandateRow[];next_cursor:string|null}>("mandates",{...ref,cursor},signal)});
- const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
+ const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
  const current=mandateId?detail:list;
  const row=review?.row??detail.data;
  function choose(v?:Review){setError(undefined);tell("");open(v);}
@@ -41,6 +44,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
    await detail.refetch();
   }catch(e){setError(e);}finally{sending(false);}
  }
+ if(register&&row)return <MandateRegister key={row.id+register} workspace={workspace} mandate={row} section={register} back={()=>{show(undefined);detail.refetch();}}/>;
  return <section className="panel stack proposal-review">
    <div className="split"><h2>Professional mandates</h2>
     <Button variant="ghost" disabled={pending} onClick={()=>{choose();if(mandateId){select(undefined);list.refetch();}else back();}}>{mandateId?"All mandates":"Back to professionals"}</Button>
@@ -85,6 +89,9 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
       <div className="cluster"><Button type="submit" disabled={pending}>{review.change?"Confirm change decision":"Confirm termination"}</Button>
        <Button variant="ghost" disabled={pending} onClick={()=>choose()}>Cancel</Button></div>
     </form>:<>
+     <nav className="cluster" aria-label="Mandate records">
+       {(Object.keys(registers) as DeskSection[]).map(name=><Button variant="secondary" key={name} onClick={()=>{tell("");show(name);}}>{registers[name]}</Button>)}
+     </nav>
      <h3>Professional team</h3>
      {!row.members?.length&&<p>No members returned.</p>}
      {row.members?.map((t,i)=><div key={i}><strong>{words(t.discipline)} · {words(t.role)} · {t.active?"Active":"Ended"}</strong><p className="caption muted">{t.account_id}</p></div>)}

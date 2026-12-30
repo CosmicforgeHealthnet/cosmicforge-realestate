@@ -732,3 +732,37 @@ test("mandate changes keep expenses separate and preserve the decision on confli
   await button("Confirm termination").click();
   await expect(page.getByLabel("Reason for ending")).toBeFocused();
 });
+
+test("professional warnings and work approval each require a separate confirmation without payment",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await enter(page);
+  await confirm(page);
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Professionals").click();
+  await button("Mandates").click();
+  await button("Open mandate Test valuation mandate").click();
+  const calls:string[]=[];
+  page.on("request",r=>calls.push(new URL(r.url()).pathname));
+  await button("Safety warnings").click();
+  await expect(page.getByText("Use the east entrance.")).toBeVisible();
+  await button("Mark as read").click();
+  await button("Confirm read").click();
+  expect(calls.some(p=>p.endsWith("mandate-acknowledge"))).toBe(false);
+  await page.getByLabel("I read this safety warning.").check();
+  await button("Confirm read").click();
+  await expect(page.getByText("Warning marked as read.")).toBeVisible();
+  await button("Back to mandate").click();
+  await button("Work approvals").click();
+  await expect(page.getByText(/14,500.00/)).toBeVisible();
+  await capture(page,run.project.name+"-work-approval");
+  await button("Approve work").click();
+  await page.getByLabel("Decision reason (optional)").fill("Access agreed");
+  await button("Confirm work approval").click();
+  expect(calls.some(p=>p.endsWith("mandate-decide"))).toBe(false);
+  await page.getByLabel(/I reviewed these terms/).check();
+  await button("Confirm work approval").click();
+  await expect(page.getByText("Work approved. No payment authorised.")).toBeVisible();
+  expect(calls.filter(p=>p.endsWith("mandate-decide"))).toHaveLength(1);
+  expect(calls.some(p=>/charge|payment|checkout/.test(p))).toBe(false);
+});

@@ -29,6 +29,104 @@ void main() {
     'changes': [change],
   };
   test(
+    'Only the active mandate can decide the exact professional work proposal',
+    () {
+      final m = ClientMandate(row, detail: true);
+      final review = <String, dynamic>{
+        'mandate_id': id,
+        'id': other,
+        'version': 2,
+        'title': 'Review estimate',
+        'subject_type': 'VARIATION',
+        'subject_id': other,
+        'amount_minor': -250000,
+        'currency': 'NGN',
+        'detail': {'after_minor': 125000},
+        'digest': 'a' * 64,
+        'state': 'PENDING',
+      };
+      MandateItem item(Map<String, dynamic> edit) =>
+          MandateItem(MandateSection.approvals, {...review, ...edit}, id);
+      expect(item({}).available(m), [
+        MandateAction.approve,
+        MandateAction.decline,
+      ]);
+      expect(item({'state': 'STALE'}).available(m), isEmpty);
+      expect(
+        item({}).available(ClientMandate({...row, 'id': other, 'changes': []})),
+        isEmpty,
+      );
+      expect(
+        item({}).available(ClientMandate({...row, 'state': 'TERMINATED'})),
+        isEmpty,
+      );
+      expect(() => item({'mandate_id': other}), throwsA(Problem.contract));
+      expect(() => item({'digest': 'bad'}), throwsA(Problem.contract));
+      expect(() => item({'currency': ''}), throwsA(Problem.contract));
+      expect(
+        item({
+          'subject_type': 'DRAWING',
+          'amount_minor': 0,
+          'currency': '',
+        }).available(m),
+        hasLength(2),
+      );
+    },
+  );
+  test(
+    'Read acknowledgement is separate from resolution and clients cannot answer their own questions',
+    () {
+      final m = ClientMandate(row);
+      final ref = <String, dynamic>{
+        'id': other,
+        'mandate_id': id,
+        'version': 1,
+        'state': 'OPEN',
+      };
+      final safety = {
+        ...ref,
+        'title': 'Restricted access',
+        'case_id': other,
+        'advice': 'East entrance',
+      };
+      expect(MandateItem(MandateSection.escalations, safety, id).available(m), [
+        MandateAction.read,
+      ]);
+      expect(
+        MandateItem(MandateSection.escalations, {
+          ...safety,
+          'state': 'ACKNOWLEDGED',
+        }, id).available(m),
+        isEmpty,
+      );
+      final q = {...ref, 'side': 'PROVIDER', 'question': 'Which office?'};
+      expect(MandateItem(MandateSection.questions, q, id).available(m), [
+        MandateAction.reply,
+      ]);
+      expect(
+        MandateItem(MandateSection.questions, {
+          ...q,
+          'side': 'CLIENT',
+        }, id).available(m),
+        isEmpty,
+      );
+      expect(
+        MandateItem(MandateSection.questions, {
+          ...q,
+          'state': 'ANSWERED',
+        }, id).available(m),
+        isEmpty,
+      );
+      expect(
+        () => MandateItem(MandateSection.questions, {
+          ...q,
+          'mandate_id': other,
+        }, id),
+        throwsA(Problem.contract),
+      );
+    },
+  );
+  test(
     'Mandate controls follow the current state and exclude foreign changes',
     () {
       final m = ClientMandate(row, detail: true);

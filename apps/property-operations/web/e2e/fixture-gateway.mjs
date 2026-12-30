@@ -395,6 +395,26 @@ export const fixture=createServer(async (req, res) => {
       id: uuid(46), state: "OPEN", purpose: "Test valuation purpose", scope: "A fixture request about a test property.",
       service: "VALUATION", jurisdiction: "NG", currency: "NGN",
     };
+    if(path.startsWith(professional+"/approvals/")||path.startsWith(professional+"/escalations/")||path.startsWith(professional+"/mandates/")){
+      const mandate_id=uuid(236),root=professional+"/mandates/"+mandate_id;
+      const warning={mandate_id,id:uuid(293),case_id:uuid(294),title:"Access restricted",advice:"Use the east entrance.",resolution:"",acknowledged_at:null,resolved_at:null,state:"OPEN",version:1};
+      const review={mandate_id,id:uuid(296),subject_type:"VARIATION",subject_id:uuid(297),state:"PENDING",version:2,
+        title:"Revised allowance",amount_minor:250000,currency:"NGN",detail:{cost_before_minor:1200000,cost_after_minor:1450000,variation:{title:"Second site visit"}},
+        digest:"b".repeat(64),decided_at:null,reason:""};
+      if(path===root+"/escalations"||path===root+"/approvals"){
+        assert.equal(auth,"Bearer scope-"+home);
+        return output(200,{items:[path.endsWith("approvals")?review:warning],next_cursor:null});
+      }
+      if(path===professional+"/escalations/"+warning.id+"/acknowledge"){
+        assert.equal(auth,"Bearer scope-"+home);assert.ok(req.headers["idempotency-key"]);
+        return output(200,{...warning,version:2,state:"ACKNOWLEDGED",acknowledged_at:"2026-03-01T10:00:00Z"});
+      }
+      if(path===professional+"/approvals/"+review.id+"/decide"){
+        assert.equal(auth,"Bearer scope-"+home);assert.ok(req.headers["idempotency-key"]);
+        assert.equal(input.digest,review.digest);assert.equal(input.reason,"Access agreed");
+        return output(200,{...review,version:3,state:input.approve?"APPROVED":"DECLINED",decided_at:"2026-03-02T10:00:00Z"});
+      }
+    }
     if(path.startsWith(professional+"/mandates")){
       assert.equal(auth,"Bearer scope-"+home);
       const root=professional+"/mandates";

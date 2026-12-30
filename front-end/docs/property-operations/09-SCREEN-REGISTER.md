@@ -95,3 +95,5 @@ Professionals → My quote requests → Review request. See property, scope, cla
 Professionals → Mandates → Open mandate. Both apps show current status, client and professional acceptance, service dates, fee, separate expense limit, team, prior changes and any reason for ending. The user can answer an exact proposal or end a pending, active or paused mandate with a reason.
 
 Professionals / Professional guides and web Help launch task guidance directly on the existing quote, request and mandate views. Flutter uses a persistent lower panel above navigation and hides it during keyboard entry.
+
+Professionals → Mandates → Safety warnings, Work approvals or Questions. Each view loads one page of this mandate’s records with cursor navigation, refresh and return. The client can read safety advice, confirm receipt, inspect decision details, approve or decline work, ask a question and answer an open provider question.

@@ -95,6 +95,19 @@ def classify(contract, method, path, operation, declared):
             return required("Seller", "Verified selling workspace",
                             "Canonical session, WorkspaceScope and original seller account or organisation",
                             "Review buyer claims / " + feature)
+        # holderSpeaks and mountHolderRelations in internal/app/customer_relations.go
+        # resolve the property before checking a company member's grant.
+        if feature.startswith(("workspaces/{id}/conversations", "workspaces/{id}/customer-reviews")):
+            conversation = feature.startswith("workspaces/{id}/conversations")
+            grant = ("support" if conversation else "reviews") + (":read" if method == "GET" else ":write")
+            task = "Customer conversations" if conversation else "Customer reviews"
+            return required("Property holder or authorised company member", "Verified holder workspace",
+                            f"WorkspaceScope, holder of this property and company {grant} for that property when applicable",
+                            task + " / " + feature)
+        if feature.startswith("workspaces/{id}/works-permissions"):
+            return required("Property holder", "Verified holder workspace",
+                            "WorkspaceScope, matching holder account or organisation per mountWorksPermissions and projects.Holder",
+                            "Tenant works permission / " + feature)
         if feature.startswith(("auth/", "workspaces/")):
             return required("Property Operations account", "Account", "Canonical session and requested membership where applicable",
                             "Account access / " + feature, feature.endswith("/origins"))
