@@ -62,6 +62,35 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/agreements.go":
+                # Provider preflight checks the same write capability without
+                # taking a transaction lock. Mutations still lock after authorization.
+                signature = (
+                    b"(ctx context.Context, subj authz.Subject, id ids.ID, action authz.Action) "
+                    b"(db.Agreement, authz.Decision, error) {\n"
+                )
+                marker = b"func (s *Service) agreementFor" + signature
+                lock = (
+                    b"\tif err == nil && action != authz.Read(authz.CapAgreementsManage) {\n"
+                    b"\t\ta, err = s.q.GetAgreementForUpdate(ctx, mustTx(ctx), id)\n"
+                    b"\t}\n"
+                )
+                preflight = (
+                    b"\ta, _, err := s.agreementFor(ctx, subj, id, authz.Do(authz.CapAgreementsManage))\n"
+                    b'\tif err != nil || a.Status != "SIGNING" || a.EsignEnvelopeRef == nil || s.ESign == nil {'
+                )
+                if any(expected.count(part) != 1 for part in (marker, lock, preflight)):
+                    raise SystemExit("Review the Owner agreement cancellation preflight")
+                helper = (
+                    b"\ta, d, err := s.authorizedAgreement(ctx, subj, id, action)\n" + lock +
+                    b"\treturn a, d, err\n}\n\n"
+                    b"// authorizedAgreement checks the requested capability without acquiring a write\n"
+                    b"// lock. Provider preflight runs outside a transaction. The command repeats the\n"
+                    b"// authorization and locks the current row through agreementFor before writing.\n"
+                    b"func (s *Service) authorizedAgreement" + signature
+                )
+                expected = expected.replace(lock, b"").replace(marker, marker + helper)
+                expected = expected.replace(preflight, preflight.replace(b"s.agreementFor(", b"s.authorizedAgreement("))
             if path == "internal/usecases/sale.go":
                 marker = b"\treturn s.q.InsertDueDiligenceItem(ctx, mustTx(ctx), db.InsertDueDiligenceItemParams{"
                 guard = (

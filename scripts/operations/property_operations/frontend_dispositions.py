@@ -85,6 +85,9 @@ def classify(contract, method, path, operation, declared):
             if method == "GET":
                 permission = "Canonical account / " + ("current Marketplace acquisitions.read link" if feature.endswith("/candidates") else "own claims only")
                 return required("Purchaser", "Account", permission, "Receive a purchase / " + feature)
+            if feature.endswith("/withdraw"):
+                return required("Claimant", "Account", "Own claim, current version and a state allowing withdrawal",
+                                "Withdraw a purchase claim / " + feature)
             return required("Personal owner or company representative", "Verified purchase workspace",
                             "Canonical session, verified party and matching legal purchaser, current claim version for changes",
                             "Receive a purchase / " + feature)

@@ -51,10 +51,14 @@ async function newCode(previous = "", purpose = "") {
 }
 
 const browser = await chromium.launch();
+let lastAction = "launch";
 try {
   const page = await browser.newPage();
   page.on("response", async (response) => {
     const path = new URL(response.url()).pathname;
+    if (/^\/api\/ownesto\/[a-z-]+$/.test(path)) {
+      lastAction = path.slice("/api/ownesto/".length) + " HTTP " + response.status();
+    }
     if (path.startsWith("/api/ownesto/") && !response.ok()) {
       const code = (await response.json().catch(() => null))?.error?.code;
       console.error("Ownesto action", path, response.status(), code);
@@ -62,7 +66,16 @@ try {
   });
   const heading = (name) => page.getByRole("heading", { name, exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const wait = (locator) => locator.waitFor({ timeout: 15_000 });
+  const wait = async (locator) => {
+    // Capture only the caller's source location, never the locator or field values.
+    const caller = new Error().stack?.split("\n")[2]?.match(/mjs:(\d+:\d+)/)?.[1];
+    try {
+      await locator.waitFor({ timeout: 15_000 });
+    } catch (error) {
+      console.error("Expected screen missing at", caller, "after", lastAction);
+      throw error;
+    }
+  };
   const enterCode = async (value) => {
     await page.getByLabel("One-time code").fill(value);
     await button("Verify code").click();
