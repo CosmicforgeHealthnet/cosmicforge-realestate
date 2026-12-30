@@ -1489,5 +1489,47 @@
     "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
     "Action": "pass",
     "Elapsed": 3.08
+  },
+  {
+    "run": "pm-after",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ03J05J06J21AppointmentToHandoverRealProcess",
+    "Action": "pass",
+    "Elapsed": 43.01
+  },
+  {
+    "run": "pm-after",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 32.74
+  },
+  {
+    "run": "pm-after",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ09InspectionEvidenceEmergencyAndOfflineRealProcess",
+    "Action": "pass",
+    "Elapsed": 23.21
+  },
+  {
+    "run": "pm-after",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ20DelegatedCommandsAndRevocationRealProcess",
+    "Action": "pass",
+    "Elapsed": 31.37
+  },
+  {
+    "run": "pm-after",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ07DelegatedListingViewingApplicationRealProcess",
+    "Action": "pass",
+    "Elapsed": 39.16
+  },
+  {
+    "run": "pm-publish",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 108.84
   }
 ]
