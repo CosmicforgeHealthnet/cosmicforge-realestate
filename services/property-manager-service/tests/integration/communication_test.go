@@ -1,6 +1,8 @@
 package integration
 
 import (
+	"context"
+	"net/url"
 	"testing"
 	"time"
 
@@ -64,9 +66,63 @@ func TestCommunicationContextsFailClosedAndEndWithTheMandate(t *testing.T) {
 		t.Fatalf("list %v", l)
 	}
 
+	path := "/communication-contexts?mandate_source=OWNER&mandate_id=" + mandate
+	if r := k.Actor(mgr, "GET", "/communication-contexts?mandate_source=BUSINESS&mandate_id="+mandate, "", nil); r.Status != 404 {
+		t.Fatalf("cross source %d", r.Status)
+	}
+	for _, invalid := range []string{"&cursor=broken", "&limit=0", "&limit=201", "&limit=2&limit=3"} {
+		if r := k.Actor(mgr, "GET", path+invalid, "", nil); r.Status != 400 {
+			t.Fatalf("invalid %s %d", invalid, r.Status)
+		}
+	}
+	refs := make([]string, 200)
+	for i := range refs {
+		refs[i] = ids.New().String()
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO communication_contexts (id,mandate_source,mandate_id,property_id,purpose,title,created_by)
+ SELECT ref::uuid,'OWNER',$1,$2,'GENERAL','Site visit',$3 FROM unnest($4::text[]) ref`, mandate, property, mgr, refs); err != nil {
+		t.Fatal(err)
+	}
+	first := k.Actor(mgr, "GET", path, "", nil)
+	if len(first.Items()) != 200 || first.Data()["next_cursor"] == nil {
+		t.Fatal("missing continuation")
+	}
+	seen := map[string]bool{}
+	for _, v := range first.Items() {
+		seen[v.(map[string]any)["id"].(string)] = true
+	}
+	last := k.Actor(mgr, "GET", path+"&cursor="+url.QueryEscape(first.Data()["next_cursor"].(string)), "", nil)
+	if len(seen) != 200 || seen[cid] || len(last.Items()) != 1 || last.Data()["next_cursor"] != nil {
+		t.Fatal("missing or repeated rows")
+	}
+	item := last.Items()[0].(map[string]any)
+	if item["id"] != cid || len(item["participants"].([]any)) != 3 {
+		t.Fatal("missing participants")
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET updated_at=now()-interval '5 days',last_verified_at=null WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	for _, route := range []string{path, "/communication-contexts/" + cid} {
+		if r := k.Actor(mgr, "GET", route, "", nil); r.Status != 409 || errCode(r) != "MANDATE_STALE" {
+			t.Fatalf("stale read %d", r.Status)
+		}
+	}
+	if r := k.Actor(mgr, "POST", "/communication-contexts/"+cid+"/participants", "stale-grant", grant); r.Status != 409 || errCode(r) != "MANDATE_STALE" {
+		t.Fatalf("stale grant %d", r.Status)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET updated_at=now() WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+
 	// The source revokes the mandate: the context closes and access ends.
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, mgr, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)
+	}
+	if r := k.Actor(mgr, "GET", path, "", nil); r.Status != 403 {
+		t.Fatalf("revoked list %d", r.Status)
+	}
+	if r := k.Actor(mgr, "GET", "/communication-contexts/"+cid, "", nil); r.Status != 404 {
+		t.Fatalf("revoked detail %d", r.Status)
 	}
 	if s := k.scalar(`SELECT state FROM communication_contexts WHERE id=$1`, cid); s != "CLOSED" {
 		t.Fatalf("context after revocation %v", s)

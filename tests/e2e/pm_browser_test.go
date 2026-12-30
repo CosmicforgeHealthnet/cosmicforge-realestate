@@ -333,7 +333,11 @@ func TestPropertyManagerBusinessBrowserRealProcess(t *testing.T) {
 
 func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source, addr string) {
 	t.Helper()
-	runManagerClient(t, p, m.mgrEmail, addr, "owner-browser.mjs", "PM_TEST_SOURCE="+source, "PM_TEST_PROPERTY="+m.propertyID.String())
+	args := []string{"PM_TEST_SOURCE=" + source, "PM_TEST_PROPERTY=" + m.propertyID.String()}
+	if source == "OWNER" {
+		args = append(args, "PM_TEST_PARTY="+m.ownerID.String())
+	}
+	runManagerClient(t, p, m.mgrEmail, addr, "owner-browser.mjs", args...)
 	r := p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/field-tasks?mandate_id="+m.mandateID, nil, "")
 	task := firstItem(t, r)
 	if task == nil || task["state"] != "EVIDENCE_SUBMITTED" || task["property_id"] != m.propertyID.String() {

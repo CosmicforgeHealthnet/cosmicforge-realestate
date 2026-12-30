@@ -13,8 +13,6 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"net/http"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -205,26 +203,14 @@ func quietUntil(raw []byte, tz string, now time.Time) (time.Time, bool) {
 func (m *Module) status(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	state := q.Get("delivery_state")
-	limit := 100
-	var err error
-	if q.Has("limit") {
-		limit, err = strconv.Atoi(q.Get("limit"))
-	}
-	if err != nil || limit < 1 || limit > 100 || q.Has("delivery_state") && !slices.Contains([]string{"QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED"}, state) {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid email delivery state and a page size from 1 to 100."))
+	limit, before, last, err := api.BeforePage(q, 100)
+	if err != nil {
+		domainkit.Fail(w, r, err)
 		return
 	}
-	var before *time.Time
-	var last *ids.ID
-	if q.Has("cursor") {
-		stamp, id, ok := strings.Cut(q.Get("cursor"), "|")
-		at, e := time.Parse(time.RFC3339Nano, stamp)
-		v, x := ids.ParseV7(id)
-		if !ok || e != nil || x != nil {
-			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid notification cursor."))
-			return
-		}
-		before, last = &at, &v
+	if q.Has("delivery_state") && (len(q["delivery_state"]) != 1 || !slices.Contains([]string{"QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED"}, state)) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose an email delivery state."))
+		return
 	}
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT created_at,id,jsonb_build_object('id',id,'template_key',template_key,'state',state,'reason_code',reason_code,'notification_id',notification_id,
  'attempts',attempts,'created_at',created_at,'updated_at',updated_at,'next_attempt_at',CASE WHEN state='QUEUED' THEN next_attempt_at END)
@@ -241,8 +227,7 @@ func (m *Module) status(w http.ResponseWriter, r *http.Request) {
 	var next *string
 	for rows.Next() {
 		if len(out) == limit {
-			cursor := at.UTC().Format(time.RFC3339Nano) + "|" + id.String()
-			next = &cursor
+			next = api.BeforeCursor(at, id)
 			break
 		}
 		var raw []byte

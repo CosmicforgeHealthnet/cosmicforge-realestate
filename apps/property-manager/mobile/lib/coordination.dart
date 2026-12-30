@@ -31,6 +31,7 @@ class _ConversationState extends State<ConversationPanel> {
     'ORGANISATION': 'business-operations',
   };
   String? id;
+  final pages = <String>[];
   @override
   Widget build(BuildContext context) {
     final path = {'context_id': id};
@@ -63,18 +64,48 @@ class _ConversationState extends State<ConversationPanel> {
         ),
         if (id == null)
           Load(
-            () => sdk.p046(query: P046Query(scope)),
-            (r) => records(
-              r.items
-                  .where((c) => matches(c.data))
-                  .map(
-                    (c) => ListTile(
-                      title: Text(c.title),
-                      subtitle: Text(title(c.state)),
-                      onTap: () => setState(() => id = c.id),
-                    ),
-                  ),
+            () => sdk.p046(
+              query: P046Query({
+                ...scope,
+                'limit': 20,
+                if (pages.isNotEmpty) 'cursor': pages.last,
+              }),
             ),
+            (r) => Column(
+              children: [
+                records(
+                  r.items
+                      .where((c) => matches(c.data))
+                      .map(
+                        (c) => ListTile(
+                          title: Text(c.title),
+                          subtitle: Text(title(c.state)),
+                          onTap: () => setState(() => id = c.id),
+                        ),
+                      ),
+                ),
+                if (pages.isNotEmpty || r.next_cursor != null)
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: pages.isEmpty
+                            ? null
+                            : () => setState(() => pages.removeLast()),
+                        child: const Text('Newer conversations'),
+                      ),
+                      Text('Page ${pages.length + 1}'),
+                      TextButton(
+                        onPressed: r.next_cursor == null
+                            ? null
+                            : () => setState(() => pages.add(r.next_cursor!)),
+                        child: const Text('Older conversations'),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            key: ValueKey(pages.length),
           )
         else ...[
           TextButton(

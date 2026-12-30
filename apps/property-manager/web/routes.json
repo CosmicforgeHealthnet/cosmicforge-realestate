@@ -346,7 +346,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "limit",
+      "cursor"
     ]
   },
   "P047": {

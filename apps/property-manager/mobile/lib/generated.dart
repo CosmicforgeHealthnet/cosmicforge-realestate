@@ -350,7 +350,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "limit",
+      "cursor"
     ]
   },
   "P047": {
@@ -5884,6 +5886,8 @@ class P046Query {
   const P046Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
 }
 class P046ResultItemsItemParticipantsItem {
   final Json data;
@@ -5917,6 +5921,7 @@ class P046Result {
   final Json data;
   const P046Result(this.data);
   List<P046ResultItemsItem> get items => (data['items'] as List).map<P046ResultItemsItem>((item) => P046ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P047Body {
   final Json data;

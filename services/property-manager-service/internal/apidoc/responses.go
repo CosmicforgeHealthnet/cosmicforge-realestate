@@ -36,6 +36,14 @@ func providerProfession() schema {
 func deliveryStates() schema { return api.Enum("QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED") }
 
 func parameterSchema(name, path string) schema {
+	if path == "/communication-contexts" {
+		switch name {
+		case "limit":
+			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
+		case "cursor":
+			return schema{"type": "string"}
+		}
+	}
 	if path == "/notification-status" {
 		switch name {
 		case "delivery_state":
@@ -367,6 +375,9 @@ func success(rt api.Route) schema {
 		return model(v)
 	}
 	id, str, n := api.UUID, api.Str, api.Int
+	if read && path == "/communication-contexts" {
+		return obj(schema{"items": array(model(communication.Context{})), "next_cursor": nullable(str)})
+	}
 	period := obj(schema{"from": timestamp, "to": timestamp})
 	subject := obj(schema{"type": str, "id": id})
 	for _, o := range domainkit.LinkRoutes {

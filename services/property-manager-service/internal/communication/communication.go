@@ -42,7 +42,7 @@ func (m *Module) Routes() []api.Route {
 	g, p := http.MethodGet, http.MethodPost
 	return []api.Route{
 		a(g, "/communication-contexts", 200, nil, m.list, "Communication contexts of a mandate the actor may act on.",
-			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "limit", Description: "Page size from 1 to 200."}, api.Param{Name: "cursor", Description: "Continue from next_cursor on the same assignment."}),
 		a(p, "/communication-contexts", 201, contextInput{}, m.create, "Open a CF Meet context for a live mandate (PENDING_EXTERNAL until CF Meet is activated; no join link before)."),
 		a(g, "/communication-contexts/{context_id}", 200, nil, m.get, "One context with its participants and join availability."),
 		a(p, "/communication-contexts/{context_id}/participants", 201, participantInput{}, m.grant, "Grant a participant (live mandate only); one active grant per participant."),
@@ -139,6 +139,16 @@ func (m *Module) load(ctx context.Context, q commands.Querier, id ids.ID, lock b
 	return c, nil
 }
 
+func (m *Module) current(md commands.Mandate) error {
+	if !md.Live {
+		return apperrors.PermissionDenied(md.NotLiveReason)
+	}
+	if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+		return apperrors.Conflict("MANDATE_STALE", "Refresh the assignment before managing conversations.")
+	}
+	return nil
+}
+
 // access loads the context and checks the actor may act on its mandate.
 func (m *Module) access(ctx context.Context, q commands.Querier, id ids.ID, lock bool) (Context, commands.Mandate, error) {
 	c, err := m.load(ctx, q, id, lock)
@@ -148,6 +158,12 @@ func (m *Module) access(ctx context.Context, q commands.Querier, id ids.ID, lock
 	md, err := commands.ResolveMandate(ctx, m.rt, q, c.MandateSource, c.MandateID, firms.CapReport)
 	if err != nil {
 		return c, md, apperrors.NotFound("CONTEXT_NOT_FOUND", "Communication context not found.")
+	}
+	if c.PropertyID != md.PropertyID || !md.Live {
+		return c, md, apperrors.NotFound("CONTEXT_NOT_FOUND", "Communication context not found.")
+	}
+	if err = m.current(md); err != nil {
+		return c, md, err
 	}
 	return c, md, nil
 }
@@ -178,36 +194,57 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	if _, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, source, id, firms.CapReport); err != nil {
-		domainkit.Fail(w, r, err)
-		return
+	md, err := commands.ResolveMandate(ctx, m.rt, m.rt.Pool, source, id, firms.CapReport)
+	if err == nil {
+		err = m.current(md)
 	}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT id FROM communication_contexts WHERE mandate_source=$1 AND mandate_id=$2 ORDER BY created_at DESC LIMIT 200`, source, id)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	var list []ids.ID
-	for rows.Next() {
-		var cid ids.ID
-		if err = rows.Scan(&cid); err != nil {
-			rows.Close()
-			domainkit.Fail(w, r, err)
-			return
-		}
-		list = append(list, cid)
+	limit, before, last, err := api.BeforePage(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
-	rows.Close()
+	// One statement keeps each participant list consistent with its context.
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+cols+`,created_at,
+ (SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'participant_domain',p.participant_domain,'participant_ref',p.participant_ref,
+ 'role',p.role,'granted_at',p.granted_at,'revoked_at',p.revoked_at,'revoked_reason',p.revoked_reason) ORDER BY p.granted_at,p.id),'[]'::jsonb)
+ FROM context_participants p WHERE p.context_id=c.id)
+ FROM communication_contexts c WHERE mandate_source=$1 AND mandate_id=$2 AND property_id=$3
+ AND ($4::timestamptz IS NULL OR (created_at,id)<($4,$5::uuid))
+ ORDER BY created_at DESC,id DESC LIMIT $6`, source, id, md.PropertyID, before, last, limit+1)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	defer rows.Close()
+	var next *string
+	var at time.Time
 	out := []Context{}
-	for _, cid := range list {
-		c, err := m.load(ctx, m.rt.Pool, cid, false)
+	for rows.Next() {
+		if len(out) == limit {
+			next = api.BeforeCursor(at, out[len(out)-1].ID)
+			break
+		}
+		var c Context
+		var raw []byte
+		if err = rows.Scan(&c.ID, &c.MandateSource, &c.MandateID, &c.PropertyID, &c.Purpose, &c.SubjectRef, &c.Title, &c.ExternalRef, &c.State, &c.Version, &at, &raw); err == nil {
+			err = json.Unmarshal(raw, &c.Participants)
+		}
 		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
+		c.JoinAvailable, c.JoinReason = false, "CF_MEET_NOT_ACTIVATED"
 		out = append(out, c)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) create(w http.ResponseWriter, r *http.Request) {
@@ -217,8 +254,8 @@ func (m *Module) create(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return domainkit.Change{}, err
 		}
-		if !md.Live {
-			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		if err = m.current(md); err != nil {
+			return domainkit.Change{}, err
 		}
 		var subject *string
 		if s := strings.TrimSpace(in.SubjectRef); s != "" {
@@ -265,15 +302,13 @@ func (m *Module) grant(w http.ResponseWriter, r *http.Request) {
 	}
 	var in participantInput
 	m.rt.Command(w, r, "communication.participant.grant", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		c, md, err := m.access(ctx, tx, id, true)
+		c, _, err := m.access(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
 		}
 		switch {
 		case c.State == "CLOSED":
 			return domainkit.Change{}, apperrors.Conflict("CONTEXT_CLOSED", "The context is closed.")
-		case !md.Live:
-			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
 		case !contains(domains, in.Domain) || !contains(roles, in.Role) || !domainRole(in.Domain, in.Role):
 			return domainkit.Change{}, apperrors.InvalidRequest("participant_domain and role must be known values.")
 		}

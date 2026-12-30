@@ -692,7 +692,18 @@ test.beforeAll(async () => {
       });
       return send(template);
     }
-    if (path === "communication-contexts") return send({ items: [topic] });
+    if (path === "communication-contexts") {
+      const q = new URL(req.url!, "http://fixture").searchParams;
+      if (q.get("limit") !== "20") return send({ items: [] });
+      const older = q.get("cursor") === "page+2|abc";
+      return send({
+        items: [
+          older ? topic : { ...topic, title: "Gate inspection" },
+          { ...topic, property_id: "other", title: "Private meeting" },
+        ],
+        next_cursor: older ? null : "page+2|abc",
+      });
+    }
     if (path === "communication-contexts/" + topic.id) return send(topic);
     if (path === "commercial") {
       if (!req.url?.includes("section=BUDGETS")) return send({ items: [] });
@@ -1789,6 +1800,15 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.locator("summary").filter({ hasText: "Return to owner" }),
   ).toHaveCount(0);
   await page.getByText("CF Meet conversations", { exact: true }).click();
+  await expect(
+    page.getByText("Gate inspection", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Private meeting", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Older conversations" }).click();
+  await page.getByRole("button", { name: "Newer conversations" }).click();
+  await page.getByRole("button", { name: "Older conversations" }).click();
   await page.getByText("Roof repairs", { exact: true }).click();
   await expect(page.getByText(/Joining is unavailable/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Join" })).toHaveCount(0);

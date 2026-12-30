@@ -16,9 +16,9 @@ import (
 // mandate, set up through the real gateway, owner, verification, media and
 // property-manager processes.
 type managedListing struct {
-	tok, mgrTok, mgrEmail   string
-	propertyID, listingID   ids.ID
-	assignmentID, mandateID string
+	tok, mgrTok, mgrEmail          string
+	propertyID, listingID, ownerID ids.ID
+	assignmentID, mandateID        string
 }
 
 // spendLimit (optional) is the owner's spend limit for the manager, in kobo.
@@ -71,7 +71,7 @@ func (p *platformEnv) listingWithOffer(t *testing.T, tag, transaction string, ca
 	}
 	propertyID, listingID := p.primaryListing(tok, category, kind, transaction, details, pricing, photos, deed)
 	recovery := p.secureOwnerFixture(tok)
-	return p.ownerOffer(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit, accept), func() personalAlias {
+	return p.ownerOffer(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID, ownerID: ownerID}, mgrID, capabilities, spendLimit, accept), func() personalAlias {
 		return p.verifyPersonalWorkspace(tok, recovery, ownerID, propertyID)
 	}
 }
