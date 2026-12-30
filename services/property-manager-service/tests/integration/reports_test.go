@@ -98,12 +98,35 @@ func TestReportsSnapshotsSourceCommentsAndPerformance(t *testing.T) {
 		t.Fatalf("firm performance needs finance.view: %d", r.Status)
 	}
 
+	draft := k.Actor(admin, "POST", "/reports", "second-draft", window)
+	if draft.Status != 201 {
+		t.Fatalf("draft %d", draft.Status)
+	}
+	path := "/reports/" + draft.Data()["id"].(string)
+	list := k.Actor(admin, "GET", "/reports?limit=1&firm_id="+firm, "", nil)
+	if list.Status != 200 || list.Data()["has_more"] != true || len(list.Data()["items"].([]any)) != 1 {
+		t.Fatalf("pagination %s", list.Raw)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE manager_reports SET author_id=$1 WHERE id=$2`, ola, draft.Data()["id"]); err != nil {
+		t.Fatal(err)
+	}
+	if res := k.Actor(ola, "GET", "/reports?firm_id="+firm, "", nil); res.Status != 200 || len(res.Data()["items"].([]any)) != 0 {
+		t.Fatal("authorship leaked an unassigned firm report")
+	}
+	if r := k.Actor(admin, "GET", "/reports?offset=-1", "", nil); r.Status != 400 {
+		t.Fatalf("invalid offset %d", r.Status)
+	}
 	// After revocation only the end-of-assignment report is possible.
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)
 	}
 	if r := k.Actor(admin, "POST", "/reports", "rep-2", window); r.Status != 403 {
 		t.Fatalf("monthly report on an ended mandate: %d", r.Status)
+	}
+	for _, step := range []string{"regenerate", "submit"} {
+		if r := k.Actor(admin, "POST", path+"/"+step, "revoked-"+step, map[string]any{"version": draft.Data()["version"]}); r.Status != 403 {
+			t.Fatalf("revoked %s %d", step, r.Status)
+		}
 	}
 	window["kind"] = "END_OF_ASSIGNMENT"
 	eoa := k.Actor(admin, "POST", "/reports", "rep-3", window)

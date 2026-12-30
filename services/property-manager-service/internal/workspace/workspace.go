@@ -733,11 +733,15 @@ func (m *Module) releaseHold(w http.ResponseWriter, r *http.Request) {
 
 // ---- preferences ----
 
+type QuietHours struct {
+	Start string `json:"start" schema:"required,pattern=^([01][0-9]|2[0-3]):[0-5][0-9]$"`
+	End   string `json:"end" schema:"required,pattern=^([01][0-9]|2[0-3]):[0-5][0-9]$"`
+}
 type preferencesInput struct {
 	Locale        string          `json:"locale" schema:"required,pattern=^[a-z]{2}(-[A-Z]{2})?$"`
 	Timezone      string          `json:"timezone" schema:"required,max=64"`
 	Channels      []string        `json:"channels" schema:"required,maxItems=4"`
-	QuietHours    json.RawMessage `json:"quiet_hours,omitempty"`
+	QuietHours    *QuietHours     `json:"quiet_hours,omitempty"`
 	Accessibility json.RawMessage `json:"accessibility,omitempty"`
 	Version       int64           `json:"version"`
 }
@@ -763,7 +767,19 @@ func (m *Module) putPreferences(w http.ResponseWriter, r *http.Request) {
 		if _, err := time.LoadLocation(in.Timezone); err != nil {
 			return domainkit.Change{}, apperrors.InvalidRequest("timezone must be an IANA zone.")
 		}
+		if in.QuietHours != nil {
+			start, err1 := time.Parse("15:04", in.QuietHours.Start)
+			end, err2 := time.Parse("15:04", in.QuietHours.End)
+			if err1 != nil || err2 != nil || start.Equal(end) || len(in.QuietHours.Start) != 5 || len(in.QuietHours.End) != 5 {
+				return domainkit.Change{}, apperrors.InvalidRequest("Choose distinct start and end times in 24-hour HH:MM format.")
+			}
+		}
+		seen := map[string]bool{}
 		for _, c := range in.Channels {
+			if seen[c] {
+				return domainkit.Change{}, apperrors.InvalidRequest("Each notification channel may appear only once.")
+			}
+			seen[c] = true
 			if !slices.Contains([]string{"EMAIL", "IN_APP", "SMS", "WHATSAPP"}, c) {
 				return domainkit.Change{}, apperrors.InvalidRequest("channels are EMAIL, IN_APP, SMS or WHATSAPP.")
 			}
@@ -773,8 +789,8 @@ func (m *Module) putPreferences(w http.ResponseWriter, r *http.Request) {
 			acc = []byte("{}")
 		}
 		var quiet any
-		if len(in.QuietHours) > 0 {
-			quiet = []byte(in.QuietHours)
+		if in.QuietHours != nil {
+			quiet = in.QuietHours
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO account_preferences(account_id,locale,timezone,channels,quiet_hours,accessibility) VALUES($1,$2,$3,$4,$5,$6)
 			ON CONFLICT (account_id) DO UPDATE SET locale=EXCLUDED.locale,timezone=EXCLUDED.timezone,channels=EXCLUDED.channels,quiet_hours=EXCLUDED.quiet_hours,accessibility=EXCLUDED.accessibility,

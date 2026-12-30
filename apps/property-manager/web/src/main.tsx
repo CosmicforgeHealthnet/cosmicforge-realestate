@@ -1,3 +1,4 @@
+import { Recovery } from "./security";
 import { createRoot } from "react-dom/client";
 import {
   useEffect,
@@ -178,6 +179,7 @@ function App() {
   );
 }
 function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
+  const [recover, openRecovery] = useState(false);
   const [register, mode] = useState(!!invitation),
     [type, choose] = useState<Operations["P039"]["body"]["account_type"]>(
       invitation ? "STAFF" : "INDEPENDENT_MANAGER",
@@ -248,6 +250,18 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
       await send();
     });
   }
+  if (recover)
+    return (
+      <main className="entry">
+        <div className="cover">
+          <Brand />
+          <h1>Recover your account</h1>
+        </div>
+        <section className="login">
+          <Recovery close={() => openRecovery(false)} />
+        </section>
+      </main>
+    );
   return (
     <main className="entry">
       <div className="cover">
@@ -403,6 +417,11 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
               ? "Already registered? Sign in"
               : "Create a manager account"}
         </button>
+        {!register && !challenge && (
+          <button onClick={() => openRecovery(true)}>
+            Lost access to your contact details?
+          </button>
+        )}
       </section>
     </main>
   );

@@ -1841,7 +1841,10 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
-      "mandate_id"
+      "mandate_id",
+      "firm_id",
+      "limit",
+      "offset"
     ]
   },
   "P240": {
@@ -5363,11 +5366,19 @@ class P027Body {
   String get recovery_token => data['recovery_token'] as String;
   int get size_bytes => data['size_bytes'] as int;
 }
+class P027ResultUpload {
+  final Json data;
+  const P027ResultUpload(this.data);
+  String get expires_at => data['expires_at'] as String;
+  Json? get headers => data['headers'] == null ? null : data['headers'] as Json;
+  String get method => data['method'] as String;
+  String get url => data['url'] as String;
+}
 class P027Result {
   final Json data;
   const P027Result(this.data);
   String get media_id => data['media_id'] as String;
-  Object? get upload => data['upload'];
+  P027ResultUpload get upload => P027ResultUpload(data['upload'] as Json);
 }
 class P028Body {
   final Json data;
@@ -10479,15 +10490,27 @@ class P168Result {
   bool get verified => data['verified'] as bool;
   String get verified_at => data['verified_at'] as String;
 }
+class P169ResultQuietHours {
+  final Json data;
+  const P169ResultQuietHours(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
 class P169Result {
   final Json data;
   const P169Result(this.data);
   Json? get accessibility => data['accessibility'] == null ? null : data['accessibility'] as Json;
   List<String> get channels => (data['channels'] as List).map<String>((item) => item as String).toList();
   String get locale => data['locale'] as String;
-  Json? get quiet_hours => data['quiet_hours'] == null ? null : data['quiet_hours'] as Json;
+  P169ResultQuietHours? get quiet_hours => data['quiet_hours'] == null ? null : P169ResultQuietHours(data['quiet_hours'] as Json);
   String get timezone => data['timezone'] as String;
   int get version => data['version'] as int;
+}
+class P170BodyQuietHours {
+  final Json data;
+  const P170BodyQuietHours(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
 }
 class P170Body {
   final Json data;
@@ -10495,9 +10518,15 @@ class P170Body {
   Object? get accessibility => data['accessibility'];
   List<String> get channels => (data['channels'] as List).map<String>((item) => item as String).toList();
   String get locale => data['locale'] as String;
-  Object? get quiet_hours => data['quiet_hours'];
+  P170BodyQuietHours? get quiet_hours => data['quiet_hours'] == null ? null : P170BodyQuietHours(data['quiet_hours'] as Json);
   String get timezone => data['timezone'] as String;
   int? get version => data['version'] == null ? null : data['version'] as int;
+}
+class P170ResultQuietHours {
+  final Json data;
+  const P170ResultQuietHours(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
 }
 class P170Result {
   final Json data;
@@ -10505,7 +10534,7 @@ class P170Result {
   Json? get accessibility => data['accessibility'] == null ? null : data['accessibility'] as Json;
   List<String> get channels => (data['channels'] as List).map<String>((item) => item as String).toList();
   String get locale => data['locale'] as String;
-  Json? get quiet_hours => data['quiet_hours'] == null ? null : data['quiet_hours'] as Json;
+  P170ResultQuietHours? get quiet_hours => data['quiet_hours'] == null ? null : P170ResultQuietHours(data['quiet_hours'] as Json);
   String get timezone => data['timezone'] as String;
   int get version => data['version'] as int;
 }
@@ -11729,10 +11758,18 @@ class P182Path {
   const P182Path(this.data);
   String get request_id => data['request_id'] as String;
 }
+class P182ResultDownload {
+  final Json data;
+  const P182ResultDownload(this.data);
+  String get expires_at => data['expires_at'] as String;
+  String get media_id => data['media_id'] as String;
+  String get method => data['method'] as String;
+  String get url => data['url'] as String;
+}
 class P182Result {
   final Json data;
   const P182Result(this.data);
-  Json get download => data['download'] as Json;
+  P182ResultDownload get download => P182ResultDownload(data['download'] as Json);
   String get media_id => data['media_id'] as String;
   String get request_id => data['request_id'] as String;
   String get state => data['state'] as String;
@@ -14027,6 +14064,9 @@ class P239Query {
   final Json data;
   const P239Query(this.data);
   String? get mandate_id => data['mandate_id'] == null ? null : data['mandate_id'] as String;
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  int? get offset => data['offset'] == null ? null : data['offset'] as int;
 }
 class P239ResultItemsItemCommentsItem {
   final Json data;
@@ -14037,12 +14077,95 @@ class P239ResultItemsItemCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P239ResultItemsItemContentApprovalsItem {
+  final Json data;
+  const P239ResultItemsItemContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P239ResultItemsItemContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P239ResultItemsItemContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P239ResultItemsItemContentInspectionsItem {
+  final Json data;
+  const P239ResultItemsItemContentInspectionsItem(this.data);
+  List<P239ResultItemsItemContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P239ResultItemsItemContentInspectionsItemFailedItemsItem>((item) => P239ResultItemsItemContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P239ResultItemsItemContentKeysItem {
+  final Json data;
+  const P239ResultItemsItemContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P239ResultItemsItemContentMandate {
+  final Json data;
+  const P239ResultItemsItemContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P239ResultItemsItemContentOpenTasksItem {
+  final Json data;
+  const P239ResultItemsItemContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P239ResultItemsItemContentSourceKpis {
+  final Json data;
+  const P239ResultItemsItemContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P239ResultItemsItemContentWindow {
+  final Json data;
+  const P239ResultItemsItemContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P239ResultItemsItemContent {
+  final Json data;
+  const P239ResultItemsItemContent(this.data);
+  List<P239ResultItemsItemContentApprovalsItem> get approvals => (data['approvals'] as List).map<P239ResultItemsItemContentApprovalsItem>((item) => P239ResultItemsItemContentApprovalsItem(item as Json)).toList();
+  List<P239ResultItemsItemContentInspectionsItem> get inspections => (data['inspections'] as List).map<P239ResultItemsItemContentInspectionsItem>((item) => P239ResultItemsItemContentInspectionsItem(item as Json)).toList();
+  List<P239ResultItemsItemContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P239ResultItemsItemContentKeysItem>((item) => P239ResultItemsItemContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P239ResultItemsItemContentMandate get mandate => P239ResultItemsItemContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P239ResultItemsItemContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P239ResultItemsItemContentOpenTasksItem>((item) => P239ResultItemsItemContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P239ResultItemsItemContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P239ResultItemsItemContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P239ResultItemsItemContentWindow get window => P239ResultItemsItemContentWindow(data['window'] as Json);
+}
 class P239ResultItemsItem {
   final Json data;
   const P239ResultItemsItem(this.data);
   String get author_id => data['author_id'] as String;
   List<P239ResultItemsItemCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P239ResultItemsItemCommentsItem>((item) => P239ResultItemsItemCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P239ResultItemsItemContent get content => P239ResultItemsItemContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;
@@ -14066,6 +14189,7 @@ class P239ResultItemsItem {
 class P239Result {
   final Json data;
   const P239Result(this.data);
+  bool get has_more => data['has_more'] as bool;
   List<P239ResultItemsItem> get items => (data['items'] as List).map<P239ResultItemsItem>((item) => P239ResultItemsItem(item as Json)).toList();
 }
 class P240Body {
@@ -14089,12 +14213,95 @@ class P240ResultCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P240ResultContentApprovalsItem {
+  final Json data;
+  const P240ResultContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P240ResultContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P240ResultContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P240ResultContentInspectionsItem {
+  final Json data;
+  const P240ResultContentInspectionsItem(this.data);
+  List<P240ResultContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P240ResultContentInspectionsItemFailedItemsItem>((item) => P240ResultContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P240ResultContentKeysItem {
+  final Json data;
+  const P240ResultContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P240ResultContentMandate {
+  final Json data;
+  const P240ResultContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P240ResultContentOpenTasksItem {
+  final Json data;
+  const P240ResultContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P240ResultContentSourceKpis {
+  final Json data;
+  const P240ResultContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P240ResultContentWindow {
+  final Json data;
+  const P240ResultContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P240ResultContent {
+  final Json data;
+  const P240ResultContent(this.data);
+  List<P240ResultContentApprovalsItem> get approvals => (data['approvals'] as List).map<P240ResultContentApprovalsItem>((item) => P240ResultContentApprovalsItem(item as Json)).toList();
+  List<P240ResultContentInspectionsItem> get inspections => (data['inspections'] as List).map<P240ResultContentInspectionsItem>((item) => P240ResultContentInspectionsItem(item as Json)).toList();
+  List<P240ResultContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P240ResultContentKeysItem>((item) => P240ResultContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P240ResultContentMandate get mandate => P240ResultContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P240ResultContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P240ResultContentOpenTasksItem>((item) => P240ResultContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P240ResultContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P240ResultContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P240ResultContentWindow get window => P240ResultContentWindow(data['window'] as Json);
+}
 class P240Result {
   final Json data;
   const P240Result(this.data);
   String get author_id => data['author_id'] as String;
   List<P240ResultCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P240ResultCommentsItem>((item) => P240ResultCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P240ResultContent get content => P240ResultContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;
@@ -14129,12 +14336,95 @@ class P241ResultCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P241ResultContentApprovalsItem {
+  final Json data;
+  const P241ResultContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P241ResultContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P241ResultContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P241ResultContentInspectionsItem {
+  final Json data;
+  const P241ResultContentInspectionsItem(this.data);
+  List<P241ResultContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P241ResultContentInspectionsItemFailedItemsItem>((item) => P241ResultContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P241ResultContentKeysItem {
+  final Json data;
+  const P241ResultContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P241ResultContentMandate {
+  final Json data;
+  const P241ResultContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P241ResultContentOpenTasksItem {
+  final Json data;
+  const P241ResultContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P241ResultContentSourceKpis {
+  final Json data;
+  const P241ResultContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P241ResultContentWindow {
+  final Json data;
+  const P241ResultContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P241ResultContent {
+  final Json data;
+  const P241ResultContent(this.data);
+  List<P241ResultContentApprovalsItem> get approvals => (data['approvals'] as List).map<P241ResultContentApprovalsItem>((item) => P241ResultContentApprovalsItem(item as Json)).toList();
+  List<P241ResultContentInspectionsItem> get inspections => (data['inspections'] as List).map<P241ResultContentInspectionsItem>((item) => P241ResultContentInspectionsItem(item as Json)).toList();
+  List<P241ResultContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P241ResultContentKeysItem>((item) => P241ResultContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P241ResultContentMandate get mandate => P241ResultContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P241ResultContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P241ResultContentOpenTasksItem>((item) => P241ResultContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P241ResultContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P241ResultContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P241ResultContentWindow get window => P241ResultContentWindow(data['window'] as Json);
+}
 class P241Result {
   final Json data;
   const P241Result(this.data);
   String get author_id => data['author_id'] as String;
   List<P241ResultCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P241ResultCommentsItem>((item) => P241ResultCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P241ResultContent get content => P241ResultContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;
@@ -14174,12 +14464,95 @@ class P242ResultCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P242ResultContentApprovalsItem {
+  final Json data;
+  const P242ResultContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P242ResultContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P242ResultContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P242ResultContentInspectionsItem {
+  final Json data;
+  const P242ResultContentInspectionsItem(this.data);
+  List<P242ResultContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P242ResultContentInspectionsItemFailedItemsItem>((item) => P242ResultContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P242ResultContentKeysItem {
+  final Json data;
+  const P242ResultContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P242ResultContentMandate {
+  final Json data;
+  const P242ResultContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P242ResultContentOpenTasksItem {
+  final Json data;
+  const P242ResultContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P242ResultContentSourceKpis {
+  final Json data;
+  const P242ResultContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P242ResultContentWindow {
+  final Json data;
+  const P242ResultContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P242ResultContent {
+  final Json data;
+  const P242ResultContent(this.data);
+  List<P242ResultContentApprovalsItem> get approvals => (data['approvals'] as List).map<P242ResultContentApprovalsItem>((item) => P242ResultContentApprovalsItem(item as Json)).toList();
+  List<P242ResultContentInspectionsItem> get inspections => (data['inspections'] as List).map<P242ResultContentInspectionsItem>((item) => P242ResultContentInspectionsItem(item as Json)).toList();
+  List<P242ResultContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P242ResultContentKeysItem>((item) => P242ResultContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P242ResultContentMandate get mandate => P242ResultContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P242ResultContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P242ResultContentOpenTasksItem>((item) => P242ResultContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P242ResultContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P242ResultContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P242ResultContentWindow get window => P242ResultContentWindow(data['window'] as Json);
+}
 class P242Result {
   final Json data;
   const P242Result(this.data);
   String get author_id => data['author_id'] as String;
   List<P242ResultCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P242ResultCommentsItem>((item) => P242ResultCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P242ResultContent get content => P242ResultContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;
@@ -14205,10 +14578,18 @@ class P243Path {
   const P243Path(this.data);
   String get report_id => data['report_id'] as String;
 }
+class P243ResultDownload {
+  final Json data;
+  const P243ResultDownload(this.data);
+  String get expires_at => data['expires_at'] as String;
+  String get media_id => data['media_id'] as String;
+  String get method => data['method'] as String;
+  String get url => data['url'] as String;
+}
 class P243Result {
   final Json data;
   const P243Result(this.data);
-  Json get download => data['download'] as Json;
+  P243ResultDownload get download => P243ResultDownload(data['download'] as Json);
   String get media_id => data['media_id'] as String;
   String get report_id => data['report_id'] as String;
   String get state => data['state'] as String;
@@ -14232,12 +14613,95 @@ class P244ResultCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P244ResultContentApprovalsItem {
+  final Json data;
+  const P244ResultContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P244ResultContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P244ResultContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P244ResultContentInspectionsItem {
+  final Json data;
+  const P244ResultContentInspectionsItem(this.data);
+  List<P244ResultContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P244ResultContentInspectionsItemFailedItemsItem>((item) => P244ResultContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P244ResultContentKeysItem {
+  final Json data;
+  const P244ResultContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P244ResultContentMandate {
+  final Json data;
+  const P244ResultContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P244ResultContentOpenTasksItem {
+  final Json data;
+  const P244ResultContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P244ResultContentSourceKpis {
+  final Json data;
+  const P244ResultContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P244ResultContentWindow {
+  final Json data;
+  const P244ResultContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P244ResultContent {
+  final Json data;
+  const P244ResultContent(this.data);
+  List<P244ResultContentApprovalsItem> get approvals => (data['approvals'] as List).map<P244ResultContentApprovalsItem>((item) => P244ResultContentApprovalsItem(item as Json)).toList();
+  List<P244ResultContentInspectionsItem> get inspections => (data['inspections'] as List).map<P244ResultContentInspectionsItem>((item) => P244ResultContentInspectionsItem(item as Json)).toList();
+  List<P244ResultContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P244ResultContentKeysItem>((item) => P244ResultContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P244ResultContentMandate get mandate => P244ResultContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P244ResultContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P244ResultContentOpenTasksItem>((item) => P244ResultContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P244ResultContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P244ResultContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P244ResultContentWindow get window => P244ResultContentWindow(data['window'] as Json);
+}
 class P244Result {
   final Json data;
   const P244Result(this.data);
   String get author_id => data['author_id'] as String;
   List<P244ResultCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P244ResultCommentsItem>((item) => P244ResultCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P244ResultContent get content => P244ResultContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;
@@ -14278,12 +14742,95 @@ class P245ResultCommentsItem {
   String get created_at => data['created_at'] as String;
   String get kind => data['kind'] as String;
 }
+class P245ResultContentApprovalsItem {
+  final Json data;
+  const P245ResultContentApprovalsItem(this.data);
+  String get action => data['action'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String get id => data['id'] as String;
+  String get state => data['state'] as String;
+  String get summary => data['summary'] as String;
+}
+class P245ResultContentInspectionsItemFailedItemsItem {
+  final Json data;
+  const P245ResultContentInspectionsItemFailedItemsItem(this.data);
+  String get item => data['item'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String? get severity => data['severity'] == null ? null : data['severity'] as String;
+}
+class P245ResultContentInspectionsItem {
+  final Json data;
+  const P245ResultContentInspectionsItem(this.data);
+  List<P245ResultContentInspectionsItemFailedItemsItem> get failed_items => (data['failed_items'] as List).map<P245ResultContentInspectionsItemFailedItemsItem>((item) => P245ResultContentInspectionsItemFailedItemsItem(item as Json)).toList();
+  String get finished_at => data['finished_at'] as String;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P245ResultContentKeysItem {
+  final Json data;
+  const P245ResultContentKeysItem(this.data);
+  String? get completed_at => data['completed_at'] == null ? null : data['completed_at'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P245ResultContentMandate {
+  final Json data;
+  const P245ResultContentMandate(this.data);
+  List<String>? get capabilities => data['capabilities'] == null ? null : (data['capabilities'] as List).map<String>((item) => item as String).toList();
+  String get id => data['id'] as String;
+  String get property_id => data['property_id'] as String;
+  String get source => data['source'] as String;
+  String get source_assignment_id => data['source_assignment_id'] as String;
+}
+class P245ResultContentOpenTasksItem {
+  final Json data;
+  const P245ResultContentOpenTasksItem(this.data);
+  String get kind => data['kind'] as String;
+  String get state => data['state'] as String;
+  String get task_id => data['task_id'] as String;
+  String get title => data['title'] as String;
+}
+class P245ResultContentSourceKpis {
+  final Json data;
+  const P245ResultContentSourceKpis(this.data);
+  Json? get metrics => data['metrics'] == null ? null : data['metrics'] as Json;
+  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
+  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String? get source => data['source'] == null ? null : data['source'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+}
+class P245ResultContentWindow {
+  final Json data;
+  const P245ResultContentWindow(this.data);
+  String get end => data['end'] as String;
+  String get start => data['start'] as String;
+}
+class P245ResultContent {
+  final Json data;
+  const P245ResultContent(this.data);
+  List<P245ResultContentApprovalsItem> get approvals => (data['approvals'] as List).map<P245ResultContentApprovalsItem>((item) => P245ResultContentApprovalsItem(item as Json)).toList();
+  List<P245ResultContentInspectionsItem> get inspections => (data['inspections'] as List).map<P245ResultContentInspectionsItem>((item) => P245ResultContentInspectionsItem(item as Json)).toList();
+  List<P245ResultContentKeysItem>? get keys => data['keys'] == null ? null : (data['keys'] as List).map<P245ResultContentKeysItem>((item) => P245ResultContentKeysItem(item as Json)).toList();
+  String get kind => data['kind'] as String;
+  P245ResultContentMandate get mandate => P245ResultContentMandate(data['mandate'] as Json);
+  List<String> get not_held_by_pm => (data['not_held_by_pm'] as List).map<String>((item) => item as String).toList();
+  String get not_held_by_pm_note => data['not_held_by_pm_note'] as String;
+  List<P245ResultContentOpenTasksItem>? get open_tasks => data['open_tasks'] == null ? null : (data['open_tasks'] as List).map<P245ResultContentOpenTasksItem>((item) => P245ResultContentOpenTasksItem(item as Json)).toList();
+  String get schema => data['schema'] as String;
+  Json get source_commands => data['source_commands'] as Json;
+  P245ResultContentSourceKpis? get source_kpis => data['source_kpis'] == null ? null : P245ResultContentSourceKpis(data['source_kpis'] as Json);
+  Json get tasks_by_kind_state => data['tasks_by_kind_state'] as Json;
+  P245ResultContentWindow get window => P245ResultContentWindow(data['window'] as Json);
+}
 class P245Result {
   final Json data;
   const P245Result(this.data);
   String get author_id => data['author_id'] as String;
   List<P245ResultCommentsItem>? get comments => data['comments'] == null ? null : (data['comments'] as List).map<P245ResultCommentsItem>((item) => P245ResultCommentsItem(item as Json)).toList();
-  Object? get content => data['content'];
+  P245ResultContent get content => P245ResultContent(data['content'] as Json);
   String? get content_digest => data['content_digest'] == null ? null : data['content_digest'] as String;
   String get created_at => data['created_at'] as String;
   String? get currency => data['currency'] == null ? null : data['currency'] as String;

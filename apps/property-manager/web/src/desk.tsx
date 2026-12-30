@@ -1,3 +1,5 @@
+import { Reports } from "./reports";
+import { AccountSettings } from "./security";
 import { Professionals } from "./professionals";
 import { useState, useRef, type ReactNode, type FormEvent } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
@@ -2205,6 +2207,7 @@ function Account({ ctx }: { ctx: Context }) {
           </button>
         </div>
       </section>
+      <AccountSettings ctx={ctx} />
       <LinkCenter ctx={ctx} />
       <Panel op="P253" ctx={ctx} title="Sessions">
         {(d) =>
@@ -2362,22 +2365,7 @@ export function Desk(ctx: Context) {
             </Panel>
           </>
         ))}
-      {area === "reports" && (
-        <Panel ctx={ctx} op="P239" title="Report history">
-          {(d) => (
-            <Rows items={d.items}>
-              {(x) => (
-                <Row
-                  key={x.id}
-                  title={label(x.kind) + " · " + short(x.property_id)}
-                  state={x.state}
-                  sub={x.summary + " · " + date(x.created_at)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {area === "reports" && <Reports ctx={ctx} id={id} />}
       {area === "finance" && <Finance ctx={ctx} id={id} filter={filter} />}
       {area === "team" &&
         (workspace ? (

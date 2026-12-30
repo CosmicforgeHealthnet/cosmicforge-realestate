@@ -740739,7 +740739,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reports?mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reports?mandate_id={{mandate_id}}&firm_id={{firm_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -740753,10 +740753,22 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },
-                "description": "Reports the actor can see."
+                "description": "Report history in current scope, newest first. Limit defaults to 200, maximum 200."
               }
             },
             {
@@ -742141,7 +742153,7 @@
                 "description": "Replace preferences (version-checked).",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"accessibility\": \"\",\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": \"\",\n  \"timezone\": \"\",\n  \"version\": 1\n}",
+                  "raw": "{\n  \"accessibility\": \"\",\n  \"channels\": [],\n  \"locale\": \"\",\n  \"quiet_hours\": {},\n  \"timezone\": \"\",\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"

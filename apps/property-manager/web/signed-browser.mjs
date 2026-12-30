@@ -60,7 +60,22 @@ try {
       await fn();
       const r = await result;
       if (!r.ok()) throw Error(ref + " failed");
-      await page.getByRole("heading", { name: "Your practice" }).waitFor();
+      if (
+        [
+          "P263",
+          "P266",
+          "P229",
+          "P251",
+          "P043",
+          "P156",
+          "P159",
+          "P172",
+          "P175",
+          "P231",
+          "P230",
+        ].includes(ref)
+      )
+        await page.getByRole("heading", { name: "Your practice" }).waitFor();
     };
     await click("Practice");
     await saved("P263", () => confirm("Open verification case"));
@@ -131,6 +146,15 @@ try {
     await expect
       .poll(() => seen.some(([ref, s]) => ref === "P273" && s === 200))
       .toBe(true);
+    await page.getByLabel("Defer routine email during quiet hours").check();
+    await saved("P170", () => click("Save preferences"));
+    await expect(
+      page.getByLabel("Defer routine email during quiet hours"),
+    ).toBeChecked();
+    await page.reload();
+    await expect(
+      page.getByLabel("Defer routine email during quiet hours"),
+    ).toBeChecked();
     await page.locator("aside").getByText("Sign out", { exact: true }).click();
     await page.getByText("Welcome back").waitFor();
     expect(seen).toContainEqual(["P270", 200]);
@@ -140,6 +164,53 @@ try {
         .slice(seen.findIndex(([ref]) => ref === "P035"))
         .filter(([ref, s]) => s >= 400 && !(ref === "P228" && s === 404)),
     ).toEqual([]);
+    const sample = await page.locator("img.mark").screenshot();
+    await click("Lost access to your contact details?");
+    await page.getByLabel("Previous email or phone").fill(PM_TEST_EMAIL);
+    await page
+      .getByLabel("Contact you can access now")
+      .fill("new-" + PM_TEST_EMAIL);
+    await saved("P025", () => click("Request recovery code"));
+    let recovery = "";
+    await expect
+      .poll(
+        async () => {
+          recovery = await (await fetch(PM_TEST_OTP + "/recovery")).text();
+          return /^\d{6}$/.test(recovery);
+        },
+        { timeout: 60000 },
+      )
+      .toBe(true);
+    await page.getByLabel("Verification code").fill(recovery);
+    await saved("P031", () => click("Verify contact"));
+    for (const kind of ["Identity document", "Photo with document"]) {
+      await page.getByLabel(kind, { exact: true }).setInputFiles({
+        name: "evidence.png",
+        mimeType: "image/png",
+        buffer: sample,
+      });
+      await saved("P028", () => click("Upload " + kind.toLowerCase()));
+    }
+    await page.getByLabel("Full name on document").fill("Nora Ade");
+    await expect
+      .poll(
+        async () => {
+          const reply = page.waitForResponse((r) =>
+            r.url().endsWith("/session/P030"),
+          );
+          await confirm("Submit for identity review");
+          const status = (await reply).status();
+          if (![409, 202].includes(status)) throw Error("recovery submission");
+          return status;
+        },
+        { timeout: 60000, intervals: [2000, 3000] },
+      )
+      .toBe(202);
+    await page.reload();
+    await click("Lost access to your contact details?");
+    await saved("P029", () => click("Check existing recovery"));
+    await saved("P026", () => confirm("Cancel my recovery"));
+    await page.getByText("Welcome back").waitFor();
   } catch (error) {
     console.error(JSON.stringify(seen));
     throw Error(
