@@ -15475,5 +15475,12 @@
     "Test": "TestFieldworkInspectionPortfolioDashboardAndOffline",
     "Action": "pass",
     "Elapsed": 2.53
+  },
+  {
+    "run": "pm-controls-live",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerOwnerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 41.83
   }
 ]

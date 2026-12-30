@@ -74,3 +74,5 @@ Owner key custody now requires the exact approval and command receipt. Added P05
 P247 now separates the active offer list from property sales. C42–44 permit explicit recommendations. Legal changes remain owner-only. 59 partial editors and two related workflows with no unclassified action. Direct source and fixture coverage is not three-platform integration. Next add measured, scoped historical task activity and drill-down.
 
 2797187f includes the tested sale increment and retained Owner source pin. pm-regression passed 147 test records with no failed or skipped individual tests. pm-trends passed fieldwork and UTC drill-down regressions. Web 9/9 across 3 engines, Flutter 55/55 with clean analysis. Signed Owner controls journey running independently.
+
+Signed browser run pm-controls-live passed against the local consolidated stack, with 42 successful distinct PM operations. Combined signed browser count is now 106 of 290. Web, Android and iOS are incomplete.

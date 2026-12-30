@@ -98,6 +98,82 @@ try {
   );
   await click("Listings");
   if (!(await listings).ok()) throw Error("listings");
+  if (!business) {
+    step = "owner listing pause";
+    await page.locator("summary").filter({ hasText: "Pause listing" }).click();
+    await submit("P059", "Pause listing", true);
+    await page.getByRole("heading", { name: "Command receipt" }).waitFor();
+    await expect(page.getByText("Committed", { exact: true })).toBeVisible();
+    await click("Portfolio");
+    await row.click();
+    await click("Listings");
+    await expect(
+      page.getByText("Paused", { exact: true }).first(),
+    ).toBeVisible();
+    for (const [name, op] of [
+      ["Buyer offers", "P247"],
+      ["Sales", "P247"],
+      ["Temporary access", "P290"],
+      ["Review access", "P290"],
+      ["Insurance claims", "P290"],
+    ]) {
+      step = name;
+      await submit(op, name);
+      await page.getByRole("heading", { name, exact: true }).waitFor();
+    }
+    await click("Key custody");
+    await page
+      .locator("summary")
+      .filter({ hasText: "Record key received" })
+      .click();
+    const label = page.getByLabel("Key label");
+    await label.fill("Entrance gate key");
+    await label
+      .locator("xpath=ancestor::form")
+      .getByRole("combobox")
+      .selectOption("PHYSICAL_KEY");
+    await submit("P121", "Record receipt", true);
+    await click("Key custody");
+    await expect(
+      page.getByText("Entrance gate key", { exact: true }),
+    ).toBeVisible();
+    const back = page.locator("summary").filter({ hasText: "Return to owner" });
+    await back.click();
+    await back
+      .locator("..")
+      .getByLabel("Details")
+      .fill("Handed back to owner at the property");
+    await submit("P123", "Record return", true);
+    await click("Key custody");
+    await expect(page.getByText("Returned", { exact: true })).toBeVisible();
+    await click("Insurance incidents");
+    const report = page
+      .locator("summary")
+      .filter({ hasText: "Report an incident" });
+    await report.click();
+    await report
+      .locator("..")
+      .getByRole("combobox")
+      .selectOption("WATER_DAMAGE");
+    const occurred = new Date(Date.now() - 3600000);
+    await report
+      .locator("..")
+      .getByLabel("When it happened")
+      .fill(
+        new Date(+occurred - occurred.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16),
+      );
+    await report
+      .locator("..")
+      .getByLabel("What happened")
+      .fill("Small leak below the sink cabinet");
+    await submit("P118", "Record incident", true);
+    await click("Insurance incidents");
+    await expect(
+      page.getByText("Small leak below the sink cabinet", { exact: true }),
+    ).toBeVisible();
+  }
   step = "schedule inspection";
   await page.getByLabel("Task title").fill("Inspect the entry");
   await page.getByLabel("Visit type").selectOption("INSPECTION");
@@ -139,6 +215,20 @@ try {
           : "/pm-inspection-signed.png"),
       fullPage: true,
     });
+  step = "activity chart";
+  await click("Home");
+  await page.getByLabel("Task activity period").selectOption("7");
+  const day = page
+    .locator(".readout")
+    .getByRole("button", { name: /^Completed/ });
+  const filtered = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/session/P074") &&
+      r.request().postDataJSON().query.activity === "COMPLETED",
+  );
+  await day.click();
+  expect((await filtered).status()).toBe(200);
+  await page.getByRole("heading", { name: /Completed on .* UTC/ }).waitFor();
   step = "work order";
   await click("Portfolio");
   await row.click();

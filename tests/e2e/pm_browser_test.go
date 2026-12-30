@@ -133,8 +133,12 @@ func TestPropertyManagerOwnerBrowserRealProcess(t *testing.T) {
 		t.Skip("different browser scenario")
 	}
 	p := startOwnerPlatformWith(t, nil, true, true)
-	m, _ := p.listingWithOffer(t, "visit", "RENT_LONG_TERM", []string{"property.view", "listing.manage", "listing.pause", "maintenance.request"}, 0, false)
+	m, _ := p.listingWithOffer(t, "visit", "RENT_LONG_TERM", []string{"property.view", "listing.manage", "listing.pause", "maintenance.request", "offers.manage", "access.grant", "access.revoke", "property.edit"}, 0, false)
 	runManagerVisit(t, p, m, "OWNER")
+	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
+	if listing["status"] != "PAUSED" {
+		t.Fatal("owner did not confirm the paused listing")
+	}
 	if p.ownerCount(`SELECT count(*) FROM maintenance_requests WHERE property_id=$1 AND title='Kitchen leak'`, m.propertyID) != 1 {
 		t.Fatal("expected exactly one maintenance request on the owner property")
 	}
