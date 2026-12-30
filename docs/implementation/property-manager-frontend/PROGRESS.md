@@ -130,3 +130,5 @@ Signed iOS workflow 52827411422 on 06c98718 passed 31 distinct operations with f
 After 8e1059ce, pm-hotel-live and pm-hotel-browser2 passed J14. Signed counts 155 web, 32 Android and 31 iOS. The new hotel assertions passed in all three browser engines and the 73-test Flutter suite. Next, exercise signed professional quote requests, conflicts and review before principal acceptance. See JOURNEY_CHECKPOINT.md and the platform registers for the remaining work.
 
 After 615ab2a6, pm-legal passed in 109.65 s. The signed browser covers 162 distinct public operations cumulatively, Android 32 and iOS 31. See JOURNEY_CHECKPOINT.md for remaining steps including professional engagements, fee approvals and devices.
+
+After beef5377 the professional quote form and review show deliverables, expense caps and exclusions on both clients. pm-legal2 passed the live confidential request, message and decline in 154.35 s. Build, lint, nine Playwright fixture tests across three engines, Flutter analysis and 75 Flutter tests passed. Next verify owner-arranged survey report milestones and correct stale grant visibility.

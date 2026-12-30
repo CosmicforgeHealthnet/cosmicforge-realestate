@@ -1,9 +1,76 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:property_manager/main.dart';
 import 'package:property_manager/generated.dart';
 import 'package:property_manager/gateway.dart';
 
 void main() {
+  test(
+    'quote instructions retain the selected local day and enforce deliverable limits',
+    () {
+      const offer = P287Result({
+        'id': 'p',
+        'service': 'SURVEY',
+        'published_version': 1,
+        'accepting': true,
+        'jurisdictions': ['NG'],
+      });
+      Json send(String items) => quoteInput(
+        offer,
+        offer,
+        'Ada Ellis',
+        'NG',
+        'NGN',
+        'Condition survey',
+        'Inspect water damage',
+        outputs: items,
+        confidential: true,
+        deadline: DateTime(2027, 3, 7),
+      ).data;
+      final r = send('  Survey  \n\nEstimate\r\n');
+      expect(r['deliverables'], ['Survey', 'Estimate']);
+      expect(r['deadline'], '2027-03-07');
+      expect(r['confidential'], true);
+      expect(() => send('A' * 201), throwsA(isA<GatewayError>()));
+      expect(() => send('A\n' * 31), throwsA(isA<GatewayError>()));
+      expect(send('A' * 200)['deliverables'], hasLength(1));
+    },
+  );
+  testWidgets(
+    'quote review separates expenses, cancellation and missed visit terms',
+    (t) async {
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ProfessionalQuoteTerms(
+                P221ResultQuotesItem({
+                  'expense_cap_minor': 12500,
+                  'currency': 'NGN',
+                  'no_show_fee_minor': 1000,
+                  'lines': [
+                    {'description': 'Title research', 'amount_minor': 10500},
+                  ],
+                  'deliverables': ['Certified extract'],
+                  'exclusions': 'No site visit',
+                  'cancellation_terms': 'One day notice',
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Certified extract'), findsOneWidget);
+      expect(find.text('No site visit'), findsNothing);
+      await t.tap(find.text('Scope, expenses and cancellation'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('One day notice'), findsOneWidget);
+      expect(find.textContaining('Missed appointment fee'), findsOneWidget);
+      expect(find.textContaining('10.00'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
   test('a professional quote omits authority and needs a current offering', () {
     final data = <String, dynamic>{
       'id': 't',

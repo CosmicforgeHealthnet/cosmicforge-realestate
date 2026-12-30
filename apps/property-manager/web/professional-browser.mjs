@@ -63,10 +63,6 @@ try {
     await propertyRow.click();
     await page.getByRole("heading", { name: "Manage this property" }).waitFor();
   }
-  async function confirmed() {
-    await page.getByRole("heading", { name: "Command receipt" }).waitFor();
-    await expect(page.getByText("Committed", { exact: true })).toBeVisible();
-  }
   await visit();
 
   const interact = async (phase) => {
@@ -100,6 +96,11 @@ try {
     .getByLabel("Scope of work")
     .fill("Check the registered title and identify any recorded charges");
   await area.getByLabel("Deliverables, one per line").fill("Signed report");
+  await area.getByLabel("Treat as confidential").check();
+  const outputs = area.getByLabel("Deliverables, one per line");
+  await outputs.fill("X".repeat(201));
+  expect(await outputs.evaluate((t) => t.checkValidity())).toBe(false);
+  await outputs.fill("Signed report");
   await submit("P220", "Request a quote", true);
   await area.getByText(purpose, { exact: true }).waitFor();
   await interact("quote");
@@ -125,7 +126,17 @@ try {
       )
       .first(),
   ).toBeVisible();
+  await expect(area.getByText("Confidential request")).toBeVisible();
+  await expect(area.getByText(/property principal must/)).toBeVisible();
+  await expect(area.getByLabel("Message", { exact: true })).toHaveAttribute(
+    "minlength",
+    "2",
+  );
+  await area.getByText("Scope, expenses and cancellation").click();
   await capture("professional-quote");
+  await expect(
+    area.getByLabel("Reason", { exact: true }).first(),
+  ).toHaveAttribute("maxlength", "500");
   await area
     .getByLabel("Reason", { exact: true })
     .first()

@@ -6,22 +6,27 @@ class _Attachment extends StatelessWidget {
   final Json path;
   final String? evidence;
   @override
-  Widget build(BuildContext context) =>
-      _Reason('Save private copy', (purpose, key) async {
-        final ticket = evidence == null
-            ? (await g.sdk.p196(
-                key: key,
-                path: P196Path(path),
-                body: P196Body({'purpose': purpose}),
-              )).data
-            : (await g.sdk.p217(
-                key: key,
-                path: P217Path({...path, 'evidence_id': evidence}),
-                body: P217Body({'purpose': purpose}),
-              )).data;
-        await saveProfessionalAttachment(g, ticket);
-        return true;
-      }, () {});
+  Widget build(BuildContext context) => _Reason(
+    'Save private copy',
+    (purpose, key) async {
+      final ticket = evidence == null
+          ? (await g.sdk.p196(
+              key: key,
+              path: P196Path(path),
+              body: P196Body({'purpose': purpose}),
+            )).data
+          : (await g.sdk.p217(
+              key: key,
+              path: P217Path({...path, 'evidence_id': evidence}),
+              body: P217Body({'purpose': purpose}),
+            )).data;
+      await saveProfessionalAttachment(g, ticket);
+      return true;
+    },
+    () {},
+    min: 3,
+    max: 100,
+  );
 }
 
 class _Charge extends StatelessWidget {
@@ -45,9 +50,6 @@ class _Charge extends StatelessWidget {
             _Reason(
               c.disputed_at == null ? 'Dispute charge' : 'Withdraw dispute',
               (reason, key) {
-                if (reason.trim().length < 10) {
-                  throw const GatewayError(422, 'MORE_DETAIL');
-                }
                 return sdk.p187(
                   key: key,
                   path: P187Path(path),
@@ -58,6 +60,8 @@ class _Charge extends StatelessWidget {
                 );
               },
               done,
+              min: 5,
+              max: 2000,
             ),
           ],
         );
