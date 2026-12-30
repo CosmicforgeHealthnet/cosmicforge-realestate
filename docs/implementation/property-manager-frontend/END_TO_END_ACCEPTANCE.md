@@ -136,3 +136,5 @@ pm-restore-live3 passed from a replacement email to two scanned synthetic PNGs, 
 pm-cal-signed2 passed TestPropertyManagerStaffBrowserRealProcess in 161.23 s with separate supervisor and inspector sessions. The newly assigned visit matched by title, exact scheduled minute and local day. Opening its day requested a single-day window and returned the same task ID. The supervisor followed the workload to review, request correction and confirm completion. The previous attempt stopped at gateway setup with a 503 whose service error was redacted.
 
 pm-help-signed passed TestPropertyManagerBrowserRealProcess in 184.16 s with the signed-browser suite selected. This covers search, registration readback, concurrent guide state, profile setup, sharing and membership revocation with local services. Synthetic messages and uploads remain test inputs.
+
+pm-native13 covered scenarios 1, 7, 8 and 30 in part. This adds signed Android recovery after a committed evidence attachment, using an injected transport loss and test storage provider. A stale-assignment conflict and resubmission after review on native remain separate acceptance work.

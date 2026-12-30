@@ -151,6 +151,14 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	if !visitScreen.Load() || check["state"] != "EVIDENCE_SUBMITTED" || check["mandate_id"] != m.mandateID {
 		t.Fatal("missing submission from the selected property")
 	}
+	photos, ok := check["evidence"].([]any)
+	if !ok || len(photos) != 1 {
+		t.Fatal("expected exactly one photo after replaying the lost evidence receipt")
+	}
+	photo := photos[0].(map[string]any)
+	if photo["kind"] != "PHOTO" || photo["media_id"] == nil || photo["captured_at"] == nil {
+		t.Fatal("missing captured photo metadata")
+	}
 	inspection := check["inspection"].(map[string]any)
 	answers := inspection["responses"].([]any)
 	observed := map[string]bool{}

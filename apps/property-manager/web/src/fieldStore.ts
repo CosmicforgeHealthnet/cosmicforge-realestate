@@ -212,12 +212,21 @@ export function fieldBook(actor: string, firm: string) {
             key = record.client_op_id;
           if (photo) {
             progress("Checking assignment…");
-            const live = await call(
-              "P076",
-              { path: { task_id: v.id }, actor },
-              signal,
-            );
+            let live: Task | undefined;
+            try {
+              live = await call(
+                "P076",
+                { path: { task_id: v.id }, actor },
+                signal,
+              );
+            } catch (e) {
+              // A denied visit must not block other assignments. Keep a
+              // temporary transport failure retryable with the original key.
+              if (!(e instanceof Problem) || ![403, 404].includes(e.status))
+                throw e;
+            }
             if (
+              !live ||
               live.id !== v.id ||
               (live.firm_id ?? "") !== firm ||
               live.assignee_id !== actor ||
@@ -227,7 +236,9 @@ export function fieldBook(actor: string, firm: string) {
               await persist({
                 ...v,
                 status: "Requires reconciliation",
-                reason: "TASK_CHANGED_BEFORE_UPLOAD",
+                reason: live
+                  ? "TASK_CHANGED_BEFORE_UPLOAD"
+                  : "ASSIGNMENT_UNAVAILABLE",
               });
               break;
             }

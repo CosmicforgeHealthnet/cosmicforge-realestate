@@ -55,13 +55,78 @@ void main() {
     'version': 7,
     'kind': 'GENERAL',
   };
-  for (final stale in [true, false]) {
+  for (final failure in [403, 404, 503]) {
+    test(
+      'preflight $failure protects the photo and isolates permanent denial',
+      () async {
+        final other = '01900000-0000-7000-a000-000000000034';
+        int checked = 0, writes = 0;
+        final g = Gateway(
+          transport: MockClient((req) async {
+            if (req.url.path.endsWith(task)) {
+              checked++;
+              return http.Response('{"error":{"code":"PRECHECK"}}', failure);
+            }
+            expect(req.url.path.endsWith('offline-sync'), isTrue);
+            final op = jsonDecode(req.body)['operations'].single;
+            expect(op['task_id'], other);
+            writes++;
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'receipts': [
+                    {'outcome': 'APPLIED', 'client_op_id': op['client_op_id']},
+                  ],
+                },
+              }),
+              200,
+            );
+          }),
+        );
+        await g.remember({
+          'access_token': 'fixture',
+          'refresh_token': 'fixture',
+          'access_token_expires_at': DateTime.now()
+              .toUtc()
+              .add(const Duration(minutes: 10))
+              .toIso8601String(),
+        });
+        final q = FieldQueue(g, 'me', photos: photos);
+        await q.download(const P076Result(info));
+        await q.addPhoto(task, jpeg, DateTime.now());
+        await q.download(
+          P076Result({...info, 'id': other, 'state': 'ASSIGNED'}),
+        );
+        await q.enqueue(other, 'TASK_START');
+        await q.sync();
+        final restored = FieldQueue(g, 'me', photos: photos);
+        await restored.restore();
+        await restored.sync();
+        final denied = failure != 503;
+        expect(checked, denied ? 1 : 2);
+        expect(writes, denied ? 1 : 0);
+        expect(
+          restored.records[task]['status'],
+          denied ? 'Requires reconciliation' : 'Awaiting upload',
+        );
+        expect(restored.records[task]['queue'].single['sealed'], isNotNull);
+        if (denied) {
+          expect(restored.usable(restored.records[task]), isFalse);
+          expect(restored.records[other]['status'], 'Confirmed');
+        }
+        await restored.discard(task);
+        expect(temp.listSync(recursive: true).whereType<File>(), isEmpty);
+      },
+    );
+  }
+  for (final stop in ['stale', 'receipt', 'scan', 'finish']) {
+    final stale = stop == 'stale';
     test(
       stale
           ? 'reassigned visit stops before transmitting photo'
-          : 'lost receipt resumes attachment without uploading the photo twice',
+          : 'lost $stop resumes attachment without uploading the photo twice',
       () async {
-        int uploads = 0, writes = 0;
+        int uploads = 0, writes = 0, scans = 0, finishes = 0, tickets = 0;
         final keys = <String>{};
         final g = Gateway(
           transport: MockClient((req) async {
@@ -71,6 +136,7 @@ void main() {
               return response({...info, if (stale) 'assignee_id': 'other'});
             }
             if (req.url.path.endsWith('/uploads')) {
+              tickets++;
               return response({
                 'media': {'media_id': media},
                 'upload': {
@@ -85,8 +151,18 @@ void main() {
               expect(req.bodyBytes, jpeg);
               return http.Response('', 200);
             }
-            if (req.url.path.endsWith('/complete')) return response({});
+            if (req.url.path.endsWith('/complete')) {
+              finishes++;
+              if (stop == 'finish' && finishes == 1) {
+                throw http.ClientException('Lost completion');
+              }
+              return response({});
+            }
             if (req.url.path.endsWith(media)) {
+              scans++;
+              if (stop == 'scan' && scans == 1) {
+                throw http.ClientException('Lost status');
+              }
               return response({
                 'media_id': media,
                 'status': 'READY',
@@ -96,11 +172,15 @@ void main() {
             expect(req.url.path.endsWith('offline-sync'), true);
             final op = jsonDecode(req.body)['operations'].single;
             expect(op.containsKey('sealed'), false);
+            expect(op.containsKey('uploaded'), false);
+            expect(op.containsKey('finished'), false);
             expect(op['payload']['media_id'], media);
             expect(op['payload']['captured_at'], op['recorded_at']);
             keys.add(op['client_op_id']);
             writes++;
-            if (writes == 1) throw http.ClientException('Lost reply');
+            if (stop == 'receipt' && writes == 1) {
+              throw http.ClientException('Lost reply');
+            }
             return response({
               'receipts': [
                 {'outcome': 'APPLIED', 'client_op_id': op['client_op_id']},
@@ -129,7 +209,31 @@ void main() {
         await c.sync();
         expect(c.error, isNull);
         expect(uploads, stale ? 0 : 1);
-        expect(writes, stale ? 0 : 2);
+        expect(tickets, stale ? 0 : 1);
+        expect(
+          finishes,
+          stale
+              ? 0
+              : stop == 'finish'
+              ? 2
+              : 1,
+        );
+        expect(
+          scans,
+          stale
+              ? 0
+              : stop == 'scan'
+              ? 2
+              : 1,
+        );
+        expect(
+          writes,
+          stale
+              ? 0
+              : stop == 'receipt'
+              ? 2
+              : 1,
+        );
         expect(keys.length, stale ? 0 : 1);
         expect(
           c.records[task]['status'],

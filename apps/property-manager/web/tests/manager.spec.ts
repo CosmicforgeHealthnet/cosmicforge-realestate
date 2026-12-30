@@ -29,6 +29,7 @@ const rental = randomUUID(),
   sku = randomUUID(),
   supplyApproval = randomUUID(),
   leaseApproval = randomUUID();
+let denyAssignment = false;
 const offlineKeys: string[] = [];
 let renewal: Record<string, unknown> = {};
 const offered = {
@@ -586,6 +587,11 @@ test.beforeAll(async () => {
       });
     }
     const route = "field-tasks/" + task;
+    if (path === route && denyAssignment) {
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: { code: "FORBIDDEN" } }));
+      return;
+    }
     const t = tasks[0];
     if (path === route + "/start") {
       t.state = "IN_PROGRESS";
@@ -1611,6 +1617,43 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   expect(offlineKeys).toEqual([offlineKeys[0], offlineKeys[0]]);
   await local.getByText("Remove local copy").click();
   await expect(local).toHaveCount(0);
+  await page.getByText("Save for offline use").click();
+  await local.getByText(/Saved locally/).click();
+  await page.context().setOffline(true);
+  await local.getByLabel(/Visit photo/).setInputFiles({
+    name: "visit.png",
+    mimeType: "image/png",
+    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+  });
+  await local
+    .getByLabel("Photo taken at")
+    .fill(
+      new Date(Date.now() - 60000 - new Date().getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await local.getByText("Queue photo").click();
+  await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+  denyAssignment = true;
+  try {
+    await page.context().setOffline(false);
+    await expect(
+      local.getByText(/Visit unavailable.*Requires reconciliation/),
+    ).toBeVisible();
+    await expect(local.getByLabel(/Visit photo/)).toHaveCount(0);
+    expect(offlineKeys).toHaveLength(2);
+    await expect(
+      page.getByText(/have access in this workspace/).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Roof condition/)).toHaveCount(0);
+  } finally {
+    denyAssignment = false;
+  }
+  page.once("dialog", (d) => d.accept());
+  await local.getByText("Remove local copy").click();
+  await expect(local).toHaveCount(0);
+  // A new authorised read is required after access is restored.
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByText(/Roof condition/).click();
   await expect(
     page.getByRole("button", { name: "Finish inspection" }),

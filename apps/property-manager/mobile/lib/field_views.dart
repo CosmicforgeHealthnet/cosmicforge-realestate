@@ -163,7 +163,14 @@ class FieldDownloads extends StatelessWidget {
                 child: const Text('Queue for review'),
               ),
           ] else if (entry['status'] == 'Requires reconciliation')
-            const Text('Review the conflict in Inbox before continuing.')
+            Text(
+              [
+                    'ASSIGNMENT_UNAVAILABLE',
+                    'ASSIGNMENT_CHANGED_BEFORE_UPLOAD',
+                  ].contains(entry['reason'])
+                  ? 'Photo held on this device. Check assignment access with your supervisor.'
+                  : 'Review the conflict in Inbox before continuing.',
+            )
           else if (entry['status'] == 'Confirmed')
             const Text('Refresh the live task before continuing.')
           else

@@ -129,14 +129,25 @@ export function VisitQueue({
           return (
             <details key={v.id}>
               <summary>
-                {now < v.expires ? v.title : "Expired visit"} · {v.status}
+                {[
+                  "ASSIGNMENT_UNAVAILABLE",
+                  "TASK_CHANGED_BEFORE_UPLOAD",
+                ].includes(v.reason ?? "")
+                  ? "Visit unavailable"
+                  : now < v.expires
+                    ? v.title
+                    : "Expired visit"}{" "}
+                · {v.status}
                 {v.queue.length ? " (" + v.queue.length + ")" : ""}
               </summary>
               <p>
                 {label(v.state)} ·{" "}
-                {now < v.expires
-                  ? "Available until " + date(new Date(v.expires).toISOString())
-                  : "Connect and sync before saving a new copy."}
+                {["Requires reconciliation", "Rejected"].includes(v.status)
+                  ? "Local changes are locked."
+                  : now < v.expires
+                    ? "Available until " +
+                      date(new Date(v.expires).toISOString())
+                    : "Connect and sync before saving a new copy."}
               </p>
               {v.reason && (
                 <p>

@@ -49,3 +49,5 @@ The payout and pricing revision passed TypeScript, production build, ESLint and 
 Both PostgreSQL session regression runs passed the 9 browser checks. The final run included a stale case rejection and used Chromium, Firefox and WebKit. Production bundle, ESLint and TypeScript checks passed.
 
 [Signed weekly schedule](evidence/pm-week-signed.png) shows an appointment across midnight in the selected firm. Playwright fixtures on three engines also exercise later visit pages. No native device claim for this check.
+
+All nine Playwright fixture tests passed in pm-sync-web2, including P076 access denial before sending a photo, locked local work and a fresh read after permissions were restored. The previous test tried to edit a hidden checklist without refreshing after the denial.

@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
+    as camera;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -40,11 +44,35 @@ class _Picker extends FilePickerPlatform {
   }
 }
 
+// Only the camera handoff is simulated. The app must erase the temporary
+// capture, store sealed bytes and send those bytes to Media after reconnection.
+class _Camera extends camera.ImagePickerPlatform {
+  late File output;
+  @override
+  Future<camera.XFile?> getImageFromSource({
+    required camera.ImageSource source,
+    camera.ImagePickerOptions options = const camera.ImagePickerOptions(),
+  }) async {
+    expect(source, camera.ImageSource.camera);
+    expect(options.requestFullMetadata, isFalse);
+    final image = await rootBundle.load('assets/mark.png');
+    output = File('${(await getTemporaryDirectory()).path}/${intent()}.png');
+    await output.writeAsBytes(
+      image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes),
+      flush: true,
+    );
+    return camera.XFile(output.path);
+  }
+}
+
 // Record operation labels and failure status only. No account data or credentials.
 class DeviceGateway extends Gateway {
   final Set<String> seen;
   bool Function(String)? matchesDelivery;
   bool disconnected = false;
+  String? lostPhotoKey;
+  int attachments = 0;
+  int mediaStarts = 0;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -72,6 +100,18 @@ class DeviceGateway extends Gateway {
     } on GatewayError catch (e) {
       debugPrint('Device request failed $ref HTTP ${e.status}');
       rethrow;
+    }
+    if (ref == 'mediaStart') mediaStarts++;
+    if (ref == 'P147' && body?['operations'].single['op'] == 'TASK_EVIDENCE') {
+      expect(key, isNotNull);
+      expect(result['receipts'].single['outcome'], 'APPLIED');
+      attachments++;
+      if (lostPhotoKey == null) {
+        lostPhotoKey = key;
+        // The gateway committed, but this response did not reach the queue.
+        throw const GatewayError(0, 'CONNECTION_LOST');
+      }
+      expect(key, lostPhotoKey);
     }
     if (RegExp(r'^P[0-9]{3}$').hasMatch(ref)) {
       seen.add(ref);
@@ -154,7 +194,12 @@ void main() {
       await waitFor(find.text('Today, Nora'));
       await tap('Show me where');
       await tap('Back to guide');
-      await tap('Next');
+      await tap('Help centre');
+      await tap("What's new");
+      await tester.enterText(find.byType(TextField).first, 'Link Ownesto');
+      await tester.pumpAndSettle();
+      await tap('Link two Ownesto accounts');
+      await tap('Open guide · Review sign-in details');
       await waitFor(find.text('Review sign-in details'));
       await tap('Check progress');
       await waitFor(find.text('Confirmed from your records.'));
@@ -436,6 +481,29 @@ void main() {
       await tap(visit);
       await answer('Outdoor lighting');
       await waitFor(find.text('Awaiting upload · 1 pending'));
+      final platform = camera.ImagePickerPlatform.instance;
+      final fake = _Camera();
+      try {
+        camera.ImagePickerPlatform.instance = fake;
+        await tap('Capture offline photo');
+        await tap('Save for sync');
+        await waitFor(find.text('Awaiting upload · 2 pending'));
+      } finally {
+        camera.ImagePickerPlatform.instance = platform;
+      }
+      expect(await fake.output.exists(), isFalse);
+      final dir = Directory(
+        '${(await getApplicationSupportDirectory()).path}/visit-evidence',
+      );
+      final stored = dir.listSync().whereType<File>().single;
+      final data = await stored.readAsBytes();
+      final source = await rootBundle.load('assets/mark.png');
+      expect(data.length, source.lengthInBytes + 28);
+      expect(
+        data.take(8),
+        isNot(orderedEquals([137, 80, 78, 71, 13, 10, 26, 10])),
+      );
+      await waitFor(find.text('Encrypted · awaiting upload'));
       expect(seen, isNot(contains('P147')));
       expect((await http.post(inbox.resolve('/field'))).statusCode, 200);
       restored.disconnected = false;
@@ -443,7 +511,17 @@ void main() {
       await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
       await tester.pumpAndSettle();
       await tester.tap(sync);
+      await waitFor(find.textContaining('Unable to confirm the result.'));
+      await waitFor(find.text('Awaiting upload · 1 pending'));
+      expect(restored.attachments, 1);
+      expect(await stored.exists(), isFalse);
+      final starts = restored.mediaStarts;
+      await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(sync);
       await waitFor(find.text('Confirmed · 0 pending'));
+      expect(restored.attachments, 2);
+      expect(restored.mediaStarts, starts);
       expect(seen, contains('P147'));
       await openVisit();
       await read('Finish inspection', 'P082');
