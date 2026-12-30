@@ -21,7 +21,7 @@
       "notification-service": 22,
       "payment-service": 15,
       "professional-services-service": 28,
-      "property-manager-service": 32,
+      "property-manager-service": 33,
       "property-operations-service": 15,
       "vendor-artisan-service": 215,
       "verification-service": 8
@@ -2033,6 +2033,10 @@
       {
         "file": "00032_used_approvals.sql",
         "sha256_lf": "4835fab8cca14c1b7aa094be9d0306ba5724065fe053706d64a80062f03eb977"
+      },
+      {
+        "file": "00033_visitor_receipts.sql",
+        "sha256_lf": "0876c579bd7796aad6daff742edaac125da65db7f3da04403d745520bd57139b"
       }
     ],
     "property-operations-service": [

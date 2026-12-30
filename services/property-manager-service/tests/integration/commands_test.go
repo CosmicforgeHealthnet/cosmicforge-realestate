@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
 // sourceDouble scripts a source's answers to delegated commands by action
@@ -76,6 +77,7 @@ func committed(result map[string]any) func(domaintest.Call) (int, any) {
 // that never received the command gets it again), live owner authorization,
 // and firm staff acting only within their effective scope.
 func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
+	t.Setenv("PM_VISITOR_KEYS", security.RandomToken(32))
 	k, fake := firmKit(t)
 	src := newSourceDouble()
 	k.Owner.Reply = src.reply
@@ -276,6 +278,71 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("source completion missing %s", g.Raw)
 	}
 
+	// A worker can win a race against the unconfirmed POST. Its final
+	// receipt and side effects must survive a later timeout.
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE owner_mandates SET capabilities=array_append(capabilities,'viewings.manage'),version=version+1 WHERE id=$1", mandate); err != nil {
+		t.Fatal(err)
+	}
+	visitor := map[string]any{"viewing_id": ids.New().String(), "access_code": "000901"}
+	k.Owner.Reply = func(call domaintest.Call) (int, any) {
+		if call.Method == "GET" && strings.Contains(call.Path, "/delegated-commands/") {
+			return 200, map[string]any{"command_id": strings.Split(call.Path, "/delegated-commands/")[1], "state": "COMMITTED", "result": map[string]any{"status": "CHECKED_IN"}}
+		}
+		if call.Method == "POST" && call.Body["action"] == "VIEWING_ATTEND" {
+			if call.Body["payload"].(map[string]any)["access_code"] != visitor["access_code"] || call.Body["digest"] != commands.Digest("VIEWING_ATTEND", assignment, visitor) {
+				t.Error("wrong source terms")
+			}
+			id := call.Body["command_id"].(string)
+			if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET next_readback_at=now() WHERE id=$1 AND payload->>'access_code'<>$2 AND payload ? 'visitor_key_id'`, id, visitor["access_code"]); err != nil {
+				t.Error(err)
+			}
+			if err := commands.New(k.RT, nil).Sweep(context.Background()); err != nil {
+				t.Error(err)
+			}
+			return 503, map[string]any{"code": "UNAVAILABLE", "message": "Delayed response"}
+		}
+		return src.reply(call)
+	}
+	late := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, "")
+	if late.Status != 201 || late.Data()["state"] != "COMMITTED" || strings.Contains(string(late.Raw), "access_code") || strings.Contains(string(late.Raw), "visitor_key_id") {
+		t.Fatal("delayed reply changed the receipt", late.Status, late.Data()["state"])
+	}
+	if k.scalar(`SELECT count(*) FROM delegated_commands WHERE id=$1 AND attempts=1 AND settled_at IS NOT NULL AND NOT (payload ? 'access_code')`, late.Data()["id"]).(int64) != 1 {
+		t.Fatal("late timeout reopened or retained the code")
+	}
+	if retry := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, ""); retry.Status != 200 || retry.Data()["id"] != late.Data()["id"] {
+		t.Fatal("same-key replay failed")
+	}
+	visitor["access_code"] = "000902"
+	if different := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, ""); different.Status != 409 {
+		t.Fatal("changed code reused original key")
+	}
+	k.Owner.Reply = src.reply
+	src.answer["VIEWING_ATTEND"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
+	pendingVisit := cmd(admin, "legacy-arrival", "VIEWING_ATTEND", visitor, "")
+	if pendingVisit.Status != 201 || pendingVisit.Data()["state"] != "UNKNOWN_PENDING_READBACK" {
+		t.Fatal("unconfirmed arrival missing")
+	}
+	visitID := pendingVisit.Data()["id"].(string)
+	legacyDigest := commands.Digest("VIEWING_ATTEND", assignment, visitor)
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET payload=$2,digest=$3 WHERE id=$1`, visitID, visitor, legacyDigest); err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Actor(admin, "GET", "/delegated-commands/"+visitID, "", nil); got.Data()["state"] != "UNKNOWN_PENDING_READBACK" || strings.Contains(string(got.Raw), "access_code") {
+		t.Fatal("legacy recovery disclosed a visitor code")
+	}
+	if k.scalar(`SELECT count(*) FROM delegated_commands WHERE id=$1 AND payload ? 'visitor_key_id' AND payload->>'access_code'<>$2 AND digest<>$3`, visitID, visitor["access_code"], legacyDigest).(int64) != 1 {
+		t.Fatal("plaintext retained")
+	}
+	src.answer["VIEWING_ATTEND"] = func(call domaintest.Call) (int, any) {
+		if call.Body["payload"].(map[string]any)["access_code"] != visitor["access_code"] || call.Body["digest"] != legacyDigest || call.Key != "pm-command:"+visitID {
+			t.Error("wrong resend")
+		}
+		return committed(map[string]any{"status": "CHECKED_IN"})(call)
+	}
+	if got := k.Actor(admin, "GET", "/delegated-commands/"+visitID, "", nil); got.Data()["state"] != "COMMITTED" {
+		t.Fatal("sealed resend failed")
+	}
 	// Unknown outcome: read back by command id, never assumed.
 	src.answer["MAINTENANCE_REWORK"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
 	u := cmd(admin, "c-unknown-1", "MAINTENANCE_REWORK", map[string]any{"request_id": ids.New(), "reason": "Still leaking"}, "")

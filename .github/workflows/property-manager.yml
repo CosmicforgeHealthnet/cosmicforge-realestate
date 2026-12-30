@@ -172,5 +172,6 @@ jobs:
             apps/property-manager/mobile/build/ios/pm-login.png
             apps/property-manager/mobile/build/ios/pm-ios-dashboard.png
             apps/property-manager/mobile/build/ios/pm-ios-listing.png
+            apps/property-manager/mobile/build/ios/pm-ios-field.png
           if-no-files-found: error
           retention-days: 7

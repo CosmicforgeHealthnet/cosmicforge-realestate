@@ -362,7 +362,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]},
 		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
-		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
+		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "PM_VISITOR_KEYS", security.RandomToken(32), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 			"ADMIN_SERVICE_URL", p.internal[platform.AdminService], "PM_SWEEP_INTERVAL", "1s", "PM_INVITATION_ACCEPT_URL", "https://manager.cross.test/invitations/accept", "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng"),

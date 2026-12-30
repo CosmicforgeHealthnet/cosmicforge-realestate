@@ -28,6 +28,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -42,8 +43,9 @@ const tag = "07 Delegated Commands"
 
 // Module is the delegated-command bounded context.
 type Module struct {
-	supply supplyClient
-	rt     *domainkit.Runtime
+	visitorKeys []visitorKey
+	supply      supplyClient
+	rt          *domainkit.Runtime
 	// stepUp checks a recent step-up on the actor's session (high-risk
 	// actions carry mfa=true in the registry).
 	stepUp func(context.Context) error
@@ -51,7 +53,7 @@ type Module struct {
 
 // New builds the module; stepUp is identity's step-up check.
 func New(rt *domainkit.Runtime, stepUp func(context.Context) error) *Module {
-	return &Module{rt: rt, stepUp: stepUp}
+	return &Module{rt: rt, stepUp: stepUp, visitorKeys: loadVisitorKeys(config.New())}
 }
 
 // requireStepUp enforces a recent step-up for high-risk actions.
@@ -411,7 +413,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	actor := domainkit.ActorID(ctx)
 	if existing, err := scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND command_key=$2`, actor, key)); err == nil {
 		digest := Digest(existing.Action, existing.SourceAssignmentID, in.Payload)
-		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.MandateSource != in.MandateSource || existing.Digest != digest || domainkit.ManagedAction(in.Action) && (existing.ApprovalRequestID == nil || in.ApprovalRequestID == nil || *existing.ApprovalRequestID != *in.ApprovalRequestID) {
+		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.MandateSource != in.MandateSource || !m.matchesDigest(existing, digest) || domainkit.ManagedAction(in.Action) && (existing.ApprovalRequestID == nil || in.ApprovalRequestID == nil || *existing.ApprovalRequestID != *in.ApprovalRequestID) {
 			domainkit.Fail(w, r, apperrors.Conflict("IDEMPOTENCY_KEY_REUSED", "This command key was used for a different command."))
 			return
 		}
@@ -475,12 +477,17 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	c := Command{ID: ids.New(), CommandKey: key, ActorAccountID: actor, ManagerAccountID: md.ManagerAccountID, FirmID: md.FirmID, MandateSource: md.Source, MandateID: md.ID,
 		SourceAssignmentID: md.AssignmentID, PropertyID: md.PropertyID, Action: a.Key, SourceCapability: a.SourceCapability(md.Source), Payload: raw, Digest: digest,
 		ApprovalRequestID: in.ApprovalRequestID, State: "RECEIVED", organisation: md.OrganisationID, permissionVersion: md.PermissionVersion, membershipVersion: md.MembershipVersion}
+	c, err = m.protectVisitor(c)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	if err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO delegated_commands(id,command_key,actor_account_id,manager_account_id,firm_id,membership_version,mandate_source,mandate_id,source_assignment_id,organisation_id,
 				property_id,permission_version,action,source_capability,payload,digest,approval_request_id,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'SENT')
 			ON CONFLICT (actor_account_id,command_key) DO NOTHING`,
 			c.ID, c.CommandKey, c.ActorAccountID, c.ManagerAccountID, c.FirmID, c.membershipVersion, c.MandateSource, c.MandateID, c.SourceAssignmentID, c.organisation,
-			c.PropertyID, c.permissionVersion, c.Action, c.SourceCapability, raw, c.Digest, c.ApprovalRequestID)
+			c.PropertyID, c.permissionVersion, c.Action, c.SourceCapability, []byte(c.Payload), c.Digest, c.ApprovalRequestID)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = apperrors.Conflict("COMMAND_IN_PROGRESS", "A command with this key is being processed; read it back.")
 		}
@@ -550,7 +557,11 @@ type sourceReceipt struct {
 // send delivers the command and settles it from the source's answer.
 func (m *Module) send(ctx context.Context, c Command) (Command, error) {
 	var rc sourceReceipt
-	err := m.callSource(ctx, c, http.MethodPost, "/delegated-commands", "pm-command:"+c.ID.String(), c.envelope(), &rc)
+	forward, err := m.visitorForSource(c)
+	if err != nil {
+		return c, err
+	}
+	err = m.callSource(ctx, c, http.MethodPost, "/delegated-commands", "pm-command:"+c.ID.String(), forward.envelope(), &rc)
 	return m.settle(ctx, c, "SEND", rc, err)
 }
 
@@ -597,9 +608,12 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 			t := m.rt.Now()
 			settled = &t
 		}
-		if _, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),
-             payload=CASE WHEN action='VIEWING_ATTEND' AND $7::timestamptz IS NOT NULL THEN payload-'access_code' ELSE payload END,attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1`,
-			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled); err != nil {
+		// Source replies and background readbacks can race. A late timeout
+		// cannot reopen a settled command or repeat its side effects.
+		updated, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),
+             payload=CASE WHEN action='VIEWING_ATTEND' AND $7::timestamptz IS NOT NULL THEN payload-'access_code' ELSE payload END,attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1 AND state IN ('RECEIVED','SENT','UNKNOWN_PENDING_READBACK')`,
+			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled)
+		if err != nil || updated.RowsAffected() == 0 {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO command_attempts(id,command_id,kind,outcome,code) VALUES($1,$2,$3,$4,$5)`, ids.New(), c.ID, kind, state, codeRef); err != nil {
@@ -648,6 +662,24 @@ func nullJSON(raw json.RawMessage) any {
 // readback asks the source for the command's receipt; a source that never
 // received it gets the same command again (its receipt makes that safe).
 func (m *Module) readback(ctx context.Context, c Command) (Command, error) {
+	// Migrate old pending codes on the first readback. The version check
+	// prevents a pending copy from overwriting a concurrently settled row.
+	if c.Action == "VIEWING_ATTEND" && len(m.visitorKeys) > 0 {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(c.Payload, &fields) == nil && fields["access_code"] != nil && fields["visitor_key_id"] == nil {
+			next, err := m.protectVisitor(c)
+			if err == nil {
+				tag, err := m.rt.Pool.Exec(ctx, `UPDATE delegated_commands SET payload=$2,digest=$3 WHERE id=$1 AND digest=$4 AND state IN ('SENT','UNKNOWN_PENDING_READBACK')`, c.ID, []byte(next.Payload), next.Digest, c.Digest)
+				if err != nil {
+					return c, err
+				}
+				if tag.RowsAffected() == 0 {
+					return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1`, c.ID))
+				}
+				c = next
+			}
+		}
+	}
 	var rc sourceReceipt
 	err := m.callSource(ctx, c, http.MethodGet, "/delegated-commands/"+c.ID.String(), "", nil, &rc)
 	var ae *apperrors.Error
@@ -718,7 +750,7 @@ func withoutVisitorCode(raw json.RawMessage) json.RawMessage {
 		return nil
 	}
 	for k := range fields {
-		if strings.EqualFold(k, "access_code") {
+		if strings.EqualFold(k, "access_code") || strings.EqualFold(k, "visitor_key_id") {
 			delete(fields, k)
 		}
 	}

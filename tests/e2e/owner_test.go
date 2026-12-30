@@ -276,6 +276,7 @@ func startOwnerWithBrowser(t *testing.T, overrides map[string]string, withProduc
 				}
 			}
 			if s == platform.PropertyManagerService {
+				extra = append(extra, "PM_VISITOR_KEYS", security.RandomToken(32))
 				// Passwordless sign-in codes go through the real notification-service;
 				// delegated commands go to the real owner service.
 				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],

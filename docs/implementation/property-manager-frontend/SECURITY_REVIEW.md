@@ -26,8 +26,14 @@ P076 returns firm_id from the saved source authority. The browser and Flutter re
 
 pm-scoped-history checked personal and firm filters, invalid selectors, pagination, a pending command and the staff grant boundary against PostgreSQL. Revoking a grant through the real handler removed the source result and payload from the actor’s list, detail and original-key retry. The command stayed committed. The source in this test was a signed test double. A different actor received 404. This does not certify every other use of mandate history or every external integration.
 
-pm-viewing-receipts ran 108 Go tests and subtests with PostgreSQL and the gateway. Public visitor receipts omit codes and the short-code digest. PM retains the credential in the database on unresolved delivery for the signed retry worker. Encrypting pending payloads and cleaning historical database copies remain hardening tasks.
+pm-viewing-receipts ran 108 Go tests and subtests with PostgreSQL and the gateway. Public visitor receipts omit codes and the short-code digest. This earlier check predated encrypted delivery. See the later visitor code review below.
 
 P018, P020 and P021 now re-evaluate the live assignment, scoped capability and freshness before revealing approval terms. A signed committed command that consumes a mandatory approval also updates the local state in the same transaction. The state cannot regress to an actionable approval after a late source reply.
 
 pm-survey-go2 checked denial before directory search without professional authority. The PostgreSQL grant projection test covers an active grant, expiry, cancellation, wrong recipient, closed room and mismatched appointment. pm-survey3 separately verifies no sale access to the land survey or confidential findings.
+
+## Visitor code review
+
+New code-bearing arrivals use the shared authenticated sealer with a dedicated PM key ring. The persistent fingerprint is keyed per command. The source receives the original terms and canonical digest. Public receipts omit the code, key reference and digest. An authenticated ciphertext cannot move to another command. The settlement update accepts only unresolved states. The fixture verifies delayed timeouts cannot undo a worker decision. The independent database and device tests are recorded in the evidence log. This protects the PM command record, not backups, other services or operator-managed infrastructure.
+
+pm-visitor-go passed 110 checks and subtests on a migrated PostgreSQL instance. Includes legacy pending row upgrade and resend with original key and digest, key rotation, wrong-key rejection, substitution between two commands and terminal-state protection. Older backup copies require separate retention controls.

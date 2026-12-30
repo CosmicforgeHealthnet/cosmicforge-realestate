@@ -9,6 +9,7 @@ import 'package:property_manager/gateway.dart';
 class DeviceGateway extends Gateway {
   final Set<String> seen;
   bool Function(String)? matchesDelivery;
+  bool disconnected = false;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -18,6 +19,7 @@ class DeviceGateway extends Gateway {
     Map<String, dynamic>? body,
     String? key,
   }) async {
+    if (disconnected) throw const GatewayError(0, 'NO_NETWORK');
     if (ref == 'P035' && matchesDelivery != null) {
       final matches = matchesDelivery!(body?['code'] as String);
       matchesDelivery = null;
@@ -234,6 +236,52 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect((await http.post(inbox.resolve('/listing'))).statusCode, 200);
+      await tap('Work');
+      const visit = 'Courtyard inspection';
+      Future<void> openVisit() async {
+        await tap(visit, last: true);
+        await waitFor(find.text('Task details'));
+      }
+
+      Future<void> answer(String item) async {
+        await tap(item);
+        await tap('Outcome');
+        await tap('PASS', last: true);
+        await tap('Save observation');
+      }
+
+      await openVisit();
+      await read('Start task', 'P086');
+      await openVisit();
+      await read('Open checklist without location', 'P081');
+      await openVisit();
+      await answer('Entrance gate');
+      await waitFor(find.text('Saved visits'));
+      expect(seen, contains('P083'));
+      await openVisit();
+      await tap('Save for offline work');
+      await waitFor(find.text('Saved on this device'));
+      await tester.pageBack();
+      await waitFor(find.text('Saved locally · 0 pending'));
+      restored.disconnected = true;
+      await tap(visit);
+      await answer('Outdoor lighting');
+      await waitFor(find.text('Awaiting upload · 1 pending'));
+      expect(seen, isNot(contains('P147')));
+      expect((await http.post(inbox.resolve('/field'))).statusCode, 200);
+      restored.disconnected = false;
+      final sync = find.byTooltip('Sync saved work');
+      await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(sync);
+      await waitFor(find.text('Confirmed · 0 pending'));
+      expect(seen, contains('P147'));
+      await openVisit();
+      await read('Finish inspection', 'P082');
+      await openVisit();
+      await tap('Submit for review');
+      await read('Confirm', 'P087');
+      await waitFor(find.text('Saved visits'));
       await tap('More');
       await scroll('Sign out');
       await tap('Sign out');

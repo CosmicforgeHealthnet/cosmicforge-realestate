@@ -38,6 +38,18 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	}
 	p := startOwnerPlatformWith(t, nil, true, true)
 	m := p.managedListing(t, "native", []string{"property.view", "listing.manage", "listing.pause"})
+	pm := func(method, path string, body any) response {
+		return p.asUser(m.mgrTok, method, "/api/v1/property-manager"+path, body, ids.New().String())
+	}
+	template := dataMap(t, pm("POST", "/inspection-templates", map[string]any{"key": "NATIVE_VISIT", "name": "Site checks", "kind": "ROUTINE", "items": []map[string]any{
+		{"key": "gate", "label": "Entrance gate", "type": "PASS_FAIL", "required": true},
+		{"key": "light", "label": "Outdoor lighting", "type": "PASS_FAIL", "required": true},
+	}}), 201)
+	visit := dataMap(t, pm("POST", "/field-tasks", map[string]any{
+		"mandate_source": "OWNER", "mandate_id": m.mandateID, "kind": "INSPECTION", "title": "Courtyard inspection",
+		"template_version_id": template["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"],
+	}), 201)
+	var visitScreen atomic.Bool
 	var prior atomic.Pointer[string]
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
@@ -70,10 +82,13 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 				}
 			}
 			w.WriteHeader(204)
-		case "/home", "/listing":
+		case "/home", "/listing", "/field":
 			name := "dashboard"
 			ok := false
-			if r.URL.Path == "/listing" {
+			if r.URL.Path == "/field" {
+				name = "field"
+				ok = proof.Load() && visitScreen.CompareAndSwap(false, true)
+			} else if r.URL.Path == "/listing" {
 				name = "listing"
 				ok = signed.Load() && proof.CompareAndSwap(false, true)
 			} else {
@@ -128,6 +143,22 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
 	if !proof.Load() || listing["status"] != "PAUSED" || listing["property_id"] != m.propertyID.String() {
 		t.Fatal("missing source confirmation for the selected listing")
+	}
+	check := dataMap(t, pm("GET", "/field-tasks/"+idOf(visit), nil), 200)
+	if !visitScreen.Load() || check["state"] != "EVIDENCE_SUBMITTED" || check["mandate_id"] != m.mandateID {
+		t.Fatal("missing submission from the selected property")
+	}
+	inspection := check["inspection"].(map[string]any)
+	answers := inspection["responses"].([]any)
+	observed := map[string]bool{}
+	for _, v := range answers {
+		a := v.(map[string]any)
+		if a["result"] == "PASS" {
+			observed[a["item_key"].(string)] = true
+		}
+	}
+	if len(answers) != 2 || !observed["gate"] || !observed["light"] || inspection["finished_at"] == nil {
+		t.Fatal("expected one live and one synchronised observation")
 	}
 	if !screen.Load() {
 		t.Fatal("missing authenticated dashboard")
