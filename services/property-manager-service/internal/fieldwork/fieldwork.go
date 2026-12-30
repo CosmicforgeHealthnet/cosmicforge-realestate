@@ -149,7 +149,8 @@ type templateInput struct {
 }
 
 type versionInput struct {
-	Items []ChecklistItem `json:"items" schema:"required,maxItems=200"`
+	BaseVersionID *ids.ID         `json:"base_version_id,omitempty"`
+	Items         []ChecklistItem `json:"items" schema:"required,maxItems=200"`
 }
 
 // Template is an inspection template with its latest version.
@@ -162,7 +163,7 @@ type Template struct {
 	Kind      string          `json:"kind"`
 	VersionID ids.ID          `json:"version_id"`
 	Number    int             `json:"version_number"`
-	Items     json.RawMessage `json:"items"`
+	Items     []ChecklistItem `json:"items"`
 }
 
 func validItems(items []ChecklistItem) error {
@@ -254,9 +255,12 @@ func (m *Module) createVersion(w http.ResponseWriter, r *http.Request) {
 		if err != nil || ownerType != t.OwnerType || ownerID != t.OwnerID {
 			return domainkit.Change{}, apperrors.NotFound("TEMPLATE_NOT_FOUND", "Inspection template not found.")
 		}
+		if in.BaseVersionID != nil && *in.BaseVersionID != t.VersionID {
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The checklist changed. Reload before publishing a revision.")
+		}
 		raw, _ := json.Marshal(in.Items)
 		if _, err = tx.Exec(ctx, `INSERT INTO checklist_versions(id,template_id,number,items,created_by) VALUES($1,$2,$3,$4,$5)`, ids.New(), id, t.Number+1, raw, domainkit.ActorID(ctx)); err != nil {
-			return domainkit.Change{}, err
+			return domainkit.Change{}, uniqueAs(err, "VERSION_CONFLICT", "The checklist changed. Reload before publishing.")
 		}
 		t, err = m.loadTemplate(ctx, tx, id)
 		return domainkit.Change{Status: http.StatusCreated, Body: t, Audit: &audit.Event{Action: "fieldwork.template_versioned", TargetType: "inspection_template", TargetID: id, Metadata: map[string]any{"number": t.Number}}}, err
@@ -265,27 +269,20 @@ func (m *Module) createVersion(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) listTemplates(w http.ResponseWriter, r *http.Request) {
 	actor := domainkit.ActorID(r.Context())
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id FROM inspection_templates WHERE (owner_type='ACCOUNT' AND owner_id=$1)
-		OR (owner_type='FIRM' AND owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE')) ORDER BY created_at DESC LIMIT 200`, actor)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT t.id,t.owner_type,t.owner_id,t.key,t.name,t.kind,v.id,v.number,v.items
+ FROM inspection_templates t JOIN LATERAL (
+ SELECT id,number,items FROM checklist_versions WHERE template_id=t.id ORDER BY number DESC LIMIT 1
+ ) v ON true WHERE (t.owner_type='ACCOUNT' AND t.owner_id=$1)
+ OR (t.owner_type='FIRM' AND t.owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2))) ORDER BY t.created_at DESC,t.id LIMIT 200`, actor, m.rt.Now())
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	var list []ids.ID
-	for rows.Next() {
-		var id ids.ID
-		if err = rows.Scan(&id); err != nil {
-			rows.Close()
-			domainkit.Fail(w, r, err)
-			return
-		}
-		list = append(list, id)
-	}
-	rows.Close()
+	defer rows.Close()
 	out := []Template{}
-	for _, id := range list {
-		t, err := m.loadTemplate(r.Context(), m.rt.Pool, id)
-		if err != nil {
+	for rows.Next() {
+		var t Template
+		if err = rows.Scan(&t.ID, &t.OwnerType, &t.OwnerID, &t.Key, &t.Name, &t.Kind, &t.VersionID, &t.Number, &t.Items); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}

@@ -16536,7 +16536,70 @@
                               "mandate_source": {
                                 "type": "string"
                               },
-                              "participants": {},
+                              "participants": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "granted_at": {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        "id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "participant_domain": {
+                                          "type": "string"
+                                        },
+                                        "participant_ref": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "revoked_at": {
+                                          "anyOf": [
+                                            {
+                                              "format": "date-time",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "revoked_reason": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "role": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "participant_domain",
+                                        "participant_ref",
+                                        "role",
+                                        "granted_at",
+                                        "revoked_at",
+                                        "revoked_reason"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "property_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -16718,7 +16781,70 @@
                         "mandate_source": {
                           "type": "string"
                         },
-                        "participants": {},
+                        "participants": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granted_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "participant_domain": {
+                                    "type": "string"
+                                  },
+                                  "participant_ref": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "revoked_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revoked_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "participant_domain",
+                                  "participant_ref",
+                                  "role",
+                                  "granted_at",
+                                  "revoked_at",
+                                  "revoked_reason"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -16843,7 +16969,70 @@
                         "mandate_source": {
                           "type": "string"
                         },
-                        "participants": {},
+                        "participants": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granted_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "participant_domain": {
+                                    "type": "string"
+                                  },
+                                  "participant_ref": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "revoked_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revoked_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "participant_domain",
+                                  "participant_ref",
+                                  "role",
+                                  "granted_at",
+                                  "revoked_at",
+                                  "revoked_reason"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -16993,7 +17182,70 @@
                         "mandate_source": {
                           "type": "string"
                         },
-                        "participants": {},
+                        "participants": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granted_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "participant_domain": {
+                                    "type": "string"
+                                  },
+                                  "participant_ref": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "revoked_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revoked_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "participant_domain",
+                                  "participant_ref",
+                                  "role",
+                                  "granted_at",
+                                  "revoked_at",
+                                  "revoked_reason"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -17097,6 +17349,14 @@
                 "additionalProperties": false,
                 "properties": {
                   "participant_domain": {
+                    "enum": [
+                      "individual-owner",
+                      "property-manager",
+                      "marketplace",
+                      "artisan",
+                      "professional-services",
+                      "business-operations"
+                    ],
                     "type": "string"
                   },
                   "participant_ref": {
@@ -17104,6 +17364,16 @@
                     "type": "string"
                   },
                   "role": {
+                    "enum": [
+                      "OWNER",
+                      "MANAGER",
+                      "STAFF",
+                      "TENANT",
+                      "GUEST",
+                      "PROVIDER",
+                      "PROFESSIONAL",
+                      "ORGANISATION"
+                    ],
                     "type": "string"
                   }
                 },
@@ -17154,7 +17424,70 @@
                         "mandate_source": {
                           "type": "string"
                         },
-                        "participants": {},
+                        "participants": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granted_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "participant_domain": {
+                                    "type": "string"
+                                  },
+                                  "participant_ref": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "revoked_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revoked_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "participant_domain",
+                                  "participant_ref",
+                                  "role",
+                                  "granted_at",
+                                  "revoked_at",
+                                  "revoked_reason"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -17313,7 +17646,70 @@
                         "mandate_source": {
                           "type": "string"
                         },
-                        "participants": {},
+                        "participants": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "granted_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "participant_domain": {
+                                    "type": "string"
+                                  },
+                                  "participant_ref": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "revoked_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revoked_reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "role": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "participant_domain",
+                                  "participant_ref",
+                                  "role",
+                                  "granted_at",
+                                  "revoked_at",
+                                  "revoked_reason"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -34062,7 +34458,40 @@
                                 "format": "uuid",
                                 "type": "string"
                               },
-                              "items": {},
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        },
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "label",
+                                        "type",
+                                        "required"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "key": {
                                 "type": "string"
                               },
@@ -34244,7 +34673,40 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "items": {},
+                        "items": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },
@@ -34340,6 +34802,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "base_version_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
                   "items": {
                     "items": {
                       "additionalProperties": false,
@@ -34399,7 +34865,40 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "items": {},
+                        "items": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "key": {
                           "type": "string"
                         },

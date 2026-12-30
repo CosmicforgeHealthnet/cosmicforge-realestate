@@ -12,6 +12,7 @@ part 'links.dart';
 part 'commands.dart';
 part 'mandates.dart';
 part 'custody.dart';
+part 'coordination.dart';
 part 'company.dart';
 part 'finance.dart';
 part 'security.dart';
@@ -822,6 +823,15 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         reload,
                                         key: ValueKey('safety.${x.mandate_id}'),
                                       ),
+                                    if (x.freshness == 'FRESH' &&
+                                        (scope == null ||
+                                            scope.can('report.submit')))
+                                      ConversationPanel(
+                                        sdk,
+                                        x,
+                                        reload,
+                                        key: ValueKey('meet.${x.mandate_id}'),
+                                      ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
                                         onPressed: () async {
@@ -867,6 +877,31 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                               ),
                           ],
                         ),
+                      ),
+                    if (tab == 2 && canVerify)
+                      ExpansionTile(
+                        title: const Text('Inspection checklists'),
+                        children: [
+                          ChecklistEditor(sdk, firm, reload),
+                          Load(
+                            () => sdk.p114(),
+                            (r) => records(
+                              r.items
+                                  .where(
+                                    (t) => t.owner_id == (firm ?? widget.me.id),
+                                  )
+                                  .map(
+                                    (t) => ChecklistEditor(
+                                      sdk,
+                                      firm,
+                                      reload,
+                                      previous: t,
+                                      key: ValueKey(t.version_id),
+                                    ),
+                                  ),
+                            ),
+                          ),
+                        ],
                       ),
                     if (tab == 2) FieldDownloads(visits, reload),
                     if (tab == 2)

@@ -48,6 +48,12 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		"items": []map[string]any{{"key": "x", "label": "Item x", "type": "TEXT"}}}); r.Status != 403 {
 		t.Fatalf("firm templates need firm.manage: %d", r.Status)
 	}
+	if list := k.Actor(ada, "GET", "/inspection-templates", "", nil); list.Status != 200 || len(list.Items()) != 1 {
+		t.Fatalf("list %s", list.Raw)
+	}
+	if stale := k.Actor(admin, "POST", "/inspection-templates/"+tpl.Data()["id"].(string)+"/versions", "stale-tpl", map[string]any{"items": tpl.Data()["items"], "base_version_id": ids.New()}); stale.Status != 409 {
+		t.Fatalf("stale revision %s", stale.Raw)
+	}
 	version := tpl.Data()["version_id"].(string)
 	task := func(actor ids.ID, key, kind string, extra map[string]any) domaintest.Response {
 		body := map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "kind": kind, "title": "Quarterly inspection", "scheduled_start": time.Now().UTC().Add(2 * time.Hour), "duration_minutes": 60}

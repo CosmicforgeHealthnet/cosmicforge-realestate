@@ -735101,7 +735101,7 @@
                 "description": "Publish a new immutable checklist version.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"items\": []\n}",
+                  "raw": "{\n  \"base_version_id\": \"{{base_version_id}}\",\n  \"items\": []\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -742769,7 +742769,7 @@
                 "description": "Grant a participant (live mandate only); one active grant per participant.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"participant_domain\": \"\",\n  \"participant_ref\": \"{{participant_ref}}\",\n  \"role\": \"\"\n}",
+                  "raw": "{\n  \"participant_domain\": \"individual-owner\",\n  \"participant_ref\": \"{{participant_ref}}\",\n  \"role\": \"OWNER\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

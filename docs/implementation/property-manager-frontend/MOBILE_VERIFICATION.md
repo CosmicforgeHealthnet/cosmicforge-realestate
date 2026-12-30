@@ -23,3 +23,5 @@ Reviewed [52743462877](https://github.com/CosmicforgeHealthnet/cosmicforge-reale
 23 Flutter tests passed including an explicit non-clean scan result despite READY status. Keys, incident camera evidence, complaints, ratings and reconciliation controls are present in Flutter. No device claim for these flows.
 
 26 Flutter tests passed. The mock transport verifies no photo upload on reassignment and one upload across restart and lost sync receipt. Local tests use file storage, real encryption and a simulated system secure store. The offline camera path still requires a device test. Offline start and submission require separate sync boundaries. The queue runs on resume and user request.
+
+Property Manager CI passed on 0496b156 and aeb90213 including iOS simulator launch. See [aeb90213](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52751042061). Local debug Android build for 0cf4f89d includes the encrypted visit camera queue and is configured for the local integration gateway at port 45872.

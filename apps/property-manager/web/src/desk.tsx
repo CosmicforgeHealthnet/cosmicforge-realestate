@@ -1,3 +1,4 @@
+import { Templates, Conversations } from "./coordination";
 import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
 import {
@@ -1186,6 +1187,7 @@ function Mandate({
         <>
           <OperationsDesk ctx={ctx} x={x} />
           <Custody ctx={ctx} x={x} />
+          <Conversations ctx={ctx} x={x} />
         </>
       )}
       {x.freshness === "FRESH" && (
@@ -1246,11 +1248,15 @@ function Mandate({
                     name="template"
                   >
                     <option value="">Choose template</option>
-                    {d.items.map((t) => (
-                      <option key={t.version_id} value={t.version_id}>
-                        {t.name}
-                      </option>
-                    ))}
+                    {d.items
+                      .filter(
+                        (t) => t.owner_id === (ctx.workspace || ctx.me.id),
+                      )
+                      .map((t) => (
+                        <option key={t.version_id} value={t.version_id}>
+                          {t.name}
+                        </option>
+                      ))}
                   </select>
                 )}
               </Panel>
@@ -1580,6 +1586,7 @@ function Work({
     >
       {(d) => (
         <>
+          <Templates ctx={ctx} />
           <Rows
             items={d.items.filter(
               (t) =>

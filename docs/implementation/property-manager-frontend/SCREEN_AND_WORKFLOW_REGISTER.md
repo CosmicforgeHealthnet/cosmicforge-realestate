@@ -33,3 +33,5 @@ Portfolio → Manage this property now includes draft listings, nightly pricing,
 Personal portfolio → Offers and terms uses the individual owner and business projections separately. Review status, spending permissions, agreement reference, activity, offer decisions and live capability checks. A response alone does not authorise work. The web appointment detail can re-read the quote and breakdown and compare scope, version and totals.
 
 Portfolio → Access and incidents covers scoped keys and insurance records. Work → task detail shows evidence and supports secure camera or file evidence, assignment and cancellation where available on web. Inbox → complaints and ratings includes appeal and moderation. Reconciliation decisions require an explicit outcome and explanation. P119 attaches incident evidence independently of delegated source execution.
+
+Work → checklists supports named lists, question types, required flags and new immutable revisions. Portfolio → CF Meet conversations supports creation, history, participant registration, revocation and closure. The service currently returns CF_MEET_NOT_ACTIVATED and does not issue join links.

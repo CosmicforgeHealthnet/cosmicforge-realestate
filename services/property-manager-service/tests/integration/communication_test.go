@@ -31,6 +31,9 @@ func TestCommunicationContextsFailClosedAndEndWithTheMandate(t *testing.T) {
 	cid := c.Data()["id"].(string)
 	owner := ids.New()
 	grant := map[string]any{"participant_domain": "individual-owner", "participant_ref": owner, "role": "OWNER"}
+	if r := k.Actor(mgr, "POST", "/communication-contexts/"+cid+"/participants", "cp-invalid-pair", map[string]any{"participant_domain": "artisan", "participant_ref": ids.New(), "role": "OWNER"}); r.Status != 400 {
+		t.Fatalf("mismatched participant role %s", r.Raw)
+	}
 	g := k.Actor(mgr, "POST", "/communication-contexts/"+cid+"/participants", "cp-1", grant)
 	if g.Status != 201 {
 		t.Fatalf("grant %d %s", g.Status, g.Raw)

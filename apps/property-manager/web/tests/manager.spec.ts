@@ -41,6 +41,35 @@ const accessTag = {
   created_at: new Date().toISOString(),
 };
 let returned = 0;
+const template = {
+  id: randomUUID(),
+  version_id: randomUUID(),
+  version_number: 1,
+  owner_id: user,
+  name: "Walkthrough",
+  kind: "ROUTINE",
+  items: [
+    { key: "rain", type: "PASS_FAIL", label: "Guttering", required: true },
+  ],
+};
+const topic = {
+  id: randomUUID(),
+  mandate_id: mandate,
+  mandate_source: "OWNER",
+  property_id: property,
+  state: "PENDING_EXTERNAL",
+  purpose: "MAINTENANCE",
+  title: "Roof repairs",
+  participants: [
+    {
+      id: randomUUID(),
+      participant_ref: user,
+      role: "MANAGER",
+      granted_at: new Date().toISOString(),
+    },
+  ],
+};
+let basedOn = "";
 const now = new Date().toISOString();
 const account = {
   id: user,
@@ -485,6 +514,18 @@ test.beforeAll(async () => {
       });
       return send(accessTag);
     }
+    if (path === "inspection-templates") return send({ items: [template] });
+    if (path === "inspection-templates/" + template.id + "/versions") {
+      basedOn = JSON.parse(body).base_version_id;
+      Object.assign(template, {
+        items: JSON.parse(body).items,
+        version_id: randomUUID(),
+        version_number: 2,
+      });
+      return send(template);
+    }
+    if (path === "communication-contexts") return send({ items: [topic] });
+    if (path === "communication-contexts/" + topic.id) return send(topic);
     if (path === "tenancies")
       return send({
         mandate_id: mandate,
@@ -722,6 +763,20 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.getByRole("button", { name: "Submit for review" }),
   ).toBeVisible();
   await shot("inspection");
+  await page.getByRole("button", { name: "Work", exact: true }).click();
+  await page.getByText("Manage checklists", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Walkthrough" }).click();
+  const original = template.version_id;
+  await page.getByRole("button", { name: "Add a question" }).last().click();
+  await page.getByLabel("What should be checked?").last().fill("Roof drainage");
+  await page.getByRole("button", { name: "Publish new version" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page.getByText("Walkthrough · v1")).toHaveCount(0);
+  expect(basedOn).toBe(original);
+  expect(template.items).toHaveLength(2);
 
   await page.getByRole("button", { name: "Appointments", exact: true }).click();
   await page
@@ -782,6 +837,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.locator("summary").filter({ hasText: "Return to owner" }),
   ).toHaveCount(0);
+  await page.getByText("CF Meet conversations", { exact: true }).click();
+  await page.getByText("Roof repairs", { exact: true }).click();
+  await expect(page.getByText(/Joining is unavailable/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Join" })).toHaveCount(0);
+  await expect(page.getByText(/Manager · /).last()).toBeVisible();
+  await page.getByText("CF Meet conversations", { exact: true }).click();
   const professional = page.locator(".professionals");
   await professional.getByRole("button", { name: "Find a service" }).click();
   await professional.getByText("Condition survey").click();

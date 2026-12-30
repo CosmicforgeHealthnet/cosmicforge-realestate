@@ -5644,6 +5644,17 @@ class P046Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
 }
+class P046ResultItemsItemParticipantsItem {
+  final Json data;
+  const P046ResultItemsItemParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P046ResultItemsItem {
   final Json data;
   const P046ResultItemsItem(this.data);
@@ -5653,7 +5664,7 @@ class P046ResultItemsItem {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P046ResultItemsItemParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P046ResultItemsItemParticipantsItem>((item) => P046ResultItemsItemParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -5675,6 +5686,17 @@ class P047Body {
   String? get subject_ref => data['subject_ref'] == null ? null : data['subject_ref'] as String;
   String get title => data['title'] as String;
 }
+class P047ResultParticipantsItem {
+  final Json data;
+  const P047ResultParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P047Result {
   final Json data;
   const P047Result(this.data);
@@ -5684,7 +5706,7 @@ class P047Result {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P047ResultParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P047ResultParticipantsItem>((item) => P047ResultParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -5697,6 +5719,17 @@ class P048Path {
   const P048Path(this.data);
   String get context_id => data['context_id'] as String;
 }
+class P048ResultParticipantsItem {
+  final Json data;
+  const P048ResultParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P048Result {
   final Json data;
   const P048Result(this.data);
@@ -5706,7 +5739,7 @@ class P048Result {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P048ResultParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P048ResultParticipantsItem>((item) => P048ResultParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -5724,6 +5757,17 @@ class P049Body {
   const P049Body(this.data);
   String? get reason => data['reason'] == null ? null : data['reason'] as String;
 }
+class P049ResultParticipantsItem {
+  final Json data;
+  const P049ResultParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P049Result {
   final Json data;
   const P049Result(this.data);
@@ -5733,7 +5777,7 @@ class P049Result {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P049ResultParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P049ResultParticipantsItem>((item) => P049ResultParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -5753,6 +5797,17 @@ class P050Body {
   String get participant_ref => data['participant_ref'] as String;
   String get role => data['role'] as String;
 }
+class P050ResultParticipantsItem {
+  final Json data;
+  const P050ResultParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P050Result {
   final Json data;
   const P050Result(this.data);
@@ -5762,7 +5817,7 @@ class P050Result {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P050ResultParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P050ResultParticipantsItem>((item) => P050ResultParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -5781,6 +5836,17 @@ class P051Body {
   const P051Body(this.data);
   String? get reason => data['reason'] == null ? null : data['reason'] as String;
 }
+class P051ResultParticipantsItem {
+  final Json data;
+  const P051ResultParticipantsItem(this.data);
+  String get granted_at => data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String get participant_domain => data['participant_domain'] as String;
+  String get participant_ref => data['participant_ref'] as String;
+  String? get revoked_at => data['revoked_at'] == null ? null : data['revoked_at'] as String;
+  String? get revoked_reason => data['revoked_reason'] == null ? null : data['revoked_reason'] as String;
+  String get role => data['role'] as String;
+}
 class P051Result {
   final Json data;
   const P051Result(this.data);
@@ -5790,7 +5856,7 @@ class P051Result {
   String? get join_reason => data['join_reason'] == null ? null : data['join_reason'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  Object? get participants => data['participants'];
+  List<P051ResultParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P051ResultParticipantsItem>((item) => P051ResultParticipantsItem(item as Json)).toList();
   String get property_id => data['property_id'] as String;
   String get purpose => data['purpose'] as String;
   String get state => data['state'] as String;
@@ -8767,11 +8833,19 @@ class P113Result {
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
+class P114ResultItemsItemItemsItem {
+  final Json data;
+  const P114ResultItemsItemItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
 class P114ResultItemsItem {
   final Json data;
   const P114ResultItemsItem(this.data);
   String get id => data['id'] as String;
-  Object? get items => data['items'];
+  List<P114ResultItemsItemItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P114ResultItemsItemItemsItem>((item) => P114ResultItemsItemItemsItem(item as Json)).toList();
   String get key => data['key'] as String;
   String get kind => data['kind'] as String;
   String get name => data['name'] as String;
@@ -8802,11 +8876,19 @@ class P115Body {
   String get kind => data['kind'] as String;
   String get name => data['name'] as String;
 }
+class P115ResultItemsItem {
+  final Json data;
+  const P115ResultItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
 class P115Result {
   final Json data;
   const P115Result(this.data);
   String get id => data['id'] as String;
-  Object? get items => data['items'];
+  List<P115ResultItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P115ResultItemsItem>((item) => P115ResultItemsItem(item as Json)).toList();
   String get key => data['key'] as String;
   String get kind => data['kind'] as String;
   String get name => data['name'] as String;
@@ -8831,13 +8913,22 @@ class P116BodyItemsItem {
 class P116Body {
   final Json data;
   const P116Body(this.data);
+  String? get base_version_id => data['base_version_id'] == null ? null : data['base_version_id'] as String;
   List<P116BodyItemsItem> get items => (data['items'] as List).map<P116BodyItemsItem>((item) => P116BodyItemsItem(item as Json)).toList();
+}
+class P116ResultItemsItem {
+  final Json data;
+  const P116ResultItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
 }
 class P116Result {
   final Json data;
   const P116Result(this.data);
   String get id => data['id'] as String;
-  Object? get items => data['items'];
+  List<P116ResultItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P116ResultItemsItem>((item) => P116ResultItemsItem(item as Json)).toList();
   String get key => data['key'] as String;
   String get kind => data['kind'] as String;
   String get name => data['name'] as String;

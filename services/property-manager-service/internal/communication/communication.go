@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -73,28 +74,38 @@ type contextInput struct {
 }
 
 type participantInput struct {
-	Domain string `json:"participant_domain" schema:"required"`
+	Domain string `json:"participant_domain" schema:"required,enum=individual-owner|property-manager|marketplace|artisan|professional-services|business-operations"`
 	Ref    ids.ID `json:"participant_ref" schema:"required"`
-	Role   string `json:"role" schema:"required"`
+	Role   string `json:"role" schema:"required,enum=OWNER|MANAGER|STAFF|TENANT|GUEST|PROVIDER|PROFESSIONAL|ORGANISATION"`
 }
 
 type reasonInput struct {
 	Reason string `json:"reason,omitempty" schema:"max=200"`
 }
 
+type Participant struct {
+	ID            ids.ID     `json:"id"`
+	Domain        string     `json:"participant_domain"`
+	Ref           ids.ID     `json:"participant_ref"`
+	Role          string     `json:"role"`
+	GrantedAt     time.Time  `json:"granted_at"`
+	RevokedAt     *time.Time `json:"revoked_at"`
+	RevokedReason *string    `json:"revoked_reason"`
+}
+
 // Context is a communication context reference.
 type Context struct {
-	ID            ids.ID          `json:"id"`
-	MandateSource string          `json:"mandate_source"`
-	MandateID     ids.ID          `json:"mandate_id"`
-	PropertyID    ids.ID          `json:"property_id"`
-	Purpose       string          `json:"purpose"`
-	SubjectRef    *string         `json:"subject_ref"`
-	Title         string          `json:"title"`
-	ExternalRef   *string         `json:"external_ref"`
-	State         string          `json:"state"`
-	Version       int64           `json:"version"`
-	Participants  json.RawMessage `json:"participants"`
+	ID            ids.ID        `json:"id"`
+	MandateSource string        `json:"mandate_source"`
+	MandateID     ids.ID        `json:"mandate_id"`
+	PropertyID    ids.ID        `json:"property_id"`
+	Purpose       string        `json:"purpose"`
+	SubjectRef    *string       `json:"subject_ref"`
+	Title         string        `json:"title"`
+	ExternalRef   *string       `json:"external_ref"`
+	State         string        `json:"state"`
+	Version       int64         `json:"version"`
+	Participants  []Participant `json:"participants"`
 	// Join is never available before CF Meet is activated.
 	JoinAvailable bool   `json:"join_available"`
 	JoinReason    string `json:"join_reason,omitempty"`
@@ -120,7 +131,9 @@ func (m *Module) load(ctx context.Context, q commands.Querier, id ids.ID, lock b
 		'granted_at',granted_at,'revoked_at',revoked_at,'revoked_reason',revoked_reason) ORDER BY granted_at),'[]'::jsonb) FROM context_participants WHERE context_id=$1`, id).Scan(&raw); err != nil {
 		return c, err
 	}
-	c.Participants = raw
+	if err = json.Unmarshal(raw, &c.Participants); err != nil {
+		return c, err
+	}
 	// CF Meet activation is external; without it no join link exists.
 	c.JoinAvailable, c.JoinReason = false, "CF_MEET_NOT_ACTIVATED"
 	return c, nil
@@ -261,7 +274,7 @@ func (m *Module) grant(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("CONTEXT_CLOSED", "The context is closed.")
 		case !md.Live:
 			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
-		case !contains(domains, in.Domain) || !contains(roles, in.Role):
+		case !contains(domains, in.Domain) || !contains(roles, in.Role) || !domainRole(in.Domain, in.Role):
 			return domainkit.Change{}, apperrors.InvalidRequest("participant_domain and role must be known values.")
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO context_participants(id,context_id,participant_domain,participant_ref,role,granted_by) VALUES($1,$2,$3,$4,$5,$6)
@@ -358,4 +371,24 @@ func nullStr(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// A role describes a reference in the corresponding service. An identifier
+// from one service cannot be interpreted as a principal in a different one.
+func domainRole(domain, role string) bool {
+	switch domain {
+	case "individual-owner":
+		return role == "OWNER"
+	case "business-operations":
+		return role == "ORGANISATION" || role == "STAFF"
+	case "property-manager":
+		return role == "MANAGER" || role == "STAFF"
+	case "marketplace":
+		return role == "TENANT" || role == "GUEST"
+	case "artisan":
+		return role == "PROVIDER"
+	case "professional-services":
+		return role == "PROFESSIONAL" || role == "PROVIDER"
+	}
+	return false
 }

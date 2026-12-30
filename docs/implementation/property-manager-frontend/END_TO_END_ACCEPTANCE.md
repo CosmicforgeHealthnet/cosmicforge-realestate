@@ -36,3 +36,5 @@ Browser fixture in each engine now accepts an offered owner mandate using the di
 The custody fixture covers the current property only, returns a card at version 7, reads back RETURNED and verifies the repeated action is absent in all browser engines. PM integration tests with PostgreSQL reject invalid custody changes. Device capture and signed live key transfer are still outstanding.
 
 pm-scanned passed TestPropertyManagerBrowserRealProcess after the media change. Local signed service evidence is distinct from camera and offline fixtures.
+
+Web fixtures publish a revised template from the displayed base revision, open a property communication context and verify the absence of a join link. The PostgreSQL integration tests exercise duplicate, invalid and revoked participant access and a stale checklist revision. No live CF Meet session was created.
